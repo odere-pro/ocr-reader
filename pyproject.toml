@@ -1,0 +1,127 @@
+[project]
+name = "ocr-reader"
+version = "0.1.0"
+description = "Local-first bank statement parser: CSV, TXT, Excel/XLSX, ODS, SpreadsheetML/HTML-XLS, PDF, photos, MT940, OFX and CAMT.053 to one standard schema (CLI, API, MCP)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "httpx>=0.29.0",
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "pypdfium2>=5.15.2",
+    "python-calamine>=0.10.0",
+    "rich>=15.0.0",
+    "tomli-w>=1.2.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+ocr-reader = "adapters.cli:main"
+
+[project.optional-dependencies]
+heic = [
+    "pillow-heif>=1.9.0",
+]
+api = [
+    "fastapi>=0.115.0",
+    "python-multipart>=0.0.20",
+    "uvicorn[standard]>=0.34.0",
+]
+mcp = [
+    "mcp[cli]>=1.6.0,<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["src"]
+sources = ["src"]
+
+[dependency-groups]
+# What the container images install, locked in uv.lock (Dockerfile). They change no install of the package itself.
+image-worker = [
+    "defusedxml>=0.7.1",
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "pypdfium2>=5.15.2",
+    "python-calamine>=0.10.0",
+]
+image-server = [
+    { include-group = "image-worker" },
+    "fastapi>=0.115.0",
+    "mcp>=1.6.0,<2",
+    "python-multipart>=0.0.20",
+    "uvicorn>=0.34.0",
+]
+dev = [
+    "fastapi>=0.115.0",
+    "mcp[cli]>=1.6.0,<2",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8.0",
+    "python-multipart>=0.0.20",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC", "PT", "RUF", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.isort]
+known-first-party = ["adapters", "application", "domain", "ocr_reader", "security", "wiring"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/adapters/models/prompts.py" = ["E501"]
+"tests/**" = ["S101", "S105", "S106"]  # pytest uses plain assert; test fixtures hold fake passwords and tokens
+# Intentional non-ASCII text: multilingual bank headers/months (Cyrillic, accents), typographic dashes and minus signs in
+# the amounts and dates being parsed, and fixtures that contain them on purpose.
+"src/adapters/readers/pdf_layout.py" = ["RUF001"]
+# Needs Docker: runs the docker command, asserts, and holds one-line programs for the containers.
+"docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
+"src/adapters/dashboard/markup.py" = ["RUF001"]
+"tests/test_domain.py" = ["RUF001"]
+"tests/test_recipes.py" = ["RUF001"]
+".claude/skills/**/*_test.py" = ["S101"]  # skill script tests live beside their script
+# Hook scripts guard the Python version before they import; their specs use unittest asserts and run tools.
+".claude/hooks/post_edit_ruff.py" = ["E402", "UP036"]
+".claude/hooks/stop_check.py" = ["E402", "UP036"]
+".claude/hooks/*_test.py" = ["S101", "S603", "S607", "PT009"]
+".claude/hooks/testing/*.py" = ["S101", "S603", "S607", "PT009"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", ".claude/skills", ".claude/hooks"]
+python_files = ["test_*.py", "*_test.py"]
+pythonpath = ["."]
+addopts = '-m "not model"'
+markers = [
+    "model: runs the real local Ollama model (slow, opt-in via make test-model)",
+    "timing: a wall-clock budget; make test runs these alone, after the parallel suite",
+    "slow: slower than 1 s, skipped by make test-fast",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise NotImplementedError"]
+
+[tool.pyright]
+include = ["src", "tests", "docker", ".claude/skills", ".claude/hooks"]
+extraPaths = [".claude/hooks"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"

@@ -1,0 +1,11 @@
+# Deny all, then name what the image needs: no document, test, sample, secret or git data can get in.
+*
+!pyproject.toml
+!uv.lock
+!src
+!docker/prune.py
+**/__pycache__
+**/*.pyc
+!docker/inspector/package.json
+!docker/inspector/package-lock.json
+!docker/inspector/supervisor.mjs
