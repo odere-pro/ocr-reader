@@ -1,0 +1,132 @@
+{
+  "seed": 20260301,
+  "files": {
+    "digital.pdf": {
+      "bytes": 3337,
+      "truth": true
+    },
+    "direction_tab.txt": {
+      "bytes": 2201,
+      "truth": true
+    },
+    "eurobank_debit_credit.csv": {
+      "bytes": 2674,
+      "truth": true
+    },
+    "fixed_width.txt": {
+      "bytes": 3701,
+      "truth": true
+    },
+    "hb_export.csv": {
+      "bytes": 2855,
+      "truth": true
+    },
+    "hb_export_utf16be.csv": {
+      "bytes": 5664,
+      "truth": true
+    },
+    "hb_export_utf16le.csv": {
+      "bytes": 5664,
+      "truth": true
+    },
+    "html_export.xls": {
+      "bytes": 4124,
+      "truth": true
+    },
+    "mixed_digital_scan.pdf": {
+      "bytes": 85754,
+      "truth": true
+    },
+    "nordbank_latin1.csv": {
+      "bytes": 2627,
+      "truth": true
+    },
+    "photo_2400px.jpg": {
+      "bytes": 247173,
+      "truth": true
+    },
+    "photo_800px.jpg": {
+      "bytes": 42773,
+      "truth": true
+    },
+    "photo_exif3.jpg": {
+      "bytes": 42857,
+      "truth": true
+    },
+    "photo_exif6.jpg": {
+      "bytes": 43039,
+      "truth": true
+    },
+    "photo_exif8.jpg": {
+      "bytes": 43015,
+      "truth": true
+    },
+    "protected.pdf": {
+      "bytes": 3860,
+      "truth": false
+    },
+    "scan_100dpi.pdf": {
+      "bytes": 83920,
+      "truth": true
+    },
+    "scan_150dpi.pdf": {
+      "bytes": 163235,
+      "truth": true
+    },
+    "scan_150dpi.png": {
+      "bytes": 177122,
+      "truth": true
+    },
+    "scan_150dpi.webp": {
+      "bytes": 103558,
+      "truth": true
+    },
+    "scan_300dpi.pdf": {
+      "bytes": 489793,
+      "truth": true
+    },
+    "scan_blur.pdf": {
+      "bytes": 72049,
+      "truth": true
+    },
+    "scan_jpeg_q30.pdf": {
+      "bytes": 90584,
+      "truth": true
+    },
+    "scan_lowcontrast.pdf": {
+      "bytes": 105485,
+      "truth": true
+    },
+    "scan_multi.tiff": {
+      "bytes": 213680,
+      "truth": true
+    },
+    "scan_single.tiff": {
+      "bytes": 178204,
+      "truth": true
+    },
+    "scan_skew.pdf": {
+      "bytes": 170651,
+      "truth": true
+    },
+    "statement.ods": {
+      "bytes": 2304,
+      "truth": true
+    },
+    "statement.xlsx": {
+      "bytes": 7350,
+      "truth": true
+    },
+    "statement_ole2.xls": {
+      "bytes": 9728,
+      "truth": true
+    },
+    "usbank_mdy.csv": {
+      "bytes": 2538,
+      "truth": true
+    }
+  },
+  "skipped": {
+    "scan_150dpi.heic": "pillow-heif is not installed"
+  }
+}

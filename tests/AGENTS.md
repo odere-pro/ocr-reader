@@ -1,0 +1,22 @@
+# AGENTS.md: Test Suite (`tests/`)
+
+Offline tests and quality gates. Rules in [ADR 0007](../docs/adr/0007-quality-limits-as-tests.md) and [ADR 0008](../docs/adr/0008-test-data-and-evidence.md).
+
+## Rules
+- **Fakes over mocks:** use `FakeProvider` (`tests/conftest.py`), `MemoryArtifactStore` (`adapters/store/memory.py`), `ReplayOCR` and `ReplayLanguageModel` (`adapters/models/replay.py`). Do not patch private methods.
+- **No live model:** the default run uses `-m "not model"` and needs no Ollama. Real-model tests are `tests/e2e/` and run with `make test-model`.
+- **Gate tests (keep green):**
+  - `test_architecture.py`: import rules, no domain I/O, no cross-interface imports.
+  - `test_contract.py`: schema `3.0` against `tests/snapshots/`.
+  - `test_security.py`: formula injection, loopback hosts, server allowlist, XML defusing.
+  - `test_readers.py`: ZIP entry, ratio and size caps.
+  - `test_tables.py`: hidden HTML is dropped.
+  - `test_interface_parity.py`: library, CLI, API and MCP return the same report for the parity fixtures.
+  - `test_size_limits.py`: 350 lines per module.
+  - **Path traversal:** `test_api.py` (upload name `../../etc/`), `test_inbound_ports.py` (`get_job_rows("../../etc")`), `test_recipes.py` (recipe id `../../etc`), `test_interface_parity.py::test_mcp_refuses_a_path_outside_the_allowed_roots`.
+- **Clocks:** mark a wall-clock budget `timing`. `make test` runs those alone, without coverage.
+- **Coverage:** `make test` runs `cov-gate`. It fails under 90% for `domain` and `application`, and under 92% for `adapters`, `security.py`, `wiring.py` and `ocr_reader.py` (`CORE_COV_MIN`, `ADAPTER_COV_MIN` in the `Makefile`). A bare `pytest --cov` reports but does not gate.
+- **Schema change:** review the diff, then bump `SCHEMA_VERSION` (breaking) or rerun with `UPDATE_SNAPSHOTS=1`.
+- **Corpus cap:** `tests/corpus/` stays at or under 6 MiB (`test_corpus.py`).
+- **Lint exceptions:** each per-file ignore in `pyproject.toml` and each `# noqa` names a rule and a reason.
+- **Synthetic data only:** never add a real statement to tests or fixtures. Test PDFs are committed in `tests/pdf/` and `tests/corpus/`.
