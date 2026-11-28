@@ -1,0 +1,12 @@
+direction_tab.txt exit=0 status=ok accuracy=1.0 rows=46
+eurobank_debit_credit.csv exit=0 status=ok accuracy=1.0 rows=46
+fixed_width.txt exit=0 status=ok accuracy=1.0 rows=46
+hb_export.csv exit=0 status=ok accuracy=1.0 rows=46
+hb_export_utf16be.csv exit=0 status=ok accuracy=1.0 rows=46
+hb_export_utf16le.csv exit=0 status=ok accuracy=1.0 rows=46
+html_export.xls exit=0 status=ok accuracy=1.0 rows=46
+nordbank_latin1.csv exit=0 status=ok accuracy=1.0 rows=46
+statement.ods exit=0 status=ok accuracy=1.0 rows=46
+statement.xlsx exit=0 status=ok accuracy=1.0 rows=46
+statement_ole2.xls exit=0 status=ok accuracy=1.0 rows=46
+usbank_mdy.csv exit=0 status=ok accuracy=1.0 rows=46

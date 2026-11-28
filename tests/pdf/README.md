@@ -1,0 +1,23 @@
+# Test PDFs
+
+Synthetic PDFs, generated once and committed. Tests load them.
+
+## Get started
+
+```bash
+uv run pytest -q tests/test_pdf.py
+```
+
+## Files
+
+| File | Holds |
+|---|---|
+| `digital.pdf` | One page, text layer, an income statement |
+| `scanned.pdf` | `digital.pdf` rendered at 150 dpi as an image-only PDF |
+| `statement.pdf` | Swedish account statement in real columns (`GOOD_MD` rows) |
+| `statement_wrong.pdf` | Same layout, one printed amount wrong (`WRONG_MD`) |
+| `statement_dag.pdf` | Same rows, custom column headers (`Dag`, `Vad`, `Kronor`) |
+| `blank_3pages.pdf` | Three 200x200 pages, for the page-ceiling test |
+| `blank_wide.pdf` | One 1500x700 page, for the render-cap test |
+
+- **Built at run time:** only the blank scan of `scan_pdf()` in `tests/test_use_case.py`.
