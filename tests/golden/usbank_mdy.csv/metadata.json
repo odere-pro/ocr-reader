@@ -1,0 +1,190 @@
+{
+ "agent_actions": [],
+ "bank": {
+  "bic": null,
+  "confidence": 0.0,
+  "country": null,
+  "evidence": [],
+  "key": null,
+  "method": "none",
+  "name": null
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "sheet",
+   "model": null,
+   "page": 1,
+   "rows": 46,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "9830b1caf484d45c2c0f4ea61a52239145f88c9ccc59e8608afe52c2424a8847",
+ "input": {
+  "delimiter": ",",
+  "encoding": "utf-8",
+  "file_type": "csv",
+  "filename": "usbank_mdy.csv",
+  "mime": "text/csv",
+  "pages": 1,
+  "sha256": "7f689d60d577f335f74026fe820185d014ac527bb67761281061b8b658a1d340",
+  "sheets": [],
+  "size_bytes": 2538
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 0,
+  "execution_path": "deterministic",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 0,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": []
+ },
+ "normalisation": {
+  "currency_source": "amount",
+  "date_formats": {
+   "booking_date": "%m/%d/%Y"
+  },
+  "decimal_mark": ".",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 1.0,
+  "accuracy_details": {
+   "actual_rows": 46,
+   "exact_rows": 46,
+   "expected_rows": 46,
+   "extra_rows": 0,
+   "mismatches": [],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 1.0,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "description": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 45,
+   "pass_rate": 1.0
+  },
+  "bank_known": false,
+  "data_verified": true,
+  "date_check": {
+   "checked": 46,
+   "details": [],
+   "flagged": 0,
+   "period_end": null,
+   "period_start": null
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "46 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "balance_chain",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "opening/closing balance not printed",
+    "name": "opening_plus_sum_is_closing",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no independent line count",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no low-resolution or blurred page",
+    "name": "input_quality",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no page read from an image alone",
+    "name": "ocr_cross_read",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no rows read by the model",
+    "name": "model_rows_verified",
+    "passed": true
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [],
+  "rows": 46,
+  "skipped_lines": 0,
+  "straight_through": false,
+  "warnings": []
+ },
+ "recipe": {
+  "columns": {
+   "Amount": "amount",
+   "Description": "description",
+   "Posting Date": "booking_date",
+   "Running Balance": "balance"
+  },
+  "extra_columns": [],
+  "id": "any-csv-a4034f15677a0fb4",
+  "location": null,
+  "method": "recipe",
+  "origin": "builtin",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "ok"
+}

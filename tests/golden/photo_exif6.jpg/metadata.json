@@ -1,0 +1,222 @@
+{
+ "agent_actions": [
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "not read: input_quality fails anyway (68 dpi-equivalent (below 120))",
+   "reason": "page 1: check the reading",
+   "step": "ocr_cross_read"
+  }
+ ],
+ "bank": {
+  "bic": "HANDSESS",
+  "confidence": 0.85,
+  "country": "SE",
+  "evidence": [
+   "known export header"
+  ],
+  "key": "handelsbanken",
+  "method": "rule",
+  "name": "Handelsbanken"
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "ocr",
+   "model": "replay",
+   "page": 1,
+   "rows": 22,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "e268a18c5fde5518b8f38f8ad76b3620bf7467408e49f3983dfa8da27e90799d",
+ "input": {
+  "delimiter": null,
+  "encoding": null,
+  "file_type": "image",
+  "filename": "photo_exif6.jpg",
+  "mime": "image/jpeg",
+  "pages": 1,
+  "sha256": "b650a335143d7f834b2dbc15747919d3ca9b29bab515a76de325a8cfd089adab",
+  "sheets": [],
+  "size_bytes": 43039
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 1,
+  "execution_path": "vlm",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 1,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": [
+   "replay"
+  ]
+ },
+ "normalisation": {
+  "currency_source": "statement",
+  "date_formats": {
+   "booking_date": "%Y-%m-%d",
+   "value_date": "%Y-%m-%d"
+  },
+  "decimal_mark": ",",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 0.978571,
+  "accuracy_details": {
+   "actual_rows": 20,
+   "exact_rows": 17,
+   "expected_rows": 20,
+   "extra_rows": 0,
+   "mismatches": [
+    "row 1: description: expected 'CIRKLE K 4711', got 'CIRCLE K 4711'",
+    "row 5: description: expected 'CIRKLE K 4711', got 'CIRCLE K 4711'",
+    "row 17: amount: expected '-2025.90', got '-2025.00'"
+   ],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 0.95,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "currency": 1.0,
+    "description": 0.9,
+    "reference": 1.0,
+    "value_date": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 1,
+   "details": [
+    "2026-03-13 HYRA PROVGATAN 1 -2025.00 → 55108.47 (page 1 row 18)"
+   ],
+   "links": 19,
+   "pass_rate": 0.9474
+  },
+  "bank_known": true,
+  "data_verified": false,
+  "date_check": {
+   "checked": 20,
+   "details": [],
+   "flagged": 0,
+   "period_end": "2026-03-16",
+   "period_start": "2026-03-03"
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 0.9474,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "20 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "1 break(s): 2026-03-13 HYRA PROVGATAN 1 -2025.00 → 55108.47 (page 1 row 18)",
+    "name": "balance_chain",
+    "passed": false
+   },
+   {
+    "applicable": true,
+    "detail": "opening 48250.00 + sum 1963.46 = 50213.46, printed closing 50212.56",
+    "name": "opening_plus_sum_is_closing",
+    "passed": false
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no independent line count",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "page 1: 68 dpi-equivalent (below 120): text cells cannot be verified",
+    "name": "input_quality",
+    "passed": false
+   },
+   {
+    "applicable": true,
+    "detail": "1 disagreement(s) with the zoomed reading: page 1: no zoomed reading (not made: input_quality fails anyway (68 dpi-equivalent (below 120)))",
+    "name": "ocr_cross_read",
+    "passed": false
+   },
+   {
+    "applicable": true,
+    "detail": "20 row(s) read by the model (page(s) 1): their balance check failed, so their amounts are not verified",
+    "name": "model_rows_verified",
+    "passed": false
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [
+   "balance_chain: 1 break(s): 2026-03-13 HYRA PROVGATAN 1 -2025.00 → 55108.47 (page 1 row 18)",
+   "opening_plus_sum_is_closing: opening 48250.00 + sum 1963.46 = 50213.46, printed closing 50212.56",
+   "input_quality: page 1: 68 dpi-equivalent (below 120): text cells cannot be verified",
+   "ocr_cross_read: 1 disagreement(s) with the zoomed reading: page 1: no zoomed reading (not made: input_quality fails anyway (68 dpi-equivalent (below 120)))",
+   "model_rows_verified: 20 row(s) read by the model (page(s) 1): their balance check failed, so their amounts are not verified"
+  ],
+  "rows": 20,
+  "skipped_lines": 2,
+  "straight_through": false,
+  "warnings": [
+   "page 1: low_quality_input: low resolution, 68 dpi-equivalent (below 160), upscaled (Lanczos) to 2000 px for the model",
+   "page 1: tilted -1.4 degrees, straightened before the model read it"
+  ]
+ },
+ "recipe": {
+  "columns": {
+   "Belopp": "amount",
+   "Meddelande": "reference",
+   "Reskontradatum": "booking_date",
+   "Saldo": "balance",
+   "Text": "description",
+   "Transaktionsdatum": "value_date"
+  },
+  "extra_columns": [],
+  "id": "handelsbanken-image-f28841ff71539b33",
+  "location": null,
+  "method": "alias",
+  "origin": "alias",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "needs_review"
+}

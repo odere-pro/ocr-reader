@@ -1,0 +1,29 @@
+{
+ "account": {
+  "currency": null,
+  "holder": null,
+  "iban": null,
+  "number": null
+ },
+ "accounts": [],
+ "bank": {
+  "bic": null,
+  "confidence": 0.0,
+  "country": null,
+  "evidence": [],
+  "key": null,
+  "method": "none",
+  "name": null
+ },
+ "closing_balance": null,
+ "currency": null,
+ "file_type": null,
+ "layout_id": null,
+ "opening_balance": null,
+ "pending_rows": 0,
+ "period_end": null,
+ "period_start": null,
+ "schema_version": "3.0",
+ "source_columns": [],
+ "transactions": []
+}

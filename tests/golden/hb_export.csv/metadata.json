@@ -1,0 +1,198 @@
+{
+ "agent_actions": [],
+ "bank": {
+  "bic": "HANDSESS",
+  "confidence": 0.85,
+  "country": "SE",
+  "evidence": [
+   "known export header"
+  ],
+  "key": "handelsbanken",
+  "method": "rule",
+  "name": "Handelsbanken"
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "sheet",
+   "model": null,
+   "page": 1,
+   "rows": 46,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "841ce7a68fd2e3227f75f7ff8ccde4e38e7db33beb0027b52b56334bd47f565f",
+ "input": {
+  "delimiter": ";",
+  "encoding": "utf-8",
+  "file_type": "csv",
+  "filename": "hb_export.csv",
+  "mime": "text/csv",
+  "pages": 1,
+  "sha256": "f99bf48d097e0d34f7353d0b0b2726a97af4c87f1549d1cd72e6981fe8c5b7ae",
+  "sheets": [],
+  "size_bytes": 2855
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 0,
+  "execution_path": "deterministic",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 0,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": []
+ },
+ "normalisation": {
+  "currency_source": "statement",
+  "date_formats": {
+   "booking_date": "%Y-%m-%d",
+   "value_date": "%Y-%m-%d"
+  },
+  "decimal_mark": ",",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 1.0,
+  "accuracy_details": {
+   "actual_rows": 46,
+   "exact_rows": 46,
+   "expected_rows": 46,
+   "extra_rows": 0,
+   "mismatches": [],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 1.0,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "currency": 1.0,
+    "description": 1.0,
+    "reference": 1.0,
+    "value_date": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 45,
+   "pass_rate": 1.0
+  },
+  "bank_known": true,
+  "data_verified": true,
+  "date_check": {
+   "checked": 46,
+   "details": [],
+   "flagged": 0,
+   "period_end": null,
+   "period_start": null
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "46 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "balance_chain",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "opening/closing balance not printed",
+    "name": "opening_plus_sum_is_closing",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no independent line count",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no low-resolution or blurred page",
+    "name": "input_quality",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no page read from an image alone",
+    "name": "ocr_cross_read",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no rows read by the model",
+    "name": "model_rows_verified",
+    "passed": true
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [],
+  "rows": 46,
+  "skipped_lines": 0,
+  "straight_through": true,
+  "warnings": []
+ },
+ "recipe": {
+  "columns": {
+   "Belopp": "amount",
+   "Meddelande": "reference",
+   "Reskontradatum": "booking_date",
+   "Saldo": "balance",
+   "Text": "description",
+   "Transaktionsdatum": "value_date"
+  },
+  "extra_columns": [],
+  "id": "handelsbanken-csv-f28841ff71539b33",
+  "location": null,
+  "method": "recipe",
+  "origin": "builtin",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "ok"
+}

@@ -1,0 +1,198 @@
+{
+ "agent_actions": [],
+ "bank": {
+  "bic": "HANDSESS",
+  "confidence": 0.85,
+  "country": "SE",
+  "evidence": [
+   "known export header"
+  ],
+  "key": "handelsbanken",
+  "method": "rule",
+  "name": "Handelsbanken"
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "text",
+   "model": null,
+   "page": 1,
+   "rows": 22,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "e4bf33a362ace4be53d3054cbd90dea48b4adc37fb1de65d8db86756e8e6bf21",
+ "input": {
+  "delimiter": null,
+  "encoding": null,
+  "file_type": "pdf",
+  "filename": "digital.pdf",
+  "mime": "application/pdf",
+  "pages": 1,
+  "sha256": "191850b402e6629c8e48f0e1e3ca75eab7176782a77b04cc66b622e74f5eeb7c",
+  "sheets": [],
+  "size_bytes": 3337
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 0,
+  "execution_path": "deterministic",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 0,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": []
+ },
+ "normalisation": {
+  "currency_source": "statement",
+  "date_formats": {
+   "booking_date": "%Y-%m-%d",
+   "value_date": "%Y-%m-%d"
+  },
+  "decimal_mark": ",",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 1.0,
+  "accuracy_details": {
+   "actual_rows": 20,
+   "exact_rows": 20,
+   "expected_rows": 20,
+   "extra_rows": 0,
+   "mismatches": [],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 1.0,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "currency": 1.0,
+    "description": 1.0,
+    "reference": 1.0,
+    "value_date": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 19,
+   "pass_rate": 1.0
+  },
+  "bank_known": true,
+  "data_verified": true,
+  "date_check": {
+   "checked": 20,
+   "details": [],
+   "flagged": 0,
+   "period_end": "2026-03-16",
+   "period_start": "2026-03-03"
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "20 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "balance_chain",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "opening_plus_sum_is_closing",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no low-resolution or blurred page",
+    "name": "input_quality",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no page read from an image alone",
+    "name": "ocr_cross_read",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no rows read by the model",
+    "name": "model_rows_verified",
+    "passed": true
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [],
+  "rows": 20,
+  "skipped_lines": 2,
+  "straight_through": true,
+  "warnings": []
+ },
+ "recipe": {
+  "columns": {
+   "Belopp": "amount",
+   "Meddelande": "reference",
+   "Reskontradatum": "booking_date",
+   "Saldo": "balance",
+   "Text": "description",
+   "Transaktionsdatum": "value_date"
+  },
+  "extra_columns": [],
+  "id": "any-pdf-f28841ff71539b33",
+  "location": null,
+  "method": "recipe",
+  "origin": "builtin",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "ok"
+}
