@@ -1,0 +1,234 @@
+{
+ "agent_actions": [
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "zoomed reading in 2 band(s), tokens in [0, 0]",
+   "reason": "page 2: check the reading",
+   "step": "ocr_cross_read"
+  },
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "native reading at 150 dpi, tokens in 0",
+   "reason": "page 2: a text cell is tied between readings",
+   "step": "ocr_cross_read"
+  },
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "1 cell(s) differ over 3 reading(s); majority kept",
+   "reason": "page 2: vote the text cells",
+   "step": "ocr_cross_read"
+  }
+ ],
+ "bank": {
+  "bic": "HANDSESS",
+  "confidence": 0.85,
+  "country": "SE",
+  "evidence": [
+   "known export header"
+  ],
+  "key": "handelsbanken",
+  "method": "rule",
+  "name": "Handelsbanken"
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "text",
+   "model": null,
+   "page": 1,
+   "rows": 46,
+   "tables": 1,
+   "warnings": []
+  },
+  {
+   "attempts": 1,
+   "method": "ocr",
+   "model": "replay",
+   "page": 2,
+   "rows": 2,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "dc9de895715e2a6926690aa49fc7883440c3e3e765d476e04a6fded28ca55fcc",
+ "input": {
+  "delimiter": null,
+  "encoding": null,
+  "file_type": "pdf",
+  "filename": "mixed_digital_scan.pdf",
+  "mime": "application/pdf",
+  "pages": 2,
+  "sha256": "2b03937f63db8bf44201ecd0bbc82cc1cac2befd5da1f6a38647382836a58842",
+  "sheets": [],
+  "size_bytes": 85754
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 4,
+  "execution_path": "mixed",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 1,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": [
+   "replay"
+  ]
+ },
+ "normalisation": {
+  "currency_source": "statement",
+  "date_formats": {
+   "booking_date": "%Y-%m-%d",
+   "value_date": "%Y-%m-%d"
+  },
+  "decimal_mark": ",",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 0.996894,
+  "accuracy_details": {
+   "actual_rows": 46,
+   "exact_rows": 45,
+   "expected_rows": 46,
+   "extra_rows": 0,
+   "mismatches": [
+    "row 46: description: expected 'COOP KONSUM ÅNGSTRÖM', got 'COOP KONSUM ÄNGSTRÖM'"
+   ],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 1.0,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "currency": 1.0,
+    "description": 0.9782608695652174,
+    "reference": 1.0,
+    "value_date": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 45,
+   "pass_rate": 1.0
+  },
+  "bank_known": true,
+  "data_verified": false,
+  "date_check": {
+   "checked": 46,
+   "details": [],
+   "flagged": 0,
+   "period_end": "2026-04-10",
+   "period_start": "2026-03-03"
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "46 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "balance_chain",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "opening_plus_sum_is_closing",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no independent line count",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "page(s) 2: rows balance-verified, zoomed reading made",
+    "name": "input_quality",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "2 disagreement(s) with the zoomed reading: page 2: row 1: description 'COOP KONSUM ÄNGSTRÖM' vs 'COOP KONSUM ÅNGSTRÖM'; page 2: readings differ, table 1 row 1 description: page 'COOP KONSUM ÄNGSTRÖM', zoom 'COOP KONSUM ÅNGSTRÖM', native 'COOP KONSUM ÄNGSTRÖM' → 'COOP KONSUM ÄNGSTRÖM'",
+    "name": "ocr_cross_read",
+    "passed": false
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "model_rows_verified",
+    "passed": true
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [
+   "ocr_cross_read: 2 disagreement(s) with the zoomed reading: page 2: row 1: description 'COOP KONSUM ÄNGSTRÖM' vs 'COOP KONSUM ÅNGSTRÖM'; page 2: readings differ, table 1 row 1 description: page 'COOP KONSUM ÄNGSTRÖM', zoom 'COOP KONSUM ÅNGSTRÖM', native 'COOP KONSUM ÄNGSTRÖM' → 'COOP KONSUM ÄNGSTRÖM'"
+  ],
+  "rows": 46,
+  "skipped_lines": 2,
+  "straight_through": false,
+  "warnings": [
+   "page 2: low_quality_input: low resolution, 150 dpi-equivalent (below 160), upscaled (Lanczos) to 2000 px for the model"
+  ]
+ },
+ "recipe": {
+  "columns": {
+   "Belopp": "amount",
+   "Meddelande": "reference",
+   "Reskontradatum": "booking_date",
+   "Saldo": "balance",
+   "Text": "description",
+   "Transaktionsdatum": "value_date"
+  },
+  "extra_columns": [],
+  "id": "any-pdf-f28841ff71539b33",
+  "location": null,
+  "method": "recipe",
+  "origin": "builtin",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "needs_review"
+}

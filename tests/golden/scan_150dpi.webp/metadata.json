@@ -1,0 +1,209 @@
+{
+ "agent_actions": [
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "zoomed reading in 2 band(s), tokens in [0, 0]",
+   "reason": "page 1: check the reading",
+   "step": "ocr_cross_read"
+  }
+ ],
+ "bank": {
+  "bic": "HANDSESS",
+  "confidence": 0.85,
+  "country": "SE",
+  "evidence": [
+   "known export header"
+  ],
+  "key": "handelsbanken",
+  "method": "rule",
+  "name": "Handelsbanken"
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "ocr",
+   "model": "replay",
+   "page": 1,
+   "rows": 22,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "d8fded3c45559e869da853c0d7116ac1513fe0958af37341c61049addfdfd06e",
+ "input": {
+  "delimiter": null,
+  "encoding": null,
+  "file_type": "image",
+  "filename": "scan_150dpi.webp",
+  "mime": "image/webp",
+  "pages": 1,
+  "sha256": "fbfd33c7c50b954ede489176e70d687cae6c1dd0f27fbe674dcdf315b1c1ef56",
+  "sheets": [],
+  "size_bytes": 103558
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 3,
+  "execution_path": "vlm",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 1,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": [
+   "replay"
+  ]
+ },
+ "normalisation": {
+  "currency_source": "statement",
+  "date_formats": {
+   "booking_date": "%Y-%m-%d",
+   "value_date": "%Y-%m-%d"
+  },
+  "decimal_mark": ",",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 1.0,
+  "accuracy_details": {
+   "actual_rows": 20,
+   "exact_rows": 20,
+   "expected_rows": 20,
+   "extra_rows": 0,
+   "mismatches": [],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 1.0,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "currency": 1.0,
+    "description": 1.0,
+    "reference": 1.0,
+    "value_date": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 19,
+   "pass_rate": 1.0
+  },
+  "bank_known": true,
+  "data_verified": true,
+  "date_check": {
+   "checked": 20,
+   "details": [],
+   "flagged": 0,
+   "period_end": "2026-03-16",
+   "period_start": "2026-03-03"
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "20 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "balance_chain",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "opening_plus_sum_is_closing",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no independent line count",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "page(s) 1: rows balance-verified, zoomed reading made",
+    "name": "input_quality",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "ocr_cross_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "model_rows_verified",
+    "passed": true
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [],
+  "rows": 20,
+  "skipped_lines": 2,
+  "straight_through": true,
+  "warnings": [
+   "page 1: low_quality_input: low resolution, 150 dpi-equivalent (below 160), upscaled (Lanczos) to 2000 px for the model"
+  ]
+ },
+ "recipe": {
+  "columns": {
+   "Belopp": "amount",
+   "Meddelande": "reference",
+   "Reskontradatum": "booking_date",
+   "Saldo": "balance",
+   "Text": "description",
+   "Transaktionsdatum": "value_date"
+  },
+  "extra_columns": [],
+  "id": "handelsbanken-image-f28841ff71539b33",
+  "location": null,
+  "method": "alias",
+  "origin": "alias",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "ok"
+}

@@ -1,0 +1,202 @@
+{
+ "agent_actions": [],
+ "bank": {
+  "bic": null,
+  "confidence": 0.0,
+  "country": null,
+  "evidence": [
+   "printed name 'Handelbank Nord' differs from Handelsbanken column evidence"
+  ],
+  "key": null,
+  "method": "none",
+  "name": null
+ },
+ "error": null,
+ "error_code": null,
+ "extraction": [
+  {
+   "attempts": 1,
+   "method": "sheet",
+   "model": null,
+   "page": 1,
+   "rows": 46,
+   "tables": 1,
+   "warnings": []
+  }
+ ],
+ "idempotency_key": "f024f1f1225360604d8caeec7ab30cc75a378df664cc1f00e8983756e6a682b8",
+ "input": {
+  "delimiter": null,
+  "encoding": null,
+  "file_type": "xlsx",
+  "filename": "statement.xlsx",
+  "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "pages": null,
+  "sha256": "0e704df16dd09e779a69bdaa88153b061138f004fbac979d2cbffc0d2093b80d",
+  "sheets": [
+   "Transaktioner"
+  ],
+  "size_bytes": 7350
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 0,
+  "execution_path": "deterministic",
+  "model": "qwen3.5:latest",
+  "pages_vlm": 0,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": []
+ },
+ "normalisation": {
+  "currency_source": null,
+  "date_formats": {
+   "booking_date": "%Y-%m-%d",
+   "value_date": "%Y-%m-%d"
+  },
+  "decimal_mark": ".",
+  "sign_convention": "signed",
+  "source_order": "ascending"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": 1.0,
+  "accuracy_details": {
+   "actual_rows": 46,
+   "exact_rows": 46,
+   "expected_rows": 46,
+   "extra_rows": 0,
+   "mismatches": [],
+   "missing_rows": 0,
+   "per_column": {
+    "amount": 1.0,
+    "balance": 1.0,
+    "booking_date": 1.0,
+    "description": 1.0,
+    "value_date": 1.0
+   }
+  },
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 45,
+   "pass_rate": 1.0
+  },
+  "bank_known": false,
+  "data_verified": true,
+  "date_check": {
+   "checked": 46,
+   "details": [],
+   "flagged": 0,
+   "period_end": null,
+   "period_start": null
+  },
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
+  "failed_pages": 0,
+  "gates": [
+   {
+    "applicable": true,
+    "detail": "46 transaction(s)",
+    "name": "rows_found",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "no_parse_errors",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "balance_chain",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "opening/closing balance not printed",
+    "name": "opening_plus_sum_is_closing",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "signs_verified",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "dates",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no independent line count",
+    "name": "row_count",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "all_pages_read",
+    "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "",
+    "name": "page_checks",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no low-resolution or blurred page",
+    "name": "input_quality",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no page read from an image alone",
+    "name": "ocr_cross_read",
+    "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no rows read by the model",
+    "name": "model_rows_verified",
+    "passed": true
+   }
+  ],
+  "parse_errors": 0,
+  "review_reasons": [],
+  "rows": 46,
+  "skipped_lines": 0,
+  "straight_through": false,
+  "warnings": []
+ },
+ "recipe": {
+  "columns": {
+   "Belopp": "amount",
+   "Kategori": "extra",
+   "Reskontradatum": "booking_date",
+   "Saldo": "balance",
+   "Text": "description",
+   "Transaktionsdatum": "value_date",
+   "Verifikationsnr": "extra"
+  },
+  "extra_columns": [
+   "Verifikationsnr",
+   "Kategori"
+  ],
+  "id": "any-xlsx-ee8235dc30432679",
+  "location": null,
+  "method": "recipe",
+  "origin": "builtin",
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "ok"
+}

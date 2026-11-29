@@ -1,0 +1,87 @@
+{
+ "agent_actions": [],
+ "bank": {
+  "bic": null,
+  "confidence": 0.0,
+  "country": null,
+  "evidence": [],
+  "key": null,
+  "method": "none",
+  "name": null
+ },
+ "error": "the PDF is password-protected",
+ "error_code": "encrypted_file",
+ "extraction": [],
+ "idempotency_key": "8f4fadfd1aae82a95e88dec25a3ba02ec8d9c04aa01617c7c0c1ad37bfd7a12b",
+ "input": {
+  "delimiter": null,
+  "encoding": null,
+  "file_type": "unknown",
+  "filename": "protected.pdf",
+  "mime": null,
+  "pages": null,
+  "sha256": "a49016c66d8f2c22c8e03501a7fdd7b54872945367a1a3685e95f4ac2d5e72b3",
+  "sheets": [],
+  "size_bytes": 3860
+ },
+ "interface": "cli",
+ "models": {
+  "calls": 0,
+  "execution_path": null,
+  "model": "qwen3.5:latest",
+  "pages_vlm": 0,
+  "prompt_hash": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "used": []
+ },
+ "normalisation": {
+  "currency_source": null,
+  "date_formats": {},
+  "decimal_mark": null,
+  "sign_convention": null,
+  "source_order": "unknown"
+ },
+ "quality": {
+  "accounts": [],
+  "accuracy": null,
+  "accuracy_details": null,
+  "balance_check": {
+   "breaks": 0,
+   "details": [],
+   "links": 0,
+   "pass_rate": null
+  },
+  "bank_known": false,
+  "data_verified": false,
+  "date_check": {
+   "checked": 0,
+   "details": [],
+   "flagged": 0,
+   "period_end": null,
+   "period_start": null
+  },
+  "error_rate": 0.0,
+  "estimated_quality": null,
+  "failed_pages": 0,
+  "gates": [],
+  "parse_errors": 0,
+  "review_reasons": [],
+  "rows": 0,
+  "skipped_lines": 0,
+  "straight_through": false,
+  "warnings": []
+ },
+ "recipe": {
+  "columns": {},
+  "extra_columns": [],
+  "id": null,
+  "location": null,
+  "method": "none",
+  "origin": null,
+  "revisions": 0,
+  "saved": false
+ },
+ "schema_version": "3.0",
+ "status": "failed"
+}
