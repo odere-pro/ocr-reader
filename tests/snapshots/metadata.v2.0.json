@@ -1,0 +1,959 @@
+{
+  "$defs": {
+    "AgentAction": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "seconds": {
+          "default": 0.0,
+          "title": "Seconds",
+          "type": "number"
+        },
+        "step": {
+          "enum": [
+            "ocr_retry",
+            "ocr_cross_read",
+            "bank_detection",
+            "recipe_draft"
+          ],
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "reason",
+        "outcome"
+      ],
+      "title": "AgentAction",
+      "type": "object"
+    },
+    "BalanceCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "breaks": {
+          "default": 0,
+          "title": "Breaks",
+          "type": "integer"
+        },
+        "details": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        },
+        "links": {
+          "default": 0,
+          "title": "Links",
+          "type": "integer"
+        },
+        "pass_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pass Rate"
+        }
+      },
+      "title": "BalanceCheck",
+      "type": "object"
+    },
+    "BankInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "bic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bic"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO 3166-1 alpha-2.",
+          "title": "Country"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stable id of a registered bank; never renamed.",
+          "title": "Key"
+        },
+        "method": {
+          "default": "none",
+          "description": "rule = registry evidence; model = named by the model; recipe = the format's recipe.",
+          "enum": [
+            "rule",
+            "model",
+            "recipe",
+            "none"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "title": "BankInfo",
+      "type": "object"
+    },
+    "DateCheck": {
+      "additionalProperties": false,
+      "description": "Dates the balance chain can't verify: order, value-date gap, statement period.",
+      "properties": {
+        "checked": {
+          "default": 0,
+          "title": "Checked",
+          "type": "integer"
+        },
+        "details": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        },
+        "flagged": {
+          "default": 0,
+          "title": "Flagged",
+          "type": "integer"
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period End"
+        },
+        "period_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Start"
+        }
+      },
+      "title": "DateCheck",
+      "type": "object"
+    },
+    "EnvironmentInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "model_server": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Process that served the model port (checked to be local).",
+          "title": "Model Server"
+        },
+        "offline_guard": {
+          "default": true,
+          "title": "Offline Guard",
+          "type": "boolean"
+        },
+        "ollama_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ollama Version"
+        },
+        "os": {
+          "title": "Os",
+          "type": "string"
+        },
+        "python": {
+          "title": "Python",
+          "type": "string"
+        },
+        "tool_version": {
+          "title": "Tool Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "os",
+        "python",
+        "tool_version"
+      ],
+      "title": "EnvironmentInfo",
+      "type": "object"
+    },
+    "Gate": {
+      "additionalProperties": false,
+      "properties": {
+        "applicable": {
+          "default": true,
+          "title": "Applicable",
+          "type": "boolean"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "passed"
+      ],
+      "title": "Gate",
+      "type": "object"
+    },
+    "InputInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "delimiter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delimiter"
+        },
+        "encoding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Encoding"
+        },
+        "file_type": {
+          "description": "pdf, image, xlsx, xls, ods, html, csv, txt, camt053, ofx, mt940",
+          "title": "File Type",
+          "type": "string"
+        },
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "mime": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mime"
+        },
+        "pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pages"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "sheets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sheets",
+          "type": "array"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "filename",
+        "file_type",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "InputInfo",
+      "type": "object"
+    },
+    "ModelsInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "calls": {
+          "default": 0,
+          "title": "Calls",
+          "type": "integer"
+        },
+        "execution_path": {
+          "anyOf": [
+            {
+              "enum": [
+                "deterministic",
+                "vlm",
+                "mixed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "deterministic = no page needed the model; vlm = every page did; mixed = both.",
+          "title": "Execution route"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The one local model (vision + text).",
+          "title": "Model"
+        },
+        "pages_vlm": {
+          "default": 0,
+          "description": "Pages read by the vision model (extraction method ocr*).",
+          "title": "Pages Vlm",
+          "type": "integer"
+        },
+        "prompt_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "sha256[:16] of the vision system+user and text-agent prompt templates used (None: no model call).",
+          "title": "Prompt Hash"
+        },
+        "tokens_in": {
+          "default": 0,
+          "description": "Prompt tokens summed over all model calls (0 = not reported).",
+          "title": "Tokens In",
+          "type": "integer"
+        },
+        "tokens_out": {
+          "default": 0,
+          "description": "Completion tokens summed over all model calls (0 = not reported).",
+          "title": "Tokens Out",
+          "type": "integer"
+        },
+        "used": {
+          "description": "Models actually called in this job.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Used",
+          "type": "array"
+        }
+      },
+      "title": "ModelsInfo",
+      "type": "object"
+    },
+    "NormalisationInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "currency_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency Source"
+        },
+        "date_formats": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Date Formats",
+          "type": "object"
+        },
+        "decimal_mark": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decimal Mark"
+        },
+        "sign_convention": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sign Convention"
+        },
+        "source_order": {
+          "default": "unknown",
+          "enum": [
+            "ascending",
+            "descending",
+            "unknown"
+          ],
+          "title": "Source Order",
+          "type": "string"
+        }
+      },
+      "title": "NormalisationInfo",
+      "type": "object"
+    },
+    "PageExtraction": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "default": 1,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "method": {
+          "enum": [
+            "text",
+            "ocr",
+            "ocr+text_layer",
+            "sheet"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "page": {
+          "title": "Page",
+          "type": "integer"
+        },
+        "rows": {
+          "default": 0,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "seconds": {
+          "default": 0.0,
+          "title": "Seconds",
+          "type": "number"
+        },
+        "tables": {
+          "default": 0,
+          "title": "Tables",
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "page",
+        "method"
+      ],
+      "title": "PageExtraction",
+      "type": "object"
+    },
+    "Quality": {
+      "additionalProperties": false,
+      "properties": {
+        "accuracy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cell accuracy vs ground truth; only when one was supplied.",
+          "title": "Accuracy"
+        },
+        "accuracy_details": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accuracy Details"
+        },
+        "balance_check": {
+          "$ref": "#/$defs/BalanceCheck"
+        },
+        "bank_known": {
+          "default": false,
+          "description": "The issuing bank was identified.",
+          "title": "Bank Known",
+          "type": "boolean"
+        },
+        "data_verified": {
+          "default": false,
+          "description": "Rows found, no parse errors or failed pages, balance chain and date checks all pass.",
+          "title": "Data Verified",
+          "type": "boolean"
+        },
+        "date_check": {
+          "$ref": "#/$defs/DateCheck"
+        },
+        "error_rate": {
+          "default": 0.0,
+          "title": "Error Rate",
+          "type": "number"
+        },
+        "estimated_quality": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0..1 estimate from balance pass rate and parse errors.",
+          "title": "Estimated Quality"
+        },
+        "failed_pages": {
+          "default": 0,
+          "title": "Failed Pages",
+          "type": "integer"
+        },
+        "gates": {
+          "description": "rows_found, no_parse_errors, balance_chain, opening_plus_sum_is_closing, signs_verified, dates, row_count, all_pages_read, page_checks; for model-read images also input_quality (fails for a low-resolution or blurred page: its text cells cannot be verified) and ocr_cross_read (two readings of the page, from two renderings, agree).",
+          "items": {
+            "$ref": "#/$defs/Gate"
+          },
+          "title": "Gates",
+          "type": "array"
+        },
+        "parse_errors": {
+          "default": 0,
+          "title": "Parse Errors",
+          "type": "integer"
+        },
+        "review_reasons": {
+          "description": "Why the result needs a human look.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Review Reasons",
+          "type": "array"
+        },
+        "rows": {
+          "default": 0,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "skipped_lines": {
+          "default": 0,
+          "description": "Balance/subtotal/section lines left out on purpose.",
+          "title": "Skipped Lines",
+          "type": "integer"
+        },
+        "straight_through": {
+          "default": false,
+          "description": "North star per job: data_verified and bank_known — no human step needed.",
+          "title": "Straight Through",
+          "type": "boolean"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "title": "Quality",
+      "type": "object"
+    },
+    "RecipeInfo": {
+      "additionalProperties": false,
+      "description": "Which recipe turned the source table into the common schema, and where it came from.",
+      "properties": {
+        "columns": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Source header → standard field or 'extra'.",
+          "title": "Columns",
+          "type": "object"
+        },
+        "extra_columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Extra Columns",
+          "type": "array"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "method": {
+          "default": "none",
+          "description": "recipe = stored recipe (no AI); alias = built from known header names; model = drafted",
+          "enum": [
+            "recipe",
+            "alias",
+            "model",
+            "none"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "builtin | alias | model | manual",
+          "title": "Origin"
+        },
+        "revisions": {
+          "default": 0,
+          "title": "Revisions",
+          "type": "integer"
+        },
+        "saved": {
+          "default": false,
+          "title": "Saved",
+          "type": "boolean"
+        }
+      },
+      "title": "RecipeInfo",
+      "type": "object"
+    },
+    "Timings": {
+      "additionalProperties": false,
+      "properties": {
+        "per_page_s": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Per Page S",
+          "type": "array"
+        },
+        "stages": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Seconds per stage.",
+          "title": "Stages",
+          "type": "object"
+        },
+        "total_s": {
+          "default": 0.0,
+          "title": "Total S",
+          "type": "number"
+        }
+      },
+      "title": "Timings",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "agent_actions": {
+      "items": {
+        "$ref": "#/$defs/AgentAction"
+      },
+      "title": "Agent Actions",
+      "type": "array"
+    },
+    "bank": {
+      "$ref": "#/$defs/BankInfo"
+    },
+    "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/EnvironmentInfo"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Code"
+    },
+    "extraction": {
+      "items": {
+        "$ref": "#/$defs/PageExtraction"
+      },
+      "title": "Extraction",
+      "type": "array"
+    },
+    "idempotency_key": {
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "input": {
+      "$ref": "#/$defs/InputInfo"
+    },
+    "interface": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Entry point: cli, api, mcp, ...",
+      "title": "Interface"
+    },
+    "job_id": {
+      "description": "Deterministic from file + options: a retried request gets the same id.",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "models": {
+      "$ref": "#/$defs/ModelsInfo"
+    },
+    "normalisation": {
+      "$ref": "#/$defs/NormalisationInfo"
+    },
+    "quality": {
+      "$ref": "#/$defs/Quality"
+    },
+    "recipe": {
+      "$ref": "#/$defs/RecipeInfo"
+    },
+    "run_id": {
+      "description": "Unique per execution.",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "default": "ok",
+      "description": "ok = every gate passed; needs_review = output with reasons; failed = no output",
+      "enum": [
+        "ok",
+        "needs_review",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "timings": {
+      "$ref": "#/$defs/Timings"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Caller's trace id, for correlating logs across services.",
+      "title": "Trace Id"
+    }
+  },
+  "required": [
+    "job_id",
+    "run_id",
+    "idempotency_key",
+    "created",
+    "input",
+    "environment"
+  ],
+  "title": "ProcessMetadata",
+  "type": "object"
+}

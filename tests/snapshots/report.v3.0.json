@@ -1,0 +1,587 @@
+{
+  "$defs": {
+    "AccountInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "holder": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Holder"
+        },
+        "iban": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Iban"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number"
+        }
+      },
+      "title": "AccountInfo",
+      "type": "object"
+    },
+    "AccountStatement": {
+      "additionalProperties": false,
+      "description": "One account in one currency: what the report says of its rows.",
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/AccountInfo"
+        },
+        "closing_balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Closing Balance"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "opening_balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opening Balance"
+        },
+        "pending_rows": {
+          "default": 0,
+          "description": "Rows not booked yet. They are in no total and no transaction.",
+          "title": "Pending Rows",
+          "type": "integer"
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period End"
+        },
+        "period_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Start"
+        },
+        "rows": {
+          "default": 0,
+          "description": "Transactions with this entry's ``account_index``.",
+          "title": "Rows",
+          "type": "integer"
+        }
+      },
+      "title": "AccountStatement",
+      "type": "object"
+    },
+    "BankInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "bic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bic"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO 3166-1 alpha-2.",
+          "title": "Country"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stable id of a registered bank; never renamed.",
+          "title": "Key"
+        },
+        "method": {
+          "default": "none",
+          "description": "rule = registry evidence; model = named by the model; recipe = the format's recipe.",
+          "enum": [
+            "rule",
+            "model",
+            "recipe",
+            "none"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "title": "BankInfo",
+      "type": "object"
+    },
+    "Transaction": {
+      "additionalProperties": false,
+      "properties": {
+        "account_index": {
+          "default": 0,
+          "description": "Index into the report's ``accounts``.",
+          "minimum": 0,
+          "title": "Account Index",
+          "type": "integer"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Signed amount: negative = money out. Exact, never rounded, at least two decimals.",
+          "title": "Amount"
+        },
+        "balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Running balance after this transaction, if the source has it.",
+          "title": "Balance"
+        },
+        "balance_verified": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "True when previous balance + amount = this balance; False when not; None if not checkable.",
+          "title": "Balance Verified"
+        },
+        "bank_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The bank's own id of the entry: voucher number, FITID, AcctSvcrRef.",
+          "title": "Bank Reference"
+        },
+        "booking_date": {
+          "description": "Date the bank booked the transaction (Reskontradatum, Bokföringsdag).",
+          "format": "date",
+          "title": "Booking Date",
+          "type": "string"
+        },
+        "counterparty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counterparty"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO 4217 code.",
+          "title": "Currency"
+        },
+        "description": {
+          "description": "Original description text, whitespace-normalised.",
+          "title": "Description",
+          "type": "string"
+        },
+        "description_raw": {
+          "default": "",
+          "description": "Description as read: inner whitespace is kept.",
+          "title": "Description Raw",
+          "type": "string"
+        },
+        "extra": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Source columns with no standard field.",
+          "title": "Extra",
+          "type": "object"
+        },
+        "extraction_method": {
+          "anyOf": [
+            {
+              "enum": [
+                "text",
+                "ocr",
+                "ocr+text_layer",
+                "sheet"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How the source page was read; None in reports written before this field existed.",
+          "title": "Extraction Method"
+        },
+        "raw": {
+          "description": "The source cells, one per ``source_columns`` entry. A line wrapped under the row is only in ``description_raw``. Empty when the row's table differs from those columns.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Raw",
+          "type": "array"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Message / reference / OCR number from a mapped column.",
+          "title": "Reference"
+        },
+        "source_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "1-based page (PDF/image) or sheet number.",
+          "title": "Source Page"
+        },
+        "source_row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "1-based row within the source table.",
+          "title": "Source Row"
+        },
+        "transaction_id": {
+          "description": "Stable id: hash of account, date, amount, description, occurrence.",
+          "title": "Transaction Id",
+          "type": "string"
+        },
+        "value_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Transaction / value date when the source has one.",
+          "title": "Value Date"
+        }
+      },
+      "required": [
+        "transaction_id",
+        "booking_date",
+        "description",
+        "amount"
+      ],
+      "title": "Transaction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "With several ``accounts``, ``account`` is empty, the balances are null and ``currency`` is the common one.",
+  "properties": {
+    "account": {
+      "$ref": "#/$defs/AccountInfo"
+    },
+    "accounts": {
+      "description": "One per account and currency, in file order; one for an ordinary file. Empty when the run failed.",
+      "items": {
+        "$ref": "#/$defs/AccountStatement"
+      },
+      "title": "Accounts",
+      "type": "array"
+    },
+    "bank": {
+      "$ref": "#/$defs/BankInfo"
+    },
+    "closing_balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closing Balance"
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Currency"
+    },
+    "file_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Format by content; the values of ``InputInfo.file_type``.",
+      "title": "File Type"
+    },
+    "layout_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Recipe that read the file; the same for one format.",
+      "title": "Layout Id"
+    },
+    "opening_balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Opening Balance"
+    },
+    "pending_rows": {
+      "default": 0,
+      "description": "Rows not booked yet. They are in no total and no transaction.",
+      "title": "Pending Rows",
+      "type": "integer"
+    },
+    "period_end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Period End"
+    },
+    "period_start": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Period Start"
+    },
+    "schema_version": {
+      "default": "3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_columns": {
+      "description": "Header cells as the source spells them.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Columns",
+      "type": "array"
+    },
+    "transactions": {
+      "description": "Accounts in the order of ``accounts``, each oldest first.",
+      "items": {
+        "$ref": "#/$defs/Transaction"
+      },
+      "title": "Transactions",
+      "type": "array"
+    }
+  },
+  "title": "StatementReport",
+  "type": "object"
+}
