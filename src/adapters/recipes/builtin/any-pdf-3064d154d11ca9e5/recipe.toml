@@ -1,0 +1,43 @@
+id = "any-pdf-3064d154d11ca9e5"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Bokført, Rentedato, Forklaring, Ut av konto, Inn på konto, Saldo (fixture)"
+columns = [
+    { source = "Bokført", field = "booking_date", date_format = "%d.%m.%Y" },
+    { source = "Rentedato", field = "value_date", date_format = "%d.%m.%Y" },
+    { source = "Forklaring", field = "description" },
+    { source = "Ut av konto", field = "debit" },
+    { source = "Inn på konto", field = "credit" },
+    { source = "Saldo", field = "balance" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "bokført",
+    "rentedato",
+    "forklaring",
+    "utavkonto",
+    "innpåkonto",
+    "saldo",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "debit_credit"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

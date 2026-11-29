@@ -1,0 +1,471 @@
+{
+ "header": [
+  "Reskontradatum",
+  "Transaktionsdatum",
+  "Text",
+  "Belopp",
+  "Saldo",
+  "Verifikationsnr",
+  "Kategori"
+ ],
+ "rows": [
+  [
+   "2026-09-28",
+   "2026-09-28",
+   "RÄNTA BOLÅN 8523 114 556",
+   "-24418.52",
+   "92581.48",
+   "V100001",
+   "Car"
+  ],
+  [
+   "2026-09-28",
+   "2026-09-27",
+   "AMORTERING BOLÅN",
+   "-9000",
+   "83581.48",
+   "V100002",
+   "Groceries"
+  ],
+  [
+   "2026-09-28",
+   "2026-09-28",
+   "WOK & GRILL KISTA",
+   "-109",
+   "83472.48",
+   "V100003",
+   "Car"
+  ],
+  [
+   "2026-09-29",
+   "2026-09-28",
+   "SWISH BETALNING Maria K",
+   "-650",
+   "82822.48",
+   "V100004",
+   "Groceries"
+  ],
+  [
+   "2026-09-29",
+   "2026-09-29",
+   "LÖN TECHNOVA ENGINEERING AB",
+   "150000",
+   "232822.48",
+   "V100005",
+   "Car"
+  ],
+  [
+   "2026-09-29",
+   "2026-09-28",
+   "ICA NÄRA SALTSJÖ-BOO",
+   "-1234.56",
+   "231587.92",
+   "V100006",
+   "Groceries"
+  ],
+  [
+   "2026-09-30",
+   "2026-09-30",
+   "ÖVERFÖRING SPARKONTO",
+   "-5000",
+   "226587.92",
+   "V100007",
+   "Car"
+  ],
+  [
+   "2026-09-30",
+   "2026-09-29",
+   "SYSTEMBOLAGET; SICKLA",
+   "-628.02",
+   "225959.9",
+   "V100008",
+   "Groceries"
+  ],
+  [
+   "2026-09-30",
+   "2026-09-30",
+   "CIRCLE K, NACKA",
+   "-0.5",
+   "225959.4",
+   "V100009",
+   "Car"
+  ],
+  [
+   "2026-10-01",
+   "2026-09-30",
+   "BUTIK \"LILLA\"",
+   "12",
+   "225971.4",
+   "V100010",
+   "Groceries"
+  ],
+  [
+   "2026-10-01",
+   "2026-10-01",
+   "RÄNTA BOLÅN 8523 114 556",
+   "-24418.52",
+   "201552.88",
+   "V100011",
+   "Car"
+  ],
+  [
+   "2026-10-01",
+   "2026-09-30",
+   "AMORTERING BOLÅN",
+   "-9000",
+   "192552.88",
+   "V100012",
+   "Groceries"
+  ],
+  [
+   "2026-10-02",
+   "2026-10-02",
+   "WOK & GRILL KISTA",
+   "-109",
+   "192443.88",
+   "V100013",
+   "Car"
+  ],
+  [
+   "2026-10-02",
+   "2026-10-01",
+   "SWISH BETALNING Maria K",
+   "-650",
+   "191793.88",
+   "V100014",
+   "Groceries"
+  ],
+  [
+   "2026-10-02",
+   "2026-10-02",
+   "LÖN TECHNOVA ENGINEERING AB",
+   "150000",
+   "341793.88",
+   "V100015",
+   "Car"
+  ],
+  [
+   "2026-10-03",
+   "2026-10-02",
+   "ICA NÄRA SALTSJÖ-BOO",
+   "-1234.56",
+   "340559.32",
+   "V100016",
+   "Groceries"
+  ],
+  [
+   "2026-10-03",
+   "2026-10-03",
+   "ÖVERFÖRING SPARKONTO",
+   "-5000",
+   "335559.32",
+   "V100017",
+   "Car"
+  ],
+  [
+   "2026-10-03",
+   "2026-10-02",
+   "SYSTEMBOLAGET; SICKLA",
+   "-628.02",
+   "334931.3",
+   "V100018",
+   "Groceries"
+  ],
+  [
+   "2026-10-04",
+   "2026-10-04",
+   "CIRCLE K, NACKA",
+   "-0.5",
+   "334930.8",
+   "V100019",
+   "Car"
+  ],
+  [
+   "2026-10-04",
+   "2026-10-03",
+   "BUTIK \"LILLA\"",
+   "12",
+   "334942.8",
+   "V100020",
+   "Groceries"
+  ],
+  [
+   "2026-10-04",
+   "2026-10-04",
+   "RÄNTA BOLÅN 8523 114 556",
+   "-24418.52",
+   "310524.28",
+   "V100021",
+   "Car"
+  ],
+  [
+   "2026-10-05",
+   "2026-10-04",
+   "AMORTERING BOLÅN",
+   "-9000",
+   "301524.28",
+   "V100022",
+   "Groceries"
+  ],
+  [
+   "2026-10-05",
+   "2026-10-05",
+   "WOK & GRILL KISTA",
+   "-109",
+   "301415.28",
+   "V100023",
+   "Car"
+  ],
+  [
+   "2026-10-05",
+   "2026-10-04",
+   "SWISH BETALNING Maria K",
+   "-650",
+   "300765.28",
+   "V100024",
+   "Groceries"
+  ]
+ ],
+ "expected": [
+  {
+   "booking_date": "2026-09-28",
+   "value_date": "2026-09-28",
+   "description": "RÄNTA BOLÅN 8523 114 556",
+   "amount": "-24418.52",
+   "currency": "",
+   "balance": "92581.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-28",
+   "value_date": "2026-09-27",
+   "description": "AMORTERING BOLÅN",
+   "amount": "-9000.00",
+   "currency": "",
+   "balance": "83581.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-28",
+   "value_date": "2026-09-28",
+   "description": "WOK & GRILL KISTA",
+   "amount": "-109.00",
+   "currency": "",
+   "balance": "83472.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-29",
+   "value_date": "2026-09-28",
+   "description": "SWISH BETALNING Maria K",
+   "amount": "-650.00",
+   "currency": "",
+   "balance": "82822.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-29",
+   "value_date": "2026-09-29",
+   "description": "LÖN TECHNOVA ENGINEERING AB",
+   "amount": "150000.00",
+   "currency": "",
+   "balance": "232822.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-29",
+   "value_date": "2026-09-28",
+   "description": "ICA NÄRA SALTSJÖ-BOO",
+   "amount": "-1234.56",
+   "currency": "",
+   "balance": "231587.92",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-30",
+   "value_date": "2026-09-30",
+   "description": "ÖVERFÖRING SPARKONTO",
+   "amount": "-5000.00",
+   "currency": "",
+   "balance": "226587.92",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-30",
+   "value_date": "2026-09-29",
+   "description": "SYSTEMBOLAGET; SICKLA",
+   "amount": "-628.02",
+   "currency": "",
+   "balance": "225959.90",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-30",
+   "value_date": "2026-09-30",
+   "description": "CIRCLE K, NACKA",
+   "amount": "-0.50",
+   "currency": "",
+   "balance": "225959.40",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-01",
+   "value_date": "2026-09-30",
+   "description": "BUTIK \"LILLA\"",
+   "amount": "12.00",
+   "currency": "",
+   "balance": "225971.40",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-01",
+   "value_date": "2026-10-01",
+   "description": "RÄNTA BOLÅN 8523 114 556",
+   "amount": "-24418.52",
+   "currency": "",
+   "balance": "201552.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-01",
+   "value_date": "2026-09-30",
+   "description": "AMORTERING BOLÅN",
+   "amount": "-9000.00",
+   "currency": "",
+   "balance": "192552.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-02",
+   "value_date": "2026-10-02",
+   "description": "WOK & GRILL KISTA",
+   "amount": "-109.00",
+   "currency": "",
+   "balance": "192443.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-02",
+   "value_date": "2026-10-01",
+   "description": "SWISH BETALNING Maria K",
+   "amount": "-650.00",
+   "currency": "",
+   "balance": "191793.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-02",
+   "value_date": "2026-10-02",
+   "description": "LÖN TECHNOVA ENGINEERING AB",
+   "amount": "150000.00",
+   "currency": "",
+   "balance": "341793.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-03",
+   "value_date": "2026-10-02",
+   "description": "ICA NÄRA SALTSJÖ-BOO",
+   "amount": "-1234.56",
+   "currency": "",
+   "balance": "340559.32",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-03",
+   "value_date": "2026-10-03",
+   "description": "ÖVERFÖRING SPARKONTO",
+   "amount": "-5000.00",
+   "currency": "",
+   "balance": "335559.32",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-03",
+   "value_date": "2026-10-02",
+   "description": "SYSTEMBOLAGET; SICKLA",
+   "amount": "-628.02",
+   "currency": "",
+   "balance": "334931.30",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-04",
+   "value_date": "2026-10-04",
+   "description": "CIRCLE K, NACKA",
+   "amount": "-0.50",
+   "currency": "",
+   "balance": "334930.80",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-04",
+   "value_date": "2026-10-03",
+   "description": "BUTIK \"LILLA\"",
+   "amount": "12.00",
+   "currency": "",
+   "balance": "334942.80",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-04",
+   "value_date": "2026-10-04",
+   "description": "RÄNTA BOLÅN 8523 114 556",
+   "amount": "-24418.52",
+   "currency": "",
+   "balance": "310524.28",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-05",
+   "value_date": "2026-10-04",
+   "description": "AMORTERING BOLÅN",
+   "amount": "-9000.00",
+   "currency": "",
+   "balance": "301524.28",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-05",
+   "value_date": "2026-10-05",
+   "description": "WOK & GRILL KISTA",
+   "amount": "-109.00",
+   "currency": "",
+   "balance": "301415.28",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-05",
+   "value_date": "2026-10-04",
+   "description": "SWISH BETALNING Maria K",
+   "amount": "-650.00",
+   "currency": "",
+   "balance": "300765.28",
+   "counterparty": "",
+   "reference": ""
+  }
+ ]
+}

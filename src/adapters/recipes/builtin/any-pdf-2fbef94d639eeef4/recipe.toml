@@ -1,0 +1,43 @@
+id = "any-pdf-2fbef94d639eeef4"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Date, Value Date, Description, Reference, Amount, Balance (fixture)"
+columns = [
+    { source = "Date", field = "booking_date", date_format = "%d/%m/%Y" },
+    { source = "Value Date", field = "value_date", date_format = "%d/%m/%Y" },
+    { source = "Description", field = "description" },
+    { source = "Reference", field = "reference" },
+    { source = "Amount", field = "amount" },
+    { source = "Balance", field = "balance" },
+]
+decimal_mark = "."
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "date",
+    "valuedate",
+    "description",
+    "reference",
+    "amount",
+    "balance",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

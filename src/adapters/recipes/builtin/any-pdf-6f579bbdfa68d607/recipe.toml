@@ -1,0 +1,39 @@
+id = "any-pdf-6f579bbdfa68d607"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Datum, Beskrivning, Belopp, Saldo (fixture)"
+columns = [
+    { source = "Datum", field = "booking_date", date_format = "%d.%m.%Y" },
+    { source = "Beskrivning", field = "description" },
+    { source = "Belopp", field = "amount" },
+    { source = "Saldo", field = "balance" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "datum",
+    "beskrivning",
+    "belopp",
+    "saldo",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

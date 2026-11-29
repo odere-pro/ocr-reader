@@ -1,0 +1,43 @@
+id = "any-pdf-12b102bdc595e852"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Bokföringsdag, Valutadag, Beskrivning, Belopp (SEK), Saldo (SEK), Meddelande (fixture)"
+columns = [
+    { source = "Bokföringsdag", field = "booking_date", date_format = "%y-%m-%d" },
+    { source = "Valutadag", field = "value_date", date_format = "%y-%m-%d" },
+    { source = "Beskrivning", field = "description" },
+    { source = "Belopp (SEK)", field = "amount" },
+    { source = "Saldo (SEK)", field = "balance" },
+    { source = "Meddelande", field = "reference" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "bokföringsdag",
+    "valutadag",
+    "beskrivning",
+    "beloppsek",
+    "saldosek",
+    "meddelande",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

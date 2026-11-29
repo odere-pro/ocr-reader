@@ -1,0 +1,39 @@
+id = "any-pdf-99a4ef52e9f72c33"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Bokföringsdatum, Specifikation, Belopp, Saldo (fixture)"
+columns = [
+    { source = "Bokföringsdatum", field = "booking_date", date_format = "%Y-%m-%d" },
+    { source = "Specifikation", field = "description" },
+    { source = "Belopp", field = "amount" },
+    { source = "Saldo", field = "balance" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "bokföringsdatum",
+    "specifikation",
+    "belopp",
+    "saldo",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

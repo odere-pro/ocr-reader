@@ -1,0 +1,45 @@
+id = "any-csv-0d93116c5158d50a"
+version = 1
+origin = "builtin"
+description = "csv with columns: Date, Description, Money out, Money in, Balance, Currency (fixture)"
+columns = [
+    { source = "Date", field = "booking_date", date_format = "%d/%m/%Y" },
+    { source = "Description", field = "description" },
+    { source = "Money out", field = "debit" },
+    { source = "Money in", field = "credit" },
+    { source = "Balance", field = "balance" },
+    { source = "Currency", field = "currency" },
+]
+decimal_mark = "."
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "csv"
+header = [
+    "date",
+    "description",
+    "moneyout",
+    "moneyin",
+    "balance",
+    "currency",
+]
+required_phrases = []
+
+[reader]
+encoding = "utf-8"
+delimiter = ","
+
+[sign]
+convention = "debit_credit"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

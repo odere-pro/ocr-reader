@@ -1,0 +1,43 @@
+id = "any-csv-a0bb53ffedb600cc"
+version = 1
+origin = "builtin"
+description = "csv with columns: Bokföringsdag, Valutadag, Beskrivning, Belopp, Saldo (fixture)"
+columns = [
+    { source = "Bokföringsdag", field = "booking_date", date_format = "%y-%m-%d" },
+    { source = "Valutadag", field = "value_date", date_format = "%y-%m-%d" },
+    { source = "Beskrivning", field = "description" },
+    { source = "Belopp", field = "amount" },
+    { source = "Saldo", field = "balance" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "csv"
+header = [
+    "bokföringsdag",
+    "valutadag",
+    "beskrivning",
+    "belopp",
+    "saldo",
+]
+required_phrases = []
+
+[reader]
+encoding = "cp1252"
+delimiter = ";"
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]
