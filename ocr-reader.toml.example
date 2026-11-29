@@ -1,0 +1,41 @@
+# Copy to ocr-reader.toml and pass it with `ocr-reader parse -c ocr-reader.toml FILE`.
+# Every key is optional. Commented lines show the default. Keys: src/wiring.py (ReaderConfig).
+
+# Preset: "m1-32gb" is the only one (MacBook Pro M1, 32 GB). It changes no default today.
+preset = "m1-32gb"
+
+# --- Model server (must run on this machine) ---
+provider = "ollama"                 # "ollama", "openai" (LM Studio, llama.cpp server) or "none" (no model: scans fail)
+# base_url = "http://127.0.0.1:11434"   # Default for "ollama"; "openai" uses http://127.0.0.1:1234
+model = "qwen3.5:latest"            # The one model: reads images, names banks, drafts recipes. A cloud tag is refused
+# num_ctx = 8192                    # Context window in tokens
+# keep_alive = "5m"                 # How long Ollama keeps the model loaded
+# think = false                     # Ollama only. "Let the server decide" (None) cannot be set from TOML
+# verify_model_server = true        # Check that the process on the port is a known local server
+# offline_guard = false             # true: block every non-loopback socket in this process. Servers started from the environment turn it on unless set here. The CLI is always guarded
+# allowed_model_servers = ["ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server"]
+
+# --- Storage and run metadata ---
+out_dir = "out"                     # Job folders, runs database, events log. parse, inspect, validate and rebuild use --out instead
+recipes_dir = "~/.ocr-reader/recipes"   # Learned recipes (TOML plus regression sample)
+# record_runs = true                # Write each run to the SQLite runs database
+# run_db = "out/ocr-reader.db"      # Default: <out_dir>/ocr-reader.db
+# events_file = "out/events.jsonl"  # Default: <out_dir>/events.jsonl
+# content_free_log = false          # true: no document content in the run database (the containers set it)
+# extra_bank_registries = []        # More bank registry TOML files
+# keep_files = "problems"           # Raw upload and debug files kept for failed and needs_review runs; "always" or "never"
+# learn_recipes = true              # Save a recipe the model drafted and the gates passed
+
+# --- Limits (defaults shown) ---
+# max_bytes = 52428800              # Largest input file: 50 MiB
+# max_tokens = 4096                 # Largest answer of an image call in tokens (text calls: 2048)
+# model_timeout_s = 600.0           # Read timeout for an image call
+# text_timeout_s = 45.0             # Read timeout for a text call
+# max_concurrent_model_calls = 1    # Model calls at once, process-wide
+# allowed_model_hosts = ["127.0.0.1", "::1", "localhost"]   # Loopback hosts only
+# dpi = 200                         # Render DPI for scanned PDF pages
+# retry_dpi = 300                   # Render DPI for the one re-read of a failed page
+# ocr_retries = true                # Re-read a failed page once
+# max_image_side = 2000             # Longest side of a page image in pixels
+# min_text_chars = 100              # A PDF page with fewer characters counts as a scan
+# max_recipe_revisions = 2          # Recipe drafts the model may revise after a gate failure
