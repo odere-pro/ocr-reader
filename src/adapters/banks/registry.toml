@@ -1,0 +1,137 @@
+# Bank rules for deterministic detection. Best-effort public identifiers; extend freely.
+# bic: SWIFT/BIC codes (first 8 chars matched). iban_codes: bank-code part of the IBAN (SE: chars 5-7).
+# clearing: Swedish clearing-number ranges [from, to]. names: how the bank appears in documents.
+# key: stable id for host apps; never rename one.
+# has_bare_account: the account number stands unlabelled, first on a line above the header.
+# headers: known CSV/Excel export headers (matched case/punctuation-insensitively).
+
+[[bank]]
+key = "handelsbanken"
+name = "Handelsbanken"
+country = "SE"
+currency = "SEK"
+bic = ["HANDSESS"]
+iban_codes = ["600"]
+clearing = [[6000, 6999]]
+names = ["Handelsbanken", "Svenska Handelsbanken"]
+headers = [["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]]
+
+[[bank]]
+key = "seb"
+name = "SEB"
+country = "SE"
+currency = "SEK"
+bic = ["ESSESESS"]
+iban_codes = ["500"]
+clearing = [[5000, 5999], [9120, 9124], [9130, 9149]]
+has_bare_account = true
+names = ["SEB", "Skandinaviska Enskilda Banken"]
+headers = [["Bokföringsdatum", "Valutadatum", "Verifikationsnummer", "Text/mottagare", "Belopp", "Saldo"],
+           ["Booking date", "Value date", "Voucher number", "Text", "Amount", "Balance"]]
+
+[[bank]]
+key = "swedbank"
+name = "Swedbank"
+country = "SE"
+currency = "SEK"
+bic = ["SWEDSESS"]
+iban_codes = ["800"]
+clearing = [[7000, 7999], [8000, 8999]]
+names = ["Swedbank", "Sparbanken"]
+headers = [["Radnummer", "Clearingnummer", "Kontonummer", "Produkt", "Valuta", "Bokföringsdag", "Transaktionsdag",
+            "Valutadag", "Referens", "Beskrivning", "Belopp", "Bokfört saldo"]]
+
+[[bank]]
+key = "nordea"
+name = "Nordea"
+country = "SE"
+currency = "SEK"
+bic = ["NDEASESS", "NDEAFIHH", "NDEANOKK", "NDEADKKK"]
+iban_codes = ["300", "950"]
+clearing = [[1100, 1199], [1400, 2099], [3000, 3399], [3410, 3781], [3783, 4999]]
+names = ["Nordea"]
+headers = [["Bokföringsdag", "Belopp", "Avsändare", "Mottagare", "Namn", "Rubrik", "Saldo", "Valuta"]]
+
+[[bank]]
+key = "danske-bank"
+name = "Danske Bank"
+country = "SE"
+currency = "SEK"
+bic = ["DABASESX", "DABADKKK", "DABANO22", "DABAFIHH"]
+iban_codes = ["120"]
+clearing = [[1200, 1399], [2400, 2499]]
+names = ["Danske Bank"]
+
+[[bank]]
+key = "lansforsakringar"
+name = "Länsförsäkringar Bank"
+country = "SE"
+currency = "SEK"
+bic = ["ELLFSESS"]
+iban_codes = ["902", "340"]
+clearing = [[3400, 3409], [9020, 9029], [9060, 9069]]
+names = ["Länsförsäkringar"]
+
+[[bank]]
+key = "ica-banken"
+name = "ICA Banken"
+country = "SE"
+currency = "SEK"
+bic = ["IBCASES1"]
+iban_codes = ["927"]
+clearing = [[9270, 9279]]
+names = ["ICA Banken"]
+
+[[bank]]
+key = "skandiabanken"
+name = "Skandiabanken"
+country = "SE"
+currency = "SEK"
+bic = ["SKIASESS"]
+iban_codes = ["915"]
+clearing = [[9150, 9169]]
+names = ["Skandia", "Skandiabanken"]
+
+[[bank]]
+key = "sbab"
+name = "SBAB"
+country = "SE"
+currency = "SEK"
+bic = ["SBAVSESS"]
+iban_codes = ["925"]
+clearing = [[9250, 9259]]
+names = ["SBAB"]
+
+[[bank]]
+key = "avanza"
+name = "Avanza Bank"
+country = "SE"
+currency = "SEK"
+bic = ["AVANSES1"]
+iban_codes = ["955"]
+clearing = [[9550, 9569]]
+names = ["Avanza"]
+
+[[bank]]
+key = "revolut"
+name = "Revolut"
+country = "LT"
+bic = ["REVOLT21"]
+names = ["Revolut"]
+headers = [["Type", "Product", "Started Date", "Completed Date", "Description", "Amount", "Fee", "Currency", "State",
+            "Balance"]]
+
+[[bank]]
+key = "dnb"
+name = "DNB"
+country = "NO"
+currency = "NOK"
+bic = ["DNBANOKK"]
+names = ["DNB"]
+
+[[bank]]
+key = "wise"
+name = "Wise"
+country = "BE"
+bic = ["TRWIBEB1"]
+names = ["Wise", "TransferWise"]

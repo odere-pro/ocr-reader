@@ -1,0 +1,446 @@
+{
+ "header": [
+  "Date",
+  "Description",
+  "Money out",
+  "Money in",
+  "Balance",
+  "Currency"
+ ],
+ "rows": [
+  [
+   "28/09/2026",
+   "RÄNTA BOLÅN 8523 114 556",
+   "24,418.52",
+   "",
+   "92,581.48",
+   "SEK"
+  ],
+  [
+   "28/09/2026",
+   "AMORTERING BOLÅN",
+   "9,000.00",
+   "",
+   "83,581.48",
+   "SEK"
+  ],
+  [
+   "28/09/2026",
+   "WOK & GRILL KISTA",
+   "109.00",
+   "",
+   "83,472.48",
+   "SEK"
+  ],
+  [
+   "29/09/2026",
+   "SWISH BETALNING Maria K",
+   "650.00",
+   "",
+   "82,822.48",
+   "SEK"
+  ],
+  [
+   "29/09/2026",
+   "LÖN TECHNOVA ENGINEERING AB",
+   "",
+   "150,000.00",
+   "232,822.48",
+   "SEK"
+  ],
+  [
+   "29/09/2026",
+   "ICA NÄRA SALTSJÖ-BOO",
+   "1,234.56",
+   "",
+   "231,587.92",
+   "SEK"
+  ],
+  [
+   "30/09/2026",
+   "ÖVERFÖRING SPARKONTO",
+   "5,000.00",
+   "",
+   "226,587.92",
+   "SEK"
+  ],
+  [
+   "30/09/2026",
+   "SYSTEMBOLAGET; SICKLA",
+   "628.02",
+   "",
+   "225,959.90",
+   "SEK"
+  ],
+  [
+   "30/09/2026",
+   "CIRCLE K, NACKA",
+   "0.50",
+   "",
+   "225,959.40",
+   "SEK"
+  ],
+  [
+   "01/10/2026",
+   "BUTIK \"LILLA\"",
+   "",
+   "12.00",
+   "225,971.40",
+   "SEK"
+  ],
+  [
+   "01/10/2026",
+   "RÄNTA BOLÅN 8523 114 556",
+   "24,418.52",
+   "",
+   "201,552.88",
+   "SEK"
+  ],
+  [
+   "01/10/2026",
+   "AMORTERING BOLÅN",
+   "9,000.00",
+   "",
+   "192,552.88",
+   "SEK"
+  ],
+  [
+   "02/10/2026",
+   "WOK & GRILL KISTA",
+   "109.00",
+   "",
+   "192,443.88",
+   "SEK"
+  ],
+  [
+   "02/10/2026",
+   "SWISH BETALNING Maria K",
+   "650.00",
+   "",
+   "191,793.88",
+   "SEK"
+  ],
+  [
+   "02/10/2026",
+   "LÖN TECHNOVA ENGINEERING AB",
+   "",
+   "150,000.00",
+   "341,793.88",
+   "SEK"
+  ],
+  [
+   "03/10/2026",
+   "ICA NÄRA SALTSJÖ-BOO",
+   "1,234.56",
+   "",
+   "340,559.32",
+   "SEK"
+  ],
+  [
+   "03/10/2026",
+   "ÖVERFÖRING SPARKONTO",
+   "5,000.00",
+   "",
+   "335,559.32",
+   "SEK"
+  ],
+  [
+   "03/10/2026",
+   "SYSTEMBOLAGET; SICKLA",
+   "628.02",
+   "",
+   "334,931.30",
+   "SEK"
+  ],
+  [
+   "04/10/2026",
+   "CIRCLE K, NACKA",
+   "0.50",
+   "",
+   "334,930.80",
+   "SEK"
+  ],
+  [
+   "04/10/2026",
+   "BUTIK \"LILLA\"",
+   "",
+   "12.00",
+   "334,942.80",
+   "SEK"
+  ],
+  [
+   "04/10/2026",
+   "RÄNTA BOLÅN 8523 114 556",
+   "24,418.52",
+   "",
+   "310,524.28",
+   "SEK"
+  ],
+  [
+   "05/10/2026",
+   "AMORTERING BOLÅN",
+   "9,000.00",
+   "",
+   "301,524.28",
+   "SEK"
+  ],
+  [
+   "05/10/2026",
+   "WOK & GRILL KISTA",
+   "109.00",
+   "",
+   "301,415.28",
+   "SEK"
+  ],
+  [
+   "05/10/2026",
+   "SWISH BETALNING Maria K",
+   "650.00",
+   "",
+   "300,765.28",
+   "SEK"
+  ]
+ ],
+ "expected": [
+  {
+   "booking_date": "2026-09-28",
+   "value_date": "",
+   "description": "RÄNTA BOLÅN 8523 114 556",
+   "amount": "-24418.52",
+   "currency": "SEK",
+   "balance": "92581.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-28",
+   "value_date": "",
+   "description": "AMORTERING BOLÅN",
+   "amount": "-9000.00",
+   "currency": "SEK",
+   "balance": "83581.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-28",
+   "value_date": "",
+   "description": "WOK & GRILL KISTA",
+   "amount": "-109.00",
+   "currency": "SEK",
+   "balance": "83472.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-29",
+   "value_date": "",
+   "description": "SWISH BETALNING Maria K",
+   "amount": "-650.00",
+   "currency": "SEK",
+   "balance": "82822.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-29",
+   "value_date": "",
+   "description": "LÖN TECHNOVA ENGINEERING AB",
+   "amount": "150000.00",
+   "currency": "SEK",
+   "balance": "232822.48",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-29",
+   "value_date": "",
+   "description": "ICA NÄRA SALTSJÖ-BOO",
+   "amount": "-1234.56",
+   "currency": "SEK",
+   "balance": "231587.92",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-30",
+   "value_date": "",
+   "description": "ÖVERFÖRING SPARKONTO",
+   "amount": "-5000.00",
+   "currency": "SEK",
+   "balance": "226587.92",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-30",
+   "value_date": "",
+   "description": "SYSTEMBOLAGET; SICKLA",
+   "amount": "-628.02",
+   "currency": "SEK",
+   "balance": "225959.90",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-09-30",
+   "value_date": "",
+   "description": "CIRCLE K, NACKA",
+   "amount": "-0.50",
+   "currency": "SEK",
+   "balance": "225959.40",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-01",
+   "value_date": "",
+   "description": "BUTIK \"LILLA\"",
+   "amount": "12.00",
+   "currency": "SEK",
+   "balance": "225971.40",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-01",
+   "value_date": "",
+   "description": "RÄNTA BOLÅN 8523 114 556",
+   "amount": "-24418.52",
+   "currency": "SEK",
+   "balance": "201552.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-01",
+   "value_date": "",
+   "description": "AMORTERING BOLÅN",
+   "amount": "-9000.00",
+   "currency": "SEK",
+   "balance": "192552.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-02",
+   "value_date": "",
+   "description": "WOK & GRILL KISTA",
+   "amount": "-109.00",
+   "currency": "SEK",
+   "balance": "192443.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-02",
+   "value_date": "",
+   "description": "SWISH BETALNING Maria K",
+   "amount": "-650.00",
+   "currency": "SEK",
+   "balance": "191793.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-02",
+   "value_date": "",
+   "description": "LÖN TECHNOVA ENGINEERING AB",
+   "amount": "150000.00",
+   "currency": "SEK",
+   "balance": "341793.88",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-03",
+   "value_date": "",
+   "description": "ICA NÄRA SALTSJÖ-BOO",
+   "amount": "-1234.56",
+   "currency": "SEK",
+   "balance": "340559.32",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-03",
+   "value_date": "",
+   "description": "ÖVERFÖRING SPARKONTO",
+   "amount": "-5000.00",
+   "currency": "SEK",
+   "balance": "335559.32",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-03",
+   "value_date": "",
+   "description": "SYSTEMBOLAGET; SICKLA",
+   "amount": "-628.02",
+   "currency": "SEK",
+   "balance": "334931.30",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-04",
+   "value_date": "",
+   "description": "CIRCLE K, NACKA",
+   "amount": "-0.50",
+   "currency": "SEK",
+   "balance": "334930.80",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-04",
+   "value_date": "",
+   "description": "BUTIK \"LILLA\"",
+   "amount": "12.00",
+   "currency": "SEK",
+   "balance": "334942.80",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-04",
+   "value_date": "",
+   "description": "RÄNTA BOLÅN 8523 114 556",
+   "amount": "-24418.52",
+   "currency": "SEK",
+   "balance": "310524.28",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-05",
+   "value_date": "",
+   "description": "AMORTERING BOLÅN",
+   "amount": "-9000.00",
+   "currency": "SEK",
+   "balance": "301524.28",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-05",
+   "value_date": "",
+   "description": "WOK & GRILL KISTA",
+   "amount": "-109.00",
+   "currency": "SEK",
+   "balance": "301415.28",
+   "counterparty": "",
+   "reference": ""
+  },
+  {
+   "booking_date": "2026-10-05",
+   "value_date": "",
+   "description": "SWISH BETALNING Maria K",
+   "amount": "-650.00",
+   "currency": "SEK",
+   "balance": "300765.28",
+   "counterparty": "",
+   "reference": ""
+  }
+ ]
+}

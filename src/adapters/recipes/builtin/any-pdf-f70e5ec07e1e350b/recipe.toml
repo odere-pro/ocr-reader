@@ -1,0 +1,41 @@
+id = "any-pdf-f70e5ec07e1e350b"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Bokf.dag, Trans.dag, Text, Belopp, Saldo (fixture)"
+columns = [
+    { source = "Bokf.dag", field = "booking_date", date_format = "%Y-%m-%d" },
+    { source = "Trans.dag", field = "value_date", date_format = "%Y-%m-%d" },
+    { source = "Text", field = "description" },
+    { source = "Belopp", field = "amount" },
+    { source = "Saldo", field = "balance" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "bokfdag",
+    "transdag",
+    "text",
+    "belopp",
+    "saldo",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

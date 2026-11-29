@@ -1,0 +1,45 @@
+id = "any-pdf-102e68efec6a3726"
+version = 1
+origin = "builtin"
+description = "pdf with columns: Transaktionsdatum, Reskontradatum, Verifikationsnr, Text, Meddelande, Belopp, Saldo (fixture)"
+columns = [
+    { source = "Transaktionsdatum", field = "value_date", date_format = "%Y-%m-%d" },
+    { source = "Reskontradatum", field = "booking_date", date_format = "%Y-%m-%d" },
+    { source = "Verifikationsnr", field = "extra" },
+    { source = "Text", field = "description" },
+    { source = "Meddelande", field = "reference" },
+    { source = "Belopp", field = "amount" },
+    { source = "Saldo", field = "balance" },
+]
+decimal_mark = ","
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "pdf"
+header = [
+    "transaktionsdatum",
+    "reskontradatum",
+    "verifikationsnr",
+    "text",
+    "meddelande",
+    "belopp",
+    "saldo",
+]
+required_phrases = []
+
+[reader]
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]

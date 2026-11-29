@@ -1,0 +1,41 @@
+id = "any-csv-a4034f15677a0fb4"
+version = 1
+origin = "builtin"
+description = "csv with columns: Posting Date, Description, Amount, Running Balance (fixture)"
+columns = [
+    { source = "Posting Date", field = "booking_date", date_format = "%m/%d/%Y" },
+    { source = "Description", field = "description" },
+    { source = "Amount", field = "amount" },
+    { source = "Running Balance", field = "balance" },
+]
+decimal_mark = "."
+skip_patterns = []
+join_wrapped_lines = true
+
+[fingerprint]
+kind = "csv"
+header = [
+    "postingdate",
+    "description",
+    "amount",
+    "runningbalance",
+]
+required_phrases = []
+
+[reader]
+encoding = "utf-8"
+delimiter = ","
+
+[sign]
+convention = "signed"
+debit_markers = [
+    "d",
+    "dr",
+    "debet",
+    "debit",
+    "ut",
+    "out",
+    "s",
+    "soll",
+    "-",
+]
