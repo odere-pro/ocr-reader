@@ -1,0 +1,78 @@
+# API with Swagger, MCP, dashboard and the MCP Inspector, on 127.0.0.1 only. docs/container.md
+#
+# Each server is on a network without a route out; only mcp and the inspector share one. Docker cannot publish a port
+# there, so one edge container, which reads no document and has no volume, forwards the ports.
+name: ocr-reader
+
+x-base: &base
+  image: ocr-reader-server:${OCR_READER_TAG:-latest}
+  init: true
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  mem_limit: 1g
+  memswap_limit: 1g
+  cpus: 2
+  restart: unless-stopped
+  stop_grace_period: 12s
+  logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
+
+services:
+  api:
+    <<: *base
+    build: { context: ., target: server }
+    command: [api]
+    volumes: ["runs:/data"]
+    tmpfs: ["/tmp:noexec,nosuid,nodev,size=512m,mode=0700,uid=65532,gid=65532"]
+    networks: [api]
+  mcp:
+    <<: *base
+    command: [mcp]
+    environment: { OCR_READER_MCP_PEER: "mcp:8090" } # the name the inspector calls it by
+    volumes: ["runs:/data"]
+    tmpfs: ["/tmp:noexec,nosuid,nodev,size=512m,mode=0700,uid=65532,gid=65532"]
+    networks: [mcp, inspector]
+  dash:
+    <<: *base
+    command: [dash]
+    environment:
+      OCR_READER_API_PORT: "${OCR_READER_API_PORT:-8000}"
+      OCR_READER_INSPECTOR_PORT: "${OCR_READER_INSPECTOR_PORT:-6274}"
+    volumes: ["runs:/data", "control:/control"]
+    tmpfs: ["/tmp:noexec,nosuid,nodev,size=16m,mode=0700,uid=65532,gid=65532"]
+    networks: [dash]
+  inspector: # off until the dashboard turns it on; it can run any command, so it has no data and no way out
+    <<: *base
+    image: ocr-reader-inspector:${OCR_READER_TAG:-latest}
+    build: { context: ., target: inspector }
+    environment: { PUBLISHED_PORT: "${OCR_READER_INSPECTOR_PORT:-6274}" }
+    volumes: ["control:/control"]
+    tmpfs: ["/tmp:noexec,nosuid,nodev,size=64m,mode=0700,uid=65532,gid=65532"]
+    networks: [inspector]
+  edge:
+    <<: *base
+    command: [edge]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    tmpfs: ["/tmp:noexec,nosuid,nodev,size=1m,mode=0700,uid=65532,gid=65532"]
+    networks: [published, api, mcp, dash, inspector]
+    ports:
+      - "127.0.0.1:${OCR_READER_API_PORT:-8000}:8000"
+      - "127.0.0.1:${OCR_READER_MCP_PORT:-8090}:8090"
+      - "127.0.0.1:${OCR_READER_DASH_PORT:-8770}:8770" # 8765 and 8766 are Budget Buddy's
+      - "127.0.0.1:${OCR_READER_INSPECTOR_PORT:-6274}:6274"
+
+volumes:
+  runs: {}
+  control: # two small files; a size, because the inspector can write what it likes
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,nr_inodes=64,mode=0700,uid=65532,gid=65532" }
+
+networks:
+  api: { internal: true }
+  mcp: { internal: true }
+  dash: { internal: true }
+  inspector: { internal: true }
+  published: {}
