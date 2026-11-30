@@ -1,0 +1,27 @@
+# AGENTS.md: samples
+
+Committed synthetic statements for manual scoring. Guide: [README.md](README.md). Policy: [ADR 0008](../docs/adr/0008-test-data-and-evidence.md).
+
+## Layout
+
+- **`csv/`:** `sample.csv` and `sample.standard.csv` (465 rows).
+- **`bench/`:** 7 PDFs of 45 rows, with `truth.csv` and `truth.standard.csv`.
+- **`statements/`:** 7 PDFs of 465 rows.
+- **`formats/`:** 10 files in other formats, each with `<file>.truth.csv`.
+
+## Rules
+
+1. **Synthetic only:** never add a real statement, a real bank name or personal data.
+2. **Truth for every sample:** a truth CSV beside it. `statements/` uses `csv/sample.standard.csv`.
+3. **Tests stay off:** tests read `tests/corpus`, never `samples/`.
+4. **Keep it small:** add a sample only when `samples/` has no file of that format or layout.
+5. **Mark the PDFs:** every PDF carries the `TESTDOKUMENT` footer.
+
+## Commands
+
+```bash
+uv run ocr-reader parse samples/formats --expected-suffix .truth.csv
+uv run ocr-reader parse samples/bench --expected samples/bench/truth.standard.csv
+uv run ocr-reader parse samples/statements/landscape_panel.pdf --expected samples/csv/sample.standard.csv
+uv run python .claude/skills/ocr-verify/scripts/qa_fixtures.py --dir samples/formats
+```
