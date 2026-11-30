@@ -1,0 +1,33 @@
+# ADR 0010: Out-of-process reader for host apps
+
+## Status
+
+Accepted (2026-11-30)
+
+## Context
+
+- **Untrusted input:** a statement file is the least trusted thing the host app touches. Native libraries parse it.
+- **Permanent ids:** a host app derives ids from our fields and stores them for good.
+- **Local only:** documents stay on the machine. The host app must not open a network port to us.
+- **Other users:** people and agents still need the web API, its documentation page, the agent protocol and the dashboard.
+- **Platform fact:** on a desktop virtual machine, the option that stops outgoing traffic of a published container has no effect.
+
+## Decision
+
+- **Pipe, not port:** we will serve a host app over a pipe, with length-prefixed frames, from a container without a network.
+- **Nothing kept:** we will keep no file, result or log in that container after a job.
+- **Hard end:** we will end the process when a job passes its limit, native code included.
+- **No model inside:** we will read only what needs no model there, and name the reason for the rest.
+- **Separate images:** we will build the pipe worker and the servers as two images from one build, so the worker holds no server code.
+- **No route out:** we will put each server on a network without a route out, behind one forwarder that reads no document.
+- **Health in every image:** we will give each service a check of its own.
+- **Logs without content:** we will write logs to the existing local database, and only fields named in a list.
+- **Exact fields:** we will bump the schema version on a breaking change to a field a host app may hash.
+
+## Consequences
+
+- **Contained parser:** a taken-over parser has no network, no files and no past jobs.
+- **Cost:** the host app needs a container engine running, and must handle its absence.
+- **Cost:** one more process forwards every server request, and it keeps a route out.
+- **Limit:** scans and photos need the model outside the containers.
+- **Revisit when:** the host app itself runs in a container, or the desktop engine can close a published network.
