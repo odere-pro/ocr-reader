@@ -1,0 +1,60 @@
+---
+name: ocr-facts
+description: 'Print exact ocr-reader facts (CLI, API, MCP, config, errors, limits, make targets, modules, tests, skills) from the live code. Use before any doc, plan or answer that names a flag, route, code or limit.'
+argument-hint: '[--section NAME ...]'
+allowed-tools: Read, Glob, Grep, Bash(uv run python .claude/skills/ocr-facts/scripts/*)
+---
+
+# ocr-facts
+
+One read-only command prints the fact sheet. It writes nothing, calls no network or model, and takes under 5 s.
+
+## Run
+
+```bash
+uv run python .claude/skills/ocr-facts/scripts/facts.py                                    # all sections
+uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors --section limits  # some sections
+uv run python .claude/skills/ocr-facts/scripts/facts.py --list                             # section names
+uv run python .claude/skills/ocr-facts/scripts/facts.py --strict                           # exit 1 if a section fails
+```
+
+## Sample
+
+```text
+$ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
+## errors
+
+| code | exit_code | http_status | retryable | retry_after_s |
+|---|---|---|---|---|
+| `model_unavailable` | 5 | 503 | True | 5 |
+```
+
+## Sections
+
+| Section | Holds |
+|---|---|
+| `version` | Package version, `SCHEMA_VERSION`, `CSV_COLUMNS`, `status` values, `DEFAULT_MODEL` |
+| `cli` | Every command and sub-command, options with defaults, help line |
+| `config` | `ReaderConfig` fields, types, defaults, presets |
+| `errors` | `ERROR_SPECS`: code, CLI exit code, HTTP status, retryable |
+| `api` | FastAPI routes: method, path, endpoint |
+| `mcp` | Tools with parameters, resources, resource templates |
+| `readers` | Reader modules and the file types `sniff()` returns |
+| `limits` | Byte, zip, pixel, row, page, preview, timeout and model-gate limits |
+| `make` | Makefile targets and first recipe line |
+| `modules` | `src/**/*.py` by line count, with the 350-line limit |
+| `tests` | Test files, test functions, pytest markers and addopts |
+| `docs` | Markdown files with line counts |
+| `skills` | Project skills with their descriptions |
+
+## Steps
+
+1. **Run:** one `--section` per fact the task names.
+2. **Quote:** copy names, defaults and codes exactly from the output.
+3. **Gap:** a section that prints `- error: ...` means read that source by hand.
+4. **Mismatch:** if sheet and code disagree, trust the code and report it.
+
+## Never
+
+- **Never grep source** for a fact the sheet prints.
+- **Never name** a flag, route, code or limit from memory.
