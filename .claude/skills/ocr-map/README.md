@@ -1,0 +1,23 @@
+# ocr-map
+
+Find where ocr-reader code lives and where a change goes.
+
+## Get started
+
+```bash
+uv run python .claude/skills/ocr-map/scripts/map.py symbols recipe
+```
+
+- **Problem:** grepping a 3-layer codebase wastes time and lands changes in the wrong layer.
+- **Arguments:** `[tree] [--layer PREFIX]`; `symbols TERM [--tests]`.
+- **Claude loads it:** when it must locate code or pick the file for a change.
+- **Test:** `make test-skills SKILL=ocr-map`.
+
+## Folder
+
+```text
+ocr-map/
+  SKILL.md              # what Claude runs
+  scripts/map.py        # module tree and symbol finder
+  scripts/map_test.py   # its test
+```

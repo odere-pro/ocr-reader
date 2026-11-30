@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(uv run python .claude/skills/*)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run pyright:*)",
+      "Bash(make format)",
+      "Bash(make test)",
+      "Bash(make test-fast)",
+      "Bash(make test-skills*)",
+      "Bash(make lint)",
+      "Bash(make typecheck)",
+      "Bash(make check)",
+      "Bash(make qa)",
+      "Bash(make status*)",
+      "Bash(make start*)",
+      "Bash(make stop*)",
+      "Bash(make restart*)",
+      "Bash(uv run ocr-reader servers status*)",
+      "Bash(uv run ocr-reader doctor*)",
+      "Bash(uv run ocr-reader inspect *)",
+      "Bash(uv run ocr-reader validate *)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)"
+    ],
+    "ask": [
+      "Bash(make test-model:*)",
+      "Bash(make golden-refresh)",
+      "Bash(make qa-baseline:*)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(/out/**/raw/**)",
+      "Read(~/.ocr-reader/**)",
+      "Read(~/Git/.env)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(/out/**/raw/**)",
+      "Edit(~/.ocr-reader/**)",
+      "Edit(~/Git/.env)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/post_edit_ruff.py"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop_check.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
