@@ -1,0 +1,115 @@
+# CLI, dashboard, metrics and logs
+
+The `ocr-reader` command parses statements, manages recipes and starts the local servers.
+
+## Quickstart
+
+```bash
+uv run ocr-reader statement.pdf
+uv run ocr-reader parse samples/formats --expected-suffix .truth.csv
+uv run ocr-reader doctor
+uv run ocr-reader dash --db out/ocr-reader.db
+```
+
+- **Bare path:** `ocr-reader <file>` runs `parse <file>`. `main()` inserts `parse` when the first argument is an existing path.
+- **Output:** a table row per file, and job folders under `out/<job_id>/`.
+- **Pipes:** `--format json` prints the report, `--format csv` the parsed CSV. One file, never a folder. Reasons and the spinner go to stderr.
+- **Failed file:** stdout stays empty with `json` and `csv`. The exit code is the same as with `table`.
+- **Network guard:** the CLI callback `_secure` blocks every non-loopback connection for every command, `serve-api` and `serve-mcp` included.
+- **Offline guard:** `parse`, `rebuild`, `inspect` and `validate` also run with `offline_guard=True`.
+
+## Commands
+
+| Command | Main options (default) | Purpose |
+|---|---|---|
+| `parse` | `input`, `--out/-o` (`out`), `--config/-c`, `--model`, `--expected`, `--expected-suffix`, `--dialect`, `--wide`, `--pages/-p`, `--agents/--no-agents`, `--learn/--no-learn`, `--force-ocr`, `--day-first/--month-first`, `--currency`, `--timeout`, `--use-cache/--no-cache`, `--format` (`table`, `json`, `csv`), `--share-run/--no-share-run` (`OCR_READER_SHARE_RUN`), `--m1-32gb` | Parse files or folders. |
+| `share-runs` | `--out/-o` (`out`) | Show the runs in `runs.jsonl` on the container dashboard. Exit 1 if one was not shared. |
+| `inspect` | `file`, `--out/-o`, `--config/-c`, `--m1-32gb` | File type, bank, header and rows. No model call. |
+| `validate` | `file`, `--out/-o`, `--config/-c`, `--currency`, `--m1-32gb` | Check a CSV, standard or bank columns. No model call. |
+| `rebuild` | `job_dir`, `--out/-o`, `--expected`, `--config/-c` | Rebuild a report offline from saved model I/O. Nothing is learned. Needs `raw/` in the job folder: it exists only if `keep_files` kept it (default `problems`), else exit 1. It runs with `keep_files = "always"` and never changes the files it read. |
+| `recipes list` | `--config/-c` | Built-in and learned recipes. |
+| `recipes show` | `recipe_id`, `--config/-c` | Print a recipe as TOML. |
+| `recipes test` | `recipe_id`, `--config/-c` | Replay regression samples with no model. |
+| `doctor` | `--config/-c`, `--m1-32gb` | Check the model server is local, has the model and runs it on this computer. Warn about its build. Replay every recipe. |
+| `serve-api` | `--host` (`127.0.0.1`), `--port` (`8000`), `--config/-c`, `--reload` | Start the REST API. See [interfaces.md](interfaces.md). |
+| `serve-mcp` | `--transport` (`stdio`), `--host`, `--port` (`8090`), `--root`, `--config/-c` | Start the MCP server. See [interfaces.md](interfaces.md). |
+| `dash` | `--db` (`out/ocr-reader.db`), `--port` (`8771`), `--config/-c` | Local dashboard. Stops on Ctrl+C or SIGTERM. |
+| `servers start\|stop\|restart\|status` | `names` (`api mcp dash`), `--out/-o` (`out`), `--take-over` (`start`, `restart`), `--grace` (`10.0`, `stop`), `--json` (`status`) | Run the servers in the background. See [servers.md](servers.md). |
+
+- **Share run:** `parse --share-run` sends the run to `127.0.0.1:$OCR_READER_API_PORT` (default 8000). No file name, hash or document text is sent. A server that is down is a note, never a failed file.
+- **Extras:** `serve-api` and `serve-mcp` print the `uv sync --extra` command and exit 2 when the extra is missing.
+- **Loopback only:** `serve-api` and `serve-mcp --transport streamable-http` refuse a non-loopback `--host` and exit 2.
+- **Keep files:** `keep_files` (`problems`, `always`, `never`; default `problems`) sets which runs leave `raw/` and `debug/` in the job folder. `problems` keeps `failed` and `needs_review` runs; `never` keeps none. Use `always` before `rebuild` of an `ok` run.
+- **Home paths:** a leading `~` in a config path (`out_dir`, `recipes_dir`, `events_file`, `run_db`, `extra_bank_registries`) expands to the home folder.
+- **Config:** `--config` takes a TOML file. `serve-api` and `dash` also read `OCR_READER_CONFIG`. See [models.md](models.md) and `ocr-reader.toml.example`.
+- **Out folder:** `--out` (default `out`) always wins over `out_dir` of the TOML in `parse`, `inspect`, `validate` and `rebuild`.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | `parse`, `inspect`, `validate` ok: every file verified. |
+| 1 | `parse`: a file failed. Also `storage_error` and `internal`. |
+| 2 | `needs_review` (`parse`, `validate`), a missing extra, a wrong argument or an invalid `--config` file (not `serve-api`). |
+| 3 | Bad input file: `empty_file`, `file_too_large`, `unsupported_file`, `encrypted_file`. |
+| 4 | File read, no statement found: `no_table_found`, `mapping_failed`, `ocr_failed`. |
+| 5 | Model problem: `model_unavailable`, `untrusted_server`, `model_error`. |
+| 64 | `invalid_request`. |
+| 78 | `configuration`, also a cloud model or a remote model host in the `--config` file (`serve-mcp`: 2). |
+| 124 | `timeout`. |
+| 130 | `cancelled`. |
+
+- **Source:** `inspect` and `validate` exit with the error's code from `ERROR_SPECS`. Per-code detail: [errors.md](errors.md).
+- **`parse` exits:** 1 if any file failed, else 2 if any needs review, else 0. One failed file alone exits with its `ERROR_SPECS` code. A model that does not run on this computer ends the command with 78.
+- **`rebuild` exits:** the `ERROR_SPECS` code of a failed run, 1 when the job kept no raw file, else 0.
+- **`doctor`, `recipes`, `servers`:** exit 1 when a check fails, a recipe id is unknown or a server did not come up, else 0. An unknown server name exits 2.
+
+## Dashboard
+
+- **Pages:** Overview, Progress, Runs, Logs, Config, Swagger, MCP Inspector, SQL, `metrics.json` and `/health`.
+- **Unreadable database:** a page that reads it answers 503. Config, Swagger and MCP Inspector still work.
+- **Address:** `http://127.0.0.1:8771`. Loopback only. Any other host raises `ValueError`.
+- **Overview:** KPI tiles, jobs in progress, daily trend, input mix, conversion methods, recipes, banks, errors, models, model calls by role, entry points, services, recent runs.
+- **Colors:** the north star is blue, input metrics are teal, counter metrics are magenta. Green, amber and red mean status only.
+- **Help texts:** hover or focus a tile, card, filter or column.
+- **Logs:** filter by level, event (`job.*` for a family), run, job, trace, text and UTC time. Pages of 25, 50, 100 or 200 events.
+- **Log popup:** click a line to see the whole event as colored, read-only JSON. Esc closes it.
+- **Runs:** filter by status, bank, file type, error code, entry point, text and UTC time.
+- **Progress:** stage, page and time of each running job. The page refreshes itself. `/progress.json` is for scripts.
+- **Stalled:** a job without an event for 660 s. It waits for the model, or its process ended.
+- **Per run:** page table, model calls, event log and `metadata.json`.
+- **Config:** the settings as the dashboard read them, and a button that checks the local model. Nothing is changed there.
+- **MCP Inspector:** on or off in the container only, see [container.md](container.md). On the host run `make dev-mcp`.
+- **SQL box:** only `SELECT`, `WITH`, `VALUES` and `EXPLAIN`, on a read-only connection. At most 500 rows and 3 s. Ready-made questions are links.
+- **Stack:** standard library only, server-rendered HTML.
+
+## Metrics
+
+- **Store:** every run goes to a local SQLite database, default `<out_dir>/ocr-reader.db` (`run_db`). Disable with `record_runs = false`.
+- **Tables:** `runs` (one row per run), `pages`, `events`, `services` (last self-check of each container server).
+- **WAL:** the store runs in WAL mode, so the dashboard reads while a parse writes.
+- **North star:** `straight_through` = `data_verified` and `bank_known`. View `v_kpi.straight_through_rate`.
+- **Halves:** `v_kpi.data_verified_rate` and `v_kpi.bank_known_rate`, so an unknown bank never hides good data.
+- **Views:** `v_kpi`, `v_daily`, `v_input_mix`, `v_recipe_methods`, `v_recipes`, `v_banks`, `v_errors`, `v_models`, `v_model_calls`, `v_interfaces`.
+- **Guardrails:** accuracy against ground truth, gate failures, `review_reasons`, parse errors, p50 and p95 job time, failures by `error_code`.
+
+## Logs
+
+- **File:** `events.jsonl`, default `<out_dir>/events.jsonl` (`events_file`). One JSON object per event.
+- **Python logging:** logger `ocr_reader`. It is silent until your app configures it.
+- **JSON lines:** `configure_json_logging(path=None, level=INFO, redact=True)` writes to a file or stdout.
+- **Correlation:** every job line has `run_id` and `trace_id`. The job makes a `trace_id` when the caller sends none. Lines of no job have `None`.
+- **Redaction:** on by default. Payee, counterparty, description and text values become `sha256:<12 hex>`. IBANs, card and account numbers in other strings are masked.
+- **Content:** ids, stages, timings and counts, plus file name, bank, error text and the traceback of an unexpected error, all redacted as above. The container log keeps less, see [container.md](container.md).
+- **Progress events:** `stage.started`, `page.started` (`page`, `pages_done`, `pages_total`), `page.reread`. A job that raises ends with `job.aborted`.
+- **Model calls:** one `model.call` per call with `role`, `model`, `page`, `tokens_in`, `tokens_out`, `seconds` and `outcome`. Failed calls count. A call is logged, not counted, if the model was not reached, trusted or local, or the job ended first. `seconds` includes the wait for the model.
+- **Model totals:** `metadata.models` and the `runs` table hold calls, tokens and seconds. A log reset of scope `events` keeps them.
+- **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
+- **Questions:** the `ocr-debug` skill runs the queries of `adapters/telemetry/insights.py`.
+
+## See also
+
+- **Interfaces:** [interfaces.md](interfaces.md).
+- **Error codes:** [errors.md](errors.md).
+- **Models and config:** [models.md](models.md).
+- **Security:** [security.md](security.md).

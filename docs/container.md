@@ -1,0 +1,100 @@
+# Containers: worker and servers
+
+Three images from one `Dockerfile`. `worker` reads files for a host app over stdio. `server` runs the API with Swagger, MCP and the dashboard. `inspector` runs the MCP Inspector. See [ADR 0010](adr/0010-out-of-process-reader.md) and [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
+
+## Quickstart
+
+```bash
+make image                                       # the three images
+docker compose up -d --wait                      # API, MCP, dashboard, edge, inspector (off)
+curl -F file=@samples/formats/hb_export.csv http://127.0.0.1:8000/v1/statements/parse
+docker compose down                              # -v also deletes the run log
+make image-test                                  # needs Docker; outside make check
+make image-scan                                  # trivy, and one SBOM per image in out/
+```
+
+## What runs where
+
+| Service | Address | Network | Health check |
+|---|---|---|---|
+| `worker` | stdin and stdout | none | `/tmp/alive` is at most 30 s old |
+| `api` | `127.0.0.1:8000`, Swagger at `/docs` | internal | `GET /health/ready` |
+| `mcp` | `127.0.0.1:8090/mcp` | internal | MCP handshake, then session end |
+| `dash` | `127.0.0.1:8770` | internal | `GET /health` |
+| `inspector` | `127.0.0.1:6274`, off until the dashboard turns it on | internal, with `mcp` | `/control/status.json` is at most 10 s old |
+| `edge` | publishes the four ports | internal and published | its ports listen |
+
+- **No model:** scans and photos fail with `model_unavailable`. `use_agents` and learned recipes are off.
+- **Edge:** Docker cannot publish a port of an internal network. The edge forwards bytes, reads no document and has no volume. It listens on the published network only, so no server reaches another through it.
+- **Other ports:** set `OCR_READER_API_PORT`, `OCR_READER_MCP_PORT`, `OCR_READER_DASH_PORT`, `OCR_READER_INSPECTOR_PORT`.
+- **MCP server:** it takes base64 only, never a path.
+- **Other tag:** `make image TAG=x` builds, and `OCR_READER_TAG=x docker compose up` runs, images of that tag.
+- **Dashboard port:** 8770 here, 8771 on the host. 8765 and 8766 belong to Budget Buddy: a page it saved in the browser answers there, whatever server runs.
+
+## MCP Inspector
+
+- **Turn on:** open `http://127.0.0.1:8770/inspector`, click, then open the link. It is off again after a restart of its container.
+- **Switch:** the dashboard writes `/control/inspector.json`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again, off.
+- **Contained:** it can run any command, so it has no `/data`, no route out, and reaches `mcp` only. `mcp` can reach it too.
+- **Token:** the Inspector makes a new one at each start and puts it in its own page. Any program of this user can read it while it is on.
+- **Pinned:** `docker/inspector/package-lock.json` names each package by hash. Install scripts never run.
+
+## Worker protocol
+
+```text
+request   4-byte big-endian length | JSON header | size bytes of file
+response  4-byte big-endian length | JSON
+```
+
+- **Start:** `docker/run-worker.sh`. It holds every flag, `--init` included: process 1 ignores the kill timer. It never pulls an image. `OCR_READER_WORKER_IMAGE` names another one. Extra arguments go to `docker run`, for example `--name`.
+- **Header:** `protocol` (`1`), `id`, `op` (`hello` or `parse`), `size`, `filename`, `options`. Unknown fields are refused.
+- **Options:** `pages`, `day_first`, `default_currency`, `timeout_s` (default 60, at most 300).
+- **Reply:** `protocol`, `id`, `schema_version`, `ok`. A parse adds `report`, `metadata` and `csv`. A refused job adds `error` with a code of [errors.md](errors.md).
+- **Failed file:** `ok` is `false` and `metadata.error_code` names the reason. The worker goes on.
+- **Bad frame:** the worker ends with exit code 65. It never looks for the next frame.
+- **Deadline:** 5 s after the job limit the process ends, native code included. The host sees the end of the stream.
+- **End:** exit code 0 at the end of stdin or after 50 files, 78 for a configuration error. Start a new one for the next file.
+- **Silence:** stdout carries frames only. Stderr carries fixed words, never document text, names or numbers.
+
+## Logs
+
+- **Database:** runs, events, server logs and health notes are in SQLite on the volume `runs` (`/data/ocr-reader.db`).
+- **No document content:** `adapters/telemetry/private.py` names what may be written. A new field stays out until it is named.
+- **Log lines:** the message template without its arguments. An access line has method, path without query, and status. A crash is its class only. See `adapters/telemetry/logs.py`.
+- **Host tool:** `ocr-reader servers status` names a port that a container holds, and the command to restart it.
+- **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
+- **Retention:** 30 days.
+- **Job files:** the newest 20 jobs on a tmpfs, gone at a restart.
+- **Worker runs:** the worker keeps nothing. Start `docker/run-worker-logged.py` in place of `run-worker.sh`: it sends each reply's `metadata` to `POST /v1/runs` on this machine, and the dashboard shows the run. At most 10000 runs are taken.
+- **Host runs:** `ocr-reader parse --share-run` sends a run of the host, scans included. `ocr-reader share-runs` sends the earlier ones. Set `OCR_READER_SHARE_RUN=1` to share every run.
+- **Not encrypted:** the database file is plain. The rules above are what keeps it harmless.
+
+## Hardening
+
+- **All images:** uid 65532, read-only root, all capabilities dropped, `no-new-privileges`, default seccomp, pid, memory and CPU limits, no shell.
+- **Servers:** no route out, and no route to each other. `docker/image_test.py` proves it from inside.
+- **Edge:** has a route out, because Docker Desktop ignores the setting that would close it.
+- **No login:** any process of this user can call the local ports, as with the servers on the host.
+- **Health:** a server whose check fails for 2 minutes ends, and `restart: unless-stopped` starts it again.
+- **Supply chain:** base images by digest, wheels by hash from `uv.lock`, Swagger UI files by SHA-256.
+- **Scan gap:** trivy does not see the standalone CPython. Raise its version in `Dockerfile` by hand.
+
+## Size and speed
+
+Measured on an M1 with Docker Desktop. `docker/image_test.py` holds wider limits for a busy machine.
+
+| What | Value |
+|---|---|
+| `worker` image, unpacked | 126 MB |
+| `server` image, unpacked | 136 MB |
+| `inspector` image, unpacked (test limit, not a measurement) | 320 MB |
+| `docker run` to the first `hello` reply | 0.7 s |
+| CSV, warm worker, best of 10 | 12 ms |
+| Worker memory after mixed files | 54 MB |
+
+- **Base:** distroless with a standalone CPython. The slim Python base gave about 215 MB for the worker.
+
+## See also
+
+- **Host app:** [budget-buddy.md](budget-buddy.md)
+- **Rules:** [security.md](security.md), [limits.md](limits.md)
