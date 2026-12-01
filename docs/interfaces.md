@@ -46,6 +46,8 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 | POST | `/v1/statements/parse` | Parse an uploaded file into report, metadata and CSV. |
 | POST | `/v1/statements/validate` | Balance, date and schema checks on CSV or transactions. |
 | GET | `/v1/jobs/{job_id}/transactions` | Paged rows of a stored job (`offset`, `limit`; default 100, 1 to 1000). |
+| GET | `/v1/runs/active` | Jobs in progress of every process on this run database. |
+| POST | `/v1/runs/{run_id}/cancel` | Ask a running job to stop. 202, or 404 when it is not in progress. |
 | GET | `/v1/runs/{run_id}` | `ProcessMetadata` of a stored run, without host paths. |
 | POST | `/v1/runs` | Store the metadata of a run of the worker or the CLI. 201, or 200 when the run is known. |
 | DELETE | `/v1/logs` | Reset the logs (`confirm=reset`, `scope`). |
@@ -55,6 +57,7 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 - **Upload:** multipart field `file`, one file. Limit 50 MiB (`max_bytes`). Larger bodies get 413 `file_too_large`.
 - **Parse form fields:** `dialects`, `wide`, `use_agents`, `pages`, `timeout_s`, `day_first`, `default_currency`, `force_ocr`, `use_cache`.
 - **CSV reply:** send `Accept: text/csv` to `parse` for plain CSV. Headers: `X-OCR-Reader-Run-Id`, `X-OCR-Reader-Straight-Through`.
+- **Cancel:** the job looks every 0.5 s, also while the model answers, and ends `failed` with `cancelled`. It works for each API, MCP and CLI job on the same run database, not for the worker. 403 for a page of another host.
 - **Reset scope:** `events` (default) deletes the event log and empties `events.jsonl`. `all` also deletes runs and pages and empties `runs.jsonl`.
 - **Reset keeps:** job folders, recipes, service health, server log files, and the events of jobs heard of in the last 660 s.
 - **Reset reply:** `scope`, `events`, `runs`, `pages`, `wiped`. `wiped` is `false` when a reader kept old bytes in the database file.
@@ -69,7 +72,7 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 
 ## MCP server
 
-Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mcp`). In Docker the dashboard turns one on, see [container.md](container.md).
+Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mcp`). In Docker one starts with the other servers, see [container.md](container.md).
 
 - **stdio:** `uv run ocr-reader serve-mcp --transport stdio` for local agents.
 - **streamable-http:** `uv run ocr-reader serve-mcp --transport streamable-http --port 8090`. Endpoint `/mcp`, loopback only.

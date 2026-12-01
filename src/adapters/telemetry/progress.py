@@ -11,7 +11,7 @@ from typing import Any
 STALLED_S = 660.0  # the model's read timeout (600 s) and a margin
 FORGET_AFTER = timedelta(hours=24)
 MAX_JOBS = 50
-RUNNING, STALLED = "running", "stalled"
+RUNNING, STALLED, CANCELLING = "running", "stalled", "cancelling"
 SAVING = "save"  # between the last stage and the end
 
 UNFINISHED = (
@@ -56,8 +56,20 @@ def active_jobs(
     """Jobs that started and did not end, newest first."""
     now = now or datetime.now(UTC)
     ids = [r[0] for r in conn.execute(f"{UNFINISHED} ORDER BY s.id DESC LIMIT {MAX_JOBS}", oldest(now))]
+    asked = cancel_ids(conn)
     jobs = (_job(conn, run_id, now, stalled_s) for run_id in ids)
-    return [job for job in jobs if job is not None]
+    return [
+        replace(job, state=CANCELLING) if job.state == RUNNING and job.run_id in asked else job
+        for job in jobs
+        if job is not None
+    ]
+
+
+def cancel_ids(conn: sqlite3.Connection) -> frozenset[str]:
+    """The runs that were asked to stop. None in a database of an older version."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cancel_requests'").fetchone():
+        return frozenset()
+    return frozenset(r[0] for r in conn.execute("SELECT run_id FROM cancel_requests"))
 
 
 def running_ids(conn: sqlite3.Connection, now: datetime) -> list[str]:

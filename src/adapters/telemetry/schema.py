@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS services (
     detail TEXT
 );
 
+-- Jobs that were asked to stop, by another process than their own.
+CREATE TABLE IF NOT EXISTS cancel_requests (
+    run_id TEXT PRIMARY KEY,
+    asked TEXT NOT NULL
+);
+
 -- North star + headline counters over all runs.
 CREATE VIEW IF NOT EXISTS v_kpi AS
 SELECT

@@ -1,7 +1,7 @@
 """Local dashboard over the SQLite run store: KPIs, trend, runs, errors, logs, per-run details, read-only SQL.
 
-Standard library only, server-rendered HTML, bound to 127.0.0.1, read-only database connection.
-A POST does one of the actions in ``actions.py``, for a page of this server only.
+Standard library only, server-rendered HTML, bound to 127.0.0.1, read-only database connection for every page.
+A POST does one of the actions in ``actions.py``, for a page of this server only. One of them writes: a cancel.
 
     uv run ocr-reader dash --db out/ocr-reader.db
 """
@@ -70,6 +70,7 @@ def _routes(dash: Dashboard, query: dict[str, list[str]]) -> dict[str, tuple[Cal
         "/progress.json": (dash.progress_json, JSON),
         "/config": (dash.config, HTML),
         "/inspector": (dash.inspector, HTML),
+        "/inspector/open": (dash.inspector, HTML),
         "/sql": (lambda: dash.sql(_first(query, "q")), HTML),
         "/metrics.json": (dash.metrics, JSON),
         "/health": (dash.health, JSON),
@@ -97,6 +98,8 @@ def _answer(dash: Dashboard, target: str) -> tuple[int, bytes, str] | None:
 def _get(dash: Dashboard, target: str) -> Reply | None:
     if urlparse(target).path == "/swagger":  # a fixed address, never one of the request
         return Reply(302, location=dash.context.api_docs)
+    if urlparse(target).path == "/inspector/open" and dash.inspector_is_on():
+        return Reply(302, location=dash.context.inspector_url)
     found = _answer(dash, target)
     return None if found is None else Reply(*found)
 
@@ -112,9 +115,10 @@ def _post(dash: Dashboard, handler: BaseHTTPRequestHandler) -> Reply:
         return Reply(400)
     if len(length) > MAX_LENGTH_DIGITS or int(length) > MAX_BODY:
         return Reply(413)
-    if not dash.actions.allowed(headers, handler.rfile.read(int(length))):  # pyright: ignore[reportArgumentType]  # Message has get()
+    body = handler.rfile.read(int(length))
+    if not dash.actions.allowed(headers, body):  # pyright: ignore[reportArgumentType]  # Message has get()
         return Reply(403)
-    return Reply(303, location=dash.actions.run(path))
+    return Reply(303, location=dash.actions.run(path, body))
 
 
 def make_handler(dash: Dashboard) -> type[BaseHTTPRequestHandler]:

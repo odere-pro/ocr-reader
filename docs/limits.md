@@ -60,6 +60,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Log and run page sizes | 25, 50, 100, 200 | `tests/test_event_log.py::test_small_helpers` |
 | Dashboard query time | 3.0 s | `tests/test_event_log.py::test_a_query_past_its_time_is_stopped` |
 | Job counts as stalled after | 660.0 s | `tests/test_active_jobs.py::test_a_quiet_job_is_stalled_after_the_model_timeout` |
+| Cancel request is looked at every | 0.5 s | `tests/test_cancel_runs.py::test_the_table_is_not_read_at_every_check` |
 | Dashboard action body | 4096 | `tests/test_dashboard_actions.py::test_a_post_that_is_too_large_or_odd_is_refused` |
 | Inspector status age | 10.0 s | `tests/test_dashboard_actions.py::test_a_silent_service_is_unavailable` |
 | Progress page refresh | 2 s | `tests/test_dashboard_logs.py::test_progress_shows_the_page_being_read` |
@@ -88,7 +89,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard action `Origin` | the dashboard itself | `tests/test_dashboard_actions.py::test_a_post_of_another_page_is_refused` |
 | Dashboard action without the page's token | refused | `tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
 | Config page | no password of an address | `tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
-| Inspector switch | off by default | `tests/test_dashboard_actions.py::test_the_switch_is_unavailable_without_the_service_and_off_by_default` |
+| Cancel of a run, API `Origin` | this computer | `tests/test_cancel_runs.py::test_the_api_refuses_a_cancel_of_another_page` |
+| Cancel of a run, dashboard | its own page and token | `tests/test_cancel_runs.py::test_a_cancel_of_another_page_or_without_the_token_is_refused` |
 | Inspector request file | `0600` | `tests/test_dashboard_actions.py::test_turning_on_writes_a_private_request` |
 | Log reset `Origin` | loopback or none | `tests/test_log_reset.py::test_a_page_from_elsewhere_is_refused` |
 | Log reset without `confirm=reset` | refused | `tests/test_log_reset.py::test_a_request_that_is_not_clear_deletes_nothing` |

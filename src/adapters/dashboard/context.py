@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import socket
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import urlsplit
+
+PROBE_S = 0.5
 
 
 class InspectorSwitch(Protocol):
@@ -23,6 +27,16 @@ def local_url(port: str | None, default: int, path: str) -> str:
     """An address on this computer. A port that is no port is ignored, so it can never change the host."""
     number = int(port) if port and port.isascii() and port.isdigit() and 0 < int(port) < 65536 else default
     return f"http://127.0.0.1:{number}{path}"
+
+
+def listens(url: str) -> bool:
+    """True when something answers on the port of this fixed, local address."""
+    at = urlsplit(url)
+    try:
+        with socket.create_connection((at.hostname or "", at.port or 80), timeout=PROBE_S):
+            return True
+    except OSError:
+        return False
 
 
 @dataclass(frozen=True)

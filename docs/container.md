@@ -6,7 +6,7 @@ Three images from one `Dockerfile`. `worker` reads files for a host app over std
 
 ```bash
 make image                                       # the three images
-docker compose up -d --wait                      # API, MCP, dashboard, edge, inspector (off)
+docker compose up -d --wait                      # API, MCP, dashboard, edge, inspector
 curl -F file=@samples/formats/hb_export.csv http://127.0.0.1:8000/v1/statements/parse
 docker compose down                              # -v also deletes the run log
 make image-test                                  # needs Docker; outside make check
@@ -21,7 +21,7 @@ make image-scan                                  # trivy, and one SBOM per image
 | `api` | `127.0.0.1:8000`, Swagger at `/docs` | internal | `GET /health/ready` |
 | `mcp` | `127.0.0.1:8090/mcp` | internal | MCP handshake, then session end |
 | `dash` | `127.0.0.1:8770` | internal | `GET /health` |
-| `inspector` | `127.0.0.1:6274`, off until the dashboard turns it on | internal, with `mcp` | `/control/status.json` is at most 10 s old |
+| `inspector` | `127.0.0.1:6274` | internal, with `mcp` | `/control/status.json` is at most 10 s old |
 | `edge` | publishes the four ports | internal and published | its ports listen |
 
 - **No model:** scans and photos fail with `model_unavailable`. `use_agents` and learned recipes are off.
@@ -33,8 +33,10 @@ make image-scan                                  # trivy, and one SBOM per image
 
 ## MCP Inspector
 
-- **Turn on:** open `http://127.0.0.1:8770/inspector`, click, then open the link. It is off again after a restart of its container.
-- **Switch:** the dashboard writes `/control/inspector.json`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again, off.
+- **Open:** it starts with the other services. Click `MCP Inspector` in the dashboard, or open `http://127.0.0.1:6274`.
+- **Turn off:** `http://127.0.0.1:8770/inspector`, also linked on the Config page. It stays off while the dashboard container runs. A start of the whole stack starts it again.
+- **Host dashboard:** its `MCP Inspector` link opens the same address when something listens there.
+- **Switch:** the dashboard writes `/control/inspector.json`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again with the Inspector off.
 - **Contained:** it can run any command, so it has no `/data`, no route out, and reaches `mcp` only. `mcp` can reach it too.
 - **Token:** the Inspector makes a new one at each start and puts it in its own page. Any program of this user can read it while it is on.
 - **Pinned:** `docker/inspector/package-lock.json` names each package by hash. Install scripts never run.

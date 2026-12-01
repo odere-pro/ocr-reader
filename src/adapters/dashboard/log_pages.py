@@ -10,11 +10,12 @@ from collections.abc import Mapping
 from dataclasses import asdict
 from typing import Any
 
+from adapters.dashboard.actions import Result, button
 from adapters.dashboard.json_view import stored_json
 from adapters.dashboard.markup import badge, bar, esc, field, heading, link, notes, page, run_link, select, table
 from adapters.dashboard.tips import LOG_FILTERS, RUN_FILTERS
 from adapters.telemetry.event_log import LEVELS, EventFilter, event_names, event_page
-from adapters.telemetry.progress import ActiveJob, active_jobs
+from adapters.telemetry.progress import CANCELLING, ActiveJob, active_jobs
 from adapters.telemetry.queries import PAGE_SIZES, page_size, time_limit
 from adapters.telemetry.run_log import STATUSES, RunFilter, run_choices, run_page
 
@@ -80,28 +81,38 @@ def runs_page(conn: sqlite3.Connection, query: Query) -> bytes:
     return page("Runs", body)
 
 
-def progress_page(conn: sqlite3.Connection) -> bytes:
+def progress_page(conn: sqlite3.Connection, csrf: str, last: Result | None) -> bytes:
     recent = conn.execute(
         "SELECT run_id, created, status, error_code, filename, file_type, pages, rows, total_s FROM runs"
         " ORDER BY created DESC LIMIT ?",
         (FINISHED_SHOWN,),
     ).fetchall()
+    said = (
+        f'<p class="err">{esc(last.at)}: {esc(last.text)}</p>'
+        if last is not None and not last.ok and last.recent
+        else ""
+    )
     body = (
-        f'<h2>In progress</h2><div class="card"><div class="scroll">{progress_table(active_jobs(conn))}</div></div>'
-        f'<h2>Last finished</h2><div class="card"><div class="scroll">{table(recent, "run_id")}</div></div>'
+        f'<h2>In progress</h2>{said}<div class="card fit">{progress_table(active_jobs(conn), csrf)}</div>'
+        f'<h2>Last finished</h2><div class="card fit">{table(recent, "run_id")}</div>'
     )
     return page("Progress", body, refresh_s=REFRESH_S)
 
 
-def progress_table(jobs: list[ActiveJob]) -> str:
+def cancel_button(job: ActiveJob, csrf: str) -> str:
+    return "" if job.state == CANCELLING else button("/progress/cancel", "Cancel", csrf, run_id=job.run_id)
+
+
+def progress_table(jobs: list[ActiveJob], csrf: str) -> str:
     if not jobs:
         return '<p class="muted">No file is being read.</p>'
-    columns = ("run_id", "filename", "stage", "progress", "now", "elapsed", "last event", "state")
+    columns = ("run_id", "filename", "stage", "progress", "now", "elapsed", "last event", "state", "cancel")
     rows = "".join(
         "<tr>"
         + "".join(f"<td>{cell}</td>" for cell in (
             run_link(j.run_id), esc(j.filename), esc(j.stage), _progress(j), _now(j), duration(j.elapsed_s),
             duration(j.quiet_s), f'<span class="st-{j.state}">{j.state}</span>',
+            cancel_button(j, csrf),
         ))
         + "</tr>"
         for j in jobs

@@ -379,11 +379,19 @@ REACH = (
 )
 
 
-def test_the_inspector_is_off_until_the_dashboard_turns_it_on(stack: None):
-    wait_for("It is off.")
-    assert inspector()[0] == 0
+def turn_on() -> str:
+    """The token of its page. The page itself is asked: what the dashboard shows may be a moment old."""
+    for _ in range(80):
+        if "It is off." in http("dash", "/inspector")[1].decode():
+            click("/inspector/on")
+        if token := re.search(r'TOKEN__ = "(\w{32,})"', inspector()[1]):
+            wait_for("It is on.")
+            return token[1]
+        time.sleep(0.5)
+    raise AssertionError(f"never on; {compose('logs', 'inspector')}")
 
-    assert click("/inspector/on") == 200  # after the redirect
+
+def test_the_inspector_starts_with_the_stack_and_the_dashboard_turns_it_off(stack: None):
     wait_for("It is on.")
     status, body = inspector()
     token = re.search(r'TOKEN__ = "(\w{32,})"', body)
@@ -406,8 +414,7 @@ def test_the_inspector_is_off_until_the_dashboard_turns_it_on(stack: None):
 
 
 def test_turning_off_ends_what_the_inspector_started(stack: None):
-    click("/inspector/on")
-    wait_for("It is on.")
+    turn_on()
     listen = "require('net').createServer().listen(6299, '0.0.0.0'); setTimeout(() => {}, 1e9)"
     escape = f"require('child_process').spawn(process.execPath, ['-e', {json.dumps(listen)}], {{detached: true, stdio: 'ignore'}}).unref()"
     compose("exec", "-T", "inspector", NODE, "-e", escape)
@@ -425,19 +432,32 @@ def test_the_shared_folder_is_small_and_a_planted_folder_goes_at_a_restart(stack
     plant = "const f=require('fs');f.rmSync('/control/inspector.json');f.mkdirSync('/control/inspector.json/a',{recursive:true})"
     compose("exec", "-T", "inspector", NODE, "-e", plant)
     compose("restart", "inspector", timeout=120)
-    wait_for("It is off.")
+    wait_for("It is on.")
 
 
-def test_the_inspector_is_off_after_a_restart_and_a_new_start_has_a_new_token(stack: None):
+def test_a_planted_pipe_does_not_hang_the_switch(stack: None):
+    turn_on()
+    plant = (
+        "const n=require('net'),f=require('fs');"
+        "f.rmSync('/control/inspector.json');n.createServer().listen('/control/inspector.json',()=>process.exit())"
+    )
+    compose("exec", "-T", "inspector", NODE, "-e", plant)
+    wait_for("It is o")  # it answers: off until the next start, or on again after it
+    turn_on()
+
+
+def test_a_restart_gives_a_new_token_and_keeps_it_off_when_it_was_turned_off(stack: None):
     tokens = []
     for _ in range(2):
-        click("/inspector/on")
-        wait_for("It is on.")
-        tokens += re.findall(r'TOKEN__ = "(\w+)"', inspector()[1])
+        tokens.append(turn_on())
         compose("restart", "inspector", timeout=120)
-        wait_for("It is off.")
-        assert inspector()[0] == 0
-    assert len(set(tokens)) == 2
+    assert len({*tokens, turn_on()}) == 3
+    click("/inspector/off")
+    wait_for("It is off.")
+    compose("restart", "inspector", timeout=120)
+    wait_for("It is off.")
+    assert inspector()[0] == 0
+    turn_on()
 
 
 def test_mcp_answers_the_inspector_and_no_other_name(stack: None):

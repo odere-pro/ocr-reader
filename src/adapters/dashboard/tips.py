@@ -11,7 +11,7 @@ NAV = {
     "Logs": "Every event the app wrote, newest first. Filter it, and click a line to see all of it.",
     "Config": "The settings in use, and a button to check the connection to the model.",
     "Swagger": "The API page: try each request by hand. The API server must run.",
-    "MCP Inspector": "Turn the MCP test page on or off, and open it.",
+    "MCP Inspector": "Open the MCP test page. If it is off, a page to turn it on. Switch: Config page.",
     "SQL": "Ask the database your own question. It can only read, so nothing can break.",
     "metrics.json": "The numbers of the overview as JSON, for scripts.",
 }
@@ -76,7 +76,8 @@ COLUMNS = {
     "now": "The page being read now, and if it is read again.",
     "elapsed": "Time since the job started.",
     "last event": "Time since the job last wrote an event.",
-    "state": "running, or stalled: no event for 11 minutes. It may wait for the model, or its process ended.",
+    "state": "running, cancelling, or stalled: no event for 11 minutes. It waits for the model, or its process ended.",
+    "cancel": "Stop reading this file, and the call to the model. The run ends as failed, with the code cancelled.",
 }
 
 LOG_FILTERS = {

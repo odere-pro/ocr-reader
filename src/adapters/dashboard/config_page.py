@@ -32,6 +32,7 @@ TIPS = {
     "Storage": "Where results and logs are kept.",
     "Network": "What the app may talk to.",
 }
+INSPECTOR = '<p><a href="/inspector">Turn the MCP Inspector on or off</a></p>'
 
 
 def _address(url: str) -> str:
@@ -83,7 +84,10 @@ def config_page(context: DashboardContext, csrf: str, last: Result | None) -> by
         f"its start. Each server reads its own once. {esc(context.config_change)}</p>"
     )
     cards = "".join(card(g, table(rows), help_text=TIPS[g]) for g, rows in config_rows(context.config).items())
-    return page("Config", intro + card("Connection", _connection(context, csrf, last)) + cards)
+    return page(
+        "Config",
+        intro + card("Connection", _connection(context, csrf, last)) + card("MCP Inspector", INSPECTOR) + cards,
+    )
 
 
 def _connection(context: DashboardContext, csrf: str, last: Result | None) -> str:

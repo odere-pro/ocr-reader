@@ -21,8 +21,9 @@ def inspector_page(context: DashboardContext, csrf: str, last: Result | None) ->
     intro = "<h2>MCP Inspector</h2><p>A web page to try the tools of the MCP server by hand.</p>"
     if context.inspector is None:
         body = (
-            "<p>On the host it is started by hand, because it can run any command as you. Run "
-            "<code>make dev-mcp</code>.</p><p><button disabled>Turn on</button></p>"
+            "<p>It is not running. Start it in its container with <code>docker compose up -d</code>. On the host it is "
+            "started by hand, because it can run any command as you: <code>make dev-mcp</code>.</p>"
+            "<p><button disabled>Turn on</button></p>"
         )
         return page("MCP Inspector", intro + body)
     state = context.inspector.state()

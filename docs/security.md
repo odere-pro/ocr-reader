@@ -27,7 +27,7 @@ uv run pytest -q tests/test_security.py tests/test_local_model.py   # network an
 - **Servers:** no route out. See [container.md](container.md).
 - **Wildcard bind:** only `adapters/container/run.py` binds `0.0.0.0`. It refuses to start without `OCR_READER_CONTAINER=1`.
 - **Host check:** the API, MCP and the dashboard refuse a foreign `Host` on every bind.
-- **MCP Inspector:** off by default, in a container without data or a route out. The MCP server takes the one name `mcp:8090` there, see [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
+- **MCP Inspector:** starts with the containers, without data or a route out. Any program of this user can use it while it is on. The dashboard turns it off. The MCP server takes the one name `mcp:8090` there, see [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
 - **Content-free log:** `content_free_log = true` keeps document content, file names and numbers out of the run database.
 
 ## No API auth
@@ -73,7 +73,8 @@ uv run pytest -q tests/test_security.py tests/test_local_model.py   # network an
 - **Home paths:** a leading `~` in a config path expands to the home folder when the config loads.
 - **Safe names:** `safe_name` keeps the last path component and harmless characters. A path outside the output root raises.
 - **Log reset:** `DELETE /v1/logs` needs `confirm=reset`. A foreign `Origin` is refused. The database is rewritten, so deleted text leaves the file.
-- **Dashboard actions:** three, in `adapters/dashboard/actions.py`. Each needs a loopback `Host`, an `Origin` equal to it and the token of the page. The body is at most 4096 bytes.
+- **Cancel:** a request holds a run id only. `POST /v1/runs/{run_id}/cancel` refuses a foreign `Origin`.
+- **Dashboard actions:** four, in `adapters/dashboard/actions.py`. Each needs a loopback `Host`, an `Origin` equal to it and the token of the page. The body is at most 4096 bytes.
 - **No login there either:** any program of this user can read the page and act.
 - **Dashboard popups:** server-rendered and escaped. The page runs no script (`default-src 'none'`).
 - **Log redaction:** events carry ids, stages, timings, counts, file name, bank and error text. `redact_value` hashes payee, counterparty and description text, and masks IBANs and long digit runs in other strings.

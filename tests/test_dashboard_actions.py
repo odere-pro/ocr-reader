@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import os
 import re
+import socket
 import stat
 import threading
 import time
@@ -23,6 +24,7 @@ from adapters.container.run import dash_context as container_context
 from adapters.dashboard import serve
 from adapters.dashboard.config_page import GROUPS, HIDDEN, config_rows
 from adapters.dashboard.context import DashboardContext
+from adapters.dashboard.markup import heading
 from adapters.dashboard.server import MAX_BODY, SECURITY_HEADERS
 from wiring import ReaderConfig
 
@@ -100,7 +102,7 @@ def ui(tmp_path: Path, context: DashboardContext) -> Iterator[Page]:
 
 def test_the_navigation_links_to_config_swagger_and_the_inspector(ui: Page):
     text = ui.send("GET", "/").text  # type: ignore[attr-defined]
-    for path in ("/config", "/swagger", "/inspector"):
+    for path in ("/config", "/swagger", "/inspector/open"):
         assert f'href="{path}"' in text
 
 
@@ -226,6 +228,44 @@ def test_the_open_link_is_there_only_while_it_is_on(ui: Page, switch: FakeSwitch
     assert 'rel="noreferrer noopener"' in text
     switch.now = "starting"
     assert "http-equiv=refresh" in ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
+
+
+def test_the_navigation_opens_the_inspector_when_it_is_on_else_its_page(ui: Page, switch: FakeSwitch):
+    assert "Turn on" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]
+    switch.now = "starting"
+    assert "http-equiv=refresh" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]  # then it opens
+    switch.now = "on"
+    reply = ui.send("GET", "/inspector/open?url=http://evil.example", Host="localhost:1")
+    assert (reply.status, reply.headers["Location"]) == (302, "http://127.0.0.1:6274/")
+    assert "Turn off" in ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
+    assert 'href="/inspector"' in ui.send("GET", "/config").text  # type: ignore[attr-defined]
+
+
+def test_the_host_navigation_opens_an_inspector_that_listens(tmp_path: Path):
+    listener = socket.create_server(("127.0.0.1", 0))
+    url = f"http://127.0.0.1:{listener.getsockname()[1]}/"
+    server = serve(tmp_path / "x.db", port=0, context=DashboardContext(inspector_url=url))
+    threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+    try:
+        ui = Page(server.server_address[1])
+        reply = ui.send("GET", "/inspector/open")
+        assert (reply.status, reply.headers["Location"]) == (302, url)
+        listener.close()
+        reply = ui.send("GET", "/inspector/open")
+        assert reply.status == 200
+        assert "docker compose up -d" in reply.text  # type: ignore[attr-defined]
+    finally:
+        listener.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_no_widget_scrolls_and_long_names_break(ui: Page):
+    text = ui.send("GET", "/").text  # type: ignore[attr-defined]
+    body = text[text.index("<main>") :]
+    assert 'class="scroll"' not in body
+    assert 'class="card fit' in body
+    assert "last_<wbr>seen" in heading("last_seen")
 
 
 def test_without_a_switch_the_page_names_the_command(tmp_path: Path):

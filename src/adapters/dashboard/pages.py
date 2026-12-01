@@ -13,11 +13,12 @@ from urllib.parse import quote
 from adapters.dashboard import log_pages, metrics
 from adapters.dashboard.actions import Actions
 from adapters.dashboard.config_page import config_page
-from adapters.dashboard.context import DashboardContext
+from adapters.dashboard.context import DashboardContext, listens
 from adapters.dashboard.inspector_page import inspector_page
 from adapters.dashboard.json_view import stored_json
 from adapters.dashboard.markup import card, esc, page, table, tip, trend_svg
 from adapters.dashboard.tips import KINDS
+from adapters.telemetry.cancels import SqliteRunCancels
 from adapters.telemetry.event_log import EventFilter, event_page
 from adapters.telemetry.insights import GROUPS, INSIGHTS
 from adapters.telemetry.progress import active_jobs
@@ -58,13 +59,18 @@ class Dashboard:
     def __init__(self, db: Path, context: DashboardContext | None = None) -> None:
         self.db = db
         self.context = context or DashboardContext()
-        self.actions = Actions(self.context)
+        self.actions = Actions(self.context, SqliteRunCancels(db).request)
 
     def config(self) -> bytes:
         return config_page(self.context, self.actions.csrf, self.actions.last.get("/config"))
 
     def inspector(self) -> bytes:
         return inspector_page(self.context, self.actions.csrf, self.actions.last.get("/inspector"))
+
+    def inspector_is_on(self) -> bool:
+        if self.context.inspector is None:  # on the host: one that was started by hand, or the container's
+            return listens(self.context.inspector_url)
+        return self.context.inspector.state() == "on"
 
     def conn(self) -> sqlite3.Connection:
         conn = open_read_only(self.db)
@@ -89,7 +95,7 @@ class Dashboard:
                 card(m.title, table(c.execute(m.sql).fetchall()), kind=m.kind, help_text=m.tip) for m in metrics.CARDS
             )
             cards += card("Services", table(self._services(c)), kind="neutral", help_text=metrics.SERVICES_TIP)
-            active = log_pages.progress_table(active_jobs(c))
+            active = log_pages.progress_table(active_jobs(c), self.actions.csrf)
         groups = "".join(_tiles(kind, kpi) for kind in ("north", "input", "counter"))
         legend = "".join(
             tip(f'<i class="dot {kind}"></i>{esc(name)}', KINDS[kind]) for kind, name in metrics.KIND_NAMES.items()
@@ -123,7 +129,7 @@ class Dashboard:
 
     def progress(self) -> bytes:
         with self.conn() as c:
-            return log_pages.progress_page(c)
+            return log_pages.progress_page(c, self.actions.csrf, self.actions.last.get("/progress"))
 
     def progress_json(self) -> bytes:
         with self.conn() as c:
@@ -147,13 +153,15 @@ class Dashboard:
                 "ORDER BY page",
                 (run_id,),
             ).fetchall()
+            active = [job for job in active_jobs(c) if job.run_id == run_id]
         if r is None and not events:
             return page("Not found", f"<p>No run {esc(run_id)}</p>")
         more = log_pages.logs_link(run_id)
         calls = log_pages.model_calls(events[::-1])
         log = f'<h2>Log events</h2><p>{more}</p><div class="card">{log_pages.event_table(events[::-1])}</div>'
         if r is None:
-            body = f"<h2>Run {esc(run_id)}</h2><p>Not finished: it is in progress, or it stopped.</p>{log}"
+            stop = "".join(log_pages.cancel_button(job, self.actions.csrf) for job in active)
+            body = f"<h2>Run {esc(run_id)}</h2><p>Not finished: it is in progress, or it stopped.</p>{stop}{log}"
             return page(f"Run {run_id}", body)
         keys = ("filename", "status", "error_code", "bank", "rows", "straight_through", "accuracy", "total_s")
         body = (
