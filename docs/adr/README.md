@@ -25,7 +25,7 @@ uv run python .claude/skills/ocr-docs/scripts/docs_check.py docs/adr/*.md
 | [0009](0009-agent-context-and-docs.md) | Agent context and docs | Accepted | Scoped agent rules, one skill per task, facts from scripts, docs linted |
 | [0010](0010-out-of-process-reader.md) | Out-of-process reader for host apps | Accepted | Pipe worker without a network, servers without a route out, logs without content |
 | [0011](0011-per-account-results.md) | Per-account results in one report | Accepted | A file splits by account only when it names them all; gates judged per account |
-| [0012](0012-dashboard-actions-and-inspector.md) | Guarded dashboard actions and a contained inspector | Accepted | Three guarded clicks, settings shown only, the test page contained and off by default |
+| [0012](0012-dashboard-actions-and-inspector.md) | Guarded dashboard actions and a contained inspector | Accepted | Four guarded clicks, settings shown only, the test page contained, a cancel stored as a request |
 
 ## Rules
 

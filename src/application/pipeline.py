@@ -28,6 +28,7 @@ from typing import Any
 from application import job_scope
 from application.account_runs import file_info, file_quality
 from application.attempt import Attempt
+from application.cancel_runs import RunCancels, ServiceCancel
 from application.inspect import inspect_document
 from application.log_reset import LogResetter, ServiceLogReset
 from application.model_calls import ModelCallCounter
@@ -108,7 +109,7 @@ class _Job:
 
 
 class ParseStatementService(
-    ExtractStage, TransformStage, ExportStage, ServiceReadiness, ServiceLogReset, ModelCallCounter
+    ExtractStage, TransformStage, ExportStage, ServiceReadiness, ServiceLogReset, ServiceCancel, ModelCallCounter
 ):
     def __init__(
         self,
@@ -123,6 +124,7 @@ class ParseStatementService(
         recorder: RunRecorder | None = None,
         runs: RunLookup | None = None,
         log_reset: LogResetter | None = None,
+        cancels: RunCancels | None = None,
         settings: EngineSettings | None = None,
         environment: Callable[[], EnvironmentInfo] | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -136,7 +138,7 @@ class ParseStatementService(
         self.ocr, self.llm = ocr, llm
         self.events = events or _NullEvents()
         self.recorder = recorder
-        self.runs, self.log_reset = runs, log_reset
+        self.runs, self.log_reset, self.cancels = runs, log_reset, cancels
         self.settings = settings or EngineSettings()
         self.environment = environment or (
             lambda: EnvironmentInfo(os="unknown", python="unknown", tool_version=self.settings.tool_version)
@@ -311,7 +313,7 @@ class ParseStatementService(
         self.events.emit(event, job_id=job.job_id, run_id=job.run_id, trace_id=job.meta.trace_id, **fields)
 
     def _check(self, job: _Job) -> None:
-        if job.cancel is not None and job.cancel.cancelled:
+        if (job.cancel is not None and job.cancel.cancelled) or self._cancel_requested(job.run_id):
             raise JobCancelled("cancelled by caller")
         if job.deadline is not None and self.monotonic() > job.deadline:
             raise JobTimeout(f"job exceeded {job.deadline - job.started:.1f}s")

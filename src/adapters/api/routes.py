@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from adapters.api.errors import not_found, problem, problem_response
 from adapters.api.schemas import ParseResponse, ValidateBody
 from adapters.api.upload import read_body, read_upload, safe_filename, trace_id
+from application.cancel_runs import CancelRuns
 from application.log_reset import ResetLogs
 from application.parse_options import checked_currency, checked_options
 from application.ports import (
@@ -42,9 +43,16 @@ INTERFACE = "api"
 
 
 class Service(
-    ParseStatement, InspectStatement, ValidateStatement, GetRunMetadata, RecordRun, CheckReadiness, ResetLogs
+    ParseStatement,
+    InspectStatement,
+    ValidateStatement,
+    GetRunMetadata,
+    RecordRun,
+    CheckReadiness,
+    ResetLogs,
+    CancelRuns,
 ):
-    """What the app needs from the one service: the seven inbound ports."""
+    """What the app needs from the one service: the eight inbound ports."""
 
 
 async def in_thread[T](
@@ -232,6 +240,22 @@ async def job_transactions(
     return JSONResponse(
         {"job_id": page.job_id, "offset": page.offset, "limit": page.limit, "total": page.total, "items": items}
     )
+
+
+@router.get("/v1/runs/active")
+async def active_runs(request: Request) -> JSONResponse:
+    """Jobs in progress, of every process on this run database. Off the limiter: running jobs may fill it."""
+    return JSONResponse({"jobs": await in_thread(service_of(request).active_runs)})
+
+
+@router.post("/v1/runs/{run_id}/cancel", status_code=202, response_model=None)
+async def cancel_run(request: Request, run_id: str) -> JSONResponse:
+    """Ask a running job to stop. It ends ``failed`` with ``cancelled``, also while it waits for the model."""
+    if not from_this_computer(request.headers.get("origin")):
+        raise HTTPException(403, "only a page on this computer may cancel a run")
+    if not await in_thread(service_of(request).cancel_run, run_id):
+        return not_found(f"No running run {run_id}.")
+    return JSONResponse({"run_id": run_id, "state": "cancelling"}, status_code=202)
 
 
 @router.get("/v1/runs/{run_id}", response_model=None)

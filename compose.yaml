@@ -43,7 +43,7 @@ services:
     volumes: ["runs:/data", "control:/control"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=16m,mode=0700,uid=65532,gid=65532"]
     networks: [dash]
-  inspector: # off until the dashboard turns it on; it can run any command, so it has no data and no way out
+  inspector: # starts with the rest; the dashboard can turn it off. It can run any command, so it has no data and no way out
     <<: *base
     image: ocr-reader-inspector:${OCR_READER_TAG:-latest}
     build: { context: ., target: inspector }

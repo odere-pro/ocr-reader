@@ -12,7 +12,7 @@ from urllib.parse import quote, urlencode
 from adapters.dashboard.style import CSS
 from adapters.dashboard.tips import COLUMNS, NAV
 
-NAV_PATHS = {"Overview": "/", "MCP Inspector": "/inspector"}
+NAV_PATHS = {"Overview": "/", "MCP Inspector": "/inspector/open"}
 _ids = itertools.count(1)
 
 
@@ -43,7 +43,8 @@ def tip(label: str, text: str, tag: str = "span") -> str:
 
 def heading(column: str) -> str:
     text = COLUMNS.get(column)
-    return f"<th>{tip(esc(column), text) if text else esc(column)}</th>"
+    label = esc(column).replace("_", "_<wbr>")  # a narrow column breaks its name there
+    return f"<th>{tip(label, text) if text else label}</th>"
 
 
 def badge(level: Any) -> str:
@@ -52,7 +53,7 @@ def badge(level: Any) -> str:
 
 def card(title: str, body: str, *, kind: str = "", help_text: str = "") -> str:
     head = tip(esc(title), help_text) if help_text else esc(title)
-    return f'<div class="card {kind}"><h2>{head}</h2><div class="scroll">{body}</div></div>'
+    return f'<div class="card fit {kind}"><h2>{head}</h2>{body}</div>'
 
 
 def bar(done: int, total: int) -> str:

@@ -233,10 +233,11 @@ def build_service(
     _harden(cfg)
     models = _models(cfg, ocr, llm)
     run_db = cfg.run_db or cfg.out_dir / "ocr-reader.db"
-    runs = recorder = lookup = resetter = None
+    runs = recorder = lookup = resetter = cancels = None
     events_file = cfg.events_file or cfg.out_dir / "events.jsonl"
     checks: list[Any] = []
     if cfg.record_runs:
+        from adapters.telemetry.cancels import SqliteRunCancels
         from adapters.telemetry.reset import SqliteLogResetter
         from adapters.telemetry.run_lookup import SqliteReadinessCheck, SqliteRunLookup
         from adapters.telemetry.sqlite import AsyncRunStore, SqliteRunStore
@@ -244,6 +245,7 @@ def build_service(
         runs = AsyncRunStore(SqliteRunStore(run_db))
         recorder = ContentFreeRunStore(runs) if cfg.content_free_log else runs
         lookup = SqliteRunLookup(run_db, runs.flush)
+        cancels = SqliteRunCancels(run_db, runs.flush)
         resetter = SqliteLogResetter(run_db, runs.flush, event_files=[events_file], run_files=[cfg.out_dir / RUNS_FILE])
         checks.append(SqliteReadinessCheck(run_db))
     sinks: list[Any] = [recorder] if recorder is not None else []
@@ -260,6 +262,7 @@ def build_service(
         recorder=recorder,
         runs=lookup,
         log_reset=resetter,
+        cancels=cancels,
         settings=_settings(cfg),
         environment=lambda: _environment(cfg, models),
         closers=[*models.closers, *([runs.close] if runs is not None else [])],

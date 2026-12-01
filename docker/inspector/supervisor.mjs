@@ -1,9 +1,11 @@
 // Starts and stops the MCP Inspector as the dashboard asks, through two small files on a volume of these two only.
-// Off when the container starts. Turning off ends this process, and with it the container: Docker kills whatever the
-// Inspector started, and starts the container again. The Inspector makes its own random token at each start; its output is dropped,
-// because its first lines name that token.
+// On when the container starts, unless the dashboard turned it off before: that request outlives a restart. Turning off
+// ends this process, and with it the container: Docker kills whatever the Inspector started, and starts it again.
+// The Inspector makes its own random token at each start; its output is dropped, because its first lines name that token.
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  closeSync, constants, lstatSync, mkdirSync, openSync, readSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
+} from "node:fs";
 import { connect } from "node:net";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
@@ -32,13 +34,34 @@ const write = (path, value) => {
   renameSync(`${path}.new`, path);
 };
 
+// Only a plain file is read: a planted pipe would never answer, and the switch would hang.
+const read = () => {
+  if (!lstatSync(REQUEST).isFile()) throw new Error("no plain file");
+  const fd = openSync(REQUEST, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+  try {
+    const buffer = Buffer.alloc(1024);
+    return JSON.parse(buffer.toString("utf8", 0, readSync(fd, buffer, 0, buffer.length, 0)));
+  } finally {
+    closeSync(fd);
+  }
+};
+
 const request = () => {
   try {
-    const found = JSON.parse(readFileSync(REQUEST, "utf8").slice(0, 1024));
+    const found = read();
     const { mtimeMs, ino } = statSync(REQUEST);
     return { on: found?.on === true, id: `${ino}:${mtimeMs}` };
   } catch {
     return { on: false, id: "" };
+  }
+};
+
+// A request that cannot be read is none: only a whole "off" keeps it off at a start.
+const turnedOff = () => {
+  try {
+    return read()?.on === false;
+  } catch {
+    return false;
   }
 };
 
@@ -101,6 +124,7 @@ const fail = (gone, id) => {
 const end = (why) => {
   console.log(`inspector: ${why}`);
   if (child) killGroup(child, "SIGKILL");
+  rmSync(STATUS, { recursive: true, force: true }); // an old "on" would send the dashboard to a closed port
   process.exit(0);
 };
 
@@ -122,15 +146,15 @@ const step = async () => {
 
 const run = async () => {
   process.umask(0o077);
+  const on = !turnedOff();
   for (const name of readdirSync(DIR)) rmSync(join(DIR, name), { recursive: true, force: true });
-  write(REQUEST, { on: false }); // what was asked before a restart is forgotten
+  write(REQUEST, { on });
   for (const signal of ["SIGTERM", "SIGINT"]) {
     process.once(signal, () => {
-      if (child) killGroup(child, "SIGKILL");
-      process.exit(0);
+      end("stopped");
     });
   }
-  console.log("inspector: off, waiting for the dashboard");
+  console.log(`inspector: ${on ? "starting" : "off, waiting for the dashboard"}`);
   for (;;) {
     try {
       await step();
