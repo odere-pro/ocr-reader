@@ -196,6 +196,39 @@ def test_a_warm_parse_is_fast_and_memory_stays_bounded(worker: Worker):
     assert float(used) < MAX_WORKER_MEMORY_MB
 
 
+def test_the_socket_worker_serves_one_connection_and_comes_back_clean():
+    """A client without a network, with the volume read-only, as another user of group 65532."""
+    client = (
+        "import json, socket, struct, sys, time\n"
+        "def ask(tries=200):\n"
+        "    for _ in range(tries):\n"
+        "        s = socket.socket(socket.AF_UNIX)\n"
+        "        try: s.connect('/run/reader/reader.sock'); break\n"
+        "        except OSError: s.close(); time.sleep(0.1)\n"
+        "    raw = json.dumps({'protocol': 1, 'id': 'j', 'op': 'hello', 'size': 0}).encode()\n"
+        "    s.sendall(struct.pack('>I', len(raw)) + raw)\n"
+        "    f = s.makefile('rb'); body = json.loads(f.read(struct.unpack('>I', f.read(4))[0])); s.close(); return body['ok']\n"
+        "print(ask(), ask())\n"
+    )
+    base = ("compose", "-p", f"{PROJECT}-worker", "-f", str(ROOT / "compose.worker.yaml"))
+    volume = f"reader-socket-{PROJECT}"
+    os.environ["OCR_READER_SOCKET_VOLUME"] = volume
+    docker(*base, "down", "-v", check=False)
+    docker(*base, "up", "-d")
+    try:
+        out = docker("run", "--rm", "--network", "none", "--user", "10001:10001", "--group-add", "65532", "-v",
+                     f"{volume}:/run/reader:ro", "--entrypoint", PYTHON, WORKER, "-c", client)  # fmt: skip
+        name = docker(*base, "ps", "-q", "worker").strip()
+        state = json.loads(docker("inspect", name))[0]
+    finally:
+        docker(*base, "down", "-v", check=False)
+
+    assert out.split() == ["True", "True"]
+    assert state["RestartCount"] >= 1
+    assert state["HostConfig"]["NetworkMode"] == "none"
+    assert state["HostConfig"]["ReadonlyRootfs"]
+
+
 def test_the_worker_container_is_closed(worker: Worker):
     worker.ask(op="hello")
     found = json.loads(docker("inspect", "ocr-worker-test"))[0]

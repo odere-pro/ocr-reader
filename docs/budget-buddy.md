@@ -68,7 +68,7 @@ Branch `claude/ocr-reader-source` of the Budget Buddy repo. The owner lands it.
 ## Open items
 
 - **Scans:** need the model on the host. The containers have none.
-- **BB in a container:** stdio needs the Docker command, so BB stays on the host. A socket on a shared volume is the next option.
+- **BB in a container:** it has no Docker command, so it uses the socket of `compose.worker.yaml`. See [container.md](container.md#worker-protocol).
 - **Pending rows:** they pass only when the booked balance chain is proven. Their own balances must continue it, or none prints one. Their dates do not count. Else `rows_left_out` fails.
 
 ## See also
