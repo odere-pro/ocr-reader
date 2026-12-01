@@ -89,6 +89,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard action `Origin` | the dashboard itself | `tests/test_dashboard_actions.py::test_a_post_of_another_page_is_refused` |
 | Dashboard action without the page's token | refused | `tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
 | Config page | no password of an address | `tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
+| Sample data | generated from a fixed seed | `tests/test_samples_synthetic.py::test_no_sample_file_is_outside_the_proof` |
 | Cancel of a run, API `Origin` | this computer | `tests/test_cancel_runs.py::test_the_api_refuses_a_cancel_of_another_page` |
 | Cancel of a run, dashboard | its own page and token | `tests/test_cancel_runs.py::test_a_cancel_of_another_page_or_without_the_token_is_refused` |
 | Inspector request file | `0600` | `tests/test_dashboard_actions.py::test_turning_on_writes_a_private_request` |

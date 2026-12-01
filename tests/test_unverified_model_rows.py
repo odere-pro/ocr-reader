@@ -18,9 +18,9 @@ OPEN_CLOSE_MD = (
     _HEAD
     + "|  |  | Ingående saldo | 116 000,00 |\n"
     + NO_BALANCE_MD.split("|---:|\n", 1)[1]
-    + "|  |  | Utgående saldo | 82 472,48 |\n"
+    + "|  |  | Utgående saldo | 85 586,84 |\n"
 )
-WRONG_CLOSE_MD = OPEN_CLOSE_MD.replace("82 472,48", "82 581,48")
+WRONG_CLOSE_MD = OPEN_CLOSE_MD.replace("85 586,84", "85 695,84")
 
 
 def _gate(r, name=MODEL_ROWS):  # type: ignore[no-untyped-def]

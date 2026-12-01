@@ -115,7 +115,7 @@ def _split_at_columns(cell: Cell, header: list[Cell]) -> list[Cell]:
     for k in range(1, len(words)):
         prev_end, nxt = words[k - 1][2], words[k]
         column_starts_here = any(prev_end < x <= nxt[1] + 1.0 for x in starts)
-        amount_continues = words[k - 1][0][-1:].isdigit() and _GROUP_RE.match(nxt[0])  # "-24 418,52"
+        amount_continues = words[k - 1][0][-1:].isdigit() and _GROUP_RE.match(nxt[0])  # "-21 304,16"
         if column_starts_here and not amount_continues:
             part = words[start:k]
             out.append(Cell(" ".join(w[0] for w in part), part[0][1], part[-1][2], part))

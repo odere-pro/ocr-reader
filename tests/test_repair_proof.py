@@ -326,13 +326,15 @@ def test_money_fixed_and_chain_verified_passes_page_checks():
 @pytest.mark.parametrize(
     "md",
     [
-        pytest.param(GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | WOK", "| 2026-09-30 | 2026-09-28 | WOK"), id="date"),
+        pytest.param(
+            GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | TEST", "| 2026-09-30 | 2026-09-28 | TEST"), id="date"
+        ),
         pytest.param(GOOD_MD.replace("2026-09-29", "2026-09-28"), id="date printed on another row"),
         pytest.param(
             GOOD_MD.replace("2026-09-29 | 2026-09-28", "2026-09-28 | 2026-09-29"), id="booking and value date swapped"
         ),
-        pytest.param(GOOD_MD.replace("WOK & GRILL KISTA", "WOK & GRILL 4711"), id="number in the description"),
-        pytest.param(GOOD_MD.replace("-24 418,52", "-24 481,52"), id="row 1 amount without an opening balance"),
+        pytest.param(GOOD_MD.replace("TEST & GRILL DEMO", "TEST & GRILL 4711"), id="number in the description"),
+        pytest.param(GOOD_MD.replace("-21 304,16", "-21 340,16"), id="row 1 amount without an opening balance"),
     ],
 )
 def test_unproven_number_still_needs_review(md):

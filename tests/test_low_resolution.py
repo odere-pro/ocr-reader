@@ -38,9 +38,9 @@ from .test_use_case import GOOD_MD, FakeOCR, req, service
 
 NO_BALANCE_MD = """| Reskontradatum | Transaktionsdatum | Text | Belopp |
 |---|---|---|---:|
-| 2026-09-28 | 2026-09-28 | RÄNTA BOLÅN | -24 418,52 |
+| 2026-09-28 | 2026-09-28 | RÄNTA TESTLÅN | -21 304,16 |
 | 2026-09-28 | 2026-09-28 | AMORTERING | -9 000,00 |
-| 2026-09-29 | 2026-09-28 | WOK & GRILL KISTA | -109,00 |
+| 2026-09-29 | 2026-09-28 | TEST & GRILL DEMO | -109,00 |
 """
 
 

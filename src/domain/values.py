@@ -265,7 +265,7 @@ def _to_decimal(t: str, dec: str) -> Decimal | None:
 
 
 def parse_amount(value: str, decimal: str = ".") -> Decimal | None:
-    """'-24 418,52', '24.418,52-', '(1,234.50)', '−59,00 kr', '1 200.00 CR', '45.00 DR' → Decimal."""  # noqa: RUF002  intentional: Unicode minus/dash/space variants are parsed on purpose
+    """'-21 304,16', '21.304,16-', '(1,234.50)', '−59,00 kr', '1 200.00 CR', '45.00 DR' → Decimal."""  # noqa: RUF002  intentional: Unicode minus/dash/space variants are parsed on purpose
     t, negative = _strip_sign(_clean_amount(value))
     t = t.lstrip("+")
     if not t or not re.fullmatch(r"[\d.,']+", t) or not t[0].isdigit():

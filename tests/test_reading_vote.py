@@ -21,10 +21,10 @@ from domain.recipe import Recipe, RecipeColumn, apply_recipe, fingerprint_for
 
 from .test_use_case import GOOD_MD
 
-CIRKLE_MD = GOOD_MD.replace("WOK & GRILL KISTA", "CIRKLE K 4711")
-CIRCLE_MD = GOOD_MD.replace("WOK & GRILL KISTA", "CIRCLE K 4711")
-OTHER_MD = GOOD_MD.replace("WOK & GRILL KISTA", "CIRCIE K 4711")
-WITHOUT_ROW_3 = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | WOK & GRILL KISTA | -109,00 | 83 472,48 |\n", "")
+CIRKLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRKLE K 4711")
+CIRCLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRCLE K 4711")
+OTHER_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRCIE K 4711")
+WITHOUT_ROW_3 = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | TEST & GRILL DEMO | -109,00 | 86 586,84 |\n", "")
 HEADER = ["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]
 
 
@@ -98,13 +98,13 @@ def test_rows_of_two_bands_count_as_one_reading_and_summary_lines_are_not_voted(
     lines = rows.splitlines(keepends=True)
     top = head + "|---:|\n" + "".join(lines[:2])
     bottom = "| " + lines[1].strip()[2:] + "\n|---|---|---|---:|---:|\n" + lines[2]  # no printed header
-    total = "|  |  | Utgående saldo |  | 83 472,48 |\n"
+    total = "|  |  | Utgående saldo |  | 86 586,84 |\n"
     v = vote(t(CIRCLE_MD + total), {"zoom": [*t(top), *t(bottom + total.replace("Utgående", "Utgaende"))]})
     assert v.disagreements == ["table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711' → tie, page kept"]
 
 
 def test_a_kept_retry_is_the_same_reading():
-    assert same_rows(t(GOOD_MD), t(GOOD_MD.replace("RÄNTA BOLÅN", "RÄNTA  BOLÅN")))
+    assert same_rows(t(GOOD_MD), t(GOOD_MD.replace("RÄNTA TESTLÅN", "RÄNTA  TESTLÅN")))
     assert not same_rows(t(CIRCLE_MD), t(CIRKLE_MD))
 
 

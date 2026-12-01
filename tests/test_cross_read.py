@@ -22,8 +22,8 @@ from .corpus_files import corpus_file
 from .test_low_resolution import NO_BALANCE_MD
 from .test_use_case import GOOD_MD, RAGGED_MD, FakeOCR, req, scan_pdf, service, statement_pdf
 
-CIRKLE_MD = GOOD_MD.replace("WOK & GRILL KISTA", "CIRKLE K 4711")
-CIRCLE_MD = GOOD_MD.replace("WOK & GRILL KISTA", "CIRCLE K 4711")
+CIRKLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRKLE K 4711")
+CIRCLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRCLE K 4711")
 _ROWS = GOOD_MD.split("|---:|\n", 1)[1].splitlines(keepends=True)
 TOP_BAND = GOOD_MD.split("|---:|\n", 1)[0] + "|---:|\n" + "".join(_ROWS[:2])
 BOTTOM_BAND = "| " + _ROWS[1].strip()[2:] + "\n|---|---|---|---:|---:|\n" + _ROWS[2]  # no printed header
@@ -106,12 +106,12 @@ def test_money_is_compared_when_no_balance_chain_verifies_it():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert "row 3: not in the zoomed reading" in _gate(r).detail  # money is part of the alignment key
-    assert "zoomed reading only: 2026-09-29 | 2026-09-28 | WOK & GRILL KISTA | -190,00" in _gate(r).detail
+    assert "zoomed reading only: 2026-09-29 | 2026-09-28 | TEST & GRILL DEMO | -190,00" in _gate(r).detail
     assert r.metadata.status == "needs_review"
 
 
 def test_a_row_missing_from_the_zoomed_reading_fails():
-    other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | WOK & GRILL KISTA | -109,00 | 83 472,48 |\n", "")
+    other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | TEST & GRILL DEMO | -109,00 | 86 586,84 |\n", "")
     svc, _, _ = service(FakeOCR([GOOD_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert "row 3: not in the zoomed reading" in _gate(r).detail
