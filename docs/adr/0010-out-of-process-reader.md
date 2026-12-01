@@ -15,7 +15,7 @@ Accepted (2026-11-30)
 ## Decision
 
 - **Pipe, not port:** we will serve a host app over a pipe, with length-prefixed frames, from a container without a network.
-- **Socket for a host app in a container:** we will serve the same frames on a Unix socket in a shared volume, one connection per container life, still without a network.
+- **Socket for a host app in a container:** we will serve the same frames on a Unix socket in a shared volume. Each container life serves one connection and has no network.
 - **Nothing kept:** we will keep no file, result or log in that container after a job.
 - **Hard end:** we will end the process when a job passes its limit, native code included.
 - **No model inside:** we will read only what needs no model there, and name the reason for the rest.
