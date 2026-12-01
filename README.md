@@ -134,3 +134,7 @@ make dev-api     # FastAPI with auto-reload
 make dev-mcp     # MCP Inspector
 UPDATE_SNAPSHOTS=1 uv run pytest tests/test_contract.py   # after a deliberate schema change
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). Swagger UI in `src/adapters/api/swagger/` is Apache-2.0, see its own [LICENSE](src/adapters/api/swagger/LICENSE).
