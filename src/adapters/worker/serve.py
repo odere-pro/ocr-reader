@@ -10,11 +10,12 @@ import sys
 import threading
 import time
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, BinaryIO, Protocol
 
 from adapters.worker.frames import PROTOCOL, FrameError, Request, read_request, write_response
+from adapters.worker.listen import accept_one
 from application.ports import ParseOptions, ParseRequest, ParseResult
 from domain.errors import ConfigurationError, InvalidRequest, OcrReaderError, classify
 from domain.report import SCHEMA_VERSION
@@ -135,7 +136,16 @@ def _heartbeat(path: Path) -> None:
         time.sleep(ALIVE_EVERY_S)
 
 
-def main() -> int:
+def _socket_path(argv: Sequence[str]) -> Path | None:
+    """The path of ``--listen PATH``; None for frames on stdin and stdout."""
+    if not argv:
+        return None
+    if len(argv) != 2 or argv[0] != "--listen" or not Path(argv[1]).is_absolute():
+        raise ConfigurationError("usage: worker [--listen ABSOLUTE_PATH]")
+    return Path(argv[1])
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     source, sink, say = _private_streams()
     logging.disable(logging.CRITICAL)
     warnings.simplefilter("ignore")
@@ -144,14 +154,17 @@ def main() -> int:
     try:
         from wiring import ReaderConfig, build_worker_service
 
+        path = _socket_path(sys.argv[1:] if argv is None else argv)
         config = ReaderConfig()
         service = build_worker_service(config)
         say("ready")
+        if path is not None:
+            source, sink = accept_one(path)
         return serve(service, source, sink, max_bytes=config.max_bytes)
     except FrameError as exc:
         say(f"stopped: {exc}")
         return EXIT_BAD_FRAME
-    except BrokenPipeError:
+    except (BrokenPipeError, ConnectionResetError):
         return 0  # the host went away
     except Exception as exc:
         say(f"stopped: {type(exc).__name__}")

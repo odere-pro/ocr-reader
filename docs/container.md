@@ -49,6 +49,9 @@ response  4-byte big-endian length | JSON
 ```
 
 - **Start:** `docker/run-worker.sh`. It holds every flag, `--init` included: process 1 ignores the kill timer. It never pulls an image. `OCR_READER_WORKER_IMAGE` names another one. Extra arguments go to `docker run`, for example `--name`.
+- **Socket:** `docker compose -f compose.worker.yaml up -d` serves the same frames on `/run/reader/reader.sock` of the volume `reader-socket`, for a host app in a container.
+- **One connection:** the container ends with each connection, and Docker starts a clean one. The socket is gone while a connection is open. A host app tries again for some seconds.
+- **Socket access:** the owner and group 65532. The host app mounts the volume read-only. The container has no network.
 - **Header:** `protocol` (`1`), `id`, `op` (`hello` or `parse`), `size`, `filename`, `options`. Unknown fields are refused.
 - **Options:** `pages`, `day_first`, `default_currency`, `timeout_s` (default 60, at most 300).
 - **Reply:** `protocol`, `id`, `schema_version`, `ok`. A parse adds `report`, `metadata` and `csv`. A refused job adds `error` with a code of [errors.md](errors.md).

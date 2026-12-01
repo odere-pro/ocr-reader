@@ -1,0 +1,30 @@
+# The worker on a Unix socket, for a host app that runs in a container. docs/container.md
+#
+# It serves one connection and ends; the restart policy starts a clean one. The flags are those of docker/run-worker.sh.
+# A host app mounts the volume read-only and joins group 65532.
+name: ocr-reader-worker
+
+services:
+  worker:
+    image: ocr-reader-worker:${OCR_READER_TAG:-latest}
+    command: ["--listen", "/run/reader/reader.sock"]
+    pull_policy: never
+    init: true
+    network_mode: none
+    user: "65532:65532"
+    read_only: true
+    tmpfs: ["/tmp:noexec,nosuid,nodev,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    restart: always
+    logging: { driver: none }
+    volumes: ["reader-socket:/run/reader"]
+
+volumes:
+  reader-socket:
+    name: ${OCR_READER_SOCKET_VOLUME:-reader-socket}
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=65532,gid=65532,mode=0750,noexec,nosuid,nodev" }
