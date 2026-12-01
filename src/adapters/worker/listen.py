@@ -1,7 +1,8 @@
 """One connection on a Unix socket, for a host app that runs in a container itself.
 
-The container ends with the connection and Docker starts a new one, so a parser that a file took over never sees the
-next connection. No network is opened: the container runs with ``network_mode: none``.
+The container ends with the connection and Docker starts a new one, so nothing of one connection reaches the next. A
+parser that a file took over can stay and listen again: it runs as the owner of the socket folder. No network is opened:
+the container runs with ``network_mode: none``.
 """
 
 from __future__ import annotations
