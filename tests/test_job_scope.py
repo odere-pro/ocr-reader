@@ -316,7 +316,7 @@ def test_a_job_cancelled_during_a_call_that_then_fails_ends_as_cancelled(last):
 
 _UNKNOWN = (
     "# Fiktivbanken AB\n\n| Dag | Vad | Kronor | Kvar |\n|---|---|---:|---:|\n"
-    "| 2026-09-28 | RÄNTA | -24 418,52 | 92 581,48 |\n| 2026-09-29 | KISTA | -109,00 | 92 472,48 |\n"
+    "| 2026-09-28 | RÄNTA | -21 304,16 | 95 695,84 |\n| 2026-09-29 | TESTA | -109,00 | 95 586,84 |\n"
 )
 
 

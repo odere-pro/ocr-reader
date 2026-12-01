@@ -1,6 +1,6 @@
 # Synthetic Samples
 
-All data is synthetic: fictional transactions and bank names (`TESTDOKUMENT`). Real statements are never committed.
+All data is synthetic: `generator.py` invents every transaction from a fixed seed. Bank names are fictional (`TESTDOKUMENT`). Real statements are never committed.
 
 ## Score Against Ground Truth
 
@@ -16,7 +16,7 @@ uv run ocr-reader parse samples/statements/landscape_panel.pdf --expected sample
 
 ## Folders & Files
 
-`samples/` is committed. `.gitignore` re-includes it with `!samples/**`. Tests never read it.
+`samples/` is committed. `.gitignore` re-includes it with `!samples/**`. One test reads it: the proof below.
 
 | Path | Purpose |
 |---|---|
@@ -48,8 +48,15 @@ uv run python .claude/skills/ocr-verify/scripts/qa_fixtures.py --dir samples/for
 
 ## Generators
 
-- **Not in the tree:** this repo holds no benchmark or fixture generator. See [ADR 0008](../docs/adr/0008-test-data-and-evidence.md).
-- **Data on disk:** the files above cannot be generated again. Keep them.
+```bash
+uv run python samples/generator.py --check            # each text file is what the generator writes
+uv run pytest -q tests/test_samples_synthetic.py      # the proof for every file
+```
+
+- **Text files:** `generator.py` writes them, the same bytes each time. It reads nothing.
+- **Spreadsheets and digital PDFs:** the test reads each one. It must hold exactly the generated rows.
+- **Scans and the photo:** the test draws the digital twin again as a picture. No block of 8 by 8 pixels may differ by 20 grey levels.
+- **Not in the tree:** the program that drew the PDFs, spreadsheets and photo. Keep those files. See [ADR 0008](../docs/adr/0008-test-data-and-evidence.md).
 
 ## PDF Layouts
 

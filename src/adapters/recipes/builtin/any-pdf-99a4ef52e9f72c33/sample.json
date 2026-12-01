@@ -10,217 +10,217 @@
    "",
    "Ingående saldo",
    "",
-   "117 000,00"
+   "64 000,00"
   ],
   [
    "2026-09-28",
-   "RÄNTA BOLÅN 8523 114 556",
-   "-24 418,52",
-   "92 581,48"
+   "RÄNTA TESTLÅN 0000 000 000",
+   "-21 304,16",
+   "42 695,84"
   ],
   [
    "2026-09-28",
-   "AMORTERING BOLÅN",
-   "-9 000,00",
-   "83 581,48"
+   "AMORTERING PROVLÅN",
+   "-7 000,00",
+   "35 695,84"
   ],
   [
    "2026-09-28",
-   "WOK & GRILL KISTA",
-   "-109,00",
-   "83 472,48"
+   "TEST & GRILL DEMO",
+   "-137,00",
+   "35 558,84"
   ],
   [
    "2026-09-29",
-   "SWISH BETALNING Maria K",
-   "-650,00",
-   "82 822,48"
+   "SWISH BETALNING Prov Aa",
+   "-480,00",
+   "35 078,84"
   ],
   [
    "2026-09-29",
-   "LÖN TECHNOVA ENGINEERING AB",
-   "150 000,00",
-   "232 822,48"
+   "LÖN PROVBOLAGET EXEMPEL AB",
+   "120 000,00",
+   "155 078,84"
   ],
   [
    "2026-09-29",
-   "ICA NÄRA SALTSJÖ-BOO",
-   "-1 234,56",
-   "231 587,92"
+   "LIVS NÄRA EXEMPEL-VI",
+   "-2 345,67",
+   "152 733,17"
   ],
   [
    "2026-09-30",
    "ÖVERFÖRING SPARKONTO",
-   "-5 000,00",
-   "226 587,92"
+   "-4 000,00",
+   "148 733,17"
   ],
   [
    "2026-09-30",
-   "SYSTEMBOLAGET; SICKLA",
-   "-628,02",
-   "225 959,90"
+   "PROVHANDLAREN; SICKTA",
+   "-713,05",
+   "148 020,12"
   ],
   [
    "2026-09-30",
-   "CIRCLE K, NACKA",
-   "-0,50",
-   "225 959,40"
+   "TESTBIL K, MALLA",
+   "-0,75",
+   "148 019,37"
   ],
   [
    "2026-10-01",
    "BUTIK \"LILLA\"",
-   "12,00",
-   "225 971,40"
+   "15,00",
+   "148 034,37"
   ],
   [
    "2026-10-01",
-   "RÄNTA BOLÅN 8523 114 556",
-   "-24 418,52",
-   "201 552,88"
+   "RÄNTA TESTLÅN 0000 000 000",
+   "-21 304,16",
+   "126 730,21"
   ],
   [
    "2026-10-01",
-   "AMORTERING BOLÅN",
-   "-9 000,00",
-   "192 552,88"
+   "AMORTERING PROVLÅN",
+   "-7 000,00",
+   "119 730,21"
   ],
   [
    "2026-10-02",
-   "WOK & GRILL KISTA",
-   "-109,00",
-   "192 443,88"
+   "TEST & GRILL DEMO",
+   "-137,00",
+   "119 593,21"
   ],
   [
    "2026-10-02",
-   "SWISH BETALNING Maria K",
-   "-650,00",
-   "191 793,88"
+   "SWISH BETALNING Prov Aa",
+   "-480,00",
+   "119 113,21"
   ],
   [
    "2026-10-02",
-   "LÖN TECHNOVA ENGINEERING AB",
-   "150 000,00",
-   "341 793,88"
+   "LÖN PROVBOLAGET EXEMPEL AB",
+   "120 000,00",
+   "239 113,21"
   ],
   [
    "2026-10-03",
-   "ICA NÄRA SALTSJÖ-BOO",
-   "-1 234,56",
-   "340 559,32"
+   "LIVS NÄRA EXEMPEL-VI",
+   "-2 345,67",
+   "236 767,54"
   ],
   [
    "2026-10-03",
    "ÖVERFÖRING SPARKONTO",
-   "-5 000,00",
-   "335 559,32"
+   "-4 000,00",
+   "232 767,54"
   ],
   [
    "2026-10-03",
-   "SYSTEMBOLAGET; SICKLA",
-   "-628,02",
-   "334 931,30"
+   "PROVHANDLAREN; SICKTA",
+   "-713,05",
+   "232 054,49"
   ],
   [
    "2026-10-04",
-   "CIRCLE K, NACKA",
-   "-0,50",
-   "334 930,80"
+   "TESTBIL K, MALLA",
+   "-0,75",
+   "232 053,74"
   ],
   [
    "2026-10-04",
    "BUTIK \"LILLA\"",
-   "12,00",
-   "334 942,80"
+   "15,00",
+   "232 068,74"
   ],
   [
    "2026-10-04",
-   "RÄNTA BOLÅN 8523 114 556",
-   "-24 418,52",
-   "310 524,28"
+   "RÄNTA TESTLÅN 0000 000 000",
+   "-21 304,16",
+   "210 764,58"
   ],
   [
    "2026-10-05",
-   "AMORTERING BOLÅN",
-   "-9 000,00",
-   "301 524,28"
+   "AMORTERING PROVLÅN",
+   "-7 000,00",
+   "203 764,58"
   ],
   [
    "2026-10-05",
-   "WOK & GRILL KISTA",
-   "-109,00",
-   "301 415,28"
+   "TEST & GRILL DEMO",
+   "-137,00",
+   "203 627,58"
   ],
   [
    "2026-10-05",
-   "SWISH BETALNING Maria K",
-   "-650,00",
-   "300 765,28"
+   "SWISH BETALNING Prov Aa",
+   "-480,00",
+   "203 147,58"
   ],
   [
    "",
    "Utgående saldo",
    "",
-   "300 765,28"
+   "203 147,58"
   ]
  ],
  "expected": [
   {
    "booking_date": "2026-09-28",
    "value_date": "",
-   "description": "RÄNTA BOLÅN 8523 114 556",
-   "amount": "-24418.52",
+   "description": "RÄNTA TESTLÅN 0000 000 000",
+   "amount": "-21304.16",
    "currency": "",
-   "balance": "92581.48",
+   "balance": "42695.84",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-28",
    "value_date": "",
-   "description": "AMORTERING BOLÅN",
-   "amount": "-9000.00",
+   "description": "AMORTERING PROVLÅN",
+   "amount": "-7000.00",
    "currency": "",
-   "balance": "83581.48",
+   "balance": "35695.84",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-28",
    "value_date": "",
-   "description": "WOK & GRILL KISTA",
-   "amount": "-109.00",
+   "description": "TEST & GRILL DEMO",
+   "amount": "-137.00",
    "currency": "",
-   "balance": "83472.48",
+   "balance": "35558.84",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-29",
    "value_date": "",
-   "description": "SWISH BETALNING Maria K",
-   "amount": "-650.00",
+   "description": "SWISH BETALNING Prov Aa",
+   "amount": "-480.00",
    "currency": "",
-   "balance": "82822.48",
+   "balance": "35078.84",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-29",
    "value_date": "",
-   "description": "LÖN TECHNOVA ENGINEERING AB",
-   "amount": "150000.00",
+   "description": "LÖN PROVBOLAGET EXEMPEL AB",
+   "amount": "120000.00",
    "currency": "",
-   "balance": "232822.48",
+   "balance": "155078.84",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-29",
    "value_date": "",
-   "description": "ICA NÄRA SALTSJÖ-BOO",
-   "amount": "-1234.56",
+   "description": "LIVS NÄRA EXEMPEL-VI",
+   "amount": "-2345.67",
    "currency": "",
-   "balance": "231587.92",
+   "balance": "152733.17",
    "counterparty": "",
    "reference": ""
   },
@@ -228,29 +228,29 @@
    "booking_date": "2026-09-30",
    "value_date": "",
    "description": "ÖVERFÖRING SPARKONTO",
-   "amount": "-5000.00",
+   "amount": "-4000.00",
    "currency": "",
-   "balance": "226587.92",
+   "balance": "148733.17",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-30",
    "value_date": "",
-   "description": "SYSTEMBOLAGET; SICKLA",
-   "amount": "-628.02",
+   "description": "PROVHANDLAREN; SICKTA",
+   "amount": "-713.05",
    "currency": "",
-   "balance": "225959.90",
+   "balance": "148020.12",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-09-30",
    "value_date": "",
-   "description": "CIRCLE K, NACKA",
-   "amount": "-0.50",
+   "description": "TESTBIL K, MALLA",
+   "amount": "-0.75",
    "currency": "",
-   "balance": "225959.40",
+   "balance": "148019.37",
    "counterparty": "",
    "reference": ""
   },
@@ -258,69 +258,69 @@
    "booking_date": "2026-10-01",
    "value_date": "",
    "description": "BUTIK \"LILLA\"",
-   "amount": "12.00",
+   "amount": "15.00",
    "currency": "",
-   "balance": "225971.40",
+   "balance": "148034.37",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-01",
    "value_date": "",
-   "description": "RÄNTA BOLÅN 8523 114 556",
-   "amount": "-24418.52",
+   "description": "RÄNTA TESTLÅN 0000 000 000",
+   "amount": "-21304.16",
    "currency": "",
-   "balance": "201552.88",
+   "balance": "126730.21",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-01",
    "value_date": "",
-   "description": "AMORTERING BOLÅN",
-   "amount": "-9000.00",
+   "description": "AMORTERING PROVLÅN",
+   "amount": "-7000.00",
    "currency": "",
-   "balance": "192552.88",
+   "balance": "119730.21",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-02",
    "value_date": "",
-   "description": "WOK & GRILL KISTA",
-   "amount": "-109.00",
+   "description": "TEST & GRILL DEMO",
+   "amount": "-137.00",
    "currency": "",
-   "balance": "192443.88",
+   "balance": "119593.21",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-02",
    "value_date": "",
-   "description": "SWISH BETALNING Maria K",
-   "amount": "-650.00",
+   "description": "SWISH BETALNING Prov Aa",
+   "amount": "-480.00",
    "currency": "",
-   "balance": "191793.88",
+   "balance": "119113.21",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-02",
    "value_date": "",
-   "description": "LÖN TECHNOVA ENGINEERING AB",
-   "amount": "150000.00",
+   "description": "LÖN PROVBOLAGET EXEMPEL AB",
+   "amount": "120000.00",
    "currency": "",
-   "balance": "341793.88",
+   "balance": "239113.21",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-03",
    "value_date": "",
-   "description": "ICA NÄRA SALTSJÖ-BOO",
-   "amount": "-1234.56",
+   "description": "LIVS NÄRA EXEMPEL-VI",
+   "amount": "-2345.67",
    "currency": "",
-   "balance": "340559.32",
+   "balance": "236767.54",
    "counterparty": "",
    "reference": ""
   },
@@ -328,29 +328,29 @@
    "booking_date": "2026-10-03",
    "value_date": "",
    "description": "ÖVERFÖRING SPARKONTO",
-   "amount": "-5000.00",
+   "amount": "-4000.00",
    "currency": "",
-   "balance": "335559.32",
+   "balance": "232767.54",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-03",
    "value_date": "",
-   "description": "SYSTEMBOLAGET; SICKLA",
-   "amount": "-628.02",
+   "description": "PROVHANDLAREN; SICKTA",
+   "amount": "-713.05",
    "currency": "",
-   "balance": "334931.30",
+   "balance": "232054.49",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-04",
    "value_date": "",
-   "description": "CIRCLE K, NACKA",
-   "amount": "-0.50",
+   "description": "TESTBIL K, MALLA",
+   "amount": "-0.75",
    "currency": "",
-   "balance": "334930.80",
+   "balance": "232053.74",
    "counterparty": "",
    "reference": ""
   },
@@ -358,49 +358,49 @@
    "booking_date": "2026-10-04",
    "value_date": "",
    "description": "BUTIK \"LILLA\"",
-   "amount": "12.00",
+   "amount": "15.00",
    "currency": "",
-   "balance": "334942.80",
+   "balance": "232068.74",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-04",
    "value_date": "",
-   "description": "RÄNTA BOLÅN 8523 114 556",
-   "amount": "-24418.52",
+   "description": "RÄNTA TESTLÅN 0000 000 000",
+   "amount": "-21304.16",
    "currency": "",
-   "balance": "310524.28",
+   "balance": "210764.58",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-05",
    "value_date": "",
-   "description": "AMORTERING BOLÅN",
-   "amount": "-9000.00",
+   "description": "AMORTERING PROVLÅN",
+   "amount": "-7000.00",
    "currency": "",
-   "balance": "301524.28",
+   "balance": "203764.58",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-05",
    "value_date": "",
-   "description": "WOK & GRILL KISTA",
-   "amount": "-109.00",
+   "description": "TEST & GRILL DEMO",
+   "amount": "-137.00",
    "currency": "",
-   "balance": "301415.28",
+   "balance": "203627.58",
    "counterparty": "",
    "reference": ""
   },
   {
    "booking_date": "2026-10-05",
    "value_date": "",
-   "description": "SWISH BETALNING Maria K",
-   "amount": "-650.00",
+   "description": "SWISH BETALNING Prov Aa",
+   "amount": "-480.00",
    "currency": "",
-   "balance": "300765.28",
+   "balance": "203147.58",
    "counterparty": "",
    "reference": ""
   }

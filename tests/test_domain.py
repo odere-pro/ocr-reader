@@ -60,7 +60,7 @@ def test_ambiguous_dates_prefer_small_span_then_day_first():
 @pytest.mark.parametrize(
     ("values", "expected"),
     [
-        (["-24 418,52", "1 000,00"], ","),
+        (["-21 304,16", "1 000,00"], ","),
         (["-1,234.50", "99.00"], "."),
         (["1.234,56"], ","),
         (["1,234", "5,678"], "."),  # thousands groups only → decimal is '.'
@@ -74,7 +74,7 @@ def test_infer_decimal_mark(values, expected):
 @pytest.mark.parametrize(
     ("raw", "decimal", "expected"),
     [
-        ("-24 418,52", ",", "-24418.52"),
+        ("-21 304,16", ",", "-21304.16"),
         ("1 200.00 CR", ".", "1200.00"),
         ("45.00 DR", ".", "-45.00"),
         ("−59,00 kr", ",", "-59.00"),
@@ -91,7 +91,7 @@ def test_split_currency_and_text():
     assert split_currency("EUR 12,00") == ("12,00", "EUR")
     assert split_currency("€12.00") == ("12.00", "EUR")
     assert split_currency("12,00 kr")[1] is None
-    assert normalize_text("  RÄNTA  BOLÅN \n 8523 ") == "RÄNTA BOLÅN 8523"
+    assert normalize_text("  RÄNTA  TESTLÅN \n 0000 ") == "RÄNTA TESTLÅN 0000"
 
 
 # ------------------------------------------------------------------ mapping
@@ -191,10 +191,10 @@ def test_apply_mapping_merges_wrapped_lines_and_skips_repeated_header():
 # ------------------------------------------------------------------ normalise
 
 STATEMENT = [
-    ["", "Utgående saldo", "", "81 643,72"],
-    ["26-09-29", "SWISH BETALNING Maria K", "-650,00", "81 643,72"],
-    ["26-09-29", "WOK & GRILL KISTA", "-109,00", "82 293,72"],
-    ["26-09-28", "RÄNTA BOLÅN", "−24 418,52", "82 402,72"],
+    ["", "Utgående saldo", "", "84 758,08"],
+    ["26-09-29", "SWISH BETALNING Prov Aa", "-650,00", "84 758,08"],
+    ["26-09-29", "TEST & GRILL DEMO", "-109,00", "85 408,08"],
+    ["26-09-28", "RÄNTA TESTLÅN", "−21 304,16", "85 517,08"],
     ["", "Ingående saldo", "", "106 821,24"],
 ]
 
@@ -207,12 +207,12 @@ def _norm(header, rows, **kw):
 def test_normalise_newest_first_statement():
     n = _norm(["Bokföringsdag", "Beskrivning", "Belopp", "Saldo"], STATEMENT, default_currency="SEK", account="123")
     assert n.info.source_order == "descending"
-    assert [t.description for t in n.transactions] == ["RÄNTA BOLÅN", "WOK & GRILL KISTA", "SWISH BETALNING Maria K"]
+    assert [t.description for t in n.transactions] == ["RÄNTA TESTLÅN", "TEST & GRILL DEMO", "SWISH BETALNING Prov Aa"]
     assert n.transactions[0].booking_date == date(2026, 9, 28)
-    assert n.transactions[0].amount == Decimal("-24418.52")
+    assert n.transactions[0].amount == Decimal("-21304.16")
     assert n.balance_check.breaks == 0
     assert n.balance_check.pass_rate == 1.0
-    assert (n.opening_balance, n.closing_balance) == (Decimal("106821.24"), Decimal("81643.72"))
+    assert (n.opening_balance, n.closing_balance) == (Decimal("106821.24"), Decimal("84758.08"))
     assert len(n.skipped) == 2
     assert n.parse_errors == []
     assert n.currency == "SEK"
@@ -225,7 +225,7 @@ def test_balance_break_points_at_wrong_row():
     rows[2][2] = "-190,00"
     n = _norm(["Datum", "Text", "Belopp", "Saldo"], rows)
     assert n.balance_check.breaks == 1
-    assert "WOK & GRILL KISTA" in n.balance_check.details[0]
+    assert "TEST & GRILL DEMO" in n.balance_check.details[0]
 
 
 def test_debit_credit_columns_and_currency_column():
@@ -296,7 +296,7 @@ def test_report_round_trips_through_json():
     report = StatementReport(transactions=n.transactions, currency=n.currency, opening_balance=n.opening_balance)
     again = StatementReport.model_validate_json(report.model_dump_json())
     assert again == report
-    assert '"amount":"-24418.52"' in report.model_dump_json()  # decimals stay exact as strings
+    assert '"amount":"-21304.16"' in report.model_dump_json()  # decimals stay exact as strings
     schema = report_json_schema()
     assert "Transaction" in schema["$defs"]
     assert schema["properties"]["schema_version"]["default"] == SCHEMA_VERSION

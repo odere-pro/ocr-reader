@@ -37,7 +37,7 @@ def _parse(name: str, data: bytes):
     ("name", "data", "kind", "amounts"),
     [
         ("stmt.xml", build_camt053(), "camt053", ["1500.00", "-249.50", "249.50"]),
-        ("export.ofx", build_sgml(), "ofx", ["-24418.52", "150000.00", "-109.00"]),
+        ("export.ofx", build_sgml(), "ofx", ["-21304.16", "150000.00", "-109.00"]),
         pytest.param(
             "swift.sta",
             MT940.encode(),

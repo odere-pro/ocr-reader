@@ -45,14 +45,14 @@ def test_html_table_with_colspan_and_mixed_pipe_table():
     md = (
         "Intro\n\nKontoutdrag\n"
         "<table><tr><th>Reskontradatum</th><th>Text</th><th>Belopp</th></tr>\n"
-        "<tr><td>2026-09-28</td><td>RÄNTA &amp; AVGIFT</td><td>-24 418,52</td></tr>\n"
+        "<tr><td>2026-09-28</td><td>RÄNTA &amp; AVGIFT</td><td>-21 304,16</td></tr>\n"
         '<tr><td colspan="2">Summa</td><td>-1,00</td></tr></table>\n\n'
         "| a | b |\n|---|---|\n| 1 | 2 |\n"
     )
     html, pipe = find_tables(md)
     assert (html.index, pipe.index) == (1, 2)
     assert html.header == ["Reskontradatum", "Text", "Belopp"]
-    assert html.rows[0] == ["2026-09-28", "RÄNTA & AVGIFT", "-24 418,52"]
+    assert html.rows[0] == ["2026-09-28", "RÄNTA & AVGIFT", "-21 304,16"]
     assert html.rows[1] == ["Summa", "", "-1,00"]
     assert html.caption == "Kontoutdrag"
     assert pipe.rows == [["1", "2"]]

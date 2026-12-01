@@ -242,8 +242,8 @@ def test_layout_helpers_split_and_filter():
     header = [Cell("Transaktionsdatum", 0, 70), Cell("Text", 80, 95), Cell("Belopp", 200, 230)]
     cell = Cell("2026-10-04 BAR", 0, 120, [("2026-10-04", 0, 45), ("BAR", 80, 95)])
     assert [c.text for c in _split_at_columns(cell, header)] == ["2026-10-04", "BAR"]
-    amount = Cell("-24 418,52", 180, 230, [("-24", 180, 195), ("418,52", 199, 230)])
-    assert [c.text for c in _split_at_columns(amount, header)] == ["-24 418,52"]  # thousands group stays
+    amount = Cell("-21 304,16", 180, 230, [("-21", 180, 195), ("304,16", 199, 230)])
+    assert [c.text for c in _split_at_columns(amount, header)] == ["-21 304,16"]  # thousands group stays
     assert _horizontal({"matrix": (1, 0, 0, 1)})
     assert not _horizontal({"matrix": (0.87, 0.5, -0.5, 0.87)})
 
@@ -376,7 +376,7 @@ def test_fixed_width_single_spaces_never_split_and_minority_overrun_stays_whole(
 def test_fixed_width_one_space_valley_never_splits():
     from adapters.readers.text import read_fixed_width
 
-    lines = [f"2026-09-0{d}  ICA NARA {d} KISTA   {d}" for d in range(1, 6)]
+    lines = [f"2026-09-0{d}  ICA NARA {d} TESTA   {d}" for d in range(1, 6)]
     assert all(len(r) == 3 for r in read_fixed_width("\n".join(lines)))  # date | text | amount, no split at "ICA NARA"
 
 

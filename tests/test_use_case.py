@@ -34,11 +34,11 @@ GOOD_MD = """# Kontoutdrag
 
 | Reskontradatum | Transaktionsdatum | Text | Belopp | Saldo |
 |---|---|---|---:|---:|
-| 2026-09-28 | 2026-09-28 | RÄNTA BOLÅN | -24 418,52 | 92 581,48 |
-| 2026-09-28 | 2026-09-28 | AMORTERING | -9 000,00 | 83 581,48 |
-| 2026-09-29 | 2026-09-28 | WOK & GRILL KISTA | -109,00 | 83 472,48 |
+| 2026-09-28 | 2026-09-28 | RÄNTA TESTLÅN | -21 304,16 | 95 695,84 |
+| 2026-09-28 | 2026-09-28 | AMORTERING | -9 000,00 | 86 695,84 |
+| 2026-09-29 | 2026-09-28 | TEST & GRILL DEMO | -109,00 | 86 586,84 |
 """
-RAGGED_MD = GOOD_MD.replace("| -109,00 | 83 472,48 |", "| -109,00 |")
+RAGGED_MD = GOOD_MD.replace("| -109,00 | 86 586,84 |", "| -109,00 |")
 WRONG_MD = GOOD_MD.replace("-109,00", "-190,00")
 
 
@@ -739,7 +739,7 @@ def test_bank_answers_that_are_not_names_are_rejected(answer):
     assert "not determinable" in action.outcome
 
 
-WRONG_DATE_MD = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | WOK", "| 2026-10-29 | 2026-09-28 | WOK")
+WRONG_DATE_MD = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 | TEST", "| 2026-10-29 | 2026-09-28 | TEST")
 
 
 def test_wrong_ocr_date_is_flagged_needs_review():
