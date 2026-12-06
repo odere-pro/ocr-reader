@@ -1,3 +1,29 @@
+---
+title: ocr-reader
+description: "Local-first bank statement parser: CSV, TXT, Excel/XLSX, ODS, SpreadsheetML/HTML-XLS, PDF, photos, MT940, OFX and CAMT.053 to one standard schema (CLI, API, MCP)."
+version: 0.1.0
+license: MIT
+language: python
+llms_txt: llms.txt
+tags:
+  - bank-statements
+  - ocr
+  - document-parsing
+  - local-first
+  - offline
+  - ollama
+  - local-llm
+  - camt053
+  - mt940
+  - ofx
+  - pdf
+  - csv
+  - fastapi
+  - mcp
+  - ports-and-adapters
+  - python
+---
+
 # ocr-reader
 
 Turn any bank statement file into one verified standard report and CSV, fully offline on your machine.
@@ -115,6 +141,7 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 | [docs/STYLE.md](docs/STYLE.md) | Writing rules for every Markdown file |
 | [samples/README.md](samples/README.md) | Synthetic sample files and ground truth |
 | [AGENTS.md](AGENTS.md) | Rules and commands for coding agents |
+| [llms.txt](llms.txt) | Index of these docs for other agents, in the llms.txt format |
 
 ## Development
 

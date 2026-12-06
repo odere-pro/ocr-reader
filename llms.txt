@@ -1,0 +1,60 @@
+# ocr-reader
+
+> Local-first bank statement parser: CSV, TXT, Excel/XLSX, ODS, SpreadsheetML/HTML-XLS, PDF, photos, MT940, OFX and CAMT.053 to one standard schema (CLI, API, MCP).
+
+ocr-reader turns one bank file into a `StatementReport` (schema 3.0), a formula-safe CSV and run metadata. It runs offline: structured files never call a model, and scans or photos use one local model on loopback. Python 3.12, ports and adapters (`domain` <- `application` <- `adapters`), one composition root in `src/wiring.py`.
+
+Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent must follow before it edits code.
+
+## Start here
+
+- [README.md](README.md): what it does, quickstart for CLI, library, REST, MCP and Docker
+- [AGENTS.md](AGENTS.md): non-negotiable rules, commands and project skills for coding agents
+- [docs/architecture.md](docs/architecture.md): layers, pipeline, recipes, gates, bank detection
+
+## Interfaces
+
+- [docs/interfaces.md](docs/interfaces.md): Python library, REST API and MCP tools
+- [docs/cli.md](docs/cli.md): commands, exit codes, dashboard, metrics, logs
+- [docs/errors.md](docs/errors.md): error codes with exit code and HTTP status
+- [docs/container.md](docs/container.md): worker, server and inspector images, worker protocol
+- [docs/servers.md](docs/servers.md): run the API, MCP server and dashboard in the background
+- [docs/budget-buddy.md](docs/budget-buddy.md): how a host app reads files through the worker
+
+## Operation and rules
+
+- [docs/models.md](docs/models.md): local model setup and settings
+- [docs/security.md](docs/security.md): local-only rules and input limits
+- [docs/limits.md](docs/limits.md): every limit and access rule with the test that holds it
+- [docs/STYLE.md](docs/STYLE.md): writing rules for every Markdown file
+
+## Code rules by layer
+
+- [src/domain/AGENTS.md](src/domain/AGENTS.md): pure rules and models, no outside imports
+- [src/application/AGENTS.md](src/application/AGENTS.md): use cases and ports
+- [src/adapters/AGENTS.md](src/adapters/AGENTS.md): files, models, protocols and storage
+- [tests/AGENTS.md](tests/AGENTS.md): offline tests, fakes over mocks, quality gates
+
+## Decisions
+
+- [docs/adr/README.md](docs/adr/README.md): index of the architecture decision records
+- [docs/adr/0001-model-and-architecture.md](docs/adr/0001-model-and-architecture.md): one local model, recipes per format, verify everything
+- [docs/adr/0002-ports-and-adapters.md](docs/adr/0002-ports-and-adapters.md): ports and adapters, enforced by tests
+- [docs/adr/0003-deterministic-first.md](docs/adr/0003-deterministic-first.md): deterministic first, bounded model use
+- [docs/adr/0004-local-only-security.md](docs/adr/0004-local-only-security.md): local-only security model
+- [docs/adr/0005-output-contract-and-errors.md](docs/adr/0005-output-contract-and-errors.md): output contract and error codes
+
+## Optional
+
+- [samples/README.md](samples/README.md): synthetic sample files and ground truth
+- [samples/AGENTS.md](samples/AGENTS.md): rules for the sample data
+- [ocr-reader.toml.example](ocr-reader.toml.example): every config setting with its default
+- [pyproject.toml](pyproject.toml): dependencies, extras and tool settings
+- [Makefile](Makefile): setup, test, lint, check and server targets
+- [docs/adr/0006-one-service-three-interfaces.md](docs/adr/0006-one-service-three-interfaces.md): one service, three thin interfaces
+- [docs/adr/0007-quality-limits-as-tests.md](docs/adr/0007-quality-limits-as-tests.md): quality limits as tests
+- [docs/adr/0008-test-data-and-evidence.md](docs/adr/0008-test-data-and-evidence.md): test data and evidence policy
+- [docs/adr/0009-agent-context-and-docs.md](docs/adr/0009-agent-context-and-docs.md): agent context and docs
+- [docs/adr/0010-out-of-process-reader.md](docs/adr/0010-out-of-process-reader.md): out-of-process reader for host apps
+- [docs/adr/0011-per-account-results.md](docs/adr/0011-per-account-results.md): per-account results in one report
+- [docs/adr/0012-dashboard-actions-and-inspector.md](docs/adr/0012-dashboard-actions-and-inspector.md): guarded dashboard actions and a contained inspector
