@@ -129,6 +129,15 @@ def test_readme_needs_early_code_block(tmp_path: Path) -> None:
     assert ok == []
 
 
+def test_frontmatter_lines_do_not_count_for_s4_or_s5(tmp_path: Path) -> None:
+    front = "---\n" + "".join(f"k{i}: v\n" for i in range(30)) + "---\n"
+    body = "# x\n\n" + "- a\n" * 30 + "```bash\nmake test\n```\n" + "- b\n" * 100
+    _, ok = _lint(tmp_path, "sub/README.md", front + body)
+    assert ok == []
+    _, findings = _lint(tmp_path, "sub/README.md", front + body + "- c\n" * 16)
+    assert any("S5" in f and "151 lines" in f for f in findings)
+
+
 def test_main_prints_summary_and_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     good = tmp_path / "good.md"
     good.write_text("- fine\n", encoding="utf-8")

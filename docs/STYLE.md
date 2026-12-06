@@ -39,13 +39,13 @@ Start each bullet with a bold label, then the fact. A command bullet starts with
 - **Good:** `- **Deterministic first:** never call a model for CSV.`
 
 ### S4: quickstart first
-The first fenced code block starts within the first 40 lines. A `README.md` must have one. Other guides need one only if they show commands. S4 skips `docs/adr/`.
+The first fenced code block starts within the first 40 lines after the YAML frontmatter. A `README.md` must have one. Other guides need one only if they show commands. S4 skips `docs/adr/`.
 
 - **Bad:** Three screens of background, then the install command.
 - **Good:** Title, summary line, then the commands.
 
 ### S5: one topic per file
-Line caps by file. The lint counts every line.
+Line caps by file. The lint counts every line after the YAML frontmatter.
 
 | File | Cap |
 |---|---|

@@ -1,3 +1,14 @@
+---
+title: <project name from pyproject.toml>
+description: "<description from pyproject.toml>"
+version: <version from pyproject.toml>
+license: <license>
+language: python
+llms_txt: llms.txt
+tags:
+  - <lower-case-tag>
+---
+
 # <project>
 
 <One line: what it turns into what.>

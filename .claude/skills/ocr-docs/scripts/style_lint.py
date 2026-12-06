@@ -235,6 +235,11 @@ def s4_applies(rel: str) -> bool:
     return in_docs and "/docs/adr/" not in rel
 
 
+def front_matter_size(lines: list[Line]) -> int:
+    """Lines of the leading YAML frontmatter with both fences, else 0. Machine data, so S4 and S5 skip it."""
+    return next((i for i, line in enumerate(lines) if line.kind != "meta"), len(lines))
+
+
 def check_s4(path: str, rel: str, lines: list[Line]) -> list[str]:
     if not s4_applies(rel):
         return []
@@ -243,8 +248,9 @@ def check_s4(path: str, rel: str, lines: list[Line]) -> list[str]:
         if rel.endswith("/README.md"):
             return [f"{path}:1: S4 README has no code block (quickstart first)"]
         return []
-    if first > CODE_WITHIN_LINES:
-        return [f"{path}:{first}: S4 first code block at line {first} (must start within line {CODE_WITHIN_LINES})"]
+    if first - front_matter_size(lines) > CODE_WITHIN_LINES:
+        limit = CODE_WITHIN_LINES + front_matter_size(lines)
+        return [f"{path}:{first}: S4 first code block at line {first} (must start within line {limit})"]
     return []
 
 
@@ -263,10 +269,11 @@ def line_cap(rel: str) -> int | None:
     return None
 
 
-def check_s5(path: str, rel: str, raw_lines: list[str]) -> list[str]:
+def check_s5(path: str, rel: str, lines: list[Line]) -> list[str]:
     cap = line_cap(rel)
-    if cap is not None and len(raw_lines) > cap:
-        return [f"{path}:1: S5 file has {len(raw_lines)} lines (max {cap})"]
+    counted = len(lines) - front_matter_size(lines)
+    if cap is not None and counted > cap:
+        return [f"{path}:1: S5 file has {counted} lines (max {cap})"]
     return []
 
 
@@ -369,7 +376,7 @@ def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:
     if "S4" in rules:
         out += check_s4(label, rel, lines)
     if "S5" in rules:
-        out += check_s5(label, rel, raw_lines)
+        out += check_s5(label, rel, lines)
     if "S8" in rules:
         out += check_s8(label, lines, allow)
     if "ADR" in rules:
