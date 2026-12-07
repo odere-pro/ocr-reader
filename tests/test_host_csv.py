@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from domain.export import HOST_COLUMNS, host_csv, plain_text, standard_csv
 from domain.report import CSV_COLUMNS, AccountInfo, AccountStatement, BankInfo, StatementReport, Transaction
+from domain.values import normalize_text
 
 ADDED = ("bank_key", "description_raw", "account_number", "raw")
 
@@ -51,10 +52,13 @@ def test_each_row_has_the_added_columns_of_its_own_account():
 
 
 def test_description_raw_keeps_spaces_and_line_breaks():
-    t = _tx(0, description="a b c", description_raw="a  b\nc")
-    row = _rows(_report(t))[0]
-    assert row["description"] == "a b c"
-    assert row["description_raw"] == "a  b\nc"
+    raw = "a  b\nc"
+    normalised = normalize_text(raw)
+    assert normalised != raw
+    row = _rows(_report(_tx(0, description=normalised, description_raw=raw)))[0]
+    assert row["description"] == normalised
+    assert row["description_raw"] == raw
+    assert "  " in row["description_raw"] and "\n" in row["description_raw"]
 
 
 def test_account_number_is_not_the_iban():
