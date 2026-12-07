@@ -58,7 +58,8 @@ def test_description_raw_keeps_spaces_and_line_breaks():
     row = _rows(_report(_tx(0, description=normalised, description_raw=raw)))[0]
     assert row["description"] == normalised
     assert row["description_raw"] == raw
-    assert "  " in row["description_raw"] and "\n" in row["description_raw"]
+    assert "  " in row["description_raw"]
+    assert "\n" in row["description_raw"]
 
 
 def test_account_number_is_not_the_iban():
