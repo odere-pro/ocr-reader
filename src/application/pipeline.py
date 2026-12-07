@@ -75,7 +75,7 @@ from domain.local_model import require_local_model
 from domain.report import EnvironmentInfo, InputInfo, ModelsInfo, ProcessMetadata, Quality, StatementReport
 
 
-def _plain_name(name: str | None) -> str:
+def plain_name(name: str | None) -> str:
     """The last part of a caller's file name. It names a file in the job folder, so never "..", "." or blank."""
     last = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
     return last if last.strip(". ") else "upload"
@@ -288,12 +288,12 @@ class ParseStatementService(
 
     def _load(self, request: ParseRequest) -> tuple[bytes, str, OcrReaderError | None]:
         if request.data is not None:
-            return request.data, _plain_name(request.filename), None
+            return request.data, plain_name(request.filename), None
         if request.path is None:
             raise ConfigurationError("ParseRequest needs path or data")
         path = Path(request.path)
         try:
-            return path.read_bytes(), _plain_name(request.filename or path.name), None
+            return path.read_bytes(), plain_name(request.filename or path.name), None
         except OSError as exc:
             return b"", path.name, InvalidRequest(f"cannot read {path.name}: {type(exc).__name__}")
 

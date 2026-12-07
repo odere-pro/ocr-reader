@@ -16,7 +16,7 @@ from typing import Any, BinaryIO, Protocol
 
 from adapters.worker.frames import PROTOCOL, FrameError, Request, read_request, write_response
 from adapters.worker.listen import accept_one
-from application.pipeline import _plain_name
+from application.pipeline import plain_name
 from application.ports import ParseOptions, ParseRequest, ParseResult
 from domain.errors import ConfigurationError, InvalidRequest, OcrReaderError, classify
 from domain.export import host_csv
@@ -81,7 +81,7 @@ def _parse(service: Parser, request: Request, data: bytes) -> dict[str, Any]:
     if request.options.reply == "csv":
         return _head(request) | {
             "ok": result.ok,
-            "csv": host_csv(result.report, _plain_name(request.filename)),
+            "csv": host_csv(result.report, plain_name(request.filename)),
             "metadata": metadata,
             "source_columns": result.report.source_columns,
             "pending_rows": result.report.pending_rows,
