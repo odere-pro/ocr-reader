@@ -31,14 +31,27 @@ def _first_visible(value: str) -> str:
     return ""
 
 
+def _runs_as_formula(text: str) -> bool:
+    # Spreadsheets skip leading whitespace and invisible characters, so " =1+1" still runs as a formula.
+    return bool(text) and (text[0] in _FORMULA_PREFIXES or _first_visible(text) in _FORMULA_PREFIXES)
+
+
 def _safe_text(value: str) -> str:
-    """Neutralise spreadsheet formula injection (CWE-1236) in a text cell; non-strings pass through."""
+    """Neutralise spreadsheet formula injection (CWE-1236) in a text cell; non-strings pass through.
+
+    A leading run of "'" is skipped: one more "'" is added only when the rest runs as a formula.
+    That keeps the quote reversible by `plain_text`.
+    """
     if not isinstance(value, str) or not value:
         return value
-    # Spreadsheets skip leading whitespace and invisible characters, so " =1+1" still runs as a formula.
-    if value[0] in _FORMULA_PREFIXES or _first_visible(value) in _FORMULA_PREFIXES:
-        return f"'{value}"
-    return value
+    return f"'{value}" if _runs_as_formula(value.lstrip("'")) else value
+
+
+def plain_text(cell: str) -> str:
+    """Undo `_safe_text`: drop one leading "'" only when `_safe_text` of the rest gives the cell back."""
+    if isinstance(cell, str) and cell.startswith("'") and _safe_text(cell[1:]) == cell:
+        return cell[1:]
+    return cell
 
 
 def _standard_row(t: Transaction, report: StatementReport, source_file: str) -> dict[str, str]:
