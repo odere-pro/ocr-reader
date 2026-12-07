@@ -86,6 +86,29 @@ def standard_csv(report: StatementReport, source_file: str = "") -> str:
     return buf.getvalue()
 
 
+HOST_COLUMNS = (*CSV_COLUMNS, "bank_key", "description_raw", "account_number", "raw")
+
+
+def host_csv(report: StatementReport, source_file: str = "") -> str:
+    """Standard columns plus the fields a host app needs to keep its ids.
+
+    Added: bank key, raw description, account number, raw cells. The account number is for the host only:
+    the public `standard_csv` never holds it.
+    """
+    buf = io.StringIO()
+    fieldnames: list[str] = list(HOST_COLUMNS)
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
+    writer.writeheader()
+    for t in report.transactions:
+        row = _standard_row(t, report, source_file)
+        row["bank_key"] = _safe_text(report.bank.key or "")
+        row["description_raw"] = _safe_text(t.description_raw)
+        row["account_number"] = _safe_text(report.account_of(t).number or "")
+        row["raw"] = _safe_text(json.dumps(t.raw, ensure_ascii=False))
+        writer.writerow(row)
+    return buf.getvalue()
+
+
 def wide_csv(report: StatementReport, source_file: str = "") -> str:
     """Standard columns minus ``extra``, plus one ``extra.<name>`` column per extra field."""
     extra_names = sorted({k for t in report.transactions for k in t.extra})
