@@ -107,3 +107,15 @@ def test_a_file_in_the_way_is_not_removed(path: Path):
 
     assert worker.returncode == EXIT_CONFIGURATION
     assert path.read_text() == "kept"
+
+
+def test_the_socket_worker_honours_the_csv_reply(path: Path):
+    worker = start("--listen", str(path))
+
+    with connect(path) as client:
+        reply = ask(client, CSV, filename="a.csv", options={"reply": "csv"})
+    worker.communicate(timeout=WAIT_S)
+
+    assert "report" not in reply
+    assert "bank_key" in reply["csv"].splitlines()[0]
+    assert {"metadata", "source_columns", "pending_rows"} <= reply.keys()

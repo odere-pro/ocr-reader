@@ -30,6 +30,7 @@ class WorkerOptions(BaseModel):
     day_first: bool = True
     default_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     timeout_s: float | None = Field(default=None, gt=0)
+    reply: Literal["report", "csv"] = "report"
 
 
 class Request(BaseModel):
