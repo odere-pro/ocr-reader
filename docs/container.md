@@ -53,8 +53,13 @@ response  4-byte big-endian length | JSON
 - **One connection:** the container ends with each connection, and Docker starts a clean one. The socket is gone while a connection is open. A host app tries again for some seconds.
 - **Socket access:** the owner and group 65532. The host app mounts the volume read-only. The container has no network.
 - **Header:** `protocol` (`1`), `id`, `op` (`hello` or `parse`), `size`, `filename`, `options`. Unknown fields are refused.
-- **Options:** `pages`, `day_first`, `default_currency`, `timeout_s` (default 60, at most 300).
+- **Options:** `pages`, `day_first`, `default_currency`, `timeout_s` (default 60, at most 300), `reply`. `reply` is `report` (default) or `csv`.
+- **Older image:** it does not know `reply` and refuses the header. A host sends `reply` only to an image that has it.
 - **Reply:** `protocol`, `id`, `schema_version`, `ok`. A parse adds `report`, `metadata` and `csv`. A refused job adds `error` with a code of [errors.md](errors.md).
+- **CSV reply:** with `reply` `csv`, a parse adds `csv`, `metadata`, `source_columns` and `pending_rows`. It has no `report`.
+- **CSV columns:** the standard columns, then `bank_key`, `description_raw`, `account_number`, `raw`. `raw` is a JSON list with one cell per `source_columns` entry.
+- **Quote rule:** a text cell gets one `'` in front when its text, after any leading `'` characters, would run as a formula. The test skips whitespace and invisible characters, and reads a fullwidth sign as its plain form. The signs are `=`, `+`, `-`, `@`, and a tab, carriage return or newline at the start.
+- **Undo the quote:** drop one leading `'` only when quoting the rest gives the cell back. `plain_text` in `src/domain/export.py` does this. A text that starts with `'` and has no formula behind it stays as it is.
 - **Failed file:** `ok` is `false` and `metadata.error_code` names the reason. The worker goes on.
 - **Bad frame:** the worker ends with exit code 65. It never looks for the next frame.
 - **Deadline:** 5 s after the job limit the process ends, native code included. The host sees the end of the stream.
