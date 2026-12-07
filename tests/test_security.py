@@ -425,5 +425,5 @@ def test_csv_plain_text_leaves_a_cell_it_did_not_quote(cell):
 def test_csv_plain_text_passes_non_strings():
     from domain.export import plain_text
 
-    assert plain_text(None) is None
-    assert plain_text(5) == 5
+    assert plain_text(None) is None  # pyright: ignore[reportArgumentType]
+    assert plain_text(5) == 5  # pyright: ignore[reportArgumentType]
