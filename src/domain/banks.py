@@ -13,14 +13,16 @@ from domain.mapping import ALIASES, norm_header
 from domain.report import AccountInfo, BankInfo
 from domain.values import CURRENCY_CODES
 
-# Evidence weights; confidences combine as 1 - Π(1 - w).
 W_BIC = 0.95
+"""Evidence weights. Confidences combine as 1 - product of (1 - w)."""
 W_IBAN = 0.9
 W_HEADER = 0.85
 W_NAME = 0.8
 W_CLEARING_LABELLED = 0.7
-ACCEPT = 0.8  # rule result accepted without asking a model
-MARGIN = 0.2  # …and at least this far ahead of the runner-up
+ACCEPT = 0.8
+"""A rule result at or above this value skips the model."""
+MARGIN = 0.2
+"""The leader must also beat the runner-up by this margin."""
 
 
 @dataclass
@@ -28,12 +30,14 @@ class BankRule:
     name: str
     country: str | None = None
     bic: list[str] = field(default_factory=list)
-    iban_codes: list[str] = field(default_factory=list)  # bank-code part of the IBAN (SE: 3 digits)
-    clearing: list[tuple[int, int]] = field(default_factory=list)  # Swedish clearing-number ranges
+    iban_codes: list[str] = field(default_factory=list)
+    """The bank-code part of the IBAN. Swedish IBANs use 3 digits."""
+    clearing: list[tuple[int, int]] = field(default_factory=list)
     names: list[str] = field(default_factory=list)
     headers: list[list[str]] = field(default_factory=list)
-    has_bare_account: bool = False  # prints its account number without a label, first on a line above the header
-    key: str | None = None  # stable id for host apps, never renamed
+    has_bare_account: bool = False
+    """The bank prints its account number without a label, first on a line above the header."""
+    key: str | None = None
     currency: str | None = None
     day_first: bool = True
 
@@ -41,17 +45,18 @@ class BankRule:
 @dataclass
 class Detection:
     info: BankInfo
-    candidates: list[tuple[str, float, list[str]]]  # (bank, confidence, evidence) best first
+    candidates: list[tuple[str, float, list[str]]]
     account: AccountInfo
-    accepted: bool  # confident enough to skip the model
+    accepted: bool
 
 
 _BIC_RE = re.compile(r"\b([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b")
 _CLEARING_RE = re.compile(r"(?i)clearing(?:nummer|nr|\.? ?nr\.?|number)?\s*[:.]?\s*(\d{4})(?:-\d)?")
 _ACCOUNT_RE = re.compile(r"(?i)(?:konto(?:nummer|nr)?|account(?: number| no\.?)?)\s*[:.]?\s*([\d][\d \-]{5,24}\d)")
-_BARE_ACCOUNT_RE = re.compile(r"(?m)^(\d{9,20})(?=\s|$)")  # 8 digits may be a date
-# A known code after the whole word: "Valutadag" and "Valuta dag" are date column headers, not currency DAG.
+_BARE_ACCOUNT_RE = re.compile(r"(?m)^(\d{9,20})(?=\s|$)")
+"""Eight digits may be a date, so the pattern needs nine or more."""
 _CURRENCY_RE = re.compile(r"(?i)\b(?:valuta|currency)\b\s*[:.]?\s*(" + "|".join(sorted(CURRENCY_CODES)) + r")\b")
+"""A known code after the whole word. "Valutadag" and "Valuta dag" are date column headers, not the currency DAG."""
 
 
 _TXN_DATE_RE = re.compile(r"\b\d{2,4}[-./]\d{1,2}[-./]\d{1,4}\b")
@@ -63,12 +68,12 @@ def _is_transaction_line(line: str) -> bool:
     return bool(_TXN_DATE_RE.search(line) and _TXN_AMOUNT_RE.search(line)) or line.count("\t") >= 2
 
 
-# Words that open a header line with a date ("Saldo 2024-01-31 1 234,56"): no transaction starts with one.
 _LABEL_WORDS = frozenset({
     "saldo", "balance", "balanse", "ingående", "utgående", "inngående", "opening", "closing", "disponibelt",
     "aktuellt", "bokfört", "utskriven", "utskrivet", "utskriftsdatum", "printed", "created", "skapad", "period",
     "periode", "kontoperiod", "zeitraum",
 })  # fmt: skip
+"""Words that open a header line with a date. No transaction starts with one."""
 _BALANCE_WORDS = _LABEL_WORDS | {"kr"} | {c.lower() for c in CURRENCY_CODES}
 _COLUMN_FIELDS = {norm_header(a): f for f, names in ALIASES.items() for a in names}
 MIN_COLUMNS = 3
@@ -111,12 +116,11 @@ def _preamble(lines: list[str]) -> list[str]:
     return out
 
 
-_EDGE_LINES = 6  # footer lines of page 1 read for codes
+_EDGE_LINES = 6
 _LABELLED_BIC_RE = re.compile(
     r"\b(?:BIC|SWIFT)(?:[ /-]*(?:BIC|SWIFT|CODE|KOD|ADRESS))*\s*[:.]?\s*([A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b"
 )
 
-# A label that opens its line or column. "till konto 5555…" or a giro account may be anybody's.
 _FOOTER_ACCOUNT_RE = re.compile(
     r"(?im)(?:^ ?|(?<=\t)|(?<=  ))(?:konto(?:nummer|nr)|account(?: number| no\.?)|(?:konto|account)(?= ?:))"
     r"\s{0,9}[:.]?\s{0,9}\d[\d \-]{5,24}\d"
@@ -208,10 +212,10 @@ class _Clues:
 
     text: str
     bics: set[str]
-    ibans: list[str]  # valid ones only
+    ibans: list[str]
     header_sigs: set[tuple[str, ...]]
     clearings: list[int]
-    issuer: str | None = None  # a bank file's own name of its bank
+    issuer: str | None = None
 
 
 def _bic_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
@@ -234,7 +238,6 @@ def _header_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
 
 
 def _name_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
-    # "BIC SWEDBANK" has the shape of a code (a wrapped "SWIFT SWEDBANK"): a word in that place is not a name
     found = (n for n in r.names if re.search(rf"(?<!\w)(?<!BIC ){re.escape(n)}(?!\w)", c.text, flags=re.I))
     name = next(found, None)
     return None if name is None else (W_NAME, f"name '{name}' in header text")
@@ -285,7 +288,6 @@ def _verdict(ranked: list[tuple[str, float, list[str]]], rules: list[BankRule], 
     rule = next(r for r in rules if r.name == top[0])
     other = _other_printed_name(rule, top[2], text)
     if other is not None:
-        # The statement prints another bank's name: column names or a clearing number can't overrule it.
         return BankInfo(evidence=[f"printed name '{other}' differs from {top[0]} column evidence"]), False
     runner = ranked[1][1] if len(ranked) > 1 else 0.0
     info = BankInfo(
@@ -311,7 +313,7 @@ def _pointed_at(codes: StatementCodes, rules: list[BankRule]) -> set[str]:
     bics, ibans = {codes.bic} if codes.bic else set(), [codes.iban] if codes.iban else []
     clues = _Clues("", bics, ibans, set(), [], codes.issuer)
     by_account = {r.name for r in rules if _bic_evidence(r, clues) or _iban_evidence(r, clues)}
-    if codes.iban and not by_account:  # an account of no registered bank: a name cannot say otherwise
+    if codes.iban and not by_account:
         return set()
     return by_account | {r.name for r in rules if _issuer_evidence(r, clues)}
 

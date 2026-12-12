@@ -3,6 +3,9 @@
 Layout on disk (one folder per recipe):
     <root>/<recipe id>/recipe.toml
     <root>/<recipe id>/sample.json      regression sample: source rows + expected common-schema rows
+
+Only a process that saves recipes needs ``tomli_w``. The most specific recipe comes first: recipes that
+require phrases beat recipes that do not. A learned recipe wins over a built-in one.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ from domain.recipe import Recipe, RecipeSample, matches
 
 
 def dump_recipe(recipe: Recipe) -> str:
-    import tomli_w  # only a process that saves recipes needs it
+    import tomli_w
 
     return tomli_w.dumps(recipe.model_dump(exclude_none=True, exclude_defaults=False))
 
@@ -93,7 +96,6 @@ class FsRecipeStore:
 
     def find(self, kind: str, header: list[str], text: str) -> Recipe | None:
         hits = [r for r, _, _ in self._all() if matches(r, kind, header, text)]
-        # Most specific first: recipes that require phrases beat recipes that don't.
         hits.sort(key=lambda r: len(r.fingerprint.required_phrases), reverse=True)
         return hits[0] if hits else None
 
@@ -119,7 +121,7 @@ class MemoryRecipeStore:
     def _all(self) -> list[tuple[Recipe, RecipeSample | None, str]]:
         learned = [(r, s, f"memory://{r.id}") for r, s in self.saved.values()]
         builtin = [(r, s, "builtin") for r, s in _builtin_items()] if self.include_builtin else []
-        return learned + [x for x in builtin if x[0].id not in self.saved]  # a learned recipe wins
+        return learned + [x for x in builtin if x[0].id not in self.saved]
 
     def find(self, kind: str, header: list[str], text: str) -> Recipe | None:
         hits = [r for r, _, _ in self._all() if matches(r, kind, header, text)]

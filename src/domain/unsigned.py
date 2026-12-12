@@ -40,7 +40,7 @@ def fix_unsigned(rows: list[_Row], out: Normalised) -> None:
             if verified or not one_day:
                 out.unverified_signs += unknown and not _sign_clue(rows, out)
                 return
-            continue  # one day: newest-first debits may explain it too
+            continue
         for d, t in pairs:
             if d < 0 and (t is not first or verified):
                 t.amount = -t.amount
@@ -48,7 +48,7 @@ def fix_unsigned(rows: list[_Row], out: Normalised) -> None:
         out.info.sign_convention = f"unsigned (signs from balance{'; first row unverified' if unknown else ''})"
         return
     oldest = rows[-1] if newest_first else rows[0]
-    out.unverified_signs += oldest.amount > 0 and not _sign_clue(rows, out)  # no order explains the balances
+    out.unverified_signs += oldest.amount > 0 and not _sign_clue(rows, out)
 
 
 def _reads_back(order: list[_Row], pairs: list[tuple[Decimal, _Row]], out: Normalised) -> bool:

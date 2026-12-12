@@ -25,7 +25,8 @@ from application.untrusted import mask_numbers
 from domain.report import PageExtraction, StatementReport
 
 _LONG_DIGITS = re.compile(r"\d{9,}")
-MAX_AGENT_CALLS = 50  # a bound on one job's log
+MAX_AGENT_CALLS = 50
+"""Bound on the agent calls one job logs."""
 
 
 def stamp_methods(report: StatementReport, extraction: Sequence[PageExtraction]) -> StatementReport:
@@ -74,7 +75,7 @@ class RecordedLanguageModel:
             with timed(self.role, model, self.on_call) as usage:
                 try:
                     out = self.inner.complete_json(model=model, system=system, prompt=prompt, schema=schema)
-                finally:  # an answer that is no JSON used tokens too
+                finally:
                     usage.tokens(*(getattr(self.inner, "last_usage", None) or (None, None)))
         except Exception as exc:
             entry["error"], entry["error_type"] = str(exc), type(exc).__name__

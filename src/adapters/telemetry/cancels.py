@@ -1,6 +1,10 @@
 """Cancel requests in the run database: the API or the dashboard asks, and the process of the job looks.
 
-A request names a run id and nothing else. It is kept for a day, longer than any job is looked at."""
+A request names a run id and nothing else. It is kept for a day, longer than any job is looked at.
+
+``POLL_S`` is how often a running job looks for a cancel. The code opens and closes each transaction itself. A
+run that is not running most likely has no process, and nobody else would end it.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +21,7 @@ from adapters.telemetry.progress import STALLED, UNFINISHED, active_jobs, cancel
 from adapters.telemetry.schema import connect
 from domain.errors import StorageFailed
 
-POLL_S = 0.5  # how often a running job looks
+POLL_S = 0.5
 KEEP_REQUESTS = timedelta(hours=24)
 
 
@@ -52,7 +56,7 @@ class SqliteRunCancels:
             return False
         try:
             with closing(connect(self.path)) as conn:
-                conn.isolation_level = None  # the transaction is opened and closed here
+                conn.isolation_level = None
                 conn.execute("BEGIN IMMEDIATE")
                 try:
                     found = _ask(conn, run_id, datetime.now(UTC))
@@ -93,7 +97,7 @@ def _ask(conn: sqlite3.Connection, run_id: str, now: datetime) -> bool:
     stamp, limit = (t.isoformat(timespec="milliseconds") for t in (now, now - KEEP_REQUESTS))
     conn.execute("DELETE FROM cancel_requests WHERE asked < ?", (limit,))
     conn.execute("INSERT OR IGNORE INTO cancel_requests VALUES (?, ?)", (run_id, stamp))
-    if run_id not in running_ids(conn, now):  # its process is most likely gone, and nobody else would end it
+    if run_id not in running_ids(conn, now):
         conn.execute(
             "INSERT INTO events (ts, run_id, job_id, event, level, fields_json) "
             "SELECT ?, run_id, job_id, 'job.aborted', 'warning', json_object('error', ?) FROM events "

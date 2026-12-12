@@ -79,7 +79,7 @@ def printed_balance_gates(n: Normalised) -> list[Gate]:
         if t.balance is None and len(lines) > 1 and not _lines_add_up(n):
             wrong.append(f"{len(lines)} different {name} balances and no running balance")
     running = {t.balance for t in n.transactions}
-    if None not in running:  # a carried balance is some row's running balance
+    if None not in running:
         stray = len((n.openings - {n.printed_opening} - running) | (n.closings - {n.printed_closing} - running))
         if stray:
             wrong.append(f"{stray} other printed balance(s) match no row")

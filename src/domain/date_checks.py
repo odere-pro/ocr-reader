@@ -44,8 +44,6 @@ def check_dates(rows: list[_Row], out: Normalised, period: tuple[date, date] | N
     for i, r in enumerate(rows):
         prev_d = rows[i - 1].booking if i > 0 else None
         next_d = rows[i + 1].booking if i + 1 < len(rows) else None
-        # Out of order: a row later than the next one AND later than the previous one is the odd one out;
-        # a row earlier than the previous one is out of order otherwise.
         if prev_d and next_d and r.booking > next_d and r.booking > prev_d:
             flagged[i] = "later than its neighbours"
         elif prev_d and r.booking < prev_d and (i - 1) not in flagged:

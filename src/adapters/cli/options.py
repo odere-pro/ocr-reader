@@ -1,4 +1,7 @@
-"""Options and config loading shared by the CLI command modules."""
+"""Options and config loading shared by the CLI command modules.
+
+Spinner and notes go to stderr, so stdout stays clean for pipes.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +15,7 @@ from rich.markup import escape
 from domain.errors import OcrReaderError
 
 console = Console()
-err_console = Console(stderr=True)  # spinner and notes: stdout stays clean for pipes
+err_console = Console(stderr=True)
 
 ConfigOpt = Annotated[Path | None, typer.Option("--config", "-c", help="ReaderConfig TOML (ocr-reader.toml.example).")]
 OutOpt = Annotated[Path, typer.Option("--out", "-o", help="Job folders, runs DB and logs go here.")]
@@ -32,6 +35,6 @@ def load_config(config: Path | None, m1: bool = False, **overrides: Any) -> Any:
         if config:
             return ReaderConfig.from_toml(config, **clean)
         return ReaderConfig.m1_32gb(**clean) if m1 else ReaderConfig(**clean)
-    except Exception as exc:  # pydantic / toml errors
+    except Exception as exc:
         console.print(f"[red]Invalid config:[/] {escape(str(exc))}")
         raise typer.Exit(exc.spec.exit_code if isinstance(exc, OcrReaderError) else 2) from exc

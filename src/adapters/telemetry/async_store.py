@@ -1,4 +1,8 @@
-"""Non-blocking run-store decorator: one writer thread drains a bounded queue into a ``SqliteRunStore``."""
+"""Non-blocking run-store decorator: one writer thread drains a bounded queue into a ``SqliteRunStore``.
+
+The lock guards the counters and the closed flag. Telemetry must never kill the writer. The stop marker blocks
+only while the writer drains a full queue.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ class AsyncRunStore:
         self.inner = inner
         self.failed = 0
         self._q: queue.Queue[Any] = queue.Queue(maxsize=maxsize)
-        self._lock = threading.Lock()  # guards counters and the closed flag
+        self._lock = threading.Lock()
         self._closed = False
         self._thread = threading.Thread(target=self._run, name="ocr-run-store-writer", daemon=True)
         self._thread.start()
@@ -44,7 +48,7 @@ class AsyncRunStore:
             fn, args, kwargs = item
             try:
                 fn(*args, **kwargs)
-            except Exception:  # telemetry must never kill the writer
+            except Exception:
                 with self._lock:
                     self.failed += 1
                 _log.warning("run store write failed", exc_info=True)
@@ -81,6 +85,6 @@ class AsyncRunStore:
             if self._closed:
                 return
             self._closed = True
-        self._q.put(_STOP)  # blocks only while the writer drains a full queue
+        self._q.put(_STOP)
         self._thread.join()
         self.inner.close()

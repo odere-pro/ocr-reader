@@ -1,4 +1,7 @@
-"""The settings the dashboard read at its start. Shown only: they are changed in the config file."""
+"""The settings the dashboard read at its start. Shown only: they are changed in the config file.
+
+A new setting is named in ``GROUPS`` or in ``HIDDEN``.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
     ),
     "Network": ("allowed_model_hosts", "allowed_model_servers", "verify_model_server", "offline_guard"),
 }
-HIDDEN: frozenset[str] = frozenset()  # a new setting is named in GROUPS, or here
+HIDDEN: frozenset[str] = frozenset()
 TIPS = {
     "Model": "Which local model is used and how. It must run on this computer.",
     "Reading": "How files are read.",

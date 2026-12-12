@@ -1,4 +1,7 @@
-"""Request plumbing: size-limited reads, client file names, trace ids."""
+"""Request plumbing: size-limited reads, client file names, trace ids.
+
+``TRACE_ID`` has the same shape that ``ParseRequest.trace_id`` accepts.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,7 @@ from fastapi import Request, UploadFile
 from domain.errors import FileTooLarge
 
 CHUNK = 1024 * 1024
-TRACE_ID = re.compile(r"^[\x21-\x7e]{1,256}$")  # same shape ParseRequest.trace_id accepts
+TRACE_ID = re.compile(r"^[\x21-\x7e]{1,256}$")
 
 
 def too_large(limit: int) -> FileTooLarge:

@@ -13,7 +13,8 @@ from domain.report import Gate, Transaction
 
 MULTI_ACCOUNT = "multi_account"
 STATEMENTS_DISTINCT = "statements_distinct"
-OPENING_LABEL = "Opening balance"  # description of a bank file's printed opening balance row
+OPENING_LABEL = "Opening balance"
+"""Description of the printed opening balance row of a bank file."""
 
 
 def _named(page: DocPage) -> bool:

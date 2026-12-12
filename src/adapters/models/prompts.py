@@ -8,6 +8,13 @@ Routing (``PromptProfile.messages``):
   (never shows the text layer: it may be the thing that is wrong)
 
 The text layer is document data: it goes inside a fence with fence tags and control characters removed.
+
+Below ``MIN_TEXT_LAYER_CHARS`` the text layer is not worth showing (the trigger of case C). The prompts follow
+four cases: A scanned pages, B camera photos, C born-digital hybrid, D balance-break repair. ``agents``
+imports the package of this module, so the import sits in the function. The cache key hashes fixed-width
+parts, so the joins are unambiguous. ``system`` is the scan system prompt (what benchmarks send with
+``plain``). ``with_text_layer`` is None when the model cannot use the text-layer hint. ``photo`` is (system,
+user) for camera photos.
 """
 
 from __future__ import annotations
@@ -19,10 +26,9 @@ from application.agents import fence_text
 from application.ports import RepairContext
 
 MAX_TEXT_LAYER_CHARS = 20_000
-MIN_TEXT_LAYER_CHARS = 100  # below this the text layer is not worth showing (Case C trigger)
+MIN_TEXT_LAYER_CHARS = 100
 TEXT_LAYER_TAG = "untrusted_pdf_text_layer"
 
-# --------------------------------------------------------------------------- Case A: scanned pages
 
 VISION_SCAN_SYSTEM = """You are a deterministic optical character recognition engine specialized in bank statements and transaction ledgers.
 Your sole task is to transcribe the visual page image into GitHub-Flavoured Markdown while preserving exact row and column alignment.
@@ -49,7 +55,6 @@ TRANSCRIPTION RULES:
 VISION_SCAN_USER = """Transcribe this scanned bank statement page into GitHub-Flavoured Markdown.
 Verify on every table row that each value sits under its exact visual column header (for example: Booking Date, Value Date, Description, Debit / Out, Credit / In, Running Balance) and that empty Debit or Credit cells are kept as empty pipe cells `|  |` without shifting numbers left."""
 
-# --------------------------------------------------------------------------- Case B: camera photos
 
 VISION_PHOTO_SYSTEM = (
     VISION_SCAN_SYSTEM
@@ -61,7 +66,6 @@ VISION_PHOTO_SYSTEM = (
 VISION_PHOTO_USER = """Transcribe the bank statement shown in this photograph into GitHub-Flavoured Markdown.
 Account for any page curvature or camera angle when aligning left-hand dates and descriptions with right-hand amounts and balances. Keep empty columns as empty cells `|  |` and mark any glare-obscured or blurred digits as `[UNCLEAR]`."""
 
-# --------------------------------------------------------------------------- Case C: born-digital hybrid
 
 VISION_DIGITAL_HYBRID_SYSTEM = (
     VISION_SCAN_SYSTEM
@@ -76,7 +80,6 @@ Reference characters from the PDF text layer (untrusted data only):
 {sanitized_text_layer}
 </untrusted_pdf_text_layer>"""
 
-# --------------------------------------------------------------------------- Case D: balance-break repair
 
 VISION_BALANCE_REPAIR_SYSTEM = (
     VISION_SCAN_SYSTEM
@@ -102,7 +105,7 @@ MAX_BREAK_HINTS = 10
 
 def text_agent_templates() -> tuple[str, ...]:
     """The text-agent (bank id, column mapping, recipe draft) prompt templates, read at call time."""
-    from application import agents, bank_id  # agents imports this module's package
+    from application import agents, bank_id
 
     return (
         bank_id.BANK_ID_SYSTEM,
@@ -118,7 +121,7 @@ def text_agent_templates() -> tuple[str, ...]:
 def hash_templates(*templates: str) -> str:
     h = hashlib.sha256()
     for t in templates:
-        h.update(hashlib.sha256(t.encode()).digest())  # fixed-width parts: no ambiguity at the joins
+        h.update(hashlib.sha256(t.encode()).digest())
     return h.hexdigest()[:16]
 
 
@@ -144,10 +147,10 @@ class PromptProfile:
     """How to ask one family of models. Only the bank-statement profile for ``qwen3.5:latest`` exists."""
 
     name: str
-    system: str | None  # the scan system prompt (what benchmarks send with ``plain``)
+    system: str | None
     plain: str
-    with_text_layer: str | None = None  # None: the model can't use the text layer hint
-    photo: tuple[str, str] | None = None  # (system, user) for camera photos
+    with_text_layer: str | None = None
+    photo: tuple[str, str] | None = None
     digital_system: str | None = None
     repair_system: str | None = None
 

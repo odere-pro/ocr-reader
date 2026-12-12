@@ -1,6 +1,11 @@
 """One holder per lock file, across threads and processes: an OS lock the kernel drops when the holder dies.
 
 Lock order: taken only to store a finished job, after its last model call, so never together with the model gate.
+
+``POLL_S`` is how often a waiter looks at its job's deadline and cancel. Where the file system has no locks,
+one process lock serves every job of the process. The lock file stays without locks, because nobody can tell
+whether another process holds it. A held lock removes its file, so a waiter that opened this file sees it is
+gone and opens the next one.
 """
 
 from __future__ import annotations
@@ -17,11 +22,11 @@ from application import job_scope
 
 try:
     import fcntl
-except ImportError:  # not POSIX
+except ImportError:
     fcntl = None
 
-POLL_S = 0.05  # how often a waiter looks at its job's deadline and cancel
-_process_lock = threading.Lock()  # for every job of the process, where the file system has no locks
+POLL_S = 0.05
+_process_lock = threading.Lock()
 
 
 def _flock(fd: int) -> bool | None:
@@ -53,7 +58,7 @@ def _take(path: Path) -> int | None:
             return fd
         os.close(fd)
         if locked is None:
-            return None  # the file stays: without locks nobody can tell whether another process holds it
+            return None
         job_scope.check()
         time.sleep(POLL_S)
 
@@ -71,7 +76,7 @@ def job_lock(path: Path) -> Iterator[bool]:
         try:
             yield True
         finally:
-            _remove(path)  # while held: a waiter that opened this file sees it is gone and opens the next one
+            _remove(path)
             os.close(fd)
         return
     while not _process_lock.acquire(timeout=POLL_S):

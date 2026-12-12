@@ -50,13 +50,11 @@ from domain.report import AgentAction
 from domain.skip_patterns import split_patterns
 from domain.values import parse_amount, parse_date
 
-# Old private names, kept importable.
 _mask_numbers, _mask_sample_cell, _mask_header_text = mask_numbers, mask_sample_cell, mask_header_text
 
 SAMPLE_ROWS = 6
 MAX_PREAMBLE_CHARS = 600
 
-# --------------------------------------------------------------------------- recipe drafting (Cases G, H, I)
 
 MAPPING_SYSTEM = """You map the columns of an extracted bank-statement table to canonical financial schema targets.
 
@@ -87,7 +85,6 @@ STRUCTURAL INVARIANTS:
 5. `direction` is valid ONLY alongside `amount` (never alongside `debit`/`credit`).
 6. Provide Python `strptime` patterns in `date_formats` (e.g., `%Y-%m-%d`, `%d.%m.%Y`, `%m/%d/%Y`, `%d/%m/%Y`) and `decimal_mark` (`,` or `.` or `null`)."""  # noqa: E501
 
-# What the recipe schema needs beyond the column targets.
 RECIPE_RULES = """
 
 RECIPE FIELDS:
@@ -262,7 +259,6 @@ def draft_recipe(
     reason = "no recipe and no known header names"
     if errors:
         reason = "revision after failed checks"
-        # Errors quote cell values: masked and fenced like the sample.
         listed = "\n- ".join(mask_numbers(fence_text(e, "untrusted_table_sample", 300)) for e in errors[:8])
         prompt += (
             "\n\nYour previous recipe was run and failed these checks:\n- "
@@ -289,7 +285,7 @@ def draft_recipe(
     try:
         recipe = recipe_from_answer(out, kind=kind, header=header, bank=draft.bank)
         outcome = "; ".join(["drafted", *(f"left out: {why}" for why in recipe.refused_patterns)])
-    except Exception as exc:  # the answer doesn't fit the recipe schema
+    except Exception as exc:
         recipe, outcome = None, f"invalid recipe: {str(exc)[:300]}"
     return (
         recipe,

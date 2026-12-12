@@ -34,7 +34,8 @@ _CLOSING_RE = re.compile(r"(?i)utgående saldo|closing balance|end(ing)? balance
                          r"utgående balanse|endsaldo|loppusaldo|ultimo")  # fmt: skip
 _DATEISH_RE = re.compile(r"\d{1,4}[-./ ]\d{1,2}|\d{8}|\d{1,2} [^\W\d_]{3,}")
 
-AccountId = str | Mapping[int, str] | None  # the account in the ids: one, or one per page
+AccountId = str | Mapping[int, str] | None
+"""The account in the ids: one, or one per page."""
 
 
 @dataclass
@@ -44,20 +45,27 @@ class Normalised:
     balance_check: BalanceCheck = field(default_factory=BalanceCheck)
     date_check: DateCheck = field(default_factory=DateCheck)
     parse_errors: list[str] = field(default_factory=list)
-    skipped: list[str] = field(default_factory=list)  # summary/section lines (no date)
-    undated: list[UndatedRow] = field(default_factory=list)  # skipped lines with an amount and no known label
-    pending: list[PendingRow] = field(default_factory=list)  # skipped lines that are not booked yet
-    unmapped: list[UnmappedTable] = field(default_factory=list)  # tables with dated rows the recipe cannot map
-    break_pages: set[int] = field(default_factory=set)  # pages holding a row where the balance chain breaks
+    skipped: list[str] = field(default_factory=list)
+    """Summary and section lines, which have no date."""
+    undated: list[UndatedRow] = field(default_factory=list)
+    """Skipped lines with an amount and no known label."""
+    pending: list[PendingRow] = field(default_factory=list)
+    """Skipped lines that are not booked yet."""
+    unmapped: list[UnmappedTable] = field(default_factory=list)
+    """Tables with dated rows that the recipe cannot map."""
+    break_pages: set[int] = field(default_factory=set)
+    """Pages that hold a row where the balance chain breaks."""
     opening_balance: Decimal | None = None
     closing_balance: Decimal | None = None
-    printed_opening: Decimal | None = None  # read from an opening-balance line (not derived)
+    printed_opening: Decimal | None = None
+    """Read from an opening-balance line, not derived."""
     printed_closing: Decimal | None = None
-    # Every opening line read, as (rows read before it, balance): pages repeat carried balances.
     opening_lines: set[tuple[int, Decimal]] = field(default_factory=set)
+    """Every opening line read, as rows read before it and balance. Pages repeat carried balances."""
     closing_lines: set[tuple[int, Decimal]] = field(default_factory=set)
     currency: str | None = None
-    unverified_signs: int = 0  # rows whose sign is a guess: unsigned export, no opening balance explains row 1
+    unverified_signs: int = 0
+    """Rows whose sign is a guess: an unsigned export where no opening balance explains row 1."""
 
     @property
     def openings(self) -> set[Decimal]:
@@ -81,6 +89,15 @@ class _Row:
 _MONEY_FIELDS = ("amount", "debit", "credit", "balance")
 
 
+def _transaction_id(key: str, n: int) -> str:
+    """The first 16 hex characters of sha256 over the account, booking date, amount, description and ``n``.
+
+    ``n`` counts equal keys in this statement (1, 2, ...). The id is stable for the same statement. A partial export
+    that drops an earlier duplicate renumbers the later ones. The balance is not part of the id.
+    """
+    return hashlib.sha256(f"{key}|{n}".encode()).hexdigest()[:16]
+
+
 def _column(rows: list[RawRow], f: str) -> list[str]:
     return [r.values.get(f, "") for r in rows if r.values.get(f, "").strip()]
 
@@ -97,7 +114,6 @@ def normalise(
     out = Normalised()
     info = out.info
 
-    # Formats, decided once per column.
     date_fmt = {
         f: mapping.date_formats.get(f) or infer_date_format(_column(rows, f), day_first=day_first)
         for f in ("booking_date", "value_date")
@@ -143,7 +159,7 @@ def _typed_row(r: RawRow, fmt: _Formats, out: Normalised, at: int) -> _Row | Non
     booking = _date(booking_raw, fmt.dates["booking_date"])
     if booking is None:
         if not booking_raw or not _DATEISH_RE.search(booking_raw):
-            _summary_line(out, r, fmt, at)  # balance line, subtotal or section heading
+            _summary_line(out, r, fmt, at)
         else:
             out.parse_errors.append(f"{where}: booking_date {booking_raw!r}")
         return None
@@ -189,13 +205,10 @@ def _add_transactions(typed: list[_Row], out: Normalised, account: AccountId) ->
         before = typed[i - 1].balance if i else out.printed_opening
         verified = None if t.balance is None or before is None else before + t.amount == t.balance
         description = normalize_text(t.raw.values.get("description"))
-        # transaction_id: sha256 of (account, booking date, amount, description, n), first 16 hex chars, where n counts
-        # identical tuples within this statement (1, 2, ...). Stable for the same statement; a partial export that
-        # drops an earlier duplicate renumbers the later ones. The balance is not part of the id.
         own = account.get(t.raw.page) if isinstance(account, Mapping) else account
         key = f"{own or ''}|{t.booking.isoformat()}|{t.amount:.2f}|{description}"
         seen[key] += 1
-        tid = hashlib.sha256(f"{key}|{seen[key]}".encode()).hexdigest()[:16]
+        tid = _transaction_id(key, seen[key])
         out.transactions.append(
             Transaction(
                 transaction_id=tid,
@@ -265,7 +278,7 @@ def _summary_line(out: Normalised, r: RawRow, fmt: _Formats, at: int) -> None:
         value_date = _date(r.values.get("value_date", ""), fmt.dates["value_date"])
         is_pending = bool(amount and value_date and r.values.get("description"))
         if row := undated_row(r, amount, is_pending=is_pending):
-            out.undated.append(row)  # a pending row too: only the balances prove that no booked money is left out
+            out.undated.append(row)
         if amount and is_pending:
             balance = parse_amount(r.values.get("balance", ""), fmt.decimal)
             out.pending.append(PendingRow(r.page, at, amount, balance))

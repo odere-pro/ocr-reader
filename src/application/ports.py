@@ -21,13 +21,11 @@ from domain.local_model import LocalModelName
 from domain.recipe import Recipe, RecipeSample
 from domain.report import BankInfo, ProcessMetadata, Quality, StatementReport, Transaction
 
-# --------------------------------------------------------------------------- inbound
-
 
 class ParseOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    model: LocalModelName | None = None  # None = configured default (one model for images and text)
+    model: LocalModelName | None = None
     dialects: list[str] = Field(default_factory=list, description="Extra CSV layouts, e.g. ['handelsbanken'].")
     wide: bool = Field(default=False, description="Also write parsed_wide.csv with extra columns as real columns.")
     expected_csv_text: str | None = Field(
@@ -53,11 +51,10 @@ class ParseRequest(BaseModel):
     data: bytes | None = None
     filename: str | None = None
     options: ParseOptions = Field(default_factory=ParseOptions)
-    # Caller context: written to the run metadata, never part of the idempotency key.
     interface: str | None = Field(
         default=None,
         pattern=r"^[a-z][a-z0-9_-]{0,31}$",
-        description="Entry point that drove the run: cli, api, mcp, ...",
+        description="Entry point of the run: cli, api, mcp. The run metadata keeps it. The idempotency key does not.",
     )
     trace_id: str | None = Field(
         default=None,
@@ -72,8 +69,8 @@ class ParseResult:
     job_id: str
     report: StatementReport
     metadata: ProcessMetadata
-    csv: str  # standard-schema CSV text
-    artifacts: dict[str, str] = field(default_factory=dict)  # name → location (path/URI) from the ArtifactStore
+    csv: str
+    artifacts: dict[str, str] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -94,7 +91,7 @@ class CancelToken:
         self._event.set()
 
 
-ProgressFn = Callable[[str, float], None]  # (stage, fraction 0..1)
+ProgressFn = Callable[[str, float], None]
 
 
 @runtime_checkable
@@ -161,8 +158,9 @@ class GetRunMetadata(Protocol):
 
 @runtime_checkable
 class RecordRun(Protocol):
-    # The metadata of a run another process did. False when that run is known already.
-    def record_run(self, meta: ProcessMetadata) -> bool: ...
+    def record_run(self, meta: ProcessMetadata) -> bool:
+        """Record the metadata of a run that another process did. Return False when the run is known already."""
+        ...
 
 
 class CheckResult(BaseModel):
@@ -190,26 +188,25 @@ class CheckReadiness(Protocol):
         ...
 
 
-# --------------------------------------------------------------------------- outbound
-
-
 @dataclass
 class PageImage:
     number: int
-    image_png: bytes  # empty = not rendered yet (PDF pages): ``DocumentReader.render_page`` makes it on demand
-    text_layer: str = ""  # empty for scanned pages / images
-    tables: list[SourceTable] = field(default_factory=list)  # from the text layer's word positions (no model)
-    capture: Literal["scan", "photo"] = "scan"  # photo = camera image (picks the camera prompt)
-    quality: PageQuality = field(default_factory=PageQuality)  # measured on the source once the bitmap exists
-    tag: str = "page"  # which rendering the model reads: page, retry or band-K (debug/<tag>-NNN.md, replay)
+    image_png: bytes
+    """Empty until rendered. For PDF pages, DocumentReader.render_page renders it on demand."""
+    text_layer: str = ""
+    tables: list[SourceTable] = field(default_factory=list)
+    capture: Literal["scan", "photo"] = "scan"
+    quality: PageQuality = field(default_factory=PageQuality)
+    tag: str = "page"
+    """Which rendering the model reads: page, retry or band-K. It names debug/<tag>-NNN.md and the replay."""
 
 
 @dataclass
 class ReadResult:
     file_type: str
     mime: str | None
-    document: Document = field(default_factory=Document)  # pages that need no model (sheets, CSV, TXT)
-    images: list[PageImage] = field(default_factory=list)  # PDF pages (not rendered) and images (PNG)
+    document: Document = field(default_factory=Document)
+    images: list[PageImage] = field(default_factory=list)
     pages: int | None = None
     sheets: list[str] = field(default_factory=list)
     encoding: str | None = None
@@ -218,14 +215,16 @@ class ReadResult:
 
 
 class DocumentReader(Protocol):
-    # ``preview=True``: the light read of ``inspect`` (< 25 ms): fast PDF text layers, images not decoded (no PNG).
-    def read(self, data: bytes, filename: str, *, pages: str | None = None, preview: bool = False) -> ReadResult: ...
+    def read(self, data: bytes, filename: str, *, pages: str | None = None, preview: bool = False) -> ReadResult:
+        """Read the file. With preview=True, read light (under 25 ms): fast PDF text layers, no image decode."""
+        ...
 
-    # One page at the read resolution (``dpi=None``) or at ``dpi`` (OCR retry); None if not possible.
-    def render_page(self, data: bytes, filename: str, page: int, *, dpi: int | None = None) -> PageImage | None: ...
+    def render_page(self, data: bytes, filename: str, page: int, *, dpi: int | None = None) -> PageImage | None:
+        """Render one page at the read resolution (dpi=None) or at dpi for an OCR retry. Return None if impossible."""
 
-    # The zoomed reading: overlapping horizontal bands, each enlarged to the pixel budget; [] if not possible.
-    def render_bands(self, data: bytes, filename: str, page: int) -> list[PageImage]: ...
+    def render_bands(self, data: bytes, filename: str, page: int) -> list[PageImage]:
+        """Render overlapping horizontal bands, each enlarged to the pixel budget. Return [] if impossible."""
+        ...
 
 
 @dataclass
@@ -234,9 +233,10 @@ class OCRResult:
     model: str
     seconds: float
     truncated: bool = False
-    prompt_tokens: int = 0  # 0 = not reported by the model server
+    prompt_tokens: int = 0
     completion_tokens: int = 0
-    prompt_hash: str | None = None  # sha256[:16] of the prompt templates used (None: adapter has none, e.g. replay)
+    prompt_hash: str | None = None
+    """First 16 characters of the sha256 of the prompt templates. None when the adapter has none, as in replay."""
 
 
 @dataclass(frozen=True)
@@ -246,8 +246,8 @@ class RepairContext:
     The adapter must read the image only (never the text layer, which may be the very thing that is wrong)."""
 
     page: int
-    expected_opening_balance: str | None = None  # balance before the page's first transaction, if known
-    break_details: tuple[str, ...] = ()  # the rows that failed the balance chain / date check on this page
+    expected_opening_balance: str | None = None
+    break_details: tuple[str, ...] = ()
 
 
 class VisionOCR(Protocol):

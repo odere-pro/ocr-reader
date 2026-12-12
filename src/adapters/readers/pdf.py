@@ -1,4 +1,17 @@
-"""Read PDF pages: render to PNG and pull the embedded text layer. pdfium and pdfplumber load on first use."""
+"""Read PDF pages: render to PNG and pull the embedded text layer. pdfium and pdfplumber load on first use.
+
+``PdfPage.number`` is 1-based. ``text`` is the text layer, empty for scanned pages. ``image_png`` is empty
+when rendering was skipped (``render=False``). ``scan_dpi`` is the resolution of the page's scan image, and
+None means not a scan or not rendered. ``sharpness`` is the blur score of the scan as rendered
+(``images.sharpness``). ``upscaled_to`` is the long side after a Lanczos upscale of a low-resolution scan.
+``skew_deg`` is the tilt removed from a scan before the upscale (0 means level, or not a scan). ``contrast``
+is the paper minus ink grey level of the scan as rendered (``images.contrast``). The best image is a pdfium
+``PdfImage``, typed as the ``PdfObject`` base. Page sizes are in PDF points (1/72 inch). A page without a scan
+image renders at ``ZOOM_SOURCE_DPI`` for its zoomed reading. The light read (inspect) returns upright text,
+one line per text row, and pdfplumber-style word boxes (text, x0, x1, top, bottom). ``X_TOLERANCE`` and
+``Y_TOLERANCE`` match what ``page_tables`` asks pdfplumber for words. Rotated or skewed text (watermarks,
+stamps) is dropped.
+"""
 
 from __future__ import annotations
 
@@ -19,15 +32,15 @@ PageKind = Literal["digital", "scanned"]
 
 @dataclass(frozen=True)
 class Page:
-    number: int  # 1-based
+    number: int
     kind: PageKind
-    text: str  # text layer; empty for scanned pages
-    image_png: bytes = b""  # empty when rendering was skipped (render=False)
-    scan_dpi: float | None = None  # resolution of the page's scan image (None: not a scan, or not rendered)
-    sharpness: float | None = None  # blur score of the scan as rendered (``images.sharpness``)
-    upscaled_to: int = 0  # long side after a Lanczos upscale of a low-resolution scan
-    skew_deg: float = 0.0  # tilt removed from a scan before the upscale (0 = level, or not a scan)
-    contrast: float | None = None  # paper minus ink grey level of the scan as rendered (``images.contrast``)
+    text: str
+    image_png: bytes = b""
+    scan_dpi: float | None = None
+    sharpness: float | None = None
+    upscaled_to: int = 0
+    skew_deg: float = 0.0
+    contrast: float | None = None
 
 
 def _pdfium(source: Path | bytes) -> pdfium.PdfDocument:
@@ -96,7 +109,7 @@ def _scan_image(page: pdfium.PdfPage) -> tuple[Any, float] | None:
     import pypdfium2.raw as raw
 
     width, height = page.get_size()
-    best: Any = None  # a pdfium PdfImage (typed as the PdfObject base)
+    best: Any = None
     best_area = 0.0
     for obj in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE]):
         left, bottom, right, top = obj.get_bounds()
@@ -115,7 +128,7 @@ def _scale(page: pdfium.PdfPage, dpi: int, max_side: int, max_pixels: int | None
     budget, whatever dpi/max_side say."""
     from adapters.readers.images import side_for_pixels
 
-    width, height = page.get_size()  # PDF points (1/72 inch)
+    width, height = page.get_size()
     if max_pixels:
         max_side = min(max_side or 10**9, side_for_pixels((round(width), round(height)), max_pixels))
     scale = dpi / 72
@@ -135,7 +148,7 @@ def _render_png(page: pdfium.PdfPage, dpi: int, max_side: int, max_pixels: int |
     scale = _scale(page, dpi, max_side, max_pixels)
     scan = _scan_image(page)
     native = scan[1] / 72 if scan and scan[1] < LOW_DPI else scale
-    bitmap = page.render(scale=min(native, scale))  # pyright: ignore[reportArgumentType]  # pypdfium2: float scale
+    bitmap = page.render(scale=min(native, scale))  # type: ignore
     try:
         image = bitmap.to_pil()
         out: dict[str, Any] = {"scan_dpi": scan[1] if scan else None, "upscaled_to": 0, "skew_deg": 0.0}
@@ -152,7 +165,7 @@ def _render_png(page: pdfium.PdfPage, dpi: int, max_side: int, max_pixels: int |
         bitmap.close()
 
 
-ZOOM_SOURCE_DPI = 300  # a page without a scan image is rendered at this for its zoomed reading
+ZOOM_SOURCE_DPI = 300
 
 
 def zoom_source(data: bytes, number: int, *, dpi: int, max_side: int, max_pixels: int | None) -> tuple[Any, int]:
@@ -168,7 +181,7 @@ def zoom_source(data: bytes, number: int, *, dpi: int, max_side: int, max_pixels
             normal = round(max(width, height) * _scale(page, dpi, max_side, max_pixels))
             scan = _scan_image(page)
             scale = min(scan[1], 2 * ZOOM_SOURCE_DPI) / 72 if scan else ZOOM_SOURCE_DPI / 72
-            bitmap = page.render(scale=scale)  # pyright: ignore[reportArgumentType]  # pypdfium2: float scale
+            bitmap = page.render(scale=scale)  # type: ignore
             try:
                 image = bitmap.to_pil().convert("RGB")
             finally:
@@ -220,16 +233,14 @@ def iter_pages(
         pdf.close()
 
 
-# ------------------------------------------------------------------ light read (inspect)
-
-X_TOLERANCE, Y_TOLERANCE = 1.5, 2.0  # as ``page_tables`` asks pdfplumber for words
+X_TOLERANCE, Y_TOLERANCE = 1.5, 2.0
 
 
 @dataclass(frozen=True)
 class PeekPage:
     number: int
-    text: str  # upright text, one line per text row
-    words: list[dict[str, Any]]  # pdfplumber-style word boxes: text, x0, x1, top, bottom
+    text: str
+    words: list[dict[str, Any]]
 
 
 def _upright_chars(page: pdfium.PdfPage) -> list[tuple[str, float, float, float, float]]:
@@ -251,7 +262,7 @@ def _upright_chars(page: pdfium.PdfPage) -> list[tuple[str, float, float, float,
             if not ch.isprintable() or raw.FPDFText_IsGenerated(handle, i):
                 continue
             raw.FPDFText_GetMatrix(handle, i, ctypes.byref(matrix))
-            if abs(matrix.b) >= 0.01 or abs(matrix.c) >= 0.01:  # rotated/skewed (watermarks, stamps)
+            if abs(matrix.b) >= 0.01 or abs(matrix.c) >= 0.01:
                 continue
             raw.FPDFText_GetLooseCharBox(handle, i, ctypes.byref(rect))
             out.append((ch, rect.left, rect.right, height - rect.top, height - rect.bottom))

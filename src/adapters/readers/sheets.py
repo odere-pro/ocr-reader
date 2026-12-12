@@ -1,5 +1,8 @@
 """Spreadsheets (xlsx/xlsm, xlsb, xls, ods) via python-calamine → grids of strings.
-No formulas evaluated, no macros run."""
+No formulas evaluated, no macros run.
+
+The amount conversion drops binary float tails such as 199.90000000000003. Calamine sniffs the format itself.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +26,7 @@ def cell_text(value: object) -> str:
     if isinstance(value, int):
         return str(value)
     if isinstance(value, float):
-        d = Decimal(repr(round(value, 6)))  # drop binary float tails such as 199.90000000000003
+        d = Decimal(repr(round(value, 6)))
         return "0" if d == 0 else f"{d.normalize():f}"
     return str(value).strip()
 
@@ -42,4 +45,4 @@ def _read(data: bytes) -> list[tuple[str, list[list[str]]]]:
     return out
 
 
-read_xlsx = read_xlsb = read_xls = read_ods = _read  # calamine sniffs the format itself
+read_xlsx = read_xlsb = read_xls = read_ods = _read

@@ -1,4 +1,10 @@
-"""Decide the file type from its bytes (magic numbers first, the extension only as a tie-breaker)."""
+"""Decide the file type from its bytes (magic numbers first, the extension only as a tie-breaker).
+
+``MAX_UNZIPPED`` and ``MAX_ZIP_RATIO`` (uncompressed over compressed) guard against zip bombs in xlsx and ods.
+The sniff routes bank formats by content and never by extension. None of them needs the model. Some banks
+export an HTML table with the name ``.xls``. An encrypted entry, exotic compression or a damaged member makes
+the archive unreadable.
+"""
 
 from __future__ import annotations
 
@@ -9,9 +15,9 @@ from pathlib import PurePath
 from adapters.readers import camt053, mt940, ofx, spreadsheetml
 from domain.errors import UnsupportedFile
 
-MAX_UNZIPPED = 100 * 1024 * 1024  # zip-bomb guard for xlsx/ods
+MAX_UNZIPPED = 100 * 1024 * 1024
 MAX_ZIP_ENTRIES = 2000
-MAX_ZIP_RATIO = 100  # uncompressed / compressed
+MAX_ZIP_RATIO = 100
 
 
 IMAGE_MAGIC = {
@@ -56,7 +62,6 @@ def _sniff_magic(data: bytes) -> tuple[str, str] | None:
 
 
 def _sniff_text(data: bytes, filename: str) -> tuple[str, str]:
-    # Bank formats are routed by content (never the extension); none of them needs the model.
     if camt053.sniff(data):
         return "camt053", "application/xml"
     if ofx.sniff(data):
@@ -67,7 +72,7 @@ def _sniff_text(data: bytes, filename: str) -> tuple[str, str]:
     if spreadsheetml.sniff(lower):
         return "spreadsheetml", "application/xml"
     if b"<html" in lower or b"<table" in lower:
-        return "html", "text/html"  # some banks' ".xls" exports are HTML tables
+        return "html", "text/html"
     ext = PurePath(filename).suffix.lower()
     return ("txt", "text/plain") if ext in (".txt", ".prn", ".asc") else ("csv", "text/csv")
 
@@ -93,7 +98,6 @@ def _sniff_zip(data: bytes) -> tuple[str, str]:
             try:
                 mime = zf.read("mimetype").decode("ascii", "ignore").strip()
             except (RuntimeError, NotImplementedError, zipfile.BadZipFile, EOFError, OSError) as exc:
-                # encrypted entry, exotic compression, or a damaged member
                 raise UnsupportedFile(f"unreadable zip entry ({type(exc).__name__})") from exc
             if mime == "application/vnd.oasis.opendocument.spreadsheet":
                 return "ods", mime

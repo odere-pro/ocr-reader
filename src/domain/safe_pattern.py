@@ -11,35 +11,38 @@ from collections.abc import Callable, Sequence
 from importlib import import_module
 from typing import Any
 
-MAX_MATCH_CHARS = 200  # callers must cut the searched text to this; every bound below depends on it
-STEP_BUDGET = 500_000  # about 200k backtracking choices, counting the work each one costs
-_MAX_RANGE = 256  # a wider [a-z] range is taken to match any kind of character
+MAX_MATCH_CHARS = 200
+"""Callers must cut the searched text to this length. Every bound below depends on it."""
+STEP_BUDGET = 500_000
+"""About 200,000 backtracking choices, counting the work that each one costs."""
+_MAX_RANGE = 256
+"""A wider range such as [a-z] is taken to match any kind of character."""
 
-_SPACE, _DIGIT, _LETTER, _OTHER = 1, 2, 4, 8  # kinds of character; re.I never maps one kind to another
+_SPACE, _DIGIT, _LETTER, _OTHER = 1, 2, 4, 8
+"""Kinds of character. re.I never maps one kind to another."""
 _ANY = _SPACE | _DIGIT | _LETTER | _OTHER
 _CATEGORY_KINDS = {
     "CATEGORY_SPACE": _SPACE,
     "CATEGORY_DIGIT": _DIGIT,
     "CATEGORY_WORD": _DIGIT | _LETTER,
     "CATEGORY_NOT_WORD": _SPACE | _OTHER,
-}  # the other negated categories fall back to _ANY, which is safe
+}
+"""The other negated categories fall back to _ANY, which is safe."""
 
 _REPEATS = ("MAX_REPEAT", "MIN_REPEAT")
-# The kinds above hold for str patterns under re.I: (?a) would make \W match letters, (?m) gives ^ many places.
 _FLAGS = re.IGNORECASE | re.DOTALL | re.UNICODE
+r"""The kinds above hold for str patterns under re.I. The flag (?a) would make \W match letters. The flag (?m) gives ^
+many places."""
 
 _Node = tuple[Any, Any]
-# Entry p: how many paths of a failing search reach text position p. Runs share the same 200 characters, so a later
-# run has fewer lengths left. Where the end of a part is not known, its first possible place is taken: the cost of
-# what follows is linear in the paths and never grows with the position, so that is the worst case.
 _Paths = list[int]
+"""Entry p counts the paths of a failing search that reach text position p. Runs share the same 200 characters, so a
+later run has fewer lengths left. Where the end of a part is unknown, the first possible place stands in for it. The
+cost of what follows is linear in the paths and never grows with the position, so that is the worst case."""
 
 
 class UnsafePatternError(ValueError):
     """The pattern could backtrack too much, or uses a construct whose cost is not bounded here."""
-
-
-# --------------------------------------------------------------------------- what a node's first character can be
 
 
 def _kind(code: int) -> int:
@@ -49,7 +52,7 @@ def _kind(code: int) -> int:
     if ch.isdecimal():
         return _DIGIT
     if not ch.isascii():
-        return _LETTER | _OTHER  # re.I matches a few combining marks with letters (U+0345 and iota)
+        return _LETTER | _OTHER
     return _LETTER if ch.isalnum() or ch == "_" else _OTHER
 
 
@@ -64,7 +67,7 @@ def _class_kinds(items: list[_Node]) -> int:
                 kinds |= _kind(code)
         elif name == "CATEGORY":
             kinds |= _CATEGORY_KINDS.get(str(av), _ANY)
-        else:  # NEGATE, wide ranges, anything new
+        else:
             return _ANY
     return kinds
 
@@ -102,9 +105,6 @@ def _first_consuming(opcode: str, av: Any) -> tuple[int, int]:
     return _ANY, 1
 
 
-# --------------------------------------------------------------------------- paths after a construct, and its steps
-
-
 def _moved(paths: _Paths, width: int) -> _Paths:
     width = min(width, len(paths))
     return [0] * width + paths[: len(paths) - width]
@@ -130,7 +130,7 @@ def _at(av: Any, paths: _Paths) -> tuple[_Paths, int]:
     total = sum(paths)
     if str(av).startswith("AT_BEGINNING"):
         return _only(0, paths[0]), total
-    if str(av).startswith("AT_END"):  # at the end, or before a last line break: one character left at most
+    if str(av).startswith("AT_END"):
         return _only(MAX_MATCH_CHARS - 1, total), total
     return paths, total
 
@@ -144,7 +144,7 @@ def _sequence(nodes: Sequence[_Node], paths: _Paths) -> tuple[_Paths, int]:
             cost += sum(after) * _first(rest)[1]
             after = _moved(paths, int(node[1][0]))
         paths, steps = after, steps + cost
-        if steps > STEP_BUDGET:  # also keeps the counts small
+        if steps > STEP_BUDGET:
             raise UnsafePatternError("too many ways to match")
     return paths, steps
 
@@ -183,13 +183,12 @@ def _repeat(av: tuple[int, int, Any], paths: _Paths) -> tuple[_Paths, int]:
     out, steps = _only(0, 0), 0
     for start, count in enumerate(paths):
         times = min(high, (MAX_MATCH_CHARS - start) // width)
-        steps += count * (1 + min(high, times + 1) * body_steps)  # the body that no longer fits is tried too
+        steps += count * (1 + min(high, times + 1) * body_steps)
         for k in range(low, times + 1) if count else ():
             out[start + k * width] += count
     return out, steps
 
 
-# Keyed by opcode name; anything absent (backreference, lookaround, atomic group, future opcodes) is refused.
 _HANDLERS: dict[str, Callable[[Any, _Paths], tuple[_Paths, int]]] = {
     "LITERAL": _one,
     "NOT_LITERAL": _one,
@@ -211,9 +210,6 @@ def _node(node: _Node, paths: _Paths) -> tuple[_Paths, int]:
     return handler(av, paths)
 
 
-# --------------------------------------------------------------------------- whole pattern
-
-
 def _always_matches(node: _Node) -> bool:
     return str(node[0]) in _REPEATS and node[1][0] == 0
 
@@ -224,7 +220,7 @@ def _search_steps(tree: Any) -> int:
         raise UnsafePatternError("an inline flag other than i, s or u")
     nodes = list(tree)
     tail = 0
-    while nodes and _always_matches(nodes[-1]):  # cannot fail, so it runs once and is never retried
+    while nodes and _always_matches(nodes[-1]):
         tail += _node(nodes.pop(), _only(0, 1))[1]
     return _sequence(nodes, [1] * (MAX_MATCH_CHARS + 1))[1] + tail + MAX_MATCH_CHARS
 
@@ -232,7 +228,6 @@ def _search_steps(tree: Any) -> int:
 def check_pattern(pattern: str) -> None:
     """Raise when ``search()`` with ``re.I`` over MAX_MATCH_CHARS characters could take too long, or on bad syntax."""
     try:
-        # Private API, used here only: if an interpreter changes it, patterns are refused, not guessed at.
         parser: Any = import_module("re._parser")
         steps = _search_steps(parser.parse(pattern, re.IGNORECASE))
     except (UnsafePatternError, re.error, OverflowError, RecursionError):

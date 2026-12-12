@@ -2,6 +2,10 @@
 
 The servers sit on networks without a route out, where Docker cannot publish a port. This process has the published
 ports, reads no document, keeps no state and has no volume. Standard library only.
+
+``LOOPBACK`` is the edge's own health check. ``IDLE_S`` is longer than any parse is silent. The probe address
+192.0.2.1 is TEST-NET-1, so no such host exists. When the other side goes away or says nothing, the connection
+closes. When the server is down, the client sees a closed connection.
 """
 
 from __future__ import annotations
@@ -14,15 +18,15 @@ import socket
 from adapters.container.health import INSPECTOR_PORT, PORTS
 
 FORWARDS = {**PORTS, "inspector": INSPECTOR_PORT}
-LOOPBACK = "127.0.0.1"  # its own health check
+LOOPBACK = "127.0.0.1"
 CHUNK = 64 * 1024
 MAX_CONNECTIONS = 64
 CONNECT_TIMEOUT_S = 5.0
-IDLE_S = 900.0  # longer than any parse is silent
+IDLE_S = 900.0
 
 
 async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    with contextlib.suppress(OSError, TimeoutError):  # the other side went away, or says nothing any more
+    with contextlib.suppress(OSError, TimeoutError):
         while data := await asyncio.wait_for(reader.read(CHUNK), IDLE_S):
             writer.write(data)
             await writer.drain()
@@ -33,7 +37,7 @@ def published_address() -> str:
     """This container's address on its one network with a route out. The servers' networks have none, and a server
     must not reach another one through us. Connecting a datagram socket sends nothing: it only picks the route."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.connect(("192.0.2.1", 9))  # TEST-NET-1: no such host
+        probe.connect(("192.0.2.1", 9))
         return probe.getsockname()[0]
 
 
@@ -54,7 +58,7 @@ class Edge:
                 await asyncio.gather(_pipe(reader, up_writer), _pipe(up_reader, writer))
             finally:
                 up_writer.close()
-        except (OSError, TimeoutError):  # the server is down: the client sees a closed connection
+        except (OSError, TimeoutError):
             pass
         finally:
             self.open -= 1

@@ -14,7 +14,7 @@ def run_check(check: ReadinessCheck) -> CheckResult:
     start = time.monotonic()
     try:
         detail, ok = check.check(), True
-    except Exception as exc:  # a failing dependency is a result, never an error of the probe
+    except Exception as exc:
         detail, ok = f"{type(exc).__name__}: {exc}", False
     return CheckResult(name=check.name, ok=ok, detail=str(detail)[:MAX_DETAIL], seconds=time.monotonic() - start)
 

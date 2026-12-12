@@ -27,9 +27,9 @@ if TYPE_CHECKING:
     from application.pipeline import _Job
 
 
-# A text layer whose font has a broken ToUnicode CMap: replacement characters, "(cid:N)" glyph ids, private-use code
-# points. Above this share of non-space characters the text layer is not used at all.
 GARBAGE_MAX = 0.02
+"""A text layer whose font has a broken ToUnicode CMap holds replacement characters, glyph ids such as (cid:N) and
+private-use code points. Above this share of non-space characters, the job drops the text layer."""
 _CID_RE = re.compile(r"\(cid:\d+\)")
 UNCLEAR = "[UNCLEAR]"
 
@@ -114,8 +114,6 @@ def repair_verdict(before: Normalised, after: Normalised | None, page: int) -> t
 
 
 class ExtractStage(ZoomRead):
-    # ------------------------------------------------------------------ read and extract
-
     def _read(self, job: _Job) -> None:
         read = self.reader.read(job.data, job.filename, pages=job.request.options.pages)
         job.read = read
@@ -151,7 +149,7 @@ class ExtractStage(ZoomRead):
             if photo:
                 image.capture = "photo"
             self._drop_garbage_text_layer(job, image)
-            if image.tables:  # digital page: columns rebuilt from the text layer, no model needed
+            if image.tables:
                 page = DocPage(number=image.number, method="text", text=image.text_layer, tables=image.tables)
                 job.debug[f"debug/page-{image.number:03d}.txt"] = image.text_layer
                 job.meta.extraction.append(
@@ -165,7 +163,7 @@ class ExtractStage(ZoomRead):
             else:
                 page = self._ocr_page(job, image)
             job.pages.append(page)
-            image.image_png = b""  # page done: drop its bitmap (a later re-read renders the page again)
+            image.image_png = b""
             job.meta.timings.per_page_s.append(page.seconds)
             self._progress(job, "extract", i / len(images))
         job.meta.models.execution_path, job.meta.models.pages_vlm = execution_summary(job.meta.extraction)
@@ -194,7 +192,7 @@ class ExtractStage(ZoomRead):
         """The one targeted re-read of a page that broke the balance chain or the date check, told what broke."""
         if not text_page:
             return self._reread(job, image, reason=REPAIR_REASON, repair=repair)
-        job.retried.add(image.number)  # text-layer page: the model reads the image instead
+        job.retried.add(image.number)
         try:
             return self._ocr_once(job, image, repair)
         except (ModelCallFailed, ModelUnavailable) as exc:
@@ -223,9 +221,9 @@ class ExtractStage(ZoomRead):
                 attempts += 1
                 if len(better[2]) < len(warnings):
                     result, tables, warnings = better
-        if not image.text_layer:  # read from its image alone: a zoomed reading, unless input_quality fails anyway
+        if not image.text_layer:
             tables = self._zoom_read(job, image, tables)
-        job.meta.quality.warnings += quality_warnings(image.number, image.quality)  # low_quality_input, tilt
+        job.meta.quality.warnings += quality_warnings(image.number, image.quality)
         page = DocPage(
             number=image.number,
             method=method,
@@ -289,7 +287,7 @@ class ExtractStage(ZoomRead):
         rendered = self.reader.render_page(job.data, job.filename, image.number)
         if rendered is None or not rendered.image_png:
             raise ModelCallFailed(f"page {image.number}: no image to read")
-        image.quality = rendered.quality  # the page's input quality, kept on the job
+        image.quality = rendered.quality
         return replace(image, image_png=rendered.image_png)
 
     def _reread(
@@ -302,7 +300,6 @@ class ExtractStage(ZoomRead):
         job.retried.add(image.number)
         hi = self.reader.render_page(job.data, job.filename, image.number, dpi=self.settings.retry_dpi)
         if hi is None and repair is not None:
-            # A photo has no sharper bitmap, but a repair re-read is told what broke, so it still adds information.
             hi = self.reader.render_page(job.data, job.filename, image.number, dpi=None)
         if hi is None:
             note(
@@ -314,7 +311,6 @@ class ExtractStage(ZoomRead):
             return None
         start = self.monotonic()
         try:
-            # The job's view of the page (a corrupt text layer already dropped), the sharper bitmap.
             attempt = self._ocr_once(job, replace(image, image_png=hi.image_png, tag="retry"), repair)
         except (ModelCallFailed, ModelUnavailable) as exc:
             seconds = round(self.monotonic() - start, 2)

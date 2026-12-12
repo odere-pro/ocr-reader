@@ -1,4 +1,11 @@
-"""CSV / TXT → grid: encoding detection, delimiter detection, fixed-width fallback."""
+"""CSV / TXT → grid: encoding detection, delimiter detection, fixed-width fallback.
+
+Latin text has few bytes at or above 0x80 (accented letters). CJK and Cyrillic multi-byte text has many. The
+cp1251 decode covers Cyrillic exports and is undefined only at byte 0x98. The latin-1 decode never fails,
+because every byte maps. Column gaps come from the data lines, which carry a date, because free-text preamble
+lines would hide the gaps. A gap is never a leading or trailing margin. Left text that runs on stays together.
+In the other case, the right text starts inside the valley.
+"""
 
 from __future__ import annotations
 
@@ -39,17 +46,16 @@ def decode(data: bytes) -> tuple[str, str]:
         return data.decode("utf-8"), "utf-8"
     except UnicodeDecodeError:
         pass
-    # Latin text has few bytes ≥ 0x80 (accented letters); CJK/Cyrillic multi-byte text has many.
     high = sum(b >= 0x80 for b in data) / len(data)
     if high < 0.3:
         if (text := _cp1252(data)) is not None:
             return text, "cp1252"
     else:
         try:
-            return data.decode("cp1251"), "cp1251"  # Cyrillic exports; undefined only at byte 0x98
+            return data.decode("cp1251"), "cp1251"
         except UnicodeDecodeError:
             pass
-    return data.decode("latin-1"), "latin-1"  # never fails: every byte maps
+    return data.decode("latin-1"), "latin-1"
 
 
 def _field_counts(lines: list[str], delimiter: str) -> Counter[int]:
@@ -92,7 +98,6 @@ def read_fixed_width(text: str) -> list[list[str]]:
     body = [ln for ln in lines if ln.strip()]
     if not body:
         return []
-    # Column gaps come from the data lines (they carry a date); free-text preamble lines would hide the gaps.
     data_lines = [ln for ln in body if _DATE_RE.search(ln)]
     if len(data_lines) >= 3:
         body = data_lines
@@ -106,7 +111,7 @@ def read_fixed_width(text: str) -> list[list[str]]:
             j = i
             while j < width and blank[j]:
                 j += 1
-            if j - i >= 2 and i > 0 and j < width:  # not leading/trailing margins
+            if j - i >= 2 and i > 0 and j < width:
                 cuts.append((i, j))
             i = j
         else:
@@ -127,13 +132,13 @@ def _split_line(line: str, cuts: list[tuple[int, int]]) -> list[str]:
     for a, b in cuts:
         left_end, right_start = a, b
         if line[a:b].strip():
-            if a > 0 and line[a - 1] != " " and not line.startswith("  ", a):  # left text runs on: keep it together
+            if a > 0 and line[a - 1] != " " and not line.startswith("  ", a):
                 end = a
                 while end < len(line) and not line.startswith("  ", end):
                     end += 1
                 left_end = end
                 right_start = min(b, len(line) - len(line[end:].lstrip())) if end < b else end
-            else:  # the right text starts inside the valley
+            else:
                 right_start = a + len(line[a:b]) - len(line[a:b].lstrip())
         cells.append(line[start:left_end].strip())
         start = max(right_start, left_end)

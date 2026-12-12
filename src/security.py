@@ -19,7 +19,6 @@ from urllib.parse import urlparse
 
 LOOPBACK_NAMES = {"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"}
 
-# Env vars some ML libraries read; set so nothing tries to phone home.
 OFFLINE_ENV = {
     "HF_HUB_OFFLINE": "1",
     "TRANSFORMERS_OFFLINE": "1",
@@ -27,6 +26,7 @@ OFFLINE_ENV = {
     "DO_NOT_TRACK": "1",
     "ANONYMIZED_TELEMETRY": "False",
 }
+"""Environment variables that some ML libraries read. Setting them stops the libraries from calling home."""
 
 
 class NetworkBlockedError(RuntimeError):
@@ -41,7 +41,6 @@ def is_loopback_host(host: str | bytes | None) -> bool:
     host = str(host).strip().strip("[]").lower()
     if host in LOOPBACK_NAMES:
         return True
-    # Drop an IPv6 zone id such as "::1%lo0".
     host = host.split("%", 1)[0]
     try:
         addr = ipaddress.ip_address(host)
@@ -87,7 +86,6 @@ def install_network_guard() -> None:
     _originals["connect_ex"] = socket.socket.connect_ex
 
     def guarded_getaddrinfo(host, *args, **kwargs):  # type: ignore[no-untyped-def]
-        # host=None means "local wildcard" (used for binding) and is allowed.
         if host is not None and not is_loopback_host(host):
             raise NetworkBlockedError(f"Blocked DNS lookup for {host!r} (offline mode)")
         return _originals["getaddrinfo"](host, *args, **kwargs)
@@ -117,10 +115,9 @@ def network_guard_active() -> bool:
     return bool(_originals)
 
 
-# ---------------------------------------------------------------------------- who is really on the model port
-
 DEFAULT_ALLOWED_SERVERS = ("ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server")
-LOOKUP_TIMEOUT_S = 5.0  # each lsof or ps call
+LOOKUP_TIMEOUT_S = 5.0
+"""Time limit for each lsof or ps call."""
 
 
 def port_owner(port: int) -> list[str]:

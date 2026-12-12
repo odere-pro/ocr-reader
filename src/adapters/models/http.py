@@ -1,4 +1,9 @@
-"""Provider interface: anything that can turn (image, prompt) into text on localhost."""
+"""Provider interface: anything that can turn (image, prompt) into text on localhost.
+
+``MIN_READ_TIMEOUT_S`` is the floor for a call clamped to a job deadline that is about to pass.
+``RETRY_BACKOFF_S`` gives two retries. ``NO_SUCH_CALL`` includes 404 for a model that the server does not
+have. ``truncated`` is true when the reply hit the maximum token limit.
+"""
 
 from __future__ import annotations
 
@@ -17,10 +22,10 @@ from security import NetworkBlockedError, require_loopback_url
 
 DEFAULT_ALLOWED_HOSTS: tuple[str, ...] = ("127.0.0.1", "::1", "localhost")
 CONNECT_TIMEOUT_S = 5.0
-MIN_READ_TIMEOUT_S = 0.1  # floor for a call clamped to a job deadline that is about to pass
-RETRY_BACKOFF_S: tuple[float, ...] = (0.5, 1.5)  # two retries
+MIN_READ_TIMEOUT_S = 0.1
+RETRY_BACKOFF_S: tuple[float, ...] = (0.5, 1.5)
 RETRY_STATUSES = frozenset({502, 503, 504})
-NO_SUCH_CALL = frozenset({404, 405, 501})  # 404 also: a model the server does not have
+NO_SUCH_CALL = frozenset({404, 405, 501})
 
 
 class ProviderError(RuntimeError):
@@ -42,7 +47,7 @@ class ProviderAnswerError(ProviderError):
 @dataclass(frozen=True)
 class VisionResult:
     text: str
-    truncated: bool = False  # hit the max token limit
+    truncated: bool = False
     prompt_tokens: int = 0
     completion_tokens: int = 0
 

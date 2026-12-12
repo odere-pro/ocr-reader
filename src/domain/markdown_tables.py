@@ -15,13 +15,17 @@ _HTML_TABLE_RE = re.compile(r"<table\b.*?</table\s*>", re.S | re.I)
 
 @dataclass
 class Table:
-    index: int  # 1-based within the page
+    index: int
+    """1-based within the page."""
     header: list[str]
     rows: list[list[str]]
-    line: int  # 1-based line where the header sits
+    line: int
+    """1-based line where the header sits."""
     caption: str | None = None
-    ragged_rows: list[int] = field(default_factory=list)  # 1-based data rows whose cell count != header
-    repairs: list[str] = field(default_factory=list)  # minor, deterministic repairs applied while parsing
+    ragged_rows: list[int] = field(default_factory=list)
+    """1-based data rows whose cell count differs from the header."""
+    repairs: list[str] = field(default_factory=list)
+    """Minor, deterministic repairs applied while parsing."""
 
     @property
     def width(self) -> int:
@@ -97,7 +101,7 @@ class _HtmlTableParser(HTMLParser):
         self._cell: list[str] | None = None
         self._span = 1
         self._rowspan = 1
-        self._pending: dict[int, list] = {}  # column -> [text, rows still to fill]
+        self._pending: dict[int, list] = {}
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if self._skip_tag is not None:
@@ -200,7 +204,7 @@ class _HiddenSpanFinder(HTMLParser):
 
     def finish(self) -> None:
         self.close()
-        if self._skip_tag is not None:  # never closed: hidden to the end of the document
+        if self._skip_tag is not None:
             self.spans.append((self._skip_start, len(self._text)))
             self._skip_tag = None
 
@@ -256,7 +260,7 @@ def _tab_tables(markdown: str) -> tuple[str, list[Table]]:
             j = i
             while j < len(lines) and lines[j].count("\t") >= 1 and "|" not in lines[j]:
                 j += 1
-            if j - i >= 3:  # header + at least two rows
+            if j - i >= 3:
                 header = [_clean_cell(c) for c in lines[i].split("\t")]
                 rows = [[_clean_cell(c) for c in ln.split("\t")] for ln in lines[i + 1 : j]]
                 ragged = [k for k, r in enumerate(rows, start=1) if len(r) != len(header)]

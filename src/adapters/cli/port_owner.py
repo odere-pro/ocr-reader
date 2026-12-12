@@ -1,6 +1,10 @@
 """Who holds a server's port: an ocr-reader of another folder, its Docker container, or something else.
 
-Only looks (``lsof``, ``ps``, ``docker ps``), except ``take_over``, which asks an ocr-reader server to end (SIGTERM)."""
+Only looks (``lsof``, ``ps``, ``docker ps``), except ``take_over``, which asks an ocr-reader server to end (SIGTERM).
+
+``PROJECT`` is the Compose project of compose.yaml. A server command line starts with the console script or
+with the way ``servers start`` runs it.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +19,9 @@ from pathlib import Path
 
 LOOKUP_S = 5.0
 POLL_S = 0.1
-PROJECT = "ocr-reader"  # the Compose project of compose.yaml
+PROJECT = "ocr-reader"
 OCR_READER, DOCKER, OTHER = "ocr-reader", "docker", "other"
 SUBCOMMANDS = {"api": "serve-api", "mcp": "serve-mcp", "dash": "dash"}
-# The start of a server's command line: the console script, or the way ``servers start`` runs it.
 _ENTRY = re.compile(
     r"^\S*python\S*\s+(?:\S*/ocr-reader|-c from adapters\.cli\.app import main; main\(\))\s+(\S+)", re.I
 )

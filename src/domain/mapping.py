@@ -30,7 +30,6 @@ FIELDS = (
     "bank_reference",
 )
 
-# Header aliases per field (sv, no, da, de, fi, en, es, fr, nl, pl, uk). Order of FIELDS decides who wins an exact tie.
 ALIASES: dict[str, tuple[str, ...]] = {
     "booking_date": (
         "Reskontradatum", "Reskontradag", "Bokföringsdatum", "Bokföringsdag", "Bokf.dag", "Bokförd", "Bokføringsdato",
@@ -79,6 +78,8 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "Archive reference",
     ),
 }  # fmt: skip
+"""Header aliases per field in sv, no, da, de, fi, en, es, fr, nl, pl and uk. The order of FIELDS decides who wins an
+exact tie."""
 DEBIT_MARKERS = ("d", "dr", "debet", "debit", "ut", "out", "s", "soll", "-")
 
 
@@ -245,11 +246,9 @@ def _alias_targets(header: tuple[str, ...]) -> tuple[str, ...] | None:
     normed = [norm_header(h) for h in header]
     targets: list[str | None] = [None] * len(header)
     taken: set[str] = set()
-    _match(normed, targets, taken, [{n} for n in normed], tokens=False)  # exact names win
-    _match(normed, targets, taken, [_typo_keys(n) for n in normed], tokens=False)  # then near-misses
-    # then "Belopp (SEK)" style containment, on word boundaries ("date" is not in "mandate")
+    _match(normed, targets, taken, [{n} for n in normed], tokens=False)
+    _match(normed, targets, taken, [_typo_keys(n) for n in normed], tokens=False)
     _match(normed, targets, taken, [_contained_keys(_tokens(h)) for h in header], tokens=True)
-    # A lone transaction/value date is the booking date.
     if "booking_date" not in taken and "value_date" in taken:
         targets[targets.index("value_date")] = "booking_date"
     final = tuple(t if t else ("extra" if header[i].strip() else "ignore") for i, t in enumerate(targets))
@@ -283,8 +282,10 @@ class RawRow:
     extra: dict[str, str]
     page: int
     row: int
-    text: str = ""  # whole row joined, for summary-line labels
-    cells: tuple[str, ...] = ()  # the row as read, one cell per column of the header
+    text: str = ""
+    """The whole row joined, for summary-line labels."""
+    cells: tuple[str, ...] = ()
+    """The row as read, one cell per column of the header."""
 
 
 @dataclass

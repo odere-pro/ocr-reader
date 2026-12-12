@@ -1,6 +1,8 @@
 """Swagger UI, shipped with the package so ``/docs`` loads nothing from another host.
 
 Source: npm ``swagger-ui-dist`` 5.35.0, Apache-2.0 (``LICENSE``, ``NOTICE``). ``tests/test_swagger.py`` pins the hashes.
+
+Swagger UI draws dark text. ``LIGHT`` forces a white page, because the browser page is black in dark mode.
 """
 
 from __future__ import annotations
@@ -16,7 +18,6 @@ CSP = (
     "default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
     "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )
-# Swagger UI draws dark text: without this it stands on the browser's black page in dark mode.
 LIGHT = b"<style>html{color-scheme:light;background:#fff}</style></head>"
 HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff"}
 router = APIRouter(include_in_schema=False)

@@ -1,6 +1,12 @@
 """The switch of the Inspector container: two small files on a volume that only it and the dashboard have.
 
-The other side can run any command, so what it writes is not trusted: a plain, small, fresh file with a known word."""
+The other side can run any command, so what it writes is not trusted: a plain, small, fresh file with a known word.
+
+A click is forgotten after ``PENDING_S``. A failure may come from the start before, so ``RETRY_S`` delays the
+retry. The service writes the status every second, and ``STATUS_MAX_AGE_S`` is its limit. The request file has
+mode 0600. A planted directory would refuse every click, so the switch removes it. ``os.replace`` replaces a
+planted link and never writes through it.
+"""
 
 from __future__ import annotations
 
@@ -14,9 +20,9 @@ from pathlib import Path
 
 STATES = frozenset({"off", "starting", "on", "failed"})
 MAX_STATUS_BYTES = 1024
-PENDING_S = 15.0  # a click is forgotten after this
-RETRY_S = 3.0  # a failure may be of the start before
-STATUS_MAX_AGE_S = 10.0  # the service writes it every second
+PENDING_S = 15.0
+RETRY_S = 3.0
+STATUS_MAX_AGE_S = 10.0
 
 
 def _read_small(path: Path) -> str | None:
@@ -42,7 +48,7 @@ class FileSwitch:
 
     def __init__(self, folder: Path) -> None:
         self.request, self.status = folder / "inspector.json", folder / "status.json"
-        self._asked: tuple[bool, float] | None = None  # what, and when
+        self._asked: tuple[bool, float] | None = None
 
     def state(self) -> str:
         try:
@@ -72,13 +78,13 @@ class FileSwitch:
         self._ask(False)
 
     def _ask(self, on: bool) -> None:
-        fd, temp = tempfile.mkstemp(dir=self.request.parent)  # mode 0600
+        fd, temp = tempfile.mkstemp(dir=self.request.parent)
         try:
             with os.fdopen(fd, "w") as handle:
                 json.dump({"on": on}, handle)
             if self.request.is_dir() and not self.request.is_symlink():
-                shutil.rmtree(self.request)  # planted: it would refuse every click
-            os.replace(temp, self.request)  # replaces a planted link, never writes through it
+                shutil.rmtree(self.request)
+            os.replace(temp, self.request)
         except OSError:
             os.unlink(temp)
             raise

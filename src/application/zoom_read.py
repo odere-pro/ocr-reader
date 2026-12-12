@@ -74,8 +74,6 @@ class ZoomRead(StageHost):
             job.debug[band_key(image.number, k)] = markdown
         note(job, "ocr_cross_read", f"page {image.number}: check the reading", outcome, round(seconds, 2))
 
-    # ------------------------------------------------------------------ the vote
-
     def _vote(self, job: _Job, image: PageImage, tables: list[SourceTable]) -> list[SourceTable]:
         n = image.number
         others: dict[str, list[SourceTable]] = {}
@@ -84,7 +82,7 @@ class ZoomRead(StageHost):
             others["zoom"] = bands
         retry = job.debug.get(f"debug/retry-{n:03d}.md")
         if retry is not None and not same_rows(retry_tables := band_tables(retry, n), tables):
-            others["retry"] = retry_tables  # a retry that was not kept: an independent reading
+            others["retry"] = retry_tables
         result = vote(tables, others)
         for tag in self._tie_breaks(image, retried=retry is not None):
             if not result.tied:
@@ -124,7 +122,7 @@ class ZoomRead(StageHost):
             return None
         try:
             result = self._ocr_once(job, replace(image, image_png=page.image_png, tag=tag))[0]
-        except ModelCallFailed as exc:  # ModelUnavailable is raised: the job cannot go on (as for the bands)
+        except ModelCallFailed as exc:
             note(job, "ocr_cross_read", reason, f"{tag} reading failed: {exc}")
             return None
         job.debug[f"debug/{tag}-{n:03d}.md"] = result.markdown

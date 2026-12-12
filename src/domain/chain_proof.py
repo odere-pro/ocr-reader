@@ -22,29 +22,34 @@ from domain.table_checks import Cell, has_unknown_number, number_digits, text_nu
 
 MONEY = ("amount", "debit", "credit", "balance")
 DATES = ("booking_date", "value_date")
-CODE_READ = frozenset({"text", "sheet"})  # cells are the source's own characters
+CODE_READ = frozenset({"text", "sheet"})
+"""The cells of these methods are the source's own characters."""
 
 RowKey = tuple[int | None, int | None]
-Doubt = tuple[int, str]  # (transaction index, money field) not printed on the row's own line
+Doubt = tuple[int, str]
+"""Transaction index and the money field that the row's own line does not print."""
 
 
 class _Line(NamedTuple):
-    own: str  # the transaction line
-    block: str  # with the wrapped lines below it
+    own: str
+    """The transaction line."""
+    block: str
+    """The transaction line with the wrapped lines below it."""
 
 
 class _Number(NamedTuple):
     digits: str
     negative: bool
-    loose: bool  # "77 900,00": the first group may be another column's number
+    loose: bool
+    """True when the first digit group may belong to another column, as in 77 900,00."""
 
 
-# Two decimals, a sign only where it touches the digits ("-1 234,56", "1 234,56-", "(12.50)") or a debit/credit mark.
 _MONEY_RE = re.compile(
     r"(?<![\w.,+(−–—-])(?P<lead>[+(−–—-]?)(?P<whole>\d{1,3}(?:[   .,'’]\d{3})+|\d+)[.,]\d{2}(?!\d)"  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
     r"(?P<tail>[−–—-](?!\w)|\))?(?:\s?(?P<mark>CR|DR|D|C|KREDIT|DEBET)\b)?",  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
     re.IGNORECASE,
 )
+"""Two decimals. A sign counts only where it touches the digits or sits beside a debit or credit mark."""
 _MINUS = frozenset("−–—-")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 _LONE_SIGN = re.compile(r"^\s*(?:[+−–—-](?:\s|$)|\))|(?:^|\s)[+(−–—-]\s*$")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 
@@ -208,11 +213,10 @@ def _is_proven(n: Normalised, doubts: list[set[Doubt]], cell: Doubt, texts: Mapp
         return False
     if name != "balance":
         return True
-    # A balance needs the link out of the row too: the link in would also accept a flipped amount sign.
     tx = n.transactions
     if i + 1 == len(tx):
         return tx[i].balance == n.printed_closing and _printed_apart(n.printed_closing, _CLOSING_RE, texts, -1)
-    cancels = tx[i].amount + tx[i + 1].amount == 0  # both signs flipped would fit as well
+    cancels = tx[i].amount + tx[i + 1].amount == 0
     return not cancels and _link_doubts(n, doubts, i + 1, texts) == {cell}
 
 
@@ -224,7 +228,7 @@ def proven_cells(
     n = run.normalised
     doc = next((p for p in pages if p.number == page), None)
     mapped = [(t, m) for t in (doc.tables if doc else []) if (m := to_mapping(recipe, t.header)) is not None]
-    if len(mapped) != 1:  # row numbers are per table: two tables would be ambiguous
+    if len(mapped) != 1:
         return frozenset()
     if not chain_verified(n) or not _order_known(n, texts):
         return frozenset()

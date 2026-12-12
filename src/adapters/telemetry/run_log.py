@@ -1,4 +1,7 @@
-"""Filtered pages of the ``runs`` table, newest first."""
+"""Filtered pages of the ``runs`` table, newest first.
+
+``NONE`` stands for an empty column in a filter.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +14,7 @@ from adapters.telemetry.event_log import clean, time_parts
 from adapters.telemetry.queries import DEFAULT_PAGE_SIZE, like
 
 STATUSES = ("ok", "needs_review", "failed")
-NONE = "(none)"  # stands for an empty column in a filter
+NONE = "(none)"
 MAX_CHOICES = 100
 CHOICE_COLUMNS = ("bank", "file_type", "error_code", "interface")
 COLUMNS = (

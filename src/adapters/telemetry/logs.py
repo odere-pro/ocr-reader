@@ -1,4 +1,7 @@
-"""Server logs into the run store's ``events`` table. Document content never gets in: see ``safe_message``."""
+"""Server logs into the run store's ``events`` table. Document content never gets in: see ``safe_message``.
+
+Access logs show method, path and status: ids only, no file names. A log line must never break a request.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +9,7 @@ import logging
 import sys
 from typing import Any, Protocol
 
-ACCESS_LOGGERS = frozenset({"uvicorn.access"})  # method, path and status: ids only, no file names
+ACCESS_LOGGERS = frozenset({"uvicorn.access"})
 MAX_MESSAGE = 300
 
 
@@ -37,7 +40,7 @@ class EventLogHandler(logging.Handler):
             self.sink.emit(
                 f"log.{record.name}", level=record.levelname.lower(), message=safe_message(record), origin="server"
             )
-        except Exception:  # a log line must never break a request
+        except Exception:
             self.handleError(record)
 
     def handleError(self, record: logging.LogRecord) -> None:

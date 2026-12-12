@@ -1,4 +1,9 @@
-"""The ``parse`` command: a table of results, or one statement as clean JSON or CSV on stdout (``--format``)."""
+"""The ``parse`` command: a table of results, or one statement as clean JSON or CSV on stdout (``--format``).
+
+The control-character filter covers C0, C1 and DEL, except tab and newline, so file names and document text
+cannot drive the terminal. A configuration error ends the whole command, because no file can work. A raw file
+with a temporary name starting with a dot is half written: the command skips it.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +30,6 @@ cli = typer.Typer()
 
 MAX_REASONS = 30
 REASONS_PER_FILE = 5
-# C0 and C1 controls and DEL, except tab and newline: file names and document text must not drive the terminal.
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
@@ -117,7 +121,7 @@ def _parse_one(service: Any, request: ParseRequest, name: str, fmt: Format, shar
     with err_console.status(_doing(name)) as status:
         try:
             r = service.parse(request, progress=lambda stage, done: status.update(_doing(name, stage, done)))
-        except ConfigurationError as exc:  # no file can work: the whole command ends
+        except ConfigurationError as exc:
             err_console.print(Text(printable(str(exc))))
             raise typer.Exit(exc.spec.exit_code) from exc
     if fmt is not Format.table:

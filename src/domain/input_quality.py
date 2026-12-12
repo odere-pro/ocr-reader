@@ -10,21 +10,31 @@ from dataclasses import dataclass, replace
 from domain.report import Gate
 
 LOW_QUALITY_INPUT = "low_quality_input"
-LOW_DPI = 160  # "about 150": below it a page needs a verified chain and a zoomed reading that agrees
-LOW_DPI_FLOOR = 120  # measured: 100 dpi scans and 68 dpi photos misread whatever two readings agree on
-MIN_SHARPNESS = 0.3  # measured: Gaussian-blurred scan 0.18; every other corpus and fixture scan or photo 0.47+
-MIN_CONTRAST = 140  # paper (grey p90) minus ink (p0.2), measured: faint scan 91, every other corpus page 156+
+LOW_DPI = 160
+"""About 150 dpi. Below it, a page needs a verified chain and a zoomed reading that agrees."""
+LOW_DPI_FLOOR = 120
+"""Measured: scans at 100 dpi and photos at 68 dpi misread whatever two readings agree on."""
+MIN_SHARPNESS = 0.3
+"""Measured: a Gaussian-blurred scan scores 0.18. Every other scan or photo of the corpus and the fixtures scores 0.47
+or more."""
+MIN_CONTRAST = 140
+"""Paper (grey p90) minus ink (p0.2). Measured: a faint scan scores 91. Every other corpus page scores 156 or more."""
 
 
 @dataclass(frozen=True)
 class PageQuality:
     """What the reader measured on a page's source bitmap (None: not measured, or not a scan or photo)."""
 
-    dpi: float | None = None  # scan DPI, or a photo's DPI-equivalent on A4
-    sharpness: float | None = None  # Pillow-only blur score; low = blurred
-    contrast: float | None = None  # grey p90 - p0.2 of the native image; None: a blank page
-    upscaled_to: int = 0  # long side after a Lanczos upscale of a low-resolution source; 0 = not upscaled
-    skew_deg: float = 0.0  # tilt straightened before the read; 0 = level
+    dpi: float | None = None
+    """Scan DPI, or the DPI-equivalent of a photo on A4."""
+    sharpness: float | None = None
+    """Blur score from Pillow only. A low score means blurred."""
+    contrast: float | None = None
+    """Grey p90 minus p0.2 of the native image. None means a blank page."""
+    upscaled_to: int = 0
+    """Long side after a Lanczos upscale of a low-resolution source. 0 means not upscaled."""
+    skew_deg: float = 0.0
+    """Tilt straightened before the read. 0 means level."""
 
 
 def low_quality_warning(page: int, reason: str) -> str:
@@ -75,7 +85,7 @@ def _quality_problems(q: PageQuality, verified: bool, zoomed: bool) -> list[str]
     if q.dpi is not None and LOW_DPI_FLOOR <= q.dpi < LOW_DPI:
         out += [f"{q.dpi:.0f} dpi and some rows not balance-verified"] if not verified else []
         out += [f"{q.dpi:.0f} dpi and no zoomed reading"] if not zoomed else []
-    return out + input_defects(q)  # in this dpi range the floor defect cannot be among them: order kept
+    return out + input_defects(q)
 
 
 def input_quality_gate(

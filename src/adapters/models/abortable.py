@@ -2,6 +2,8 @@
 
 A read waits in short slices up to its own timeout. An exception from ``job_scope.check`` leaves through httpcore, which
 closes the connection, so the server sees the client go and can stop. What is sent does not change.
+
+A socket timeout of 0 would mean non-blocking, so ``MIN_SLICE_S`` is the smallest slice.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import httpx
 from application import job_scope
 
 POLL_S = 0.25
-MIN_SLICE_S = 0.001  # a socket timeout of 0 would mean non-blocking
+MIN_SLICE_S = 0.001
 
 
 class _PolledStream(httpcore.NetworkStream):

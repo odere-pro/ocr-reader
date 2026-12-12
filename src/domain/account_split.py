@@ -12,10 +12,12 @@ from domain.mapping import RawRow
 from domain.report import AccountInfo, Gate
 from domain.statement_gates import STATEMENTS_DISTINCT, accounts_named
 
-MAX_ACCOUNTS = 50  # a file with more stays one report that needs review
-MIN_ACCOUNT_CHARS = 6  # shorter account numbers may end another one by chance
+MAX_ACCOUNTS = 50
+"""A file with more accounts stays one report that needs review."""
+MIN_ACCOUNT_CHARS = 6
+"""A shorter account number may end another number by chance."""
 
-Key = tuple[str, str | None]  # account, currency
+Key = tuple[str, str | None]
 
 
 @dataclass(frozen=True)
@@ -24,7 +26,8 @@ class AccountGroup:
 
     pages: list[DocPage]
     account: AccountInfo
-    id_keys: dict[int, str]  # page -> the account part of its rows' ids, the same when the page is alone in a file
+    id_keys: dict[int, str]
+    """Maps a page to the account part of its row ids. It is the same when the page is alone in a file."""
 
 
 def _codes(pages: Sequence[DocPage]) -> dict[str, set[str]]:

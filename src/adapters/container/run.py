@@ -2,6 +2,9 @@
 
 Only here a server binds every interface: inside a container that is the one way to reach a published port, and the
 port is published on the host's loopback. It refuses to run anywhere else.
+
+A broken database shows in the check itself. The text of an exception can name paths or content, so the log
+keeps only its class.
 """
 
 from __future__ import annotations
@@ -90,7 +93,7 @@ def watch(
             if time.monotonic() - last_prune > PRUNE_EVERY_S or not last_prune:
                 store.prune(RETENTION_DAYS)
                 last_prune = time.monotonic()
-        except Exception:  # a broken database shows in the check itself
+        except Exception:
             logging.getLogger("ocr_reader.container").warning("health note not stored")
         if failed >= FAILED_CHECKS_TO_EXIT:
             leave(EXIT_UNHEALTHY)
@@ -171,7 +174,7 @@ def _serve(service: str) -> int:
         print(f"ocr-reader {service}: listening on port {PORTS[service]}", flush=True)
         SERVICES[service](config)
         return 0
-    except Exception as exc:  # the text can name paths or content; the class is enough to look it up
+    except Exception as exc:
         print(f"ocr-reader {service}: stopped: {type(exc).__name__}", file=sys.stderr, flush=True)
         return 1
 

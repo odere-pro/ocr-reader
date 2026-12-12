@@ -1,4 +1,7 @@
-"""One probe per service, asked over loopback inside its own container. Standard library only: it runs every 30 s."""
+"""One probe per service, asked over loopback inside its own container. Standard library only: it runs every 30 s.
+
+The edge checks its own ports only. A server that is down is the health of that server.
+"""
 
 from __future__ import annotations
 
@@ -54,7 +57,7 @@ def healthy(service: str) -> bool:
     try:
         if service == "worker":
             return _worker()
-        if service == "edge":  # its own ports only: a server that is down is that server's health
+        if service == "edge":
             return all(_listens(port) for port in (*PORTS.values(), INSPECTOR_PORT))
         port = PORTS[service]
         if service == "mcp":

@@ -37,7 +37,8 @@ class PendingRow:
     """A row that is not booked yet: a value date, an amount and a text, but no booking date."""
 
     page: int
-    at: int  # booked rows read before it
+    at: int
+    """Booked rows read before it."""
     amount: Decimal
     balance: Decimal | None
 
@@ -45,7 +46,8 @@ class PendingRow:
 @dataclass(frozen=True)
 class UnmappedTable:
     where: str
-    same_width: bool  # as many columns as the transaction table: likely one of its pages with a misread header
+    same_width: bool
+    """True when it has as many columns as the transaction table. It may be a page with a misread header."""
 
 
 def undated_row(r: RawRow, amount: Decimal | None, *, is_pending: bool = False) -> UndatedRow | None:

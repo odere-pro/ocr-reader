@@ -1,4 +1,7 @@
-"""HTML building blocks. Every value is escaped here."""
+"""HTML building blocks. Every value is escaped here.
+
+A narrow column breaks its name after an underscore.
+"""
 
 from __future__ import annotations
 
@@ -43,7 +46,7 @@ def tip(label: str, text: str, tag: str = "span") -> str:
 
 def heading(column: str) -> str:
     text = COLUMNS.get(column)
-    label = esc(column).replace("_", "_<wbr>")  # a narrow column breaks its name there
+    label = esc(column).replace("_", "_<wbr>")
     return f"<th>{tip(label, text) if text else label}</th>"
 
 

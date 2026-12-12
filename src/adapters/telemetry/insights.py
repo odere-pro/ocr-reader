@@ -1,7 +1,10 @@
 """Ready-made questions to the run database, for the debug skill and the dashboard's SQL page.
 
 Read-only, over the last ``:days`` days. The answers hold ids, codes, counts and times: never a file name, a bank name
-or the text of an event, so they can be quoted."""
+or the text of an event, so they can be quoted.
+
+``reading`` tells how to read the answer.
+"""
 
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ class Insight:
     name: str
     group: str
     question: str
-    reading: str  # how to read the answer
+    reading: str
     sql: str
 
     def text(self, days: int = DEFAULT_DAYS) -> str:

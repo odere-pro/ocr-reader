@@ -3,6 +3,12 @@
 Each server runs in its own process group. Its pid and log live in ``<out>/run/`` (mode 0600). ``stop`` sends
 SIGTERM, waits for the grace period, and only then sends SIGKILL. A port another process holds is never taken from it
 unless it is an ocr-reader server and ``--take-over`` is given (``port_owner``).
+
+Ports 8765 and 8766 belong to Budget Buddy and 8770 to the container dashboard, so the dashboard uses 8771.
+``START_TIMEOUT`` and ``STOP_GRACE`` are in seconds: the wait for the port to open, and the time between
+SIGTERM and SIGKILL. ``{out}`` in ``args`` is replaced with the out folder. ``start`` runs in an earlier
+process, so a pid is usually not our child. A child that exited is reaped, because it is not a live server.
+The previous log moves to ``.log.1``, so the reason the last server ended stays readable.
 """
 
 from __future__ import annotations
@@ -27,9 +33,9 @@ from adapters.cli.options import OutOpt, console
 cli = typer.Typer(help="Start, stop and check the local servers (api, mcp, dash).")
 
 HOST = "127.0.0.1"
-DASH_PORT = 8771  # 8765 and 8766 are Budget Buddy's, 8770 is the container dashboard's
-START_TIMEOUT = 20.0  # seconds to wait for the port to open
-STOP_GRACE = 10.0  # seconds between SIGTERM and SIGKILL
+DASH_PORT = 8771
+START_TIMEOUT = 20.0
+STOP_GRACE = 10.0
 POLL = 0.1
 _ENTRY = "from adapters.cli.app import main; main()"
 
@@ -38,7 +44,7 @@ _ENTRY = "from adapters.cli.app import main; main()"
 class Server:
     name: str
     port: int
-    args: tuple[str, ...]  # ``ocr-reader`` arguments; ``{out}`` is replaced with the out folder
+    args: tuple[str, ...]
 
     def argv(self, out: Path) -> list[str]:
         return [sys.executable, "-c", _ENTRY, *(a.replace("{out}", str(out)) for a in self.args)]
@@ -69,10 +75,10 @@ def _pid_file(out: Path, name: str) -> Path:
 def _alive(pid: int) -> bool:
     """True while ``pid`` runs and still leads its own process group (so a reused pid is not ours)."""
     try:
-        if os.waitpid(pid, os.WNOHANG)[0]:  # our own child that exited: reap it, it is not a live server
+        if os.waitpid(pid, os.WNOHANG)[0]:
             return False
     except ChildProcessError:
-        pass  # not our child: the usual case, ``start`` ran in an earlier process
+        pass
     try:
         os.kill(pid, 0)
         return os.getpgid(pid) == pid
@@ -152,7 +158,7 @@ def start_one(server: Server, out: Path, timeout: float = START_TIMEOUT, *, take
         return False
     log = _run_dir(out) / f"{server.name}.log"
     if log.exists():
-        log.replace(log.with_suffix(".log.1"))  # why the last one ended stays readable
+        log.replace(log.with_suffix(".log.1"))
     if _ended_by_itself(out, server.name):
         console.print(f"{server.name}: had ended by itself; why is in run/{server.name}.log.1")
         _ended_note(out, server.name).unlink(missing_ok=True)

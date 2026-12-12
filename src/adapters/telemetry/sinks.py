@@ -1,4 +1,11 @@
-"""``EventSink`` adapters. Events carry ids, stages, timings and counts — never document contents."""
+"""``EventSink`` adapters. Events carry ids, stages, timings and counts — never document contents.
+
+The logger is silent unless the host configures logging, because this is a library. Events that end in
+``.failed``, ``.error`` or ``.aborted`` log as errors. Keys whose values are raw document text (payee,
+counterparty) are hashed and never logged as is. Keys that are identifiers or digests stay as they are,
+because a long run of digits in a run id is not an account number. A value that already starts with
+``sha256:`` was hashed upstream, so the hash is idempotent. Telemetry must never break a job.
+"""
 
 from __future__ import annotations
 
@@ -14,14 +21,12 @@ from typing import Any
 from application.untrusted import mask_numbers
 
 logger = logging.getLogger("ocr_reader")
-logger.addHandler(logging.NullHandler())  # library: silent unless the host configures logging
+logger.addHandler(logging.NullHandler())
 
-ERROR_SUFFIXES = (".failed", ".error", ".aborted")  # events of these kinds are logged as errors
+ERROR_SUFFIXES = (".failed", ".error", ".aborted")
 
 
-# Keys whose values are raw document text (payee / counterparty): hashed, never logged as is.
 _TEXT_KEYS = frozenset({"payee", "counterparty", "merchant", "description", "text", "memo"})
-# Keys that are identifiers or digests: left alone (a long run of digits in a run id is not an account number).
 _ID_KEYS = frozenset({"ts", "created"})
 
 
@@ -37,7 +42,7 @@ def redact_value(key: str, value: Any) -> Any:
         return [redact_value(key, v) for v in value]
     if isinstance(value, str) and not _is_id_key(key):
         if key.lower() in _TEXT_KEYS:
-            if value.startswith("sha256:"):  # already hashed upstream (idempotent)
+            if value.startswith("sha256:"):
                 return value
             return "sha256:" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
         return mask_numbers(value)
@@ -116,7 +121,7 @@ class MultiEventSink:
         for sink in self.sinks:
             try:
                 sink.emit(event, **fields)
-            except Exception:  # telemetry must never break a job
+            except Exception:
                 logger.debug("event sink failed", exc_info=True)
 
 

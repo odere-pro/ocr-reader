@@ -1,4 +1,11 @@
-"""Filesystem adapters: job folders + runs.jsonl (``ArtifactStore``)."""
+"""Filesystem adapters: job folders + runs.jsonl (``ArtifactStore``).
+
+``_TEMP`` matches the names that ``_write`` gives its temp files. ``RUNS_FILE`` holds one line per run. A link
+that leads out of the root is refused. A link, or a file where the folder goes, blocks every later save. The
+walks do not enter linked folders. Dotfiles are a concurrent writer's temp files, because ``safe_name`` strips
+leading dots from artifacts. When no live run of the job can own a temp file, the cleanup runs against
+processes. A leftover that cannot go must not fail the new run.
+"""
 
 from __future__ import annotations
 
@@ -14,10 +21,10 @@ from typing import Any
 
 from adapters.store.job_lock import job_lock
 
-_TEMP = re.compile(r"\..+\.[a-z0-9_]{8}\.tmp")  # the names ``_write`` gives its temp files
+_TEMP = re.compile(r"\..+\.[a-z0-9_]{8}\.tmp")
 _SAFE = re.compile(r"[^A-Za-z0-9._ ()\-åäöÅÄÖæøÆØüÜ]+")
 
-RUNS_FILE = "runs.jsonl"  # one line per run
+RUNS_FILE = "runs.jsonl"
 
 
 def safe_name(name: str) -> str:
@@ -67,7 +74,7 @@ class FsArtifactStore:
 
     def _path(self, job_id: str, name: str) -> Path:
         path = self._name(job_id, name)
-        if self.root.resolve() / safe_name(job_id) not in path.resolve().parents:  # a link leads out
+        if self.root.resolve() / safe_name(job_id) not in path.resolve().parents:
             raise ValueError(f"refusing to write outside {self.root}")
         return path
 
@@ -95,11 +102,10 @@ class FsArtifactStore:
             raise ValueError(f"refusing to delete outside {self.root}")
         wanted = {self._name(job_id, name) for name in keep}
         for top in (self._name(job_id, folder) for folder in folders):
-            if not _is_real_dir(top):  # a link, or a file where the folder goes: it blocks every later save
+            if not _is_real_dir(top):
                 top.unlink(missing_ok=True)
                 continue
-            for path in top.rglob("*"):  # does not enter linked folders
-                # Dotfiles are a concurrent writer's temp files: safe_name strips leading dots from artifacts.
+            for path in top.rglob("*"):
                 if path not in wanted and not _is_real_dir(path) and not path.name.startswith("."):
                     path.unlink(missing_ok=True)
 
@@ -108,7 +114,7 @@ class FsArtifactStore:
         """Hold the job's files against every other run of it. The lock file is in the root, so it is no artifact."""
         _private_dirs(self.root, self.root)
         with job_lock(self.root / f".{safe_name(job_id)}.lock") as against_processes:
-            if against_processes:  # no live run of this job can own a temp file now
+            if against_processes:
                 self._remove_temp_files(job_id)
             yield
 
@@ -116,8 +122,8 @@ class FsArtifactStore:
         job = self.root / safe_name(job_id)
         if not _is_real_dir(job):
             return
-        with contextlib.suppress(OSError):  # a leftover that cannot go must not fail the new run
-            for path in job.rglob("*"):  # does not enter linked folders
+        with contextlib.suppress(OSError):
+            for path in job.rglob("*"):
                 if _TEMP.fullmatch(path.name) and path.is_file() and not path.is_symlink():
                     path.unlink(missing_ok=True)
 

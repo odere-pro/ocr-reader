@@ -29,7 +29,7 @@ def main_layout(tables: list[SourceTable]) -> list[SourceTable]:
 
 
 def inspect_document(reader: DocumentReader, banks: BankRegistry, data: bytes, filename: str) -> InspectResult:
-    read = reader.read(data, filename, preview=True)  # light read: no pdfplumber, no image decode
+    read = reader.read(data, filename, preview=True)
     pages = list(read.document.pages)
     tables = [t for p in pages for t in p.tables] + [t for img in read.images for t in img.tables]
     head = "\n".join(header_text(p.text) for p in pages[:1])

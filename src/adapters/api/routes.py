@@ -1,5 +1,9 @@
 """HTTP endpoints. Handlers parse the HTTP request, call one inbound port in a worker thread and map the
-result; error codes and statuses come from ``domain.errors.ERROR_SPECS``. Only a refused ``Origin`` is a plain 403."""
+result; error codes and statuses come from ``domain.errors.ERROR_SPECS``. Only a refused ``Origin`` is a plain 403.
+
+The interfaces in ``SHARED_INTERFACES`` run in processes without this server's run database. When the client
+hangs up, the result is None and nobody reads it.
+"""
 
 from __future__ import annotations
 
@@ -126,7 +130,7 @@ def from_this_computer(origin: str | None) -> bool:
 
 DISCONNECT_POLL_S = 0.25
 MAX_RUN_BYTES = 1024 * 1024
-SHARED_INTERFACES = ("worker", "cli")  # runs of processes without this server's run database
+SHARED_INTERFACES = ("worker", "cli")
 RESET_CONFIRM = "reset"
 LOOPBACK_ORIGINS = frozenset({"127.0.0.1", "localhost", "::1"})
 router = APIRouter()
@@ -182,7 +186,7 @@ async def parse(
     except ValidationError as exc:
         raise InvalidRequest(str(exc.errors()[0]["msg"])) from exc
     result = await cancellable_in_thread(request, service_of(request).parse, req)
-    if result is None:  # the client hung up; nobody reads this
+    if result is None:
         return Response(status_code=499)
     if result.metadata.status == "failed":
         return failed_response(result)

@@ -3,6 +3,8 @@
 Used by ``ocr-reader rebuild``: ``ReplayOCR`` serves (possibly hand-edited) ``debug/page-NNN.md``;
 ``ReplayLanguageModel`` serves the saved bank-identification and recipe-drafting answers in ``debug/agent-NN.json``,
 so a failed run is reproduced offline.
+
+The debug file names look like ``debug/<rendering tag>-NNN.md``.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from typing import Any
 from application.ports import OCRResult, PageImage, RepairContext
 from domain.errors import ModelCallFailed, ModelUnavailable
 
-_READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")  # ``debug/<rendering tag>-NNN.md``
+_READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")
 
 
 def record_cassette(job_dir: Path, dest: Path) -> list[str]:

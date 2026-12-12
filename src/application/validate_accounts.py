@@ -10,7 +10,8 @@ from domain.document import SourceTable
 from domain.export import standard_csv
 from domain.report import AccountInfo, AccountStatement, StatementReport, Transaction
 
-_STANDARD = {"transaction_id", "booking_date", "account", "currency"}  # a bank's own "Account" may be the other party
+_STANDARD = {"transaction_id", "booking_date", "account", "currency"}
+"""A bank's own Account column may name the other party."""
 
 
 def account_tables(tables: list[SourceTable]) -> list[list[SourceTable]]:

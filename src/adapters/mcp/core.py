@@ -1,6 +1,11 @@
 """FastMCP server factory: tools and resources over the inbound ports.
 
-``server.py`` holds the module-level server for ``mcp dev``; ``serve-mcp`` builds its own with ``build_from_env``."""
+``server.py`` holds the module-level server for ``mcp dev``; ``serve-mcp`` builds its own with ``build_from_env``.
+
+``DEFAULT_MAX_JOBS`` is the number of tool calls that run service work at once. The SDK checks Host and Origin
+by itself only when it binds to loopback, so the server always sets them. A tool call that beats the lifespan,
+or a client without one, builds the service once. Shutdown cancels the task, but the service still closes.
+"""
 
 from __future__ import annotations
 
@@ -36,7 +41,7 @@ if TYPE_CHECKING:
 
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024
 DEFAULT_PORT = 8090
-DEFAULT_MAX_JOBS = 4  # tool calls running service work at once
+DEFAULT_MAX_JOBS = 4
 TRANSPORTS = ("stdio", "streamable-http")
 
 FilePath = Annotated[str | None, Field(description="Statement file under the server's allowed roots.")]
@@ -44,7 +49,6 @@ Base64 = Annotated[str | None, Field(description="The file's bytes, base64-encod
 Filename = Annotated[str | None, Field(description="File name with extension; picks the format when sending base64.")]
 
 
-# Always set: the SDK checks Host and Origin by itself only when it binds to loopback.
 _LOOPBACK_NAMES = ("127.0.0.1", "localhost", "[::1]")
 _LOOPBACK_ONLY = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,
@@ -68,7 +72,7 @@ class _Holder:
         self.owned = False
 
     def get(self) -> Service:
-        with self._lock:  # a tool call that beats the lifespan (or a client without one) builds it once
+        with self._lock:
             if self.service is None:
                 if self.factory is None:
                     raise RuntimeError("no service configured")
@@ -89,7 +93,7 @@ def _lifespan(holder: _Holder) -> Callable[[FastMCP], Any]:
         try:
             yield
         finally:
-            with anyio.CancelScope(shield=True):  # shutdown cancels this task: still close the service
+            with anyio.CancelScope(shield=True):
                 await anyio.to_thread.run_sync(holder.close)
 
     return lifespan

@@ -10,13 +10,17 @@ PageMethod = Literal["text", "ocr", "ocr+text_layer", "sheet"]
 
 @dataclass
 class SourceTable:
-    page: int  # 1-based page or sheet number
-    index: int  # 1-based table index within the page
+    page: int
+    """1-based page or sheet number."""
+    index: int
+    """1-based table index within the page."""
     header: list[str]
     rows: list[list[str]]
     caption: str | None = None
-    first_row: int = 1  # source row number of rows[0] when rows are contiguous
-    row_numbers: list[int] | None = None  # explicit source row numbers (spreadsheets/CSV), overrides first_row
+    first_row: int = 1
+    """Source row number of rows[0] when the rows are contiguous."""
+    row_numbers: list[int] | None = None
+    """Explicit source row numbers for spreadsheets and CSV. They override first_row."""
 
     def row_number(self, offset: int) -> int:
         if self.row_numbers and offset < len(self.row_numbers):
@@ -28,20 +32,30 @@ class SourceTable:
 class DocPage:
     number: int
     method: PageMethod
-    text: str = ""  # text layer / OCR markdown / sheet preamble — used for bank detection
+    text: str = ""
+    """Text layer, OCR markdown or sheet preamble. Bank detection uses it."""
     tables: list[SourceTable] = field(default_factory=list)
-    name: str | None = None  # sheet name
+    name: str | None = None
+    """Sheet name."""
     model: str | None = None
     seconds: float = 0.0
     attempts: int = 1
     warnings: list[str] = field(default_factory=list)
-    account: str | None = None  # bank files: the account this statement is of (never logged)
-    currency: str | None = None  # bank files: the statement's own currency
-    account_number: str | None = None  # bank files: the number alone, when ``account`` holds more than it
-    bic: str | None = None  # bank files: the bank that keeps the account, as the statement says
-    issuer: str | None = None  # bank files: the name of the bank that made the file, as its sign-on says
-    is_unclear: bool = False  # bank files: names two accounts or currencies, or entries in one it does not name
-    pending: int = 0  # bank files: entries the bank marks as not booked yet
+    account: str | None = None
+    """Bank files only: the account of this statement. Never logged."""
+    currency: str | None = None
+    """Bank files only: the currency of the statement."""
+    account_number: str | None = None
+    """Bank files only: the number alone, when account holds more."""
+    bic: str | None = None
+    """Bank files only: the bank that keeps the account, as the statement says."""
+    issuer: str | None = None
+    """Bank files only: the name of the bank that made the file, as its sign-on says."""
+    is_unclear: bool = False
+    """Bank files only: true when the statement names two accounts or currencies, or has entries in one it does not
+    name."""
+    pending: int = 0
+    """Bank files only: entries that the bank marks as not booked yet."""
 
 
 @dataclass

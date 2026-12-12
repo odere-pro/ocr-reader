@@ -10,8 +10,8 @@ from domain.gates import READING_GATES, failures
 from domain.recipe import Recipe, RecipeRun
 from domain.report import Gate
 
-# Fields where an [UNCLEAR] cell (the model could not read it) must fail the parse instead of being guessed/skipped.
 UNCLEAR_FIELDS = ("booking_date", "value_date", "amount", "debit", "credit", "balance")
+"""A cell with [UNCLEAR] in one of these fields fails the parse. The parse never guesses or skips it."""
 
 
 def flag_unclear(run: RecipeRun) -> None:
@@ -39,7 +39,8 @@ class Attempt:
     recipe: Recipe
     run: RecipeRun
     gates: list[Gate]
-    accounts: list[AccountRun] = field(default_factory=list)  # empty for a file of one account
+    accounts: list[AccountRun] = field(default_factory=list)
+    """Empty for a file of one account."""
 
     @property
     def failed(self) -> list[str]:

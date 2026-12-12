@@ -1,4 +1,7 @@
-"""Typed errors to HTTP responses, using ``ERROR_SPECS`` (the one code to status table)."""
+"""Typed errors to HTTP responses, using ``ERROR_SPECS`` (the one code to status table).
+
+An unexpected error returns a body with no internals.
+"""
 
 from __future__ import annotations
 
@@ -54,4 +57,4 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled error on %s %s", request.method, request.url.path)
-        return problem_response("internal", "Unexpected error.")  # no internals in the body
+        return problem_response("internal", "Unexpected error.")

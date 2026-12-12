@@ -14,11 +14,14 @@ SCAN_ROWS = 60
 
 @dataclass
 class GridTable:
-    header_row: int  # 0-based index into the grid
+    header_row: int
+    """0-based index into the grid."""
     header: list[str]
     rows: list[list[str]]
-    preamble: list[str]  # text lines above the header (account info, bank name, period)
-    row_numbers: list[int]  # 1-based grid row number of each entry in rows
+    preamble: list[str]
+    """Text lines above the header: account info, bank name and period."""
+    row_numbers: list[int]
+    """1-based grid row number of each entry in rows."""
 
 
 def _is_number(cell: str) -> bool:
@@ -53,7 +56,7 @@ class _Cells:
             self.numbers[cell] = _is_number(cell)
         return self.numbers[cell]
 
-    def is_data(self, n: int) -> bool:  # ``looks_like_data`` with the memos, same short-circuit order
+    def is_data(self, n: int) -> bool:
         if n not in self.data_rows:
             row = self.grid[n]
             self.data_rows[n] = any(self.date(c) for c in row) and any(self.number(c) for c in row if not self.date(c))
@@ -77,7 +80,7 @@ def _candidates(grid: list[list[str]]) -> list[tuple[int, int]]:
 def _best_header(grid: list[list[str]], candidates: list[tuple[int, int]]) -> int | None:
     """Score = base + 100 for a known (alias) header; highest wins, ties go to the first row. Visit rows by base score
     and stop once even the alias bonus cannot beat the best, so the costly alias check runs on few rows."""
-    best: tuple[int, int] | None = None  # (score, index)
+    best: tuple[int, int] | None = None
     for base, i in sorted(candidates, key=lambda c: (-c[0], c[1])):
         if best is not None and base + 100 < best[0]:
             break

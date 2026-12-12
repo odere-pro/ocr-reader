@@ -8,7 +8,8 @@ from domain.date_checks import MAX_LISTED
 from domain.gates import failures
 from domain.report import AccountQuality, BalanceCheck, DateCheck, Gate, Quality
 
-MAX_NAMED = 5  # accounts quoted in one gate detail
+MAX_NAMED = 5
+"""A gate detail names at most this many accounts."""
 
 
 def _details(numbered: list[tuple[int, Gate]]) -> str:

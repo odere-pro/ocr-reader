@@ -4,6 +4,12 @@ Standard library only, server-rendered HTML, bound to 127.0.0.1, read-only datab
 A POST does one of the actions in ``actions.py``, for a page of this server only. One of them writes: a cancel.
 
     uv run ocr-reader dash --db out/ocr-reader.db
+
+The header ``Referrer-Policy: no-referrer`` would make a form send ``Origin: null``, so the server uses
+``same-origin``. The redirect target is a fixed address, never one of the request. ``Message`` has ``get()``,
+which the action check uses. A client that sends nothing must not hold a thread, so the handler times out
+after 15 seconds. The handler keeps the terminal quiet. With no volume, every page says so. The server creates
+the schema so the page renders empty.
 """
 
 from __future__ import annotations
@@ -32,7 +38,7 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; "
     "frame-ancestors 'none'; base-uri 'none'",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "same-origin",  # no-referrer would make a form send "Origin: null"
+    "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
 WILDCARD_BIND = "0.0.0.0"  # noqa: S104  (only with ``allow_wildcard``: a container's published port)
@@ -96,7 +102,7 @@ def _answer(dash: Dashboard, target: str) -> tuple[int, bytes, str] | None:
 
 
 def _get(dash: Dashboard, target: str) -> Reply | None:
-    if urlparse(target).path == "/swagger":  # a fixed address, never one of the request
+    if urlparse(target).path == "/swagger":
         return Reply(302, location=dash.context.api_docs)
     if urlparse(target).path == "/inspector/open" and dash.inspector_is_on():
         return Reply(302, location=dash.context.inspector_url)
@@ -116,7 +122,7 @@ def _post(dash: Dashboard, handler: BaseHTTPRequestHandler) -> Reply:
     if len(length) > MAX_LENGTH_DIGITS or int(length) > MAX_BODY:
         return Reply(413)
     body = handler.rfile.read(int(length))
-    if not dash.actions.allowed(headers, body):  # pyright: ignore[reportArgumentType]  # Message has get()
+    if not dash.actions.allowed(headers, body):  # type: ignore
         return Reply(403)
     return Reply(303, location=dash.actions.run(path, body))
 
@@ -124,7 +130,7 @@ def _post(dash: Dashboard, handler: BaseHTTPRequestHandler) -> Reply:
 def make_handler(dash: Dashboard) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version, sys_version = "ocr-reader", ""
-        timeout = 15  # a client that sends nothing must not hold a thread
+        timeout = 15
 
         def do_GET(self) -> None:
             self._reply(lambda: _get(dash, self.path) or Reply(404))
@@ -146,7 +152,7 @@ def make_handler(dash: Dashboard) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(reply.body)
 
-        def log_message(self, format: str, *args: Any) -> None:  # keep the terminal quiet
+        def log_message(self, format: str, *args: Any) -> None:
             pass
 
     return Handler
@@ -165,6 +171,6 @@ def serve(
     if not db.exists():
         from adapters.telemetry.sqlite import SqliteRunStore
 
-        with contextlib.suppress(OSError, sqlite3.Error):  # no volume: every page then says so
-            SqliteRunStore(db).close()  # create the schema so the page renders empty
+        with contextlib.suppress(OSError, sqlite3.Error):
+            SqliteRunStore(db).close()
     return ThreadingHTTPServer((host, port), make_handler(Dashboard(db, context)))

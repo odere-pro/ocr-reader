@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from domain.run_info import VLM_METHODS as VLM_METHODS  # re-exported: the parts of ``ProcessMetadata``
+from domain.run_info import VLM_METHODS as VLM_METHODS
 from domain.run_info import EnvironmentInfo as EnvironmentInfo
 from domain.run_info import ExecutionPath as ExecutionPath
 from domain.run_info import InputInfo as InputInfo
@@ -24,7 +24,6 @@ from domain.run_info import execution_summary as execution_summary
 
 SCHEMA_VERSION = "3.0"
 
-# Order of the standard CSV columns.
 CSV_COLUMNS = (
     "transaction_id",
     "booking_date",
@@ -43,11 +42,9 @@ CSV_COLUMNS = (
     "extra",
     "bank_reference",
 )
+"""Order of the standard CSV columns."""
 
 CURRENCY_PATTERN = r"^[A-Z]{3}$"
-
-
-# --------------------------------------------------------------------------- report
 
 
 class Transaction(_Model):
@@ -144,9 +141,6 @@ class StatementReport(_Model):
 
     def account_of(self, t: Transaction) -> AccountInfo:
         return self.accounts[t.account_index].account if t.account_index < len(self.accounts) else self.account
-
-
-# --------------------------------------------------------------------------- metadata
 
 
 class RecipeInfo(_Model):

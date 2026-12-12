@@ -1,4 +1,7 @@
-"""``serve-api`` and ``serve-mcp``: start the other driving adapters (their extras are imported lazily)."""
+"""``serve-api`` and ``serve-mcp``: start the other driving adapters (their extras are imported lazily).
+
+A bad configuration or a root that does not exist ends ``serve`` with an error.
+"""
 
 from __future__ import annotations
 
@@ -68,7 +71,7 @@ def serve_mcp(
 
     try:
         server = core.build_from_env(str(config) if config else None, root or [], host=host, port=port)
-    except Exception as exc:  # bad config or a root that does not exist
+    except Exception as exc:
         console.print(f"[red]Cannot start the MCP server:[/] {exc}")
         raise typer.Exit(2) from exc
     core.run_server(server, transport)

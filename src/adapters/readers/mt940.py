@@ -1,4 +1,15 @@
-"""SWIFT MT940 → ``Document``: ``:60F:`` opening, ``:61:``/``:86:`` entries, ``:62F:`` closing. No model calls."""
+"""SWIFT MT940 → ``Document``: ``:60F:`` opening, ``:61:``/``:86:`` entries, ``:62F:`` closing. No model calls.
+
+Amounts are digits and a decimal comma, bounded, with nothing behind them that could be more of the number. A
+broken tag is an entry or balance that would read as free text. What may follow a broken tag, with blanks
+removed, is a value cut short, the start of a date, or an amount. A reversal of a credit takes money out
+again. A reversal of a debit gives it back. A day that is not on the calendar is a value error. The message
+state tracks: unclear means two accounts or two currencies in one message. Open means an opening balance was
+read and no closing one since. ``pending`` is the last :61: row, waiting for its :86: details. ``running`` is
+opening plus entries, only to word the mismatch warning. A :86: below a balance is about the statement. A row
+with no amount stays as text that is no date and no number, so the gates refuse it. When balances exist, :62F:
+is mandatory, so a missing one means the message is cut off.
+"""
 
 from __future__ import annotations
 
@@ -21,19 +32,16 @@ from domain.document import DocPage, Document, SourceTable
 
 HEADER = ["Date", "Value date", "Description", "Amount", "Balance", "Reference", "Bank reference"]
 _TAG_RE = re.compile(r"^:(\d{2}[A-Z]?):(.*)$")
-# Amounts: digits and a decimal comma, bounded, and nothing behind that could be more of the number.
 _AMOUNT = r"([0-9]{1,18}(?:,[0-9]{0,8})?)"
 _BALANCE_RE = re.compile(rf"^([CD])([0-9]{{6}})([A-Z]{{3}}){_AMOUNT}$")
 _ENTRY_RE = re.compile(rf"^([0-9]{{6}})([0-9]{{4}})?(RC|RD|C|D)[A-Z]?{_AMOUNT}(?=\s*(?:[A-Z]|$))")
 _REFERENCES_RE = re.compile(r"[,0-9]\s*[NFS][A-Z0-9]{3}((?:(?!//).){0,16})(?://(.{0,16}))?$")
 _INDENT_RE = re.compile(r"^[ \t﻿]+(?=:[0-9]{2}[A-Z]?:)")
-_BROKEN_TAG_RE = re.compile(r"^\s*(?::\s*)?6[0-2][FM]?\s*:")  # an entry or balance that would read as free text
-# What may follow a broken tag, blanks removed: a value cut short, the start of a date, or an amount.
+_BROKEN_TAG_RE = re.compile(r"^\s*(?::\s*)?6[0-2][FM]?\s*:")
 _VALUE_RE = re.compile(r"[CDR]{0,2}\d*$|\d\d|(?:\D*\d){6}|.*\d[.,]")
 _BALANCE_TAGS = ("60", "62", "64", "65")
 _BLOCK_START_RE = re.compile(r"\{4:[ \t]*(?=:[0-9]{2}[A-Z]?:)")
 _TRAILER_RE = re.compile(r"-\}.*$|\}$")
-# Reversal of a credit takes money out again; reversal of a debit gives it back.
 _SIGN = {"C": 1, "RD": 1, "D": -1, "RC": -1}
 
 
@@ -108,7 +116,7 @@ def _read_entry(line: str) -> tuple[str, str, Decimal | None]:
             value = _ymd(m.group(1))
             booked = _entry_date(value, m.group(2))
             return booked.isoformat(), value.isoformat(), _SIGN[m.group(3)] * _amount(m.group(4))
-    except ValueError:  # not a day of the calendar
+    except ValueError:
         pass
     return "", "", None
 
@@ -132,16 +140,16 @@ class _Statement:
         self.account: str | None = None
         self.bic: str | None = None
         self.currency: str | None = None
-        self.is_unclear = False  # two accounts or two currencies in one message
-        self.is_open = False  # an opening balance was read and no closing one since
+        self.is_unclear = False
+        self.is_open = False
         self.rows: list[list[str]] = []
-        self.pending: list[str] | None = None  # the last :61: row, waiting for its :86: details
-        self.running: Decimal | None = None  # opening + entries, only to word the mismatch warning
+        self.pending: list[str] | None = None
+        self.running: Decimal | None = None
 
     def feed(self, tag: str, lines: list[str]) -> None:
         first = lines[0]
         self.warnings += [f"unreadable line {ln.strip()[:40]!r}" for ln in lines[1:] if _is_broken_tag(tag, ln)]
-        if tag.startswith(_BALANCE_TAGS):  # a :86: below a balance is about the statement
+        if tag.startswith(_BALANCE_TAGS):
             self.pending = None
         if tag in ("25", "25P"):
             self._account(first)
@@ -190,7 +198,7 @@ class _Statement:
 
     def _entry(self, first: str) -> None:
         booked, value, amount = _read_entry(first.strip())
-        if amount is None:  # the row stays, as text that is no date and no number: the gates refuse it
+        if amount is None:
             self.warnings.append(f"unreadable :61: line {first.strip()!r}")
             self.pending = [unreadable_date(""), "", "", unreadable(first.strip()), "", "", ""]
         else:
@@ -271,6 +279,6 @@ def read_mt940(data: bytes) -> Document:
     statements = [_statement(b) for b in blocks]
     has_balances = any(s.opening is not None or s.closing is not None for s in statements)
     for s in statements:
-        if has_balances and s.closing is None:  # :62F: is mandatory then: the message is cut off
+        if has_balances and s.closing is None:
             s.warnings.append("no readable closing balance")
     return Document(pages=[_statement_page(i, s) for i, s in enumerate(statements, start=1)])

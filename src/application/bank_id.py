@@ -14,7 +14,8 @@ from domain.banks import BankRule, Detection
 from domain.errors import ModelCallFailed, ModelUnavailable
 from domain.report import AgentAction, BankInfo
 
-MAX_HEADER_CHARS = 2500  # preamble sent for bank identification
+MAX_HEADER_CHARS = 2500
+"""The preamble sent for bank identification is at most this long."""
 
 BANK_ID_SYSTEM = """You identify the issuing financial institution of a bank statement from its preamble/header metadata.
 
@@ -129,7 +130,7 @@ def identify_bank(
         rule_candidates_summary=fence_text(mask_header_text(hints), "untrusted_statement_header"),
         fenced_header=fenced(mask_header_text(text), "untrusted_statement_header", MAX_HEADER_CHARS),
     )
-    llm = recorded(llm, "identify_bank", log, on_call)  # prompt and answer kept for the job's debug/agent-NN.json
+    llm = recorded(llm, "identify_bank", log, on_call)
     start, prompt, outcome = time.monotonic(), base, ""
     for attempt in range(2):
         try:
@@ -152,7 +153,7 @@ def identify_bank(
             name=rule.name if rule else name,
             country=rule.country if rule else (out.get("country") or None),
             bic=rule.bic[0] if rule and rule.bic else None,
-            confidence=round(confidence * (1.0 if rule else 0.8), 4),  # not in the registry: discounted
+            confidence=round(confidence * (1.0 if rule else 0.8), 4),
             method="model",
             evidence=[str(e)[:200] for e in out.get("evidence") or []][:5],
         )

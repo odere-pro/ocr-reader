@@ -34,15 +34,13 @@ if TYPE_CHECKING:
     from application.pipeline import _Job
     from domain.recipe import FileKind
 
-# Gates whose failure says "the recipe is wrong" (worth another draft) rather than "the reading is wrong".
 MAPPING_GATES = {"rows_found", "no_parse_errors"}
+"""A failure of these gates says the recipe is wrong and a new draft helps. Other gates say the reading is wrong."""
 
 
 class TransformStage(StageHost):
-    # ------------------------------------------------------------------ transform: recipe → gates
-
     def _transform(self, job: _Job) -> StatementReport:
-        head = "\n".join(header_text(p.text) for p in job.pages[:1])  # page 1 only: later pages repeat body text
+        head = "\n".join(header_text(p.text) for p in job.pages[:1])
         if job.read and job.read.images:
             head += "\n" + "\n".join(header_text(img.text_layer) for img in job.read.images[:1])
         tables = [t for p in job.pages for t in p.tables]
@@ -65,8 +63,8 @@ class TransformStage(StageHost):
 
     def _kind(self, job: _Job, table: SourceTable) -> FileKind:
         page = next((p for p in job.pages if p.number == table.page and table in p.tables), None)
-        file_type = job.meta.input.file_type  # set by the reader from its own FileKind
-        if file_type in BANK_FILE_KINDS or page is None or page.method == "sheet":  # MT940 pages are method="text"
+        file_type = job.meta.input.file_type
+        if file_type in BANK_FILE_KINDS or page is None or page.method == "sheet":
             return cast("FileKind", file_type)
         return "pdf" if page.method == "text" else "image"
 
@@ -99,7 +97,7 @@ class TransformStage(StageHost):
         pages = {r.page for r in run.applied.rows}
         text_pages = [p for p in job.pages if p.number in pages and p.method == "text"]
         if not text_pages or len(text_pages) != len(pages) or any(p.number not in job.images for p in text_pages):
-            return None  # also None for bank-file pages, which have no image
+            return None
         return sum(count_transaction_lines(job.images[p.number].text_layer) for p in text_pages)
 
     def _resolve(
@@ -155,7 +153,7 @@ class TransformStage(StageHost):
 
     def _may_draft(self, job: _Job) -> bool:
         if job.meta.input.file_type in BANK_FILE_KINDS:
-            return False  # CAMT/OFX/MT940 are structured: never a model call
+            return False
         return bool(job.request.options.use_agents and self.llm is not None and job.model)
 
     def _draft(
@@ -219,7 +217,7 @@ class TransformStage(StageHost):
         for number in pages:
             self._check(job)
             n = attempt.run.normalised
-            if number not in n.break_pages:  # fixed by the re-read of a page before it
+            if number not in n.break_pages:
                 continue
             image = job.images[number]
             idx = next(i for i, p in enumerate(job.pages) if p.number == number and p.method != "sheet")
@@ -265,10 +263,9 @@ class TransformStage(StageHost):
         if attempt.failed or info.method not in ("alias", "model"):
             return
         if job.meta.input.file_type in BANK_FILE_KINDS:
-            return  # every bank writes these alike: one bank's recipe would name another's layout
+            return
         bank, n = job.meta.bank, attempt.run.normalised
-        # A poisoned recipe is permanent: known bank, clean non-trivial parse, and a balance chain for a model mapping.
-        if bank is None or not bank.name or bank.confidence < ACCEPT or not attempt.recipe.bank:  # never slug "any"
+        if bank is None or not bank.name or bank.confidence < ACCEPT or not attempt.recipe.bank:
             return
         if len(n.transactions) < 3 or n.parse_errors or (info.method == "model" and n.balance_check.pass_rate is None):
             return

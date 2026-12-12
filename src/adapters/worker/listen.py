@@ -3,6 +3,9 @@
 The container ends with the connection and Docker starts a new one, so nothing of one connection reaches the next. A
 parser that a file took over can stay and listen again: it runs as the owner of the socket folder. No network is opened:
 the container runs with ``network_mode: none``.
+
+``SOCKET_UMASK`` lets the owner and the group connect. The socket file is removed because nobody waits on a
+socket that no one accepts from. The files keep the connection open.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ import stat
 from pathlib import Path
 from typing import BinaryIO
 
-SOCKET_UMASK = 0o117  # the owner and the group may connect
+SOCKET_UMASK = 0o117
 
 
 def accept_one(path: Path) -> tuple[BinaryIO, BinaryIO]:
@@ -29,8 +32,8 @@ def accept_one(path: Path) -> tuple[BinaryIO, BinaryIO]:
         listener.listen(1)
         connection, _ = listener.accept()
     with contextlib.suppress(OSError):
-        path.unlink()  # nobody waits on a socket that no one accepts from
-    with connection:  # the files keep the connection open
+        path.unlink()
+    with connection:
         return connection.makefile("rb"), connection.makefile("wb")
 
 

@@ -107,7 +107,7 @@ def _close_default_services() -> None:
         service.close()
 
 
-def main() -> None:  # console script: developer CLI
+def main() -> None:
     from adapters.cli import main as cli_main
 
     cli_main()

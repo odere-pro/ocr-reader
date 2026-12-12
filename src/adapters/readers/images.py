@@ -4,6 +4,23 @@ Input quality: a frame's effective resolution is its long side over an A4 page's
 ``LOW_DPI`` the model misreads glyphs and columns (measured: 68 dpi photos shift a column, 150 dpi scans read
 "CIRKLE" as "CIRCLE"), so such frames are upscaled with Lanczos to the OCR target before the model call. A
 Pillow-only sharpness score (fine over coarse detail) flags blurred input.
+
+``MAX_PIXELS`` guards against decompression bombs. A photo's DPI-equivalent is its long side over
+``A4_LONG_IN``. For qwen3.5, a 16 px patch with a 2x2 merge gives 32 px per visual token per side.
+``PROMPT_TOKENS`` is the measured size of the extraction prompt and schema. ``OUTPUT_RESERVE_TOKENS`` is the
+room kept for the reply: a page of rows is about 2.5k tokens. ``DESKEW_MAX_DEG`` is the search range of the
+tilt. A tilt below ``DESKEW_MIN_DEG`` is left alone, so pages without one stay byte-identical. The page
+rotates only from that tilt: straight corpus scans estimate 0.3, and turning a 150 dpi scan by it made the
+model read CIRCLE for CIRKLE (measured). A 0.5 degree tilt drifts 15 px across a 1700 px row, which is under a
+text line. The tilt search runs on a copy of 800 px. The sharpness score uses about 100 dpi A4, so it does not
+depend on the scan resolution. The zoomed reading cuts a page into ``BANDS`` horizontal bands, and each band
+is enlarged to the pixel budget. ``BAND_OVERLAP`` is the share of the page height that two neighbouring bands
+both hold. ``ZOOM`` is the glyph size of the zoomed reading over the normal read: a page that reaches it whole
+is one band. A band edge moves up to ``_CUT_WINDOW`` of the page height to the emptiest pixel row. HEIC
+support is optional: ``pip install 'ocr-reader[heic]'``. ``dpi`` is the effective resolution of the source
+frame (DPI-equivalent on A4). ``sharpness`` is None when not measured. ``upscaled_to`` is the long side after
+a Lanczos upscale, and 0 means not upscaled. ``skew_deg`` is the tilt removed before the upscale, and 0 means
+the page was level. ``contrast`` is paper minus ink grey level, and None means not measured or blank.
 """
 
 from __future__ import annotations
@@ -19,29 +36,27 @@ from domain.gates import LOW_DPI
 if TYPE_CHECKING:
     from PIL import Image as PILImage
 
-MAX_PIXELS = 40_000_000  # decompression-bomb guard
-A4_LONG_IN = 11.69  # a photo's DPI-equivalent is its long side over this
-PX_PER_TOKEN = 32 * 32  # qwen3.5: 16 px patch x 2x2 merge = 32 px per visual token per side
-PROMPT_TOKENS = 812  # the extraction prompt + schema, measured
-OUTPUT_RESERVE_TOKENS = 2800  # room kept for the reply (a page of rows is about 2.5k tokens)
-DESKEW_MAX_DEG = 5.0  # search range of the tilt
-DESKEW_MIN_DEG = 0.3  # a smaller tilt is left alone: pages without one stay byte-identical
-# Rotate only from this tilt: straight corpus scans estimate 0.3, and turning a 150 dpi scan by it made the model read
-# "CIRCLE" for "CIRKLE" (measured); a 0.5 degree tilt drifts 15 px across a 1700 px row, under a text line.
+MAX_PIXELS = 40_000_000
+A4_LONG_IN = 11.69
+PX_PER_TOKEN = 32 * 32
+PROMPT_TOKENS = 812
+OUTPUT_RESERVE_TOKENS = 2800
+DESKEW_MAX_DEG = 5.0
+DESKEW_MIN_DEG = 0.3
 DESKEW_ROTATE_DEG = 0.5
-_DESKEW_SIDE = 800  # the search runs on a copy this long
-_SHARPNESS_SIDE = 1170  # score at about 100 dpi A4 so it does not depend on the scan resolution
-BANDS = 2  # zoomed reading: horizontal bands of a page, each enlarged to the pixel budget
-BAND_OVERLAP = 0.08  # share of the page height two neighbouring bands both hold
-ZOOM = 2.0  # glyph size of the zoomed reading over the normal read's; a page that reaches it whole is one band
-_CUT_WINDOW = 0.04  # a band edge moves up to this share of the page height to the emptiest pixel row
+_DESKEW_SIDE = 800
+_SHARPNESS_SIDE = 1170
+BANDS = 2
+BAND_OVERLAP = 0.08
+ZOOM = 2.0
+_CUT_WINDOW = 0.04
 
 
 @cache
 def register_heif() -> None:
     """Let Pillow open HEIC photos when the optional extra is installed; call before any ``Image.open``."""
-    try:  # optional: pip install 'ocr-reader[heic]'
-        from pillow_heif import register_heif_opener  # pyright: ignore[reportMissingImports]  # optional extra
+    try:
+        from pillow_heif import register_heif_opener  # type: ignore
 
         register_heif_opener()
     except ImportError:  # pragma: no cover
@@ -51,11 +66,11 @@ def register_heif() -> None:
 @dataclass(frozen=True)
 class Frame:
     png: bytes
-    dpi: float  # effective resolution of the source frame (DPI-equivalent on A4)
-    sharpness: float | None  # None when not measured
-    upscaled_to: int = 0  # long side after a Lanczos upscale; 0 = not upscaled
-    skew_deg: float = 0.0  # tilt removed before the upscale (0 = page was level)
-    contrast: float | None = None  # paper minus ink grey level (``contrast``); None when not measured or blank
+    dpi: float
+    sharpness: float | None
+    upscaled_to: int = 0
+    skew_deg: float = 0.0
+    contrast: float | None = None
 
 
 def pixel_budget(num_ctx: int) -> int:

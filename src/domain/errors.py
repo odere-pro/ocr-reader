@@ -33,15 +33,16 @@ ErrorCode = Literal[
 
 @dataclass(frozen=True)
 class ErrorSpec:
-    exit_code: int  # CLI process exit code (0 = ok, 1 = failed run without a more specific code)
+    exit_code: int
+    """CLI process exit code. 0 is ok. 1 is a failed run without a more specific code."""
     http_status: int
-    hint: str  # what the caller can do about it (MCP error objects, API problem details)
+    hint: str
+    """What the caller can do about it. MCP error objects and API problem details carry it."""
     retryable: bool = False
-    retry_after_s: int | None = None  # HTTP Retry-After for retryable errors
+    retry_after_s: int | None = None
+    """Value of the HTTP Retry-After header for retryable errors."""
 
 
-# Exit codes by group: 3 = bad input file, 4 = file read but no statement in it, 5 = model, 64/78 = sysexits usage
-# and config, 124/130 = timeout and cancel as in coreutils ``timeout`` and SIGINT.
 ERROR_SPECS: Mapping[str, ErrorSpec] = MappingProxyType(
     {
         "empty_file": ErrorSpec(3, 400, "The file is empty: send the statement file itself."),
@@ -80,6 +81,8 @@ ERROR_SPECS: Mapping[str, ErrorSpec] = MappingProxyType(
         "internal": ErrorSpec(1, 500, "Unexpected error: report it with the run_id."),
     }
 )
+"""Exit codes by group: 3 is a bad input file, 4 is a file read with no statement in it, 5 is the model, 64 and 78 are
+sysexits usage and config, 124 and 130 are timeout and cancel as in coreutils timeout and SIGINT."""
 
 
 def spec_for(code: str | None) -> ErrorSpec:

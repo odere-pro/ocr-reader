@@ -1,4 +1,9 @@
-"""FastAPI app factory. The lifespan owns the one service: built on startup, closed on shutdown."""
+"""FastAPI app factory. The lifespan owns the one service: built on startup, closed on shutdown.
+
+The server runs at most four service calls at once (parse, inspect, validate, rows). Health checks are exempt.
+The upload limit adds 16 KiB for form fields and boundaries. The server serves /docs itself
+(``adapters.api.swagger``), because the framework pages load scripts from another host.
+"""
 
 from __future__ import annotations
 
@@ -18,8 +23,8 @@ from adapters.api.routes import Service, router
 from adapters.api.upload import too_large
 
 DEFAULT_MAX_UPLOAD = 50 * 1024 * 1024
-DEFAULT_MAX_JOBS = 4  # service calls at once (parse, inspect, validate, rows); health checks are exempt
-MULTIPART_SLACK = 16 * 1024  # form fields and boundaries on top of the file
+DEFAULT_MAX_JOBS = 4
+MULTIPART_SLACK = 16 * 1024
 
 
 class _BodyCounter:
@@ -145,7 +150,6 @@ def create_app(
             if closer is not None:
                 await anyio.to_thread.run_sync(closer)
 
-    # /docs is ours (``adapters.api.swagger``): the framework's pages load scripts from another host.
     app = FastAPI(title="ocr-reader", version="1", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.max_upload_bytes = limit
     install_handlers(app)

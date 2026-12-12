@@ -1,4 +1,8 @@
-"""The pages: overview, runs, one run, logs, read-only SQL, metrics and health."""
+"""The pages: overview, runs, one run, logs, read-only SQL, metrics and health.
+
+A service that was not seen for ``STALE_S`` seconds counts as failed. On the host, the inspector is None when
+a server was started by hand, or is the container's.
+"""
 
 from __future__ import annotations
 
@@ -40,7 +44,7 @@ EXAMPLES = {
     "FROM runs r, json_each(r.metadata_json, '$.agent_actions') j ORDER BY r.created DESC LIMIT 100",
 }
 
-STALE_S = 120  # a service that was not seen for this long counts as failed
+STALE_S = 120
 
 
 def _tiles(kind: str, kpi: dict[str, Any]) -> str:
@@ -68,7 +72,7 @@ class Dashboard:
         return inspector_page(self.context, self.actions.csrf, self.actions.last.get("/inspector"))
 
     def inspector_is_on(self) -> bool:
-        if self.context.inspector is None:  # on the host: one that was started by hand, or the container's
+        if self.context.inspector is None:
             return listens(self.context.inspector_url)
         return self.context.inspector.state() == "on"
 

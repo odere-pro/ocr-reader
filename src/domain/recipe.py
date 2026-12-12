@@ -34,7 +34,8 @@ from domain.skip_patterns import pattern_problem
 from domain.values import money
 
 FileKind = Literal["csv", "txt", "xlsx", "xls", "ods", "html", "pdf", "image", "camt053", "ofx", "mt940"]
-BANK_FILE_KINDS = frozenset({"camt053", "ofx", "mt940"})  # their readers give a dot decimal mark
+BANK_FILE_KINDS = frozenset({"camt053", "ofx", "mt940"})
+"""Their readers give a dot as the decimal mark."""
 Origin = Literal["builtin", "alias", "model", "manual"]
 MAX_SKIP_PATTERNS = 12
 MAX_SAMPLE_ROWS = 40
@@ -103,7 +104,8 @@ class Recipe(_Model):
     skip_patterns: list[str] = Field(default_factory=list, max_length=MAX_SKIP_PATTERNS)
     join_wrapped_lines: bool = True
     default_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
-    _refused: tuple[str, ...] = PrivateAttr(default=())  # never stored, kept by model_copy
+    _refused: tuple[str, ...] = PrivateAttr(default=())
+    """Never stored. model_copy keeps it."""
 
     @field_validator("skip_patterns")
     @classmethod
@@ -134,9 +136,6 @@ class Recipe(_Model):
         if self.sign.convention == "debit_credit" and not {"debit", "credit"} & set(targets):
             raise ValueError("sign convention 'debit_credit' needs debit/credit columns")
         return self
-
-
-# --------------------------------------------------------------------------- matching
 
 
 def fingerprint_for(kind: FileKind, header: list[str]) -> Fingerprint:
@@ -179,9 +178,6 @@ def to_mapping(recipe: Recipe, header: list[str]) -> ColumnMapping | None:
     return None if mapping.problems() else mapping
 
 
-# --------------------------------------------------------------------------- engine
-
-
 @dataclass
 class RecipeRun:
     normalised: Normalised
@@ -219,7 +215,7 @@ def apply_recipe(
         primary = primary or m
         first = len(applied.rows)
         apply_mapping([t], m, applied, join_wrapped=recipe.join_wrapped_lines)
-        if m.targets != primary.targets:  # its columns stand in another order than ``primary.header`` says
+        if m.targets != primary.targets:
             for r in applied.rows[first:]:
                 r.cells = ()
         used += 1
@@ -287,9 +283,6 @@ def recipe_from_mapping(
         sign=SignSpec(convention=convention, debit_markers=mapping.debit_markers),
         default_currency=currency,
     )
-
-
-# --------------------------------------------------------------------------- regression samples
 
 
 class RecipeSample(_Model):

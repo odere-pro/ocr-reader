@@ -2,6 +2,10 @@
 
 The library (``ocr_reader.parse_statement``) is the supported interface. This CLI always turns on the process-wide
 offline guard.
+
+The command line sets umask 0o077, so only this user reads the outputs. ``servers stop`` sends SIGTERM, and
+the process then stops like Ctrl+C. A rebuild keeps the raw files, so the next rebuild reads them again
+whatever the job status. Without a database, the pages say so. The Logs page shows what a click did.
 """
 
 from __future__ import annotations
@@ -35,9 +39,9 @@ app = typer.Typer(
 
 @app.callback()
 def _secure() -> None:
-    os.umask(0o077)  # outputs readable by this user only
-    install_network_guard()  # block every non-loopback connection in this process
-    defusedxml.defuse_stdlib()  # pyright: ignore[reportAttributeAccessIssue]  # entity-bomb / XXE-safe stdlib XML parsing; idempotent
+    os.umask(0o077)
+    install_network_guard()
+    defusedxml.defuse_stdlib()  # type: ignore
 
 
 app.registered_commands += parsing.cli.registered_commands
@@ -57,14 +61,13 @@ def rebuild(
     from adapters.store.fs import RebuildStore
     from ocr_reader import ParseOptions, ParseRequest, build_service
 
-    raw = sorted(p for p in (job_dir / "raw").glob("*") if not p.name.startswith("."))  # no half-written temp file
+    raw = sorted(p for p in (job_dir / "raw").glob("*") if not p.name.startswith("."))
     if not raw:
         console.print(
             f'[red]{job_dir} kept no raw file (see keep_files):[/] parse the file again with keep_files = "always"'
         )
         raise typer.Exit(1)
     replay, agents = ReplayOCR.from_job(job_dir), ReplayLanguageModel.from_job(job_dir)
-    # always: what a rebuild reads is there again for the next one, whatever its status
     cfg = _config(config, out_dir=out, ocr_retries=False, offline_guard=True, keep_files="always")
     options = ParseOptions(
         force_ocr=bool(replay.pages),
@@ -163,8 +166,6 @@ def doctor(config: ConfigOpt = None, m1: M1Opt = False) -> None:
     console.print("[dim]offline guard: non-loopback DNS and connections are blocked in this process[/]")
     raise typer.Exit(0 if ok else 1)
 
-
-# ---------------------------------------------------------------------------- recipes
 
 recipes_app = typer.Typer(no_args_is_help=True, help="Recipes: one tested converter per file format (TOML).")
 app.add_typer(recipes_app, name="recipes")
@@ -271,10 +272,10 @@ def dash(
     server = serve(db, port=port, context=dash_context(config))
     actions = logging.getLogger("ocr_reader.dashboard")
     actions.setLevel(logging.INFO)
-    with contextlib.suppress(OSError, sqlite3.Error):  # no database: the pages say so
-        actions.addHandler(EventLogHandler(SqliteRunStore(db)))  # what a click did shows on the Logs page
+    with contextlib.suppress(OSError, sqlite3.Error):
+        actions.addHandler(EventLogHandler(SqliteRunStore(db)))
     console.print(f"dashboard on http://127.0.0.1:{port}  (Ctrl+C or SIGTERM to stop)")
-    signal.signal(signal.SIGTERM, _interrupt)  # `servers stop` sends SIGTERM: stop like Ctrl+C
+    signal.signal(signal.SIGTERM, _interrupt)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

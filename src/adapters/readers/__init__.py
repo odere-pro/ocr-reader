@@ -1,4 +1,13 @@
-"""``DocumentReader`` adapter: any supported file → ``ReadResult`` (tables ready, or page images for OCR)."""
+"""``DocumentReader`` adapter: any supported file → ``ReadResult`` (tables ready, or page images for OCR).
+
+``to_png`` is re-exported: the PNG-only decode. ``RETRY_MAX_SIDE`` is the longest side of the sharper-retry
+bitmap. A corrupt file surfaces as a library-specific error. A corrupt or unsupported file gives no zoomed
+reading, and the gate reports it. It also gives no bitmap, and the caller reports no image to read. The retry
+limit is at least ``max_side`` and at most ``RETRY_MAX_SIDE``, and ``fit`` then applies the pixel budget. A
+page that is its own pixels goes up to the limit. The digital read makes no bitmaps. A page is rendered only
+if the model must read it (``render_page``). Layout extraction is an optimisation, so OCR still covers the
+page when it fails.
+"""
 
 from __future__ import annotations
 
@@ -18,7 +27,7 @@ from adapters.readers.images import (
     register_heif,
     zoom_bands,
 )
-from adapters.readers.images import to_png as to_png  # re-exported: the PNG-only decode
+from adapters.readers.images import to_png as to_png
 from adapters.readers.sheets import read_ods, read_xls, read_xlsb, read_xlsx
 from adapters.readers.text import decode, detect_delimiter, read_delimited, read_fixed_width
 from application.ports import PageImage, ReadResult
@@ -30,7 +39,7 @@ from domain.layout import find_table
 BANK_FORMATS = {"camt053", "ofx", "mt940"}
 SHEET_READERS = {"xlsx": read_xlsx, "xlsb": read_xlsb, "xls": read_xls, "ods": read_ods}
 MAX_PDF_PAGES = 500
-RETRY_MAX_SIDE = 2600  # longest side of the sharper-retry bitmap
+RETRY_MAX_SIDE = 2600
 
 
 def grid_page(number: int, grid: list[list[str]], name: str | None = None) -> DocPage:
@@ -83,7 +92,7 @@ class FileReader:
             self._read_as(file_type, data, pages, preview, result)
         except (UnsupportedFile, EmptyFile, EncryptedFile, FileTooLarge, InvalidRequest):
             raise
-        except Exception as exc:  # corrupt files surface as library-specific errors
+        except Exception as exc:
             raise UnsupportedFile(f"{filename}: cannot read as {file_type} ({type(exc).__name__}: {exc})") from exc
         return result
 
@@ -141,7 +150,7 @@ class FileReader:
                 source = img
                 normal = read_side(img.size, dpi_equivalent(img.size), self.max_side, self.max_pixels)
             bands = zoom_bands(source, normal, self.max_pixels)
-        except Exception:  # corrupt/unsupported: no zoomed reading, the gate reports it
+        except Exception:
             return []
         return [PageImage(page, png, tag=f"band-{k}") for k, png in enumerate(bands)]
 
@@ -155,7 +164,7 @@ class FileReader:
             if sizes is None:
                 return None
             frames = decode_frames(data, sizes[0], upscale_side=sizes[1], measure=False, max_pixels=self.max_pixels)
-        except Exception:  # corrupt/unsupported: no bitmap, the caller reports "no image to read"
+        except Exception:
             return None
         if not 1 <= page <= len(frames):
             return None
@@ -171,15 +180,13 @@ class FileReader:
             return self.max_side, None
         if side / A4_LONG_IN < LOW_DPI and dpi <= side / A4_LONG_IN:
             return side, 0
-        limit = max(self.max_side, min(dpi * 12, RETRY_MAX_SIDE))  # ``fit`` then applies the pixel budget
+        limit = max(self.max_side, min(dpi * 12, RETRY_MAX_SIDE))
         upscale = min(limit, round(dpi * A4_LONG_IN))
         if limit <= self.max_side:
             return None
         if side > self.max_side:
-            return limit, None  # its own pixels, up to ``limit``
+            return limit, None
         return (limit, upscale) if upscale > self.max_side else None
-
-    # ------------------------------------------------------------------ formats
 
     def _read_image(self, data: bytes, pages: str | None, preview: bool, result: ReadResult) -> None:
         """``max_pages`` caps the frames (before any decode) and ``pages`` picks the frames to decode."""
@@ -210,7 +217,6 @@ class FileReader:
             raise FileTooLarge(f"PDF has {total} pages; limit {self.max_pages}")
         result.pages = total
         numbers = page_numbers(pages, total)
-        # No bitmaps here: a page is rendered only if the model must read it (``render_page``).
         for p in iter_pages(data, numbers, min_text_chars=self.min_text_chars, render=False):
             result.images.append(PageImage(p.number, b"", p.text))
         digital = [img for img in result.images if img.text_layer]
@@ -223,7 +229,7 @@ class FileReader:
                 for img in digital:
                     try:
                         img.tables = page_tables(pdf.pages[img.number - 1], img.number)
-                    except Exception as exc:  # layout extraction is an optimisation; OCR still covers the page
+                    except Exception as exc:
                         result.warnings.append(f"page {img.number}: text-layer table extraction failed ({exc})")
 
     def _peek_pdf(self, data: bytes, pages: str | None, result: ReadResult) -> None:
@@ -239,7 +245,7 @@ class FileReader:
             if digital:
                 try:
                     img.tables = tables_from_words(p.words, p.number)
-                except Exception as exc:  # same as the full read: OCR still covers the page
+                except Exception as exc:
                     result.warnings.append(f"page {p.number}: text-layer table extraction failed ({exc})")
             result.images.append(img)
 

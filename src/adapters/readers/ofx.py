@@ -1,4 +1,14 @@
-"""OFX / QFX (SGML v1 and XML v2) → rows of ``<STMTTRN>``. No model, no XML parser (so no entity/DTD attacks)."""
+"""OFX / QFX (SGML v1 and XML v2) → rows of ``<STMTTRN>``. No model, no XML parser (so no entity/DTD attacks).
+
+The amount syntax is the format's own, bounded: no exponent, no grouping. A comma and three digits may be
+thousands. A second ``TRNAMT`` or ``DTPOSTED`` in a transaction means a lost ``<STMTTRN>``. ``CORRECTFITID``
+means the entry replaces or deletes another one. A match runs to its end mark or to the end of the text, so no
+part is scanned twice. One bank may use one ACCTID for two account types, so the type is part of the id. An
+``<FI>`` outside the sign-on belongs to another block. In ``CURRENCIES``, the amount is in the first and the
+second only says where it came from. ``in_account`` is true inside ``<BANKACCTFROM>`` and the like, never
+``<BANKACCTTO>``. ``currency`` is the open aggregate of ``CURRENCIES``. A closing tag with no open transaction
+means its opening tag is lost, and its fields with it. A joined value is no longer readable as one field.
+"""
 
 from __future__ import annotations
 
@@ -17,11 +27,9 @@ MAX_TXNS = 100_000
 
 _TOKEN_RE = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9_.]*)(?:\s[^<>]*)?/?>((?:[^<]|<(?![/!?A-Za-z]))*)")
 _DATE_RE = re.compile(r"([0-9]{4})([0-9]{2})([0-9]{2})(?:[0-9]{4}|[0-9]{6})?(?![0-9])")
-# The format's own syntax, bounded: no exponent, no grouping. A comma and three digits may be thousands.
 _AMOUNT_RE = re.compile(r"[+-]?(?![0-9]+,[0-9]{3}$)(?:[0-9]{1,18}(?:[.,][0-9]{0,8})?|[.,][0-9]{1,8})")
-_ONCE = ("TRNAMT", "DTPOSTED")  # a second one in a transaction means a lost <STMTTRN>
-_SPOILED = "CORRECTFITID"  # the entry replaces or deletes another one
-# A match runs to its end mark or to the end of the text, so no part is scanned twice.
+_ONCE = ("TRNAMT", "DTPOSTED")
+_SPOILED = "CORRECTFITID"
 _MARKUP_RE = re.compile(r"<!--(?P<comment>.*?)(?P<end>-->|\Z)|<!\[CDATA\[(?P<cdata>.*?)(?P<stop>\]\]>|\Z)", re.DOTALL)
 _HIDDEN_RE = re.compile(r"</?(?:STMTTRN|(?:CC|INV)?STMTRS|BANKTRANLIST|INVBANKTRAN)\b", re.IGNORECASE)
 
@@ -94,7 +102,6 @@ class _Block:
         self.rows: list[list[str]] = []
 
     def statement(self) -> BankStatement:
-        # One bank may use one ACCTID for two account types, so the type is part of the id.
         own, number = self.curdef.upper(), account_key(self.account.get("ACCTID", ""))
         key = "/".join(self.account.get(tag, "") for tag in ACCOUNT_TAGS) if number else ""
         is_unclear = any(row[GRID_HEADER.index("Currency")] not in ("", own) for row in self.rows)
@@ -124,7 +131,7 @@ class _Issuer:
     def _move(self, closing: bool, tag: str) -> None:
         if tag == "SONRS":
             self.path = [] if closing else [tag]
-        elif self.path:  # an <FI> outside the sign-on is another block's
+        elif self.path:
             self.path = ["SONRS"] if closing else ["SONRS", tag]
 
     @property
@@ -139,14 +146,14 @@ class _Statements:
     STATEMENTS = ("STMTRS", "CCSTMTRS", "INVSTMTRS")
     LIST_ENDS = ("BANKTRANLIST", "INVBANKTRAN")
     ACCOUNT_FROM = ("BANKACCTFROM", "CCACCTFROM", "INVACCTFROM")
-    CURRENCIES = ("CURRENCY", "ORIGCURRENCY")  # the amount is in the first; the second only says where it came from
+    CURRENCIES = ("CURRENCY", "ORIGCURRENCY")
 
     def __init__(self) -> None:
         self.blocks = [_Block()]
         self.count = 0
         self.txn: dict[str, str] | None = None
-        self.in_account = False  # inside <BANKACCTFROM> and the like, never <BANKACCTTO>
-        self.currency = ""  # the open aggregate of ``CURRENCIES``
+        self.in_account = False
+        self.currency = ""
         self.is_ended = False
 
     def close(self) -> None:
@@ -159,7 +166,7 @@ class _Statements:
         self.currency = ""
 
     def _entry(self, closing: bool) -> None:
-        if closing and self.txn is None:  # its opening tag is lost, and its fields with it
+        if closing and self.txn is None:
             self.txn = {"NAME": "entry without <STMTTRN>"}
         self.close()
         if not closing:
@@ -198,7 +205,7 @@ class _Statements:
         if tag in self.CURRENCIES:
             self.currency = tag
         elif tag in _ONCE and tag in txn:
-            txn[tag] = f"{txn[tag][:20]} / {value[:20]}"  # no longer readable
+            txn[tag] = f"{txn[tag][:20]} / {value[:20]}"
         elif value and (tag != "CURSYM" or self.currency == "CURRENCY"):
             txn.setdefault(tag, value)
 

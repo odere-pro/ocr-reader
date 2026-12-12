@@ -18,8 +18,9 @@ if TYPE_CHECKING:
     from application.pipeline import _Job
 
 _log = logging.getLogger("ocr_reader")
-# The model was not reached, not trusted, not local, or the job ended first: in the log, not in the count of calls.
 NOT_ASKED = frozenset({"model_unavailable", "untrusted_server", "configuration", "cancelled", "timeout"})
+"""The model was not reached, not trusted, not local, or the job ended first. The log holds these calls. The call count
+does not."""
 Role = Literal["vision", "identify_bank", "draft_recipe"]
 
 
@@ -28,10 +29,13 @@ class ModelCall:
     role: str
     model: str
     page: int | None
-    tokens_in: int | None  # None: the server did not say
+    tokens_in: int | None
+    """None when the server gives no count."""
     tokens_out: int | None
-    seconds: float  # wall time, the wait for a free model included
-    outcome: str  # "ok" or an error code
+    seconds: float
+    """Wall time in seconds, including the wait for a free model."""
+    outcome: str
+    """Either "ok" or an error code."""
 
 
 OnCall = Callable[[ModelCall], object]
@@ -59,7 +63,7 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
         outcome = classify(exc).code
         raise
     except BaseException:
-        outcome = ""  # the process is being stopped
+        outcome = ""
         raise
     finally:
         if outcome:
@@ -67,7 +71,7 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
             call = ModelCall(role, usage.model, page, usage.tokens_in, usage.tokens_out, seconds, outcome)
             try:
                 on_call(call)
-            except Exception:  # a log that cannot be written must not change what the model answered
+            except Exception:
                 _log.warning("model call not recorded", exc_info=True)
 
 

@@ -9,8 +9,6 @@ from collections.abc import Iterable, Sequence
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
-# --------------------------------------------------------------------------- text
-
 
 def normalize_text(value: str | None) -> str:
     """Unicode NFC, NBSP → space, collapsed whitespace. Case and wording are kept."""
@@ -19,8 +17,6 @@ def normalize_text(value: str | None) -> str:
     text = unicodedata.normalize("NFC", str(value)).replace(" ", " ").replace(" ", " ")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
     return " ".join(text.split())
 
-
-# --------------------------------------------------------------------------- dates
 
 DATE_FORMATS = (
     "%Y-%m-%d",
@@ -47,7 +43,6 @@ DATE_FORMATS = (
 MONTH_FIRST = {"%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y"}
 SAMPLE = 600
 
-# Nordic, German, Spanish, French, Dutch, Polish and Ukrainian month names → English, so strptime %b/%B can read them.
 _MONTHS = {
     "januari": "January", "janvier": "January", "januar": "January", "jan": "Jan",
     "februari": "February", "februar": "February", "feb": "Feb",
@@ -61,18 +56,14 @@ _MONTHS = {
     "oktober": "October", "okt": "Oct", "oct": "Oct",
     "november": "November", "nov": "Nov",
     "december": "December", "dezember": "December", "des": "Dec", "dez": "Dec", "dec": "Dec",
-    # Spanish
     "enero": "January", "ene": "Jan", "febrero": "February", "marzo": "March", "abril": "April", "abr": "Apr",
     "mayo": "May", "junio": "June", "julio": "July", "agosto": "August", "ago": "Aug",
     "septiembre": "September", "setiembre": "September", "octubre": "October",
     "noviembre": "November", "diciembre": "December", "dic": "Dec",
-    # French
     "janv": "Jan", "février": "February", "fevrier": "February", "févr": "Feb",
     "avril": "April", "avr": "Apr", "juin": "June", "juillet": "July", "juil": "Jul",
     "août": "August", "aout": "August", "septembre": "September", "décembre": "December", "déc": "Dec",
-    # Dutch
     "maart": "March", "mrt": "Mar", "mei": "May", "augustus": "August",
-    # Polish (genitive as used in dates, plus nominative)
     "stycznia": "January", "styczeń": "January", "sty": "Jan", "lutego": "February", "luty": "February",
     "lut": "Feb", "marca": "March", "marzec": "March", "kwietnia": "April", "kwiecień": "April", "kwi": "Apr",
     "maja": "May", "czerwca": "June", "czerwiec": "June", "cze": "Jun", "lipca": "July", "lipiec": "July",
@@ -80,11 +71,12 @@ _MONTHS = {
     "wrzesień": "September", "wrz": "Sep", "października": "October", "październik": "October", "paź": "Oct",
     "listopada": "November", "listopad": "November", "lis": "Nov", "grudnia": "December", "grudzień": "December",
     "gru": "Dec",
-    # Ukrainian (genitive as used in dates)
     "січня": "January", "лютого": "February", "березня": "March", "квітня": "April", "травня": "May",
     "червня": "June", "липня": "July", "серпня": "August", "вересня": "September", "жовтня": "October",
     "листопада": "November", "грудня": "December",
 }  # fmt: skip
+"""Nordic, German, Spanish, French, Dutch, Polish and Ukrainian month names mapped to English, so strptime %b and %B can
+read them."""
 _WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
@@ -106,10 +98,10 @@ def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_shar
     vals = [v for v in (normalize_text(x) for x in values) if v]
     if not vals:
         return None
-    if len(vals) > SAMPLE:  # head + tail + spread: enough to decide, bounded cost on long statements
+    if len(vals) > SAMPLE:
         step = len(vals) // SAMPLE
         vals = vals[:100] + vals[::step][: SAMPLE - 200] + vals[-100:]
-    probe = vals[:20]  # a few leading non-date rows ("Pending", opening balance) must not veto a format
+    probe = vals[:20]
     allowed_misses = max(2, math.ceil(len(probe) * (1 - min_share)))
     scored: list[tuple[float, int, int, str]] = []
     for fmt in DATE_FORMATS:
@@ -118,7 +110,7 @@ def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_shar
             if parse_date_with(v, fmt) is None:
                 misses += 1
                 if misses > allowed_misses:
-                    break  # rejected: no need to parse the rest of the probe
+                    break
         if misses > allowed_misses:
             continue
         parsed = [parse_date_with(v, fmt) for v in vals]
@@ -143,8 +135,6 @@ def parse_date(value: str) -> date | None:
     return None
 
 
-# --------------------------------------------------------------------------- amounts
-
 CURRENCY_CODES = {
     "SEK", "NOK", "DKK", "EUR", "USD", "GBP", "CHF", "PLN", "UAH", "CZK", "HUF", "ISK", "JPY", "CAD", "AUD", "CNY",
 }  # fmt: skip
@@ -165,7 +155,7 @@ def split_currency(value: str) -> tuple[str, str | None]:
         if symbol in text:
             code = code or iso
             text = text.replace(symbol, "")
-    text = _KR_RE.sub("", text)  # "kr" is SEK/NOK/DKK: strip, but don't guess the code
+    text = _KR_RE.sub("", text)
     return text.strip(), code
 
 
@@ -201,7 +191,6 @@ def infer_decimal_mark(values: Iterable[str]) -> str | None:
             continue
         sep, digits = m.group(1), len(m.group(2))
         if digits == 3 and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", t):
-            # "1,234" or "1.234.567": thousands separator, so the other mark is the decimal one.
             if sep == ",":
                 dot += 0.25
             else:
@@ -245,7 +234,8 @@ def _decimal_of(t: str, decimal: str) -> str | None:
     return "" if thousands else sep
 
 
-MAX_AMOUNT_DIGITS = 24  # sums of these are exact: decimal arithmetic rounds above 28 digits
+MAX_AMOUNT_DIGITS = 24
+"""Sums of numbers this long are exact. Decimal arithmetic rounds above 28 digits."""
 
 
 def _to_decimal(t: str, dec: str) -> Decimal | None:

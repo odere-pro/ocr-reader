@@ -2,6 +2,10 @@
 
 Plain SQL on purpose, so any SQLite client (sqlite3, DBeaver, Datasette, the built-in dashboard) can query it.
 Schema, the async writer and read helpers live in sibling modules; their names are re-exported here.
+
+``MAX_ADDED_RUNS`` is the number of runs that other processes may add to the database. A write commits on
+every return and rolls back on an error, so no lock is left behind. The class has two parts: the event sink
+and the run recorder.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from adapters.telemetry.schema import connect as _connect
 from adapters.telemetry.sinks import ERROR_SUFFIXES, redact_fields
 from domain.errors import StorageFailed
 
-MAX_ADDED_RUNS = 10_000  # runs other processes may add to the database
+MAX_ADDED_RUNS = 10_000
 
 
 def _first(meta: dict[str, Any], *paths: tuple[str, ...]) -> Any:
@@ -64,7 +68,6 @@ class SqliteRunStore:
     def _clean(self, fields: dict[str, Any]) -> dict[str, Any]:
         return redact_fields(fields) if self.redact else fields
 
-    # EventSink
     def emit(self, event: str, **fields: Any) -> None:
         level = fields.pop("level", None) or ("error" if event.endswith(ERROR_SUFFIXES) else "info")
         row = (
@@ -92,7 +95,6 @@ class SqliteRunStore:
         except sqlite3.Error as exc:
             raise StorageFailed(f"the run was not stored: {type(exc).__name__}") from exc
 
-    # RunRecorder
     def record_run(self, meta: dict[str, Any]) -> None:
         self._write_run(meta, "REPLACE")
 
@@ -154,7 +156,7 @@ class SqliteRunStore:
         }
         cols = ", ".join(row)
         marks = ", ".join("?" * len(row))
-        with self._lock, self._conn:  # commits on every return, rolls back on an error: no lock is left behind
+        with self._lock, self._conn:
             added = self._conn.execute(
                 f"INSERT OR {on_conflict} INTO runs ({cols}) VALUES ({marks})",  # noqa: S608  # column names are fixed keys; values are bound
                 tuple(row.values()),

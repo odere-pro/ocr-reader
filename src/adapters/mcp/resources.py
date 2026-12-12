@@ -1,4 +1,7 @@
-"""Read-only MCP resources: banks, recipes, recent runs and run/job metadata. Each returns a JSON string."""
+"""Read-only MCP resources: banks, recipes, recent runs and run/job metadata. Each returns a JSON string.
+
+The ``public_error`` import is for the tools. Without a runs table, the resource reports no runs.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +15,7 @@ from typing import Any
 
 from adapters.telemetry.sqlite import open_read_only
 from application.ports import BankRegistry, GetRunMetadata, RecipeStore
-from application.public_view import public_error as public_error  # used by tools
+from application.public_view import public_error as public_error
 from application.public_view import public_metadata
 from application.untrusted import MAX_CELL_CHARS, fence_text, mask_numbers
 from domain.errors import OcrReaderError
@@ -99,7 +102,7 @@ class RunDb:
             return []
         try:
             return conn.execute(sql, args).fetchall()
-        except sqlite3.Error:  # no runs table yet
+        except sqlite3.Error:
             return []
         finally:
             conn.close()

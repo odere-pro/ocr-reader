@@ -10,10 +10,10 @@ from domain.values import parse_amount, parse_date
 
 MAX_CELL_CHARS = 48
 
-# C0 controls except tab/newline/carriage return, plus DEL.
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-# Any opening or closing fence tag, in any case/spacing: document text must never close (or open) a fence.
+"""C0 controls except tab, newline and carriage return, plus DEL."""
 _FENCE_TAG_RE = re.compile(r"<\s*/?\s*untrusted_[a-z_]*\s*>", re.I)
+"""Any opening or closing fence tag, in any case or spacing. Document text must never close or open a fence."""
 
 
 def fence_text(text: str, tag: str, max_chars: int | None = None) -> str:
@@ -28,9 +28,11 @@ def fenced(text: str, tag: str, max_chars: int | None = None) -> str:
     return f"<{tag}>\n{fence_text(text, tag, max_chars)}\n</{tag}>"
 
 
-_LONG_DIGITS_RE = re.compile(r"\d{10,}")  # account numbers, personnummer without dash, card numbers
+_LONG_DIGITS_RE = re.compile(r"\d{10,}")
+"""Account numbers, national ids without a dash and card numbers."""
 _CARD_RE = re.compile(r"(?<!\d)\d{4}(?:[ -]\d{4}){2,4}(?!\d)")
-_PNR_RE = re.compile(r"(?<!\d)\d{6}(?:\d{2})?[-+]\d{4}(?!\d)")  # Nordic national id, 121212-1212
+_PNR_RE = re.compile(r"(?<!\d)\d{6}(?:\d{2})?[-+]\d{4}(?!\d)")
+"""Nordic national id."""
 _DIGIT_RE = re.compile(r"\d")
 
 
@@ -59,7 +61,7 @@ def mask_numbers(text: str, *, keep_iban_chars: int = 2) -> str:
         return _LONG_DIGITS_RE.sub(_nines, part)
 
     out, pos = [], 0
-    for m in IBAN_RE.finditer(text):  # IBANs are masked on their own, the rest of the text separately
+    for m in IBAN_RE.finditer(text):
         out += [ids(text[pos : m.start()]), iban(m)]
         pos = m.end()
     return "".join([*out, ids(text[pos:])])

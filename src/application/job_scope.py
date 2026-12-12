@@ -14,8 +14,10 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class JobScope:
-    check: Callable[[], None]  # raises JobTimeout or JobCancelled
-    remaining: Callable[[], float | None]  # seconds to the deadline; None without one
+    check: Callable[[], None]
+    """Raises JobTimeout or JobCancelled."""
+    remaining: Callable[[], float | None]
+    """Seconds to the deadline. None without a deadline."""
 
 
 _scope: ContextVar[JobScope | None] = ContextVar("job_scope", default=None)

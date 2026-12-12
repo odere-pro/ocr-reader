@@ -1,4 +1,8 @@
-"""ISO 20022 CAMT.053 bank-to-customer statement → grid. Deterministic: no model call."""
+"""ISO 20022 CAMT.053 bank-to-customer statement → grid. Deterministic: no model call.
+
+ISO 20022 amounts are never negative: the sign is ``CdtDbtInd``. Entries that are pending, ``INFO`` or
+``FUTR`` are not booked, so they are not in the balances either.
+"""
 
 from __future__ import annotations
 
@@ -20,14 +24,14 @@ from adapters.readers.bank_files import (
 )
 
 if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element  # nosec B405 - typing only; parsing goes through defusedxml
+    from xml.etree.ElementTree import Element
 
 HEADER = ["Date", "Value date", "Description", "Amount", "Currency", "Reference", "Balance", "Bank reference"]
 _MARKER = b"urn:iso:std:iso:20022:tech:xsd:camt.05"
 _UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 _UTF8_BOM = b"\xef\xbb\xbf"
 _DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_AMOUNT_RE = re.compile(r"[0-9]{1,18}(?:\.[0-9]{0,8})?")  # ISO 20022: never negative, the sign is ``CdtDbtInd``
+_AMOUNT_RE = re.compile(r"[0-9]{1,18}(?:\.[0-9]{0,8})?")
 
 
 def sniff_head(data: bytes, size: int = 2048) -> bytes:
@@ -91,7 +95,7 @@ _CLOSING_CODES = ("CLBD",)
 
 
 _PENDING = "PDNG"
-_NOT_BOOKED = (_PENDING, "INFO", "FUTR")  # not in the balances either
+_NOT_BOOKED = (_PENDING, "INFO", "FUTR")
 
 
 def _signed(node: Element) -> str:

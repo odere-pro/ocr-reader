@@ -1,6 +1,9 @@
 """Delete the log from the run database and its files. Events of running jobs stay, so they can still be followed.
 
-A job counts as running while its last event is younger than ``STALLED_S``."""
+A job counts as running while its last event is younger than ``STALLED_S``.
+
+The code opens and closes each transaction itself.
+"""
 
 from __future__ import annotations
 
@@ -46,7 +49,7 @@ class SqliteLogResetter:
         if not self.path.is_file():
             raise sqlite3.OperationalError("no database file")
         with closing(connect(self.path)) as conn:
-            conn.isolation_level = None  # the transaction is opened and closed here
+            conn.isolation_level = None
             conn.execute("BEGIN IMMEDIATE")
             try:
                 done = _delete_rows(conn, scope)

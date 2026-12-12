@@ -105,7 +105,8 @@ class _Job:
     retried: set[int] = field(default_factory=set)
     debug: dict[str, str] = field(default_factory=dict)
     period: tuple[Any, Any] | None = None
-    agent_calls: list[dict[str, Any]] = field(default_factory=list)  # text-model I/O, saved as debug/agent-NN.json
+    agent_calls: list[dict[str, Any]] = field(default_factory=list)
+    """Text-model input and output, saved as debug/agent-NN.json."""
 
 
 class ParseStatementService(
@@ -148,8 +149,6 @@ class ParseStatementService(
         self._closed = False
         self._close_lock = threading.Lock()
 
-    # ------------------------------------------------------------------ lifecycle
-
     def close(self) -> None:
         """Release wired resources. Idempotent; ``parse`` raises ``ConfigurationError`` afterwards."""
         with self._close_lock:
@@ -158,7 +157,7 @@ class ParseStatementService(
             self._closed = True
             closers, self._closers = self._closers, []
         for close in closers:
-            with contextlib.suppress(Exception):  # close everything even if one fails
+            with contextlib.suppress(Exception):
                 close()
 
     def __enter__(self) -> ParseStatementService:
@@ -166,8 +165,6 @@ class ParseStatementService(
 
     def __exit__(self, *exc: object) -> None:
         self.close()
-
-    # ------------------------------------------------------------------ inbound port
 
     def _open(self) -> None:
         if self._closed:
@@ -207,7 +204,7 @@ class ParseStatementService(
         self._open()
         data, filename, load_error = self._load(request)
         opts = request.options
-        model = require_local_model(opts.model or self.settings.model)  # also a name set past validation
+        model = require_local_model(opts.model or self.settings.model)
         key = idempotency_key(data, opts, tool_version=self.settings.tool_version, model=model)
         trace_id = request.trace_id or uuid.uuid4().hex
         if load_error is None:
@@ -246,18 +243,18 @@ class ParseStatementService(
         self._emit(job, "job.started", filename=filename, size=len(data))
         report = StatementReport()
         try:
-            if load_error is not None:  # a missing or unreadable path: a bad request, not a crash
+            if load_error is not None:
                 raise load_error
             with job_scope.activate(self._scope(job)):
                 self._stage(job, "read", lambda: self._read(job))
                 self._stage(job, "extract", lambda: self._extract(job))
                 report = self._stage(job, "transform", lambda: self._transform(job))
-        except (ConfigurationError, KeyboardInterrupt) as exc:  # wired wrong or stopped: not a document problem
+        except (ConfigurationError, KeyboardInterrupt) as exc:
             self._emit(job, "job.aborted", error=type(exc).__name__)
             raise
         except OcrReaderError as exc:
             self._fail(job, exc.code, str(exc))
-        except Exception as exc:  # the job boundary: a bug or library failure becomes a typed error, never a crash
+        except Exception as exc:
             err = classify(exc)
             self._fail(job, err.code, str(err))
             self._emit(job, "job.error", trace=traceback.format_exc())
@@ -265,7 +262,7 @@ class ParseStatementService(
         csv_text = standard_csv(stamp_methods(report, job.meta.extraction), filename)
         job.meta.timings.total_s = round(self.monotonic() - job.started, 3)
         if job.meta.models.used:
-            with contextlib.suppress(Exception):  # e.g. which model server answered, known after the first call
+            with contextlib.suppress(Exception):
                 job.meta.environment = self.environment()
         artifacts = self._export(job, report, csv_text)
         q = job.meta.quality
@@ -283,8 +280,6 @@ class ParseStatementService(
         )
         self._progress(job, "done", 1.0)
         return ParseResult(job_id=job.job_id, report=report, metadata=job.meta, csv=csv_text, artifacts=artifacts)
-
-    # ------------------------------------------------------------------ plumbing
 
     def _load(self, request: ParseRequest) -> tuple[bytes, str, OcrReaderError | None]:
         if request.data is not None:
@@ -327,7 +322,7 @@ class ParseStatementService(
 
     def _progress(self, job: _Job, stage: str, fraction: float) -> None:
         if job.progress:
-            with contextlib.suppress(Exception):  # a broken callback must not break the job
+            with contextlib.suppress(Exception):
                 job.progress(stage, fraction)
 
     def _fail(self, job: _Job, code: str, message: str) -> None:
@@ -335,8 +330,6 @@ class ParseStatementService(
         job.meta.error_code = code
         job.meta.error = without_paths(message)
         self._emit(job, "job.failed", error_code=code, error=message[:500])
-
-    # ------------------------------------------------------------------ quality
 
     def _quality(self, job: _Job, report: StatementReport, attempt: Attempt) -> None:
         q = file_quality(job.meta.quality, attempt)

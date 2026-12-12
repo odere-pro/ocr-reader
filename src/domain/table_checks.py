@@ -9,13 +9,14 @@ from collections.abc import Set as AbstractSet
 from domain.document import SourceTable
 from domain.markdown_tables import Table
 
-# A number with optional thousand groups (",", ".", space, NBSP, apostrophe) and decimals.
-# The (?!\d) stops "2023 2022" from being read as one number.
 _GROUPED = re.compile(r"\d+(?:[.,  ']\d{3}(?!\d))*(?:[.,]\d+)?")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+r"""A number with thousand groups (",", ".", space, NBSP, apostrophe) and decimals. The (?!\d) stops "2023 2022"
+from reading as one number."""
 _PLAIN = re.compile(r"\d+(?:[.,]\d+)*")
 MAX_LISTED = 10
 
-Cell = tuple[int, int, int]  # (table index, data row offset from 0, column)
+Cell = tuple[int, int, int]
+"""Table index, data row offset from 0, and column."""
 
 
 def number_digits(token: str) -> str:
@@ -40,7 +41,7 @@ def check_numbers(
     for table in tables:
         missing = [
             cell
-            for offset, row in enumerate([table.header, *table.rows], start=-1)  # -1: the header
+            for offset, row in enumerate([table.header, *table.rows], start=-1)
             for column, cell in enumerate(row)
             if (table.index, offset, column) not in exempt and has_unknown_number(cell, known)
         ]

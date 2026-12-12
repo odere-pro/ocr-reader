@@ -1,4 +1,8 @@
-"""The worker loop: read a frame, parse it, write one frame. Stdout carries frames and nothing else."""
+"""The worker loop: read a frame, parse it, write one frame. Stdout carries frames and nothing else.
+
+``KILL_GRACE_S`` comes on top of the job's own limit, for code that never checks it. The job boundary: one bad
+file never ends the worker. A return code of 0 means the host went away.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ from domain.report import SCHEMA_VERSION
 INTERFACE = "worker"
 DEFAULT_TIMEOUT_S = 60.0
 MAX_TIMEOUT_S = 300.0
-KILL_GRACE_S = 5.0  # on top of the job's own limit, for code that never checks it
+KILL_GRACE_S = 5.0
 MAX_JOBS = 50
 ALIVE_EVERY_S = 5.0
 ALIVE_FILE_ENV = "OCR_READER_ALIVE_FILE"
@@ -104,7 +108,7 @@ def answer(service: Parser, request: Request, data: bytes) -> dict[str, Any]:
             return _parse(service, request, data)
     except ConfigurationError:
         raise
-    except Exception as exc:  # the job boundary: one bad file never ends the worker
+    except Exception as exc:
         return _error(request, exc)
 
 
@@ -175,7 +179,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         say(f"stopped: {exc}")
         return EXIT_BAD_FRAME
     except (BrokenPipeError, ConnectionResetError):
-        return 0  # the host went away
+        return 0
     except Exception as exc:
         say(f"stopped: {type(exc).__name__}")
         return EXIT_CONFIGURATION

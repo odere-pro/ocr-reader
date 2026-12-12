@@ -1,4 +1,8 @@
-"""What the dashboard is told by the process that starts it: addresses, the config, and the two things it may ask."""
+"""What the dashboard is told by the process that starts it: addresses, the config, and the two things it may ask.
+
+``config`` holds a ``ReaderConfig``. ``check_model`` is None when there is no model to ask. ``inspector`` is
+None when the inspector cannot be turned on from here.
+"""
 
 from __future__ import annotations
 
@@ -42,9 +46,9 @@ def listens(url: str) -> bool:
 @dataclass(frozen=True)
 class DashboardContext:
     api_docs: str = "http://127.0.0.1:8000/docs"
-    config: Any = None  # a ReaderConfig
+    config: Any = None
     config_source: str = ""
     config_change: str = "Change them in the config file and restart the servers."
-    check_model: Callable[[], tuple[bool, str]] | None = None  # None: there is no model to ask
-    inspector: InspectorSwitch | None = None  # None: it cannot be turned on from here
+    check_model: Callable[[], tuple[bool, str]] | None = None
+    inspector: InspectorSwitch | None = None
     inspector_url: str = "http://127.0.0.1:6274/"

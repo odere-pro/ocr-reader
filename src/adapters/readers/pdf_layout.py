@@ -2,6 +2,12 @@
 
 Lines are rebuilt from word y-positions; cells from horizontal gaps; columns from the header row found by the
 standard aliases. Cells are assigned to the header column they overlap most, which handles right-aligned amounts.
+
+A column gap is wider than a space or a thousands separator and narrower than a column gap. An amount can
+continue after a space, as in ``-21 304,16``. The body is the following lines until a vertical gap much larger
+than the usual line spacing (footer, notes). Free-text lines after the last transaction are footer or info
+text, not table rows. The layout keeps closing-balance lines. Rotated text (watermarks, stamps) would
+interleave with the table lines, so only upright characters stay.
 """
 
 from __future__ import annotations
@@ -56,7 +62,7 @@ def _lines(words: list[dict[str, Any]]) -> list[Line]:
     for row in rows:
         row.sort(key=lambda w: w["x0"])
         size = median(w["bottom"] - w["top"] for w in row) or 8.0
-        gap = max(4.0, size * 0.9)  # wider than a space or a thousands separator, narrower than a column gap
+        gap = max(4.0, size * 0.9)
         cells: list[Cell] = []
         for w in row:
             word = (w["text"], w["x0"], w["x1"])
@@ -115,7 +121,7 @@ def _split_at_columns(cell: Cell, header: list[Cell]) -> list[Cell]:
     for k in range(1, len(words)):
         prev_end, nxt = words[k - 1][2], words[k]
         column_starts_here = any(prev_end < x <= nxt[1] + 1.0 for x in starts)
-        amount_continues = words[k - 1][0][-1:].isdigit() and _GROUP_RE.match(nxt[0])  # "-21 304,16"
+        amount_continues = words[k - 1][0][-1:].isdigit() and _GROUP_RE.match(nxt[0])
         if column_starts_here and not amount_continues:
             part = words[start:k]
             out.append(Cell(" ".join(w[0] for w in part), part[0][1], part[-1][2], part))
@@ -142,7 +148,6 @@ def tables_from_words(words: list[dict[str, Any]], page: int) -> list[SourceTabl
         if len(header) < 3 or alias_mapping([c.text for c in header]) is None:
             i += 1
             continue
-        # Body: following lines until a vertical gap much larger than the usual line spacing (footer, notes).
         body: list[Line] = []
         spacing = lines[i].size * 2.2
         prev_top = lines[i].top
@@ -158,11 +163,8 @@ def tables_from_words(words: list[dict[str, Any]], page: int) -> list[SourceTabl
             j += 1
         for line in body:
             line.cells = [part for c in line.cells for part in _split_at_columns(c, header)]
-        # Free-text lines after the last transaction are footer/info text, not table rows.
         last = max((n for n, ln in enumerate(body) if any(_DATE_RE.search(c.text) for c in ln.cells)), default=-1)
-        body = body[: last + 1] + [
-            ln for ln in body[last + 1 :] if any(_AMOUNT_RE.match(c.text) for c in ln.cells)
-        ]  # keep closing-balance lines
+        body = body[: last + 1] + [ln for ln in body[last + 1 :] if any(_AMOUNT_RE.match(c.text) for c in ln.cells)]
         columns = _columns(header, body)
         rows = []
         for line in body:
@@ -183,7 +185,6 @@ def _horizontal(char: dict[str, Any]) -> bool:
 
 
 def page_tables(plumber_page: Any, page: int) -> list[SourceTable]:
-    # Rotated text (watermarks, stamps) would interleave with the table lines: keep upright characters only.
     upright = plumber_page.filter(lambda o: o.get("object_type") != "char" or _horizontal(o))
     words = upright.extract_words(x_tolerance=1.5, y_tolerance=2, keep_blank_chars=False)
     return tables_from_words(words, page)

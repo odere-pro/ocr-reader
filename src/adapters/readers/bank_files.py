@@ -1,5 +1,10 @@
 # pii-scan: synthetic
-"""What CAMT.053, OFX and MT940 share: amounts as printed, account ids, joining one account's statements."""
+"""What CAMT.053, OFX and MT940 share: amounts as printed, account ids, joining one account's statements.
+
+``_NO_DATE`` looks like a date to the normaliser and never is one, so its row is a parse error. The statements
+of one account are consecutive. When neither balance, or both, match and the dates do not tell, the opening
+balance is a guess. A group lends its currency only to join, so the printed currency comes from the pages.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +24,7 @@ OPENING, CLOSING = OPENING_LABEL, "Closing balance"
 _THREE_DECIMALS = re.compile(r"\.\d{3}$")
 _BIC_RE = re.compile(r"[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?")
 _UNREADABLE = "unreadable:"
-_NO_DATE = "0000-00-00"  # looks like a date to the normaliser and never is one, so its row is a parse error
+_NO_DATE = "0000-00-00"
 _MAX_SHOWN = 40
 
 
@@ -101,9 +106,6 @@ def statement_page(number: int, statement: BankStatement) -> DocPage:
     )
 
 
-# ------------------------------------------------------------------ consecutive statements of one account
-
-
 def _is_balance_row(row: dict[str, str], label: str) -> bool:
     return row["Description"] == label and not row["Date"] and not row["Amount"]
 
@@ -169,7 +171,7 @@ def join_statements(pages: list[DocPage]) -> list[DocPage]:
     if len(totals) != len(filled):
         return pages
     forward, backward = _chains(filled, totals), _chains(filled[::-1], totals[::-1])
-    if forward == backward:  # neither, or both and the dates do not tell: which balance is the opening is a guess
+    if forward == backward:
         return pages
     first, last = (filled[0], filled[-1]) if forward else (filled[-1], filled[0])
     joined = [_without_balance_rows(p, opening=p is not first, closing=p is not last) if p.tables else p for p in pages]
@@ -183,7 +185,7 @@ def join_accounts(pages: list[DocPage]) -> list[DocPage]:
     if not groups:
         return join_statements(pages)
     joined = {p.number: (g.pages, join_statements(g.pages)) for g in groups for p in g.pages}
-    printed = {p.number: p.currency for p in pages}  # a group lends its currency only to join
+    printed = {p.number: p.currency for p in pages}
     out = []
     for p in pages:
         before, after = joined.get(p.number, ([p], [p]))

@@ -1,6 +1,11 @@
 """Filtered pages of the ``events`` table, newest first. Used by the dashboard and the debug skill.
 
-A page is cut by event id, not by a row count, so events that arrive meanwhile never move it."""
+A page is cut by event id, not by a row count, so events that arrive meanwhile never move it.
+
+Fields are stored as ASCII JSON, so the text search looks for the text as JSON writes it. The character ``~``
+sorts after every time that starts with ``until``. When fewer than a page are newer, the first page shows them
+all.
+"""
 
 from __future__ import annotations
 
@@ -55,7 +60,7 @@ class EventFilter:
         if self.trace:
             pair = f'"trace_id": {json.dumps(self.trace)}'
             parts.append(("fields_json LIKE ? ESCAPE '!'", [f"%{like(pair)}%"]))
-        if self.text:  # fields are stored as ASCII JSON, so look for the text as JSON writes it
+        if self.text:
             stored = json.dumps(self.text)[1:-1]
             parts.append(
                 (
@@ -95,7 +100,7 @@ def time_parts(column: str, since: str, until: str) -> list[tuple[str, list[Any]
     if since:
         parts.append((f"{column} >= ?", [since]))
     if until:
-        parts.append((f"{column} <= ?", [f"{until}~"]))  # "~" sorts after every time that starts with ``until``
+        parts.append((f"{column} <= ?", [f"{until}~"]))
     return parts
 
 
@@ -125,7 +130,7 @@ def event_page(
             page = rows[size - 1 :: -1]
             older = bool(_select(conn, flt, "id < ?", page[-1]["id"], "DESC", 1))
             return EventPage(page, newer=True, older=older)
-        before = None  # fewer than a page are newer: the first page shows them all
+        before = None
     rows = _select(conn, flt, "id < ?", before, "DESC", size + 1)
     newer = before is not None and bool(_select(conn, flt, "id >= ?", before, "ASC", 1))
     return EventPage(rows[:size], newer=newer, older=len(rows) > size)

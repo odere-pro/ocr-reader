@@ -18,9 +18,10 @@ def _dec(value: Decimal | None, mark: str = ".") -> str:
 
 
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
-# Unicode categories: control and format characters (U+200B, a BOM), and marks that need a letter before them.
 _INVISIBLE = ("Cc", "Cf", "Mn", "Me")
-_FILLERS = tuple(map(chr, (0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0)))  # letters and a symbol that show nothing
+"""Control and format characters, such as U+200B and a BOM, and marks that need a letter before them."""
+_FILLERS = tuple(map(chr, (0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0)))
+"""Letters and a symbol that show nothing."""
 
 
 def _first_visible(value: str) -> str:
@@ -32,7 +33,10 @@ def _first_visible(value: str) -> str:
 
 
 def _runs_as_formula(text: str) -> bool:
-    # Spreadsheets skip leading whitespace and invisible characters, so " =1+1" still runs as a formula.
+    """True when a spreadsheet runs ``text`` as a formula.
+
+    Spreadsheets skip leading whitespace and invisible characters, so " =1+1" also runs as a formula.
+    """
     return bool(text) and (text[0] in _FORMULA_PREFIXES or _first_visible(text) in _FORMULA_PREFIXES)
 
 
@@ -128,7 +132,8 @@ class Dialect:
     name: str
     delimiter: str
     decimal: str
-    columns: tuple[tuple[str, str], ...]  # (output header, standard field)
+    columns: tuple[tuple[str, str], ...]
+    """Output header and standard field."""
 
 
 DIALECTS = {
@@ -167,7 +172,6 @@ def dialect_csv(report: StatementReport, dialect: str | Dialect, account: int | 
             if isinstance(v, Decimal):
                 row.append(_dec(v, d.decimal))
             elif v is None:
-                # Value date missing: Handelsbanken-style exports repeat the booking date.
                 row.append(t.booking_date.isoformat() if f == "value_date" else "")
             else:
                 row.append(v.isoformat() if hasattr(v, "isoformat") else _safe_text(str(v)))

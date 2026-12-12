@@ -6,14 +6,16 @@ import re
 from typing import Any
 
 PRIVATE_ERROR_CODES = ("internal", "storage_error", "untrusted_server")
-# An absolute path: in quotes, or bare up to the next delimiter (a space only inside it). Not a URL, a date or "a/b".
 _START = r"(?:file://)?(?:~?/|[A-Za-z]:[\\/]|\\\\)"
+"""An absolute path in quotes, or bare up to the next delimiter. A space stays inside a quoted path only. A URL, a date
+or "a/b" is not a path."""
 _CHAR = r"""[^\s'",;:)\]]"""
 _PATH = re.compile(
     rf"""(['"])({_START}(?:(?!\1).)+)\1"""
     rf"""|(?<![\w/.~])(?!(?<=:)//)({_START}{_CHAR}+(?:(?: (?:(?!/){_CHAR})+){{1,3}}/{_CHAR}*)*)"""
 )
-_MODEL_ROUTES = ("/api/", "/v1/")  # of the model server, not of the host
+_MODEL_ROUTES = ("/api/", "/v1/")
+"""Routes of the model server, not of the host."""
 
 
 def _last_part(match: re.Match[str]) -> str:

@@ -1,3 +1,7 @@
+"""The request pins sampling, so the penalties of a Modelfile (for example presence_penalty 1.5) never reach
+repeated ledger tokens. One model name can deliver two builds, and the benchmark rejected the second kind (see
+docs/models.md). A non-thinking model rejects the ``think`` flag, so the client retries once without it."""
+
 from __future__ import annotations
 
 import base64
@@ -6,14 +10,12 @@ from typing import Any, Literal
 
 from adapters.models.http import DEFAULT_ALLOWED_HOSTS, HttpProvider, ProviderError, VisionResult
 
-# Pin sampling so a Modelfile's own penalties (e.g. presence_penalty 1.5) never reach repeated ledger tokens.
 SAMPLING_PINS: dict[str, float | int] = {
     "presence_penalty": 0,
     "frequency_penalty": 0,
     "repeat_penalty": 1.0,
     "seed": 0,
 }
-# docs/models.md: one name can deliver either build; the benchmark rejected the second kind.
 MEASURED_BUILD = ("gguf", "Q4_K_M")
 REJECTED_BUILDS = ("nvfp4", "mlx", "safetensors")
 
@@ -64,7 +66,6 @@ class OllamaProvider(HttpProvider):
         try:
             data = self._request("POST", "/api/chat", body)
         except ProviderError as exc:
-            # Non-thinking models reject the "think" flag; retry once without it.
             if "think" not in body or "thinking" not in str(exc).lower():
                 raise
             body.pop("think")

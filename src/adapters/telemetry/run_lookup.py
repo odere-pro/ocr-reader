@@ -1,4 +1,7 @@
-"""Reads of the run database the service needs: one run by id, and whether the database takes work."""
+"""Reads of the run database the service needs: one run by id, and whether the database takes work.
+
+The flush callback drains an async writer first, so a run is readable as soon as parse returns.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ class SqliteRunLookup:
 
     def __init__(self, path: Path, flush: Callable[[], None] | None = None) -> None:
         self.path = path
-        self._flush = flush  # drains an async writer first, so a run is readable as soon as parse returns
+        self._flush = flush
 
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         if self._flush is not None:

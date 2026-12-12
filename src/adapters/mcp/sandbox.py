@@ -2,6 +2,8 @@
 
 A path is resolved with ``Path.resolve(strict=True)`` (``..`` and symlinks followed, the target must exist) and must
 then sit inside a resolved root. Bytes are read from the resolved path, so a swapped symlink cannot redirect the read.
+
+A path can fail by being missing, by permission or by a symlink loop.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ class PathSandbox:
             path = self.roots[0] / path
         try:
             real = path.resolve(strict=True)
-        except (OSError, RuntimeError) as exc:  # missing, permission, symlink loop
+        except (OSError, RuntimeError) as exc:
             raise InvalidRequest("file not found or not readable inside the allowed roots") from exc
         if not any(real.is_relative_to(root) for root in self.roots):
             raise InvalidRequest("path is outside the allowed roots")

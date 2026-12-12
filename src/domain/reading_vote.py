@@ -22,7 +22,8 @@ from domain.document import SourceTable
 
 _DATE = re.compile(r"\d{2,4}[-./]\d{1,2}[-./]\d{1,4}")
 _AMOUNT = re.compile(r"[-−+]?\d[\d.,']*[.,]\d{2}")  # noqa: RUF001  intentional: the Unicode minus is a sign
-_FLAG_MAX = 2  # a column whose cells are all this short (D/C, +/-) is a sign column: not voted
+_FLAG_MAX = 2
+"""A column whose cells are all this short, such as D/C or +/-, is a sign column. The vote skips it."""
 
 
 def _text(cell: str) -> str:
@@ -35,8 +36,10 @@ def _money(cell: str) -> str:
 
 @dataclass(frozen=True)
 class _Roles:
-    date: int | None  # the first date column (booking date): aligns rows, not voted
-    money: frozenset[int]  # amount, balance and sign columns: align rows, not voted
+    date: int | None
+    """The first date column, the booking date. It aligns rows and takes no vote."""
+    money: frozenset[int]
+    """Amount, balance and sign columns. They align rows and take no vote."""
 
     def voted(self, width: int) -> list[int]:
         return [c for c in range(width) if c != self.date and c not in self.money]
@@ -95,12 +98,16 @@ class _Reading:
 
 @dataclass(frozen=True)
 class Vote:
-    tables: list[SourceTable]  # the first reading, each voted cell replaced by its strict majority
-    disagreements: list[str]  # every cell the readings did not agree on, with its tally and outcome
-    tied: bool  # some cell has no strict majority: a further reading may decide it
+    tables: list[SourceTable]
+    """The first reading, with each voted cell replaced by its strict majority."""
+    disagreements: list[str]
+    """Every cell that the readings did not agree on, with its tally and outcome."""
+    tied: bool
+    """True when some cell has no strict majority. A further reading may decide it."""
 
 
-FIRST = "page"  # the full-page reading's name in the tallies
+FIRST = "page"
+"""The name of the full-page reading in the tallies."""
 
 
 def _tally(values: list[tuple[str, str]]) -> tuple[str | None, str]:
@@ -132,7 +139,7 @@ def _vote_table(table: SourceTable, others: list[_Reading]) -> tuple[SourceTable
     rows, notes, tied = [], [], False
     for i, row in enumerate(table.rows):
         if roles.date is None or not any(ch.isdigit() for ch in _key(row, roles)[0]):
-            rows.append(row)  # not a dated transaction row (a summary line, a header repeat): not voted
+            rows.append(row)
             continue
         partners = [(o.name, p) for o in others if (p := o.partner(row, roles)) is not None]
         voted, row_notes, row_tied = _vote_row(row, partners, roles, f"table {table.index} row {i + 1}")

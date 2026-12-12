@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from domain.document import DocPage, SourceTable
-from domain.input_quality import LOW_DPI as LOW_DPI  # re-exported: readers
+from domain.input_quality import LOW_DPI as LOW_DPI
 from domain.input_quality import PageQuality, input_quality_gate, zoom_skip_reason
 from domain.left_out import ROWS_LEFT_OUT, left_out_gates
 from domain.mapping import ColumnMapping, RawRow, apply_mapping
@@ -23,8 +23,8 @@ from domain.statement_gates import MULTI_ACCOUNT, STATEMENTS_DISTINCT, distinct_
 if TYPE_CHECKING:
     from domain.recipe import RecipeRun
 
-# Up to two leading tokens with a digit (a reference like "2021-123456") may stand before the date; words may not.
 _TXN_DATE = re.compile(r"(?:\S*\d\S*\s+){0,2}?(?<!\d)\d{2,4}[-./]\d{1,2}[-./]\d{1,4}(?!\d)")
+"""Up to two leading tokens with a digit, such as "2021-123456", may stand before the date. Words may not."""
 _TXN_AMOUNT = re.compile(r"[-−]?\d[\d  .,']*[.,]\d{2}(?!\d)")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 
 
@@ -41,7 +41,6 @@ def count_transaction_lines(text: str) -> int:
 
 
 MODEL_ROWS = "model_rows_verified"
-# Gates about reading the document (a better recipe can't fix these; a re-read or a person can).
 READING_GATES = frozenset(
     {
         "all_pages_read",
@@ -55,6 +54,7 @@ READING_GATES = frozenset(
         ROWS_LEFT_OUT,
     }
 )
+"""Gates about reading the document. A better recipe cannot fix them. A re-read or a person can."""
 
 
 def sum_verified(n: Normalised) -> bool | None:
@@ -159,8 +159,6 @@ def evaluate(
 def failures(gates: list[Gate]) -> list[str]:
     return [f"{g.name}: {g.detail}" if g.detail else g.name for g in gates if not g.passed]
 
-
-# ------------------------------------------------------------------ the zoomed reading
 
 TEXT_FIELDS = ("booking_date", "value_date", "description", "counterparty", "reference", "bank_reference")
 MONEY_FIELDS = ("amount", "debit", "credit", "direction", "balance")

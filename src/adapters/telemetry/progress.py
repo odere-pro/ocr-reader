@@ -1,4 +1,9 @@
-"""Jobs in progress, read from their events: which stage, which page, and when they were last heard of."""
+"""Jobs in progress, read from their events: which stage, which page, and when they were last heard of.
+
+``STALLED_S`` is the model's read timeout (600 s) and a margin. ``SAVING`` is the stage between the last stage
+and the end. ``reading`` is a further reading of the page: retry, band-1, and so on. A reset can come between
+the two queries, so the result can be empty.
+"""
 
 from __future__ import annotations
 
@@ -8,11 +13,11 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-STALLED_S = 660.0  # the model's read timeout (600 s) and a margin
+STALLED_S = 660.0
 FORGET_AFTER = timedelta(hours=24)
 MAX_JOBS = 50
 RUNNING, STALLED, CANCELLING = "running", "stalled", "cancelling"
-SAVING = "save"  # between the last stage and the end
+SAVING = "save"
 
 UNFINISHED = (
     "SELECT s.run_id FROM events s WHERE s.event = 'job.started' AND s.ts >= :oldest"
@@ -34,7 +39,7 @@ class ActiveJob:
     page: int | None = None
     pages_done: int | None = None
     pages_total: int | None = None
-    reading: str | None = None  # a further reading of the page: retry, band-1, ...
+    reading: str | None = None
     elapsed_s: float = 0.0
     quiet_s: float = 0.0
     state: str = RUNNING
@@ -87,7 +92,7 @@ def oldest(now: datetime) -> dict[str, str]:
 def _job(conn: sqlite3.Connection, run_id: str, now: datetime, stalled_s: float) -> ActiveJob | None:
     sql = "SELECT ts, event, job_id, fields_json FROM events WHERE run_id = ? ORDER BY id"
     rows = conn.execute(sql, (run_id,)).fetchall()
-    if not rows:  # a reset came between the two queries
+    if not rows:
         return None
     job = ActiveJob(run_id, rows[0]["job_id"], None, rows[0]["ts"], rows[-1]["ts"])
     for row in rows:
