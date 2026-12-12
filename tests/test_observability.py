@@ -398,7 +398,6 @@ def test_async_store_emit_does_not_block_on_locked_db_and_flushes_on_close(tmp_p
 
 @pytest.mark.req("REQ-24")
 def test_async_store_drops_and_counts_on_overflow(tmp_path):
-    import time
 
     from adapters.telemetry.sqlite import AsyncRunStore
 
@@ -407,7 +406,6 @@ def test_async_store_drops_and_counts_on_overflow(tmp_path):
     other = _lock_db(db)
     for i in range(10):
         store.emit("e", run_id=f"r{i}")
-    time.sleep(0.05)  # lint-tests: ok lets the writer meet the locked database
     other.execute("ROLLBACK")
     other.close()
     store.close()

@@ -27,6 +27,7 @@ def test_a_model_call_is_recorded_with_names_and_numbers_only():
             "outcome": "ok",
         }
     ]
+    assert seen[0].seconds >= 0
 
 
 @pytest.mark.req("REQ-24")
@@ -51,3 +52,11 @@ def test_a_failed_record_never_fails_the_model_call():
     with timed("draft_recipe", "qwen3.5:latest", broken) as usage:
         usage.tokens(1, 1)
     assert usage.tokens_in == 1
+
+
+@pytest.mark.req("REQ-13")
+def test_a_model_name_the_record_refuses_never_fails_the_model_call():
+    seen: list[AuditEvent] = []
+    with timed("vision", "a model name with spaces", seen.append) as usage:
+        usage.tokens(4, 2)
+    assert (usage.tokens_in, seen) == (4, [])

@@ -147,9 +147,9 @@ def test_a_log_that_cannot_be_written_changes_no_answer(failing: bool):
 
 @pytest.mark.req("REQ-24")
 def test_a_refused_server_does_not_report_the_tokens_of_the_call_before():
-    """Fake."""
-
     class Refuses:
+        """A fake server that refuses each call."""
+
         calls = 0
 
         def check(self) -> None:

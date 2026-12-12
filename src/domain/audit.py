@@ -6,10 +6,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-ModelName = Annotated[str, StringConstraints(pattern=r"^[\w.:/@+-]{0,120}$")]
+ModelName = Annotated[str, StringConstraints(pattern=r"^[\w.:/@+-]{1,120}$")]
 """A model tag such as ``qwen3.5:latest``. Spaces and free text do not match."""
 OutcomeCode = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
 """``ok`` or a stable error code from ``domain.errors``."""
+
+
+ModelRole = Literal["vision", "identify_bank", "draft_recipe"]
+"""What the model is asked to do. Each model call has one role."""
 
 
 class AuditEvent(BaseModel):
@@ -17,7 +21,7 @@ class AuditEvent(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    role: Literal["vision", "identify_bank", "draft_recipe"]
+    role: ModelRole
     model: ModelName
     page: int | None = Field(default=None, ge=1)
     tokens_in: int | None = Field(default=None, ge=0)

@@ -20,6 +20,8 @@ from typing import Any
 
 import pytest
 
+from tests.waiting import wait_until
+
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "tests" / "corpus"
 PYTHON = "/opt/python/bin/python3.12"
@@ -474,8 +476,7 @@ def test_turning_off_ends_what_the_inspector_started(stack: None):
     escape = f"require('child_process').spawn(process.execPath, ['-e', {json.dumps(listen)}], {{detached: true, stdio: 'ignore'}}).unref()"
     compose("exec", "-T", "inspector", NODE, "-e", escape)
     up = "require('net').connect(6299, '127.0.0.1').on('connect', () => {console.log('up'); process.exit()}).on('error', () => {})"
-    time.sleep(1)  # lint-tests: ok polls a real container
-    assert compose("exec", "-T", "inspector", NODE, "-e", up).strip() == "up"
+    assert wait_until(lambda: compose("exec", "-T", "inspector", NODE, "-e", up).strip() == "up", 10, poll_s=0.5)
     click("/inspector/off")
     wait_for("It is off.")
     assert compose("exec", "-T", "inspector", NODE, "-e", up).strip() == ""
@@ -544,7 +545,7 @@ def test_parse_dashboard_logs_and_worker_runs_work_together(stack: None):
 def test_no_document_content_is_kept_or_logged(stack: None):
     upload(CSV, f"{CANARY}.csv")
     upload(b"%PDF-1.7 " + CANARY.encode(), "b.pdf")
-    time.sleep(1)  # lint-tests: ok polls a real container
+    time.sleep(1)  # lint-tests: ok the dashboard stores uploads in the background and shows no done signal
     code = "import pathlib, sys; sys.stdout.write(''.join(p.read_bytes().decode('latin-1') for p in pathlib.Path('/data').iterdir()))"
     stored = compose("exec", "-T", "dash", PYTHON, "-c", code)
 

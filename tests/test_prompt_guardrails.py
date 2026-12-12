@@ -43,7 +43,7 @@ def test_vision_prompts_are_for_bank_statements_not_annual_reports():
     assert "EMBEDDED TEXT LAYER" not in prompts.VISION_BALANCE_REPAIR_SYSTEM
 
 
-@pytest.mark.req("REQ-25")
+@pytest.mark.req("REQ-05")
 def test_prompt_routing_scan_photo_digital_repair():
     """The short text has fewer than 100 characters."""
     p = prompts.get_profile("qwen3.5:latest")

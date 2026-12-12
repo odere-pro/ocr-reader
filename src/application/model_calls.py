@@ -7,21 +7,19 @@ import logging
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any
 
-from domain.audit import AuditEvent
+from domain.audit import AuditEvent, ModelRole
 from domain.errors import classify
 
 if TYPE_CHECKING:
-    from typing import Any
-
     from application.pipeline import _Job
 
 _log = logging.getLogger("ocr_reader")
 NOT_ASKED = frozenset({"model_unavailable", "untrusted_server", "configuration", "cancelled", "timeout"})
 """The model was not reached, not trusted, not local, or the job ended first. The log holds these calls. The call count
 does not."""
-Role = Literal["vision", "identify_bank", "draft_recipe"]
+Role = ModelRole
 
 
 ModelCall = AuditEvent
@@ -30,14 +28,17 @@ OnCall = Callable[[ModelCall], object]
 
 
 class AuditWriter:
-    """Hands each audit record to the job. A failure to record never fails the model call."""
+    """Hands each audit record to the job. A failure to record never fails the model call.
+
+    A field that the record refuses, such as a model name with a space, gives a warning in the log and no record.
+    """
 
     def __init__(self, on_call: OnCall) -> None:
         self._on_call = on_call
 
-    def write(self, event: AuditEvent) -> None:
+    def write(self, **fields: Any) -> None:
         try:
-            self._on_call(event)
+            self._on_call(AuditEvent.model_validate(fields))
         except Exception:
             _log.warning("model call not recorded", exc_info=True)
 
@@ -69,7 +70,7 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
     finally:
         if outcome:
             seconds = round(time.monotonic() - start, 3)
-            call = AuditEvent(
+            AuditWriter(on_call).write(
                 role=role,
                 model=usage.model,
                 page=page,
@@ -78,7 +79,6 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
                 seconds=seconds,
                 outcome=outcome,
             )
-            AuditWriter(on_call).write(call)
 
 
 class ModelCallCounter:

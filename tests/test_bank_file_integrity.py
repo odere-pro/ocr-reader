@@ -46,7 +46,7 @@ def _ofx_txn(amount: str, posted: str = "20260902", extra: str = "") -> str:
     return f"<STMTTRN><DTPOSTED>{posted}<TRNAMT>{amount}<FITID>X{amount}<NAME>BAD{extra}</STMTTRN>"
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-13")
 @pytest.mark.parametrize(
     "entry",
     ["240102D12.34NTRF", "240102D1.234,56NTRF", "240102D1,234,56NTRF", "240102D1 234,56NTRF", "240102D12'345,00NTRF",
