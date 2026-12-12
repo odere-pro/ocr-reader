@@ -1,5 +1,3 @@
-"""Cheap checks that catch model mistakes without another LLM call."""
-
 from __future__ import annotations
 
 import re
@@ -9,13 +7,11 @@ from collections.abc import Set as AbstractSet
 from domain.document import SourceTable
 from domain.markdown_tables import Table
 
-# A number with optional thousand groups (",", ".", space, NBSP, apostrophe) and decimals.
-# The (?!\d) stops "2023 2022" from being read as one number.
 _GROUPED = re.compile(r"\d+(?:[.,  ']\d{3}(?!\d))*(?:[.,]\d+)?")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 _PLAIN = re.compile(r"\d+(?:[.,]\d+)*")
 MAX_LISTED = 10
 
-Cell = tuple[int, int, int]  # (table index, data row offset from 0, column)
+Cell = tuple[int, int, int]
 
 
 def number_digits(token: str) -> str:
@@ -23,7 +19,6 @@ def number_digits(token: str) -> str:
 
 
 def text_numbers(text: str) -> set[str]:
-    """All numbers in the text layer, compared by their digits only."""
     return {number_digits(m.group()) for rx in (_GROUPED, _PLAIN) for m in rx.finditer(text)}
 
 
@@ -34,13 +29,12 @@ def has_unknown_number(cell: str, known: AbstractSet[str]) -> bool:
 def check_numbers(
     tables: Sequence[Table | SourceTable], text_layer: str, exempt: AbstractSet[Cell] = frozenset()
 ) -> list[str]:
-    """``exempt``: cells another check has proven (``chain_proof``), not compared with the text layer."""
     known = text_numbers(text_layer)
     warnings = []
     for table in tables:
         missing = [
             cell
-            for offset, row in enumerate([table.header, *table.rows], start=-1)  # -1: the header
+            for offset, row in enumerate([table.header, *table.rows], start=-1)
             for column, cell in enumerate(row)
             if (table.index, offset, column) not in exempt and has_unknown_number(cell, known)
         ]

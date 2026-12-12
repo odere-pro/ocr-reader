@@ -1,5 +1,3 @@
-"""The worker on a Unix socket: one connection, the same frames, then the end of the process."""
-
 from __future__ import annotations
 
 import json
@@ -9,7 +7,6 @@ import struct
 import subprocess
 import sys
 import tempfile
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -17,6 +14,7 @@ from typing import Any
 import pytest
 
 from adapters.worker.serve import EXIT_CONFIGURATION
+from tests.waiting import wait_until
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV = b"Date;Description;Amount;Balance\n2026-01-02;ONE;-1,00;9,00\n2026-01-03;TWO;-1,00;8,00\n"
@@ -25,7 +23,7 @@ WAIT_S = 60.0
 
 @pytest.fixture
 def path() -> Iterator[Path]:
-    with tempfile.TemporaryDirectory(dir="/tmp") as folder:  # a socket path has about 100 characters
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         yield Path(folder) / "r.sock"
 
 
@@ -40,18 +38,27 @@ def start(*args: str) -> subprocess.Popen[bytes]:
     )
 
 
+def _try_connect(path: Path) -> socket.socket | None:
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.connect(str(path))
+    except OSError:
+        client.close()
+        return None
+    return client
+
+
 def connect(path: Path) -> socket.socket:
-    end = time.monotonic() + WAIT_S
-    while True:
-        client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        try:
-            client.connect(str(path))
-            return client
-        except OSError:
-            client.close()
-            if time.monotonic() > end:
-                raise
-            time.sleep(0.05)
+    found: list[socket.socket] = []
+
+    def connected() -> bool:
+        client = _try_connect(path)
+        if client is not None:
+            found.append(client)
+        return client is not None
+
+    assert wait_until(connected, WAIT_S), path
+    return found[0]
 
 
 def ask(client: socket.socket, data: bytes = b"", **header: Any) -> dict[str, Any]:
@@ -61,12 +68,13 @@ def ask(client: socket.socket, data: bytes = b"", **header: Any) -> dict[str, An
         return json.loads(stream.read(struct.unpack(">I", stream.read(4))[0]))
 
 
+@pytest.mark.req("REQ-19")
 def test_one_connection_is_served_and_then_the_process_ends(path: Path):
     worker = start("--listen", str(path))
 
     with connect(path) as client:
         assert ask(client, op="hello")["ok"]
-        assert not path.exists()  # a second host is refused at once
+        assert not path.exists()
         assert len(ask(client, CSV, filename="a.csv")["report"]["transactions"]) == 2
         assert ask(client, CSV, filename="b.csv")["ok"]
     out, err = worker.communicate(timeout=WAIT_S)
@@ -75,14 +83,13 @@ def test_one_connection_is_served_and_then_the_process_ends(path: Path):
     assert err == b"ocr-reader worker: ready\n"
 
 
+@pytest.mark.req("REQ-19")
 def test_only_the_owner_and_the_group_may_connect_and_an_old_socket_is_replaced(path: Path):
     with socket.socket(socket.AF_UNIX) as old:
         old.bind(str(path))
     worker = start("--listen", str(path))
     first = path.stat().st_ino
-    end = time.monotonic() + WAIT_S
-    while (not path.exists() or path.stat().st_ino == first) and time.monotonic() < end:
-        time.sleep(0.05)
+    assert wait_until(lambda: path.exists() and path.stat().st_ino != first, WAIT_S)
 
     mode = path.stat().st_mode & 0o777
     connect(path).close()
@@ -91,6 +98,7 @@ def test_only_the_owner_and_the_group_may_connect_and_an_old_socket_is_replaced(
     assert mode == 0o660
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize("args", [("--listen",), ("--listen", "relative.sock"), ("--other", "/x"), ("x",)])
 def test_other_arguments_are_a_configuration_error(args: tuple[str, ...]):
     worker = start(*args)
@@ -100,6 +108,7 @@ def test_other_arguments_are_a_configuration_error(args: tuple[str, ...]):
     assert err == b"ocr-reader worker: stopped: ConfigurationError\n"
 
 
+@pytest.mark.req("REQ-19")
 def test_a_file_in_the_way_is_not_removed(path: Path):
     path.write_text("kept")
     worker = start("--listen", str(path))
@@ -109,6 +118,7 @@ def test_a_file_in_the_way_is_not_removed(path: Path):
     assert path.read_text() == "kept"
 
 
+@pytest.mark.req("REQ-19")
 def test_the_socket_worker_honours_the_csv_reply(path: Path):
     worker = start("--listen", str(path))
 

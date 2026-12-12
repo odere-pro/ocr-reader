@@ -1,5 +1,3 @@
-"""In-memory adapters for tests and for host apps that store results themselves."""
-
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence

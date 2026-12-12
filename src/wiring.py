@@ -1,5 +1,3 @@
-"""Default wiring: config → adapters → ``ParseStatementService``. The composition root of the hexagon."""
-
 from __future__ import annotations
 
 import platform
@@ -40,7 +38,7 @@ def tool_version() -> str:
 def _expand_home(path: Path) -> Path:
     try:
         return path.expanduser()
-    except RuntimeError as exc:  # pydantic turns only ValueError into a validation error
+    except RuntimeError as exc:
         raise ValueError(str(exc)) from exc
 
 
@@ -59,8 +57,7 @@ LoopbackHosts = Annotated[tuple[str, ...], AfterValidator(_loopback_only)]
 class ReaderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # Model server (must be on this machine)
-    provider: Literal["ollama", "openai", "none"] = "ollama"  # none: no model at all, scans fail
+    provider: Literal["ollama", "openai", "none"] = "ollama"
     base_url: str | None = None
     model: LocalModelName = Field(
         default=DEFAULT_MODEL, description="One local model for images and text (docs/adr/0001)."
@@ -74,7 +71,6 @@ class ReaderConfig(BaseModel):
     allowed_model_hosts: LoopbackHosts = ("127.0.0.1", "::1", "localhost")
     think: bool | None = False
 
-    # Reading
     dpi: int = 200
     retry_dpi: int = 300
     max_image_side: int = 2000
@@ -84,7 +80,6 @@ class ReaderConfig(BaseModel):
     max_recipe_revisions: int = Field(default=2, ge=0, le=5)
     learn_recipes: bool = True
 
-    # Storage and telemetry
     out_dir: UserPath = Path("out")
     recipes_dir: UserPath = Field(
         default=Path("~/.ocr-reader/recipes"), validate_default=True, description="Learned recipes (TOML + sample)."
@@ -105,11 +100,7 @@ class ReaderConfig(BaseModel):
     )
     extra_bank_registries: list[UserPath] = Field(default_factory=list)
 
-    # Process-wide offline guard (blocks every non-loopback socket in this process). Off by default for library use
-    # inside a host app; the model clients are loopback-only regardless.
     offline_guard: bool = False
-    # Refuse model ports served by anything but a local model server (an SSH LocalForward on 127.0.0.1 would
-    # otherwise pass the loopback check). Checked before model calls; needs lsof (macOS/Linux).
     verify_model_server: bool = True
     allowed_model_servers: list[str] = Field(
         default_factory=lambda: ["ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server"]
@@ -126,15 +117,12 @@ class ReaderConfig(BaseModel):
 
     @classmethod
     def m1_32gb(cls, **overrides: Any) -> ReaderConfig:
-        """MacBook Pro M1 32 GB: qwen3.5:latest at an 8k context (5.8 GB), short keep-alive."""
         base = {"num_ctx": 8192, "keep_alive": "5m"}
         return cls(**(base | overrides))
 
 
 @dataclass
 class _Models:
-    """The model adapters of one service, and what to close and check with them."""
-
     ocr: Any = None
     llm: Any = None
     provider: Any = None
@@ -144,10 +132,9 @@ class _Models:
 
 
 def _models(cfg: ReaderConfig, ocr: Any, llm: Any) -> _Models:
-    """``ocr`` and ``llm`` as given, and clients of the local model server for what is missing."""
     if cfg.provider == "none":
         return _Models(ocr or NoModelOCR(), llm)
-    from adapters.models import DEFAULT_URLS, make_client  # httpx: only a process that calls a model loads it
+    from adapters.models import DEFAULT_URLS, make_client
     from adapters.models.http import ModelServerCheck, check_model_host, new_http_client
     from adapters.models.local import LocalLanguageModel, LocalVisionOCR, ServerGuard, configure_model_gate
 
@@ -157,7 +144,6 @@ def _models(cfg: ReaderConfig, ocr: Any, llm: Any) -> _Models:
     out = _Models(ocr, llm, guard=guard)
     if ocr is not None and llm is not None:
         return out
-    # One pool for vision and text; each provider sets its own per-request timeout.
     shared = new_http_client(check_model_host(url, tuple(cfg.allowed_model_hosts)))
     common: dict[str, Any] = {
         "num_ctx": cfg.num_ctx,
@@ -180,7 +166,7 @@ def _models(cfg: ReaderConfig, ocr: Any, llm: Any) -> _Models:
 
 
 def _harden(cfg: ReaderConfig) -> None:
-    defusedxml.defuse_stdlib()  # pyright: ignore[reportAttributeAccessIssue]  # safe XML parsing everywhere in this process; idempotent
+    defusedxml.defuse_stdlib()  # type: ignore[attr-defined]
     if cfg.offline_guard and not network_guard_active():
         install_network_guard()
 
@@ -228,7 +214,6 @@ def build_service(
     ocr: Any = None,
     llm: Any = None,
 ) -> ParseStatementService:
-    """Wire the default adapters; pass any port implementation to replace one (tests, host-app storage, …)."""
     cfg = config or ReaderConfig()
     _harden(cfg)
     models = _models(cfg, ocr, llm)
@@ -271,8 +256,6 @@ def build_service(
 
 
 def build_worker_service(config: ReaderConfig | None = None) -> ParseStatementService:
-    """The service of the stdio worker: no model, no run database, no event log, built-in recipes, and nothing kept
-    after a job."""
     cfg = (config or ReaderConfig()).model_copy(
         update={"provider": "none", "offline_guard": True, "learn_recipes": False, "keep_files": "never"}
     )

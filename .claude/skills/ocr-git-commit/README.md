@@ -5,11 +5,11 @@ Write and lint ocr-reader commit messages, and check a commit range before a pus
 ## Get started
 
 ```bash
-uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py --range main..HEAD
+make commit-lint RANGE=main..HEAD
 ```
 
 - **Problem:** plan ids, PII and AI trailers in commits are hard to remove once pushed.
-- **Arguments:** `--file PATH` (or `-` for stdin) or `--range REV..REV`; `--root PATH` for another checkout.
+- **Arguments:** `make commit-lint FILE=PATH` or `RANGE=REV..REV`. The script alone takes `--file`, `--range` and `--root`.
 - **Claude loads it:** before any git commit, or to check history before a push.
 - **Test:** `make test-skills SKILL=ocr-git-commit`.
 
@@ -18,6 +18,6 @@ uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py --range main.
 ```text
 ocr-git-commit/
   SKILL.md                    # what Claude runs
-  scripts/commit_lint.py      # message and range lint, JSON out
+  scripts/commit_lint.py      # ocr-reader rules the kit lints do not hold, JSON out
   scripts/commit_lint_test.py # its test
 ```

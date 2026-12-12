@@ -1,5 +1,3 @@
-"""``BankRegistry`` adapter backed by a TOML file (built-in ``registry.toml`` plus optional user files)."""
-
 from __future__ import annotations
 
 import re

@@ -1,5 +1,3 @@
-"""Reads of the run database the service needs: one run by id, and whether the database takes work."""
-
 from __future__ import annotations
 
 import json
@@ -12,11 +10,9 @@ from adapters.telemetry.sqlite import open_read_only
 
 
 class SqliteRunLookup:
-    """``RunLookup`` over the run store's database: a short read-only connection per call (WAL: no writer lock)."""
-
     def __init__(self, path: Path, flush: Callable[[], None] | None = None) -> None:
         self.path = path
-        self._flush = flush  # drains an async writer first, so a run is readable as soon as parse returns
+        self._flush = flush
 
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         if self._flush is not None:
@@ -32,8 +28,6 @@ class SqliteRunLookup:
 
 
 class SqliteReadinessCheck:
-    """``ReadinessCheck``: the run DB opens in WAL mode and takes a write and a read within a short busy timeout."""
-
     name = "run_db"
 
     def __init__(self, path: Path, *, timeout_s: float = 2.0) -> None:

@@ -1,5 +1,3 @@
-"""``ParseOptions`` from an interface's arguments: None keeps the default, a bad value is an ``InvalidRequest``."""
-
 from __future__ import annotations
 
 import math
@@ -24,7 +22,7 @@ def checked_options(**given: Any) -> ParseOptions:
     values = {k: v for k, v in given.items() if v is not None}
     checked_currency(values.get("default_currency"))
     timeout_s = values.get("timeout_s")
-    if timeout_s is not None and not (math.isfinite(timeout_s) and timeout_s > 0):  # 0 would mean no limit
+    if timeout_s is not None and not (math.isfinite(timeout_s) and timeout_s > 0):
         raise InvalidRequest("timeout_s must be a number of seconds over 0")
     try:
         return ParseOptions(**values)

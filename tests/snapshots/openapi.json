@@ -1,0 +1,1038 @@
+{
+  "components": {
+    "schemas": {
+      "AccountQuality": {
+        "additionalProperties": false,
+        "description": "The gates of one account of a file with several: names, counts and results. Details: the file's own gates.",
+        "properties": {
+          "balance_check": {
+            "$ref": "#/components/schemas/BalanceCheck"
+          },
+          "data_verified": {
+            "default": false,
+            "title": "Data Verified",
+            "type": "boolean"
+          },
+          "date_check": {
+            "$ref": "#/components/schemas/DateCheck"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/Gate"
+            },
+            "title": "Gates",
+            "type": "array"
+          },
+          "index": {
+            "description": "Index into the report's ``accounts``. The file's gate details count from 1.",
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "rows": {
+            "default": 0,
+            "title": "Rows",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "needs_review"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "status"
+        ],
+        "title": "AccountQuality",
+        "type": "object"
+      },
+      "BalanceCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "breaks": {
+            "default": 0,
+            "title": "Breaks",
+            "type": "integer"
+          },
+          "details": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "links": {
+            "default": 0,
+            "title": "Links",
+            "type": "integer"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          }
+        },
+        "title": "BalanceCheck",
+        "type": "object"
+      },
+      "BankInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "bic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bic"
+          },
+          "confidence": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 3166-1 alpha-2.",
+            "title": "Country"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable id of a registered bank; never renamed.",
+            "title": "Key"
+          },
+          "method": {
+            "default": "none",
+            "description": "rule = registry evidence; model = named by the model; recipe = the format's recipe.",
+            "enum": [
+              "rule",
+              "model",
+              "recipe",
+              "none"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "BankInfo",
+        "type": "object"
+      },
+      "Body_inspect_v1_statements_inspect_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_v1_statements_inspect_post",
+        "type": "object"
+      },
+      "Body_parse_v1_statements_parse_post": {
+        "properties": {
+          "day_first": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day First"
+          },
+          "default_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Currency"
+          },
+          "dialects": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dialects"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "force_ocr": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force Ocr"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "timeout_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout S"
+          },
+          "use_agents": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use Agents"
+          },
+          "use_cache": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use Cache"
+          },
+          "wide": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wide"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_parse_v1_statements_parse_post",
+        "type": "object"
+      },
+      "DateCheck": {
+        "additionalProperties": false,
+        "description": "Dates the balance chain can't verify: order, value-date gap, statement period.",
+        "properties": {
+          "checked": {
+            "default": 0,
+            "title": "Checked",
+            "type": "integer"
+          },
+          "details": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "flagged": {
+            "default": 0,
+            "title": "Flagged",
+            "type": "integer"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          }
+        },
+        "title": "DateCheck",
+        "type": "object"
+      },
+      "Gate": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable": {
+            "default": true,
+            "title": "Applicable",
+            "type": "boolean"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "passed"
+        ],
+        "title": "Gate",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InspectResult": {
+        "additionalProperties": false,
+        "description": "What a file is, before any parsing: format, size, rule-detected bank and the transaction table's header.",
+        "properties": {
+          "bank": {
+            "$ref": "#/components/schemas/BankInfo"
+          },
+          "data_rows": {
+            "default": 0,
+            "description": "Rows in the main transaction table layout.",
+            "title": "Data Rows",
+            "type": "integer"
+          },
+          "delimiter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delimiter"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "file_type": {
+            "title": "File Type",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "header": {
+            "description": "Header of the main transaction table; [] if none.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Header",
+            "type": "array"
+          },
+          "mime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mime"
+          },
+          "needs_ocr_pages": {
+            "description": "Pages that only a vision model can read.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Needs Ocr Pages",
+            "type": "array"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "tables": {
+            "default": 0,
+            "description": "Tables found without a model (sheets, CSV, PDF text layer).",
+            "title": "Tables",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "filename",
+          "file_type",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "InspectResult",
+        "type": "object"
+      },
+      "Quality": {
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "description": "One per account of a file with several, else empty. The file's own gates pass when every account's do; its counts are sums.",
+            "items": {
+              "$ref": "#/components/schemas/AccountQuality"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cell accuracy vs ground truth; only when one was supplied.",
+            "title": "Accuracy"
+          },
+          "accuracy_details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy Details"
+          },
+          "balance_check": {
+            "$ref": "#/components/schemas/BalanceCheck"
+          },
+          "bank_known": {
+            "default": false,
+            "description": "The issuing bank was identified.",
+            "title": "Bank Known",
+            "type": "boolean"
+          },
+          "data_verified": {
+            "default": false,
+            "description": "Rows found, no parse errors or failed pages, balance chain and date checks all pass.",
+            "title": "Data Verified",
+            "type": "boolean"
+          },
+          "date_check": {
+            "$ref": "#/components/schemas/DateCheck"
+          },
+          "error_rate": {
+            "default": 0.0,
+            "title": "Error Rate",
+            "type": "number"
+          },
+          "estimated_quality": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "0..1 estimate from balance pass rate and parse errors.",
+            "title": "Estimated Quality"
+          },
+          "failed_pages": {
+            "default": 0,
+            "title": "Failed Pages",
+            "type": "integer"
+          },
+          "gates": {
+            "description": "rows_found, no_parse_errors, balance_chain, opening_plus_sum_is_closing, signs_verified, dates, row_count, all_pages_read, page_checks; for model-read images also input_quality (fails for a low-resolution or blurred page: its text cells cannot be verified) and ocr_cross_read (two readings of the page, from two renderings, agree).",
+            "items": {
+              "$ref": "#/components/schemas/Gate"
+            },
+            "title": "Gates",
+            "type": "array"
+          },
+          "parse_errors": {
+            "default": 0,
+            "title": "Parse Errors",
+            "type": "integer"
+          },
+          "review_reasons": {
+            "description": "Why the result needs a human look.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "rows": {
+            "default": 0,
+            "title": "Rows",
+            "type": "integer"
+          },
+          "skipped_lines": {
+            "default": 0,
+            "description": "Balance/subtotal/section lines left out on purpose.",
+            "title": "Skipped Lines",
+            "type": "integer"
+          },
+          "straight_through": {
+            "default": false,
+            "description": "North star per job: data_verified and bank_known — no human step needed.",
+            "title": "Straight Through",
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "title": "Quality",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "ocr-reader",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live"
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "200 when the run DB and the model server answer (short timeouts), else 503 naming the failing checks.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready"
+      }
+    },
+    "/v1/jobs/{job_id}/transactions": {
+      "get": {
+        "operationId": "job_transactions_v1_jobs__job_id__transactions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Job Transactions"
+      }
+    },
+    "/v1/logs": {
+      "delete": {
+        "description": "Delete the log. Running jobs (not stalled ones) keep their events; job files and recipes are never touched.",
+        "operationId": "reset_logs_v1_logs_delete",
+        "parameters": [
+          {
+            "description": "Must be 'reset'.",
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Must be 'reset'.",
+              "title": "Confirm",
+              "type": "string"
+            }
+          },
+          {
+            "description": "events: the log. all: the log and the run history.",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "events",
+              "description": "events: the log. all: the log and the run history.",
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Logs"
+      }
+    },
+    "/v1/runs": {
+      "post": {
+        "description": "Body: the metadata of a run of the worker or the host CLI. 201 when stored, 200 when that run is known.",
+        "operationId": "record_run_v1_runs_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Record Run"
+      }
+    },
+    "/v1/runs/active": {
+      "get": {
+        "description": "Jobs in progress, of every process on this run database. Off the limiter: running jobs may fill it.",
+        "operationId": "active_runs_v1_runs_active_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Active Runs"
+      }
+    },
+    "/v1/runs/{run_id}": {
+      "get": {
+        "operationId": "run_metadata_v1_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Metadata"
+      }
+    },
+    "/v1/runs/{run_id}/cancel": {
+      "post": {
+        "description": "Ask a running job to stop. It ends ``failed`` with ``cancelled``, also while it waits for the model.",
+        "operationId": "cancel_run_v1_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Run"
+      }
+    },
+    "/v1/statements/inspect": {
+      "post": {
+        "operationId": "inspect_v1_statements_inspect_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_v1_statements_inspect_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect"
+      }
+    },
+    "/v1/statements/parse": {
+      "post": {
+        "operationId": "parse_v1_statements_parse_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_parse_v1_statements_parse_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse"
+      }
+    },
+    "/v1/statements/validate": {
+      "post": {
+        "description": "Body: JSON ``{\"csv\": \"...\"}`` or ``{\"transactions\": [...]}`` (or a bare transaction array), plus optional\n``default_currency``; or the CSV text itself as ``text/csv``.",
+        "operationId": "validate_v1_statements_validate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quality"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Validate"
+      }
+    }
+  }
+}

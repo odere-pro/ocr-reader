@@ -1,6 +1,3 @@
-"""HTTP endpoints. Handlers parse the HTTP request, call one inbound port in a worker thread and map the
-result; error codes and statuses come from ``domain.errors.ERROR_SPECS``. Only a refused ``Origin`` is a plain 403."""
-
 from __future__ import annotations
 
 import functools
@@ -51,23 +48,16 @@ class Service(
     CheckReadiness,
     ResetLogs,
     CancelRuns,
-):
-    """What the app needs from the one service: the eight inbound ports."""
+): ...
 
 
 async def in_thread[T](
     fn: Callable[..., T], *args: Any, limiter: anyio.CapacityLimiter | None = None, **kwargs: Any
 ) -> T:
-    """Run blocking service code off the event loop (parsing takes seconds to minutes), under the app's limiter."""
     return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs), limiter=limiter)
 
 
 async def cancellable_in_thread[T](request: Request, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T | None:
-    """Run ``fn(..., cancel=token)`` off the loop; a cancelled task or a dropped client sets the token.
-
-    ``abandon_on_cancel`` lets the cancellation through while the thread runs (the job stops at its next checkpoint).
-    Returns None when the client went away before the job finished.
-    """
     token = CancelToken()
     result: list[T] = []
 
@@ -99,7 +89,6 @@ def service_of(request: Request) -> Service:
 
 
 def limiter_of(request: Request) -> anyio.CapacityLimiter:
-    """The app's one limiter for service work (health checks stay off it)."""
     return request.app.state.limiter
 
 
@@ -108,7 +97,6 @@ def limit_of(request: Request) -> int:
 
 
 def failed_response(result: ParseResult) -> JSONResponse:
-    """A failed run: the status of its error code and the public ProcessMetadata (run_id, warnings, timings)."""
     meta = result.metadata
     code = meta.error_code or "internal"
     message = public_error(code, meta.error)
@@ -117,7 +105,6 @@ def failed_response(result: ParseResult) -> JSONResponse:
 
 
 def from_this_computer(origin: str | None) -> bool:
-    """True for a local page, and for a client that is no browser (it sends no ``Origin``)."""
     try:
         return origin is None or urlsplit(origin).hostname in LOOPBACK_ORIGINS
     except ValueError:
@@ -126,7 +113,7 @@ def from_this_computer(origin: str | None) -> bool:
 
 DISCONNECT_POLL_S = 0.25
 MAX_RUN_BYTES = 1024 * 1024
-SHARED_INTERFACES = ("worker", "cli")  # runs of processes without this server's run database
+SHARED_INTERFACES = ("worker", "cli")
 RESET_CONFIRM = "reset"
 LOOPBACK_ORIGINS = frozenset({"127.0.0.1", "localhost", "::1"})
 router = APIRouter()
@@ -137,9 +124,14 @@ async def live() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/health/ready", response_model=None)
+@router.get(
+    "/health/ready",
+    response_model=None,
+    description=(
+        "200 when the run DB and the model server answer (short timeouts), else 503 naming the failing checks."
+    ),
+)
 async def ready(request: Request) -> JSONResponse:
-    """200 when the run DB and the model server answer (short timeouts), else 503 naming the failing checks."""
     result = await in_thread(service_of(request).ready)
     body = {
         "status": "ready" if result.ready else "not_ready",
@@ -182,7 +174,7 @@ async def parse(
     except ValidationError as exc:
         raise InvalidRequest(str(exc.errors()[0]["msg"])) from exc
     result = await cancellable_in_thread(request, service_of(request).parse, req)
-    if result is None:  # the client hung up; nobody reads this
+    if result is None:
         return Response(status_code=499)
     if result.metadata.status == "failed":
         return failed_response(result)
@@ -198,10 +190,15 @@ async def parse(
     return JSONResponse(out | {"metadata": public_metadata(out["metadata"])})
 
 
-@router.post("/v1/statements/validate")
+@router.post(
+    "/v1/statements/validate",
+    description=(
+        'Body: JSON ``{"csv": "..."}`` or ``{"transactions": [...]}`` (or a bare transaction array), '
+        "plus optional\n"
+        "``default_currency``; or the CSV text itself as ``text/csv``."
+    ),
+)
 async def validate(request: Request) -> Quality:
-    """Body: JSON ``{"csv": "..."}`` or ``{"transactions": [...]}`` (or a bare transaction array), plus optional
-    ``default_currency``; or the CSV text itself as ``text/csv``."""
     raw = await read_body(request, limit_of(request))
     if request.headers.get("content-type", "").startswith("application/json"):
         try:
@@ -242,15 +239,23 @@ async def job_transactions(
     )
 
 
-@router.get("/v1/runs/active")
+@router.get(
+    "/v1/runs/active",
+    description=("Jobs in progress, of every process on this run database. Off the limiter: running jobs may fill it."),
+)
 async def active_runs(request: Request) -> JSONResponse:
-    """Jobs in progress, of every process on this run database. Off the limiter: running jobs may fill it."""
     return JSONResponse({"jobs": await in_thread(service_of(request).active_runs)})
 
 
-@router.post("/v1/runs/{run_id}/cancel", status_code=202, response_model=None)
+@router.post(
+    "/v1/runs/{run_id}/cancel",
+    status_code=202,
+    response_model=None,
+    description=(
+        "Ask a running job to stop. It ends ``failed`` with ``cancelled``, also while it waits for the model."
+    ),
+)
 async def cancel_run(request: Request, run_id: str) -> JSONResponse:
-    """Ask a running job to stop. It ends ``failed`` with ``cancelled``, also while it waits for the model."""
     if not from_this_computer(request.headers.get("origin")):
         raise HTTPException(403, "only a page on this computer may cancel a run")
     if not await in_thread(service_of(request).cancel_run, run_id):
@@ -264,9 +269,14 @@ async def run_metadata(request: Request, run_id: str) -> Response:
     return JSONResponse(public_metadata(run)) if run is not None else not_found(f"No stored run {run_id}.")
 
 
-@router.post("/v1/runs", status_code=201)
+@router.post(
+    "/v1/runs",
+    status_code=201,
+    description=(
+        "Body: the metadata of a run of the worker or the host CLI. 201 when stored, 200 when that run is known."
+    ),
+)
 async def record_run(request: Request) -> JSONResponse:
-    """Body: the metadata of a run of the worker or the host CLI. 201 when stored, 200 when that run is known."""
     raw = await read_body(request, MAX_RUN_BYTES)
     try:
         meta = ProcessMetadata.model_validate_json(raw)
@@ -278,13 +288,17 @@ async def record_run(request: Request) -> JSONResponse:
     return JSONResponse({"run_id": meta.run_id, "stored": stored}, status_code=201 if stored else 200)
 
 
-@router.delete("/v1/logs")
+@router.delete(
+    "/v1/logs",
+    description=(
+        "Delete the log. Running jobs (not stalled ones) keep their events; job files and recipes are never touched."
+    ),
+)
 async def reset_logs(
     request: Request,
     confirm: Annotated[str, Query(description=f"Must be '{RESET_CONFIRM}'.")] = "",
     scope: Annotated[str, Query(description="events: the log. all: the log and the run history.")] = "events",
 ) -> JSONResponse:
-    """Delete the log. Running jobs (not stalled ones) keep their events; job files and recipes are never touched."""
     if not from_this_computer(request.headers.get("origin")):
         raise HTTPException(403, "only a page on this computer may reset the log")
     if confirm != RESET_CONFIRM:

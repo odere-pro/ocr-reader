@@ -1,9 +1,3 @@
-"""Socket reads that look at the running job's cancel and deadline while the model server is still working.
-
-A read waits in short slices up to its own timeout. An exception from ``job_scope.check`` leaves through httpcore, which
-closes the connection, so the server sees the client go and can stop. What is sent does not change.
-"""
-
 from __future__ import annotations
 
 import ssl
@@ -17,7 +11,7 @@ import httpx
 from application import job_scope
 
 POLL_S = 0.25
-MIN_SLICE_S = 0.001  # a socket timeout of 0 would mean non-blocking
+MIN_SLICE_S = 0.001
 
 
 class _PolledStream(httpcore.NetworkStream):
@@ -63,7 +57,6 @@ class _PolledBackend(httpcore.SyncBackend):
 
 
 def abortable_transport() -> httpx.HTTPTransport:
-    """httpx's own transport with polled reads. It has no public option for the backend of its pool."""
     transport = httpx.HTTPTransport(trust_env=False)
     pool: Any = transport._pool
     pool._network_backend = _PolledBackend()

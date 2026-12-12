@@ -1,10 +1,3 @@
-"""``RecipeStore`` adapters: built-in recipes shipped with the package + learned recipes on disk / in memory.
-
-Layout on disk (one folder per recipe):
-    <root>/<recipe id>/recipe.toml
-    <root>/<recipe id>/sample.json      regression sample: source rows + expected common-schema rows
-"""
-
 from __future__ import annotations
 
 import os
@@ -17,7 +10,7 @@ from domain.recipe import Recipe, RecipeSample, matches
 
 
 def dump_recipe(recipe: Recipe) -> str:
-    import tomli_w  # only a process that saves recipes needs it
+    import tomli_w
 
     return tomli_w.dumps(recipe.model_dump(exclude_none=True, exclude_defaults=False))
 
@@ -35,7 +28,6 @@ def _write_private(path: Path, text: str) -> None:
 
 
 def _load_sample(file) -> RecipeSample | None:  # type: ignore[no-untyped-def]
-    """A corrupt sample counts as missing: ``recipes test`` fails that recipe, every other one still loads."""
     try:
         return RecipeSample.model_validate_json(file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -43,8 +35,6 @@ def _load_sample(file) -> RecipeSample | None:  # type: ignore[no-untyped-def]
 
 
 class _ReadOnlyFolder:
-    """Recipes in a folder tree (package resources or a path)."""
-
     def __init__(self, root) -> None:  # type: ignore[no-untyped-def]
         self.root = root
 
@@ -58,7 +48,7 @@ class _ReadOnlyFolder:
                 continue
             try:
                 recipe = load_recipe(toml_file.read_text(encoding="utf-8"))
-            except Exception:  # noqa: S112  # a broken recipe file is skipped, never half-applied
+            except Exception:  # noqa: S112
                 continue
             sample_file = folder.joinpath("sample.json")
             out.append((recipe, _load_sample(sample_file) if sample_file.is_file() else None))
@@ -71,13 +61,10 @@ def builtin_folder() -> _ReadOnlyFolder:
 
 @cache
 def _builtin_items() -> tuple[tuple[Recipe, RecipeSample | None], ...]:
-    """The shipped recipes, read once: package files do not change while a process runs."""
     return tuple(builtin_folder().items())
 
 
 class FsRecipeStore:
-    """Learned recipes in ``root`` (owner-only files), plus the built-ins. A learned recipe with the same id wins."""
-
     def __init__(self, root: Path | str, *, include_builtin: bool = True) -> None:
         self.root = Path(root).expanduser()
         self.include_builtin = include_builtin
@@ -93,7 +80,6 @@ class FsRecipeStore:
 
     def find(self, kind: str, header: list[str], text: str) -> Recipe | None:
         hits = [r for r, _, _ in self._all() if matches(r, kind, header, text)]
-        # Most specific first: recipes that require phrases beat recipes that don't.
         hits.sort(key=lambda r: len(r.fingerprint.required_phrases), reverse=True)
         return hits[0] if hits else None
 
@@ -119,7 +105,7 @@ class MemoryRecipeStore:
     def _all(self) -> list[tuple[Recipe, RecipeSample | None, str]]:
         learned = [(r, s, f"memory://{r.id}") for r, s in self.saved.values()]
         builtin = [(r, s, "builtin") for r, s in _builtin_items()] if self.include_builtin else []
-        return learned + [x for x in builtin if x[0].id not in self.saved]  # a learned recipe wins
+        return learned + [x for x in builtin if x[0].id not in self.saved]
 
     def find(self, kind: str, header: list[str], text: str) -> Recipe | None:
         hits = [r for r, _, _ in self._all() if matches(r, kind, header, text)]

@@ -1,7 +1,3 @@
-"""Who holds a server's port: an ocr-reader of another folder, its Docker container, or something else.
-
-Only looks (``lsof``, ``ps``, ``docker ps``), except ``take_over``, which asks an ocr-reader server to end (SIGTERM)."""
-
 from __future__ import annotations
 
 import os
@@ -15,10 +11,9 @@ from pathlib import Path
 
 LOOKUP_S = 5.0
 POLL_S = 0.1
-PROJECT = "ocr-reader"  # the Compose project of compose.yaml
+PROJECT = "ocr-reader"
 OCR_READER, DOCKER, OTHER = "ocr-reader", "docker", "other"
 SUBCOMMANDS = {"api": "serve-api", "mcp": "serve-mcp", "dash": "dash"}
-# The start of a server's command line: the console script, or the way ``servers start`` runs it.
 _ENTRY = re.compile(
     r"^\S*python\S*\s+(?:\S*/ocr-reader|-c from adapters\.cli\.app import main; main\(\))\s+(\S+)", re.I
 )
@@ -33,7 +28,6 @@ class Owner:
     container: str = ""
 
     def text(self) -> str:
-        """Who it is, for a person."""
         if self.kind == OCR_READER:
             return f"an ocr-reader of {self.folder or 'another folder'} (pid {self.pid})"
         if self.kind == DOCKER:
@@ -41,7 +35,6 @@ class Owner:
         return f"another process ({self.program or 'unknown'}" + (f", pid {self.pid})" if self.pid else ")")
 
     def advice(self, name: str) -> str:
-        """What to do about it."""
         if self.kind == OCR_READER:
             return f"stop it and start this one: ocr-reader servers restart {name} --take-over"
         if self.kind == DOCKER:
@@ -50,12 +43,11 @@ class Owner:
 
 
 def _run(*argv: str) -> str:
-    """The output of a lookup; empty when the tool is missing, fails or hangs."""
     program = shutil.which(argv[0]) or (f"/usr/sbin/{argv[0]}" if argv[0] == "lsof" else None)
     if program is None:
         return ""
     try:
-        done = subprocess.run(  # noqa: S603  # fixed argv, no shell; the program is resolved above
+        done = subprocess.run(  # noqa: S603
             [program, *argv[1:]], capture_output=True, text=True, timeout=LOOKUP_S, errors="replace"
         )
     except (OSError, subprocess.SubprocessError):
@@ -88,7 +80,6 @@ def _container(port: int) -> str:
 
 
 def owner_of(name: str, port: int) -> Owner:
-    """The holder of ``port``, which is known to be in use. ``name`` is the server that wants it."""
     pid = _listener(port)
     command = _command(pid) if pid else ""
     if pid and _is_server(command, name):
@@ -100,7 +91,6 @@ def owner_of(name: str, port: int) -> Owner:
 
 
 def take_over(owner: Owner, name: str, port: int, grace: float) -> bool:
-    """Ask an ocr-reader server to end. True once the port's holder is gone. It is never killed: it is not ours."""
     if owner.kind != OCR_READER or owner.pid is None or owner_of(name, port) != owner:
         return False
     try:

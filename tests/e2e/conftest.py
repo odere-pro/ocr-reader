@@ -1,5 +1,3 @@
-"""Model e2e fixtures: run the real Ollama model once per session, one file at a time."""
-
 from __future__ import annotations
 
 import json
@@ -19,14 +17,13 @@ ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "tests" / "corpus"
 REPORT = ROOT / "out" / "model-run.md"
 MODEL = "qwen3.5:latest"
-MAX_WORKERS = 1  # one Ollama: two processes would queue while the read clock runs
+MAX_WORKERS = 1
 MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".pdf"}
-MODEL_FREE = {"digital.pdf", "protected.pdf"}  # text layer / no truth: no model call
-# Degraded = below LOW_DPI_FLOOR (120 dpi, domain/input_quality.py) or damaged on purpose. Shared list.
+MODEL_FREE = {"digital.pdf", "protected.pdf"}
 DEGRADED = {
     "scan_100dpi.pdf",
-    "scan_multi.tiff",  # 100 dpi
-    "photo_800px.jpg",  # 800 px photos are about 68 dpi
+    "scan_multi.tiff",
+    "photo_800px.jpg",
     "photo_exif3.jpg",
     "photo_exif6.jpg",
     "photo_exif8.jpg",
@@ -51,7 +48,6 @@ def model_files() -> list[Path]:
 
 
 def ollama_problem() -> str | None:
-    """Why the suite cannot run, or None when Ollama is up with the model. Only a truly missing Ollama/model skips."""
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3) as r:
             names = {m["name"] for m in json.load(r).get("models", [])}
@@ -64,14 +60,14 @@ def run_one(path: Path, record: bool) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         config = out / "config.toml"
-        config.write_text('keep_files = "always"\n')  # a cassette is recorded from a verified run's debug files
+        config.write_text('keep_files = "always"\n')
         t0 = time.monotonic()
         argv = [
             "uv", "run", "ocr-reader", "parse", str(path), "--out", str(out), "--model", MODEL,
             "--expected", f"{path}.truth.csv", "--no-agents", "--no-learn",
             "--config", str(config),
         ]  # fmt: skip
-        proc = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT)  # noqa: S603  # fixed argv, no shell
+        proc = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT)  # noqa: S603
         seconds = time.monotonic() - t0
         metas = sorted(out.glob("*/metadata.json"))
         meta = json.loads(metas[-1].read_text()) if metas else {}
@@ -84,7 +80,7 @@ def run_one(path: Path, record: bool) -> dict[str, Any]:
     return {
         "file": path.name,
         "exit": proc.returncode,
-        "status": meta.get("status") or "error",  # no metadata: the CLI crashed before writing a job
+        "status": meta.get("status") or "error",
         "error": None if meta else first_err,
         "rows_expected": expected,
         "rows_exact": d.get("exact_rows", 0),
@@ -103,7 +99,6 @@ def silent_error(r: dict[str, Any]) -> bool:
 
 
 def run_failed(r: dict[str, Any]) -> bool:
-    """A run that produced no verified reading: loud, but still fails both tests."""
     return r["status"] in ("failed", "error")
 
 

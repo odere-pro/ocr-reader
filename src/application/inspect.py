@@ -1,9 +1,3 @@
-"""``InspectStatement``: what a file is (format, bank, table header) with no model calls.
-
-Runs the reader only (security checks, magic-byte detection, text layers), then the bank rules and the header of the
-main transaction table. Pages without a usable text layer are listed, never sent to the vision model.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -18,7 +12,6 @@ from domain.statement_codes import statement_codes
 
 
 def main_layout(tables: list[SourceTable]) -> list[SourceTable]:
-    """The transaction table layout: tables sharing the header with the most data rows; [] if none looks like data."""
     groups: dict[str, list[SourceTable]] = {}
     for t in tables:
         if any(looks_like_data(r) for r in t.rows[:10]):
@@ -29,7 +22,7 @@ def main_layout(tables: list[SourceTable]) -> list[SourceTable]:
 
 
 def inspect_document(reader: DocumentReader, banks: BankRegistry, data: bytes, filename: str) -> InspectResult:
-    read = reader.read(data, filename, preview=True)  # light read: no pdfplumber, no image decode
+    read = reader.read(data, filename, preview=True)
     pages = list(read.document.pages)
     tables = [t for p in pages for t in p.tables] + [t for img in read.images for t in img.tables]
     head = "\n".join(header_text(p.text) for p in pages[:1])

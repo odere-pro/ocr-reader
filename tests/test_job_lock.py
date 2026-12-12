@@ -1,5 +1,3 @@
-"""One run at a time stores a job's files; a crashed run leaves neither a held lock nor temp files behind."""
-
 from __future__ import annotations
 
 import errno
@@ -20,7 +18,7 @@ from domain.errors import JobCancelled, JobTimeout
 
 from .test_use_case import hb_csv, req, service
 
-WAIT_S = 10.0  # generous: only a hang may reach it
+WAIT_S = 10.0
 JOB = "0123456789abcdef"
 HOLDER = """
 import sys
@@ -32,8 +30,6 @@ with FsArtifactStore(sys.argv[1]).lock(sys.argv[2]):
 
 
 class PausedStore(FsArtifactStore):
-    """Stops its first run after the first file, until ``go`` is set; ``log`` is (thread, file) in write order."""
-
     def __init__(self, root: Path) -> None:
         super().__init__(root)
         self.paused, self.go = threading.Event(), threading.Event()
@@ -49,8 +45,6 @@ class PausedStore(FsArtifactStore):
 
 
 class Runs:
-    """Parses of one job in named threads over one ``PausedStore``."""
-
     def __init__(self, root: Path) -> None:
         self.store, self.results = PausedStore(root), dict[str, Any]()
 
@@ -90,6 +84,7 @@ def platform(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
     return request.param
 
 
+@pytest.mark.req("REQ-22")
 def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
     first = runs.pause_first()
     second = runs.start("second")
@@ -99,7 +94,7 @@ def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
     first.join(WAIT_S)
     second.join(WAIT_S)
     writers = [thread for thread, _ in runs.store.log]
-    assert writers == sorted(writers)  # all of one run, then all of the other
+    assert writers == sorted(writers)
     assert {r.job_id for r in runs.results.values()} == {runs.results["first"].job_id}
     assert [r.metadata.status for r in runs.results.values()] == ["ok", "ok"]
     metadata = runs.store.load_text(runs.results["first"].job_id, "metadata.json")
@@ -111,13 +106,15 @@ def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
     assert "first.csv" not in csv[0]
 
 
+@pytest.mark.req("REQ-22")
 def test_another_job_is_not_held_up(runs: Runs):
     runs.pause_first()
-    other = runs.start("other", wide=True)  # another option: another job id
+    other = runs.start("other", wide=True)
     other.join(WAIT_S)
     assert runs.results["other"].metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-22")
 def test_a_waiting_run_stops_on_cancel_and_stores_nothing(runs: Runs, platform: str):
     first, token = runs.pause_first(), CancelToken()
     second = runs.start("second", cancel=token)
@@ -133,6 +130,7 @@ def test_a_waiting_run_stops_on_cancel_and_stores_nothing(runs: Runs, platform: 
     assert runs.results["first"].ok
 
 
+@pytest.mark.req("REQ-22")
 def test_a_waiting_run_stops_at_its_deadline(runs: Runs):
     runs.pause_first(timeout_s=1.5)
     second = runs.start("second", timeout_s=1.5)
@@ -141,6 +139,7 @@ def test_a_waiting_run_stops_at_its_deadline(runs: Runs):
     assert (r.metadata.status, r.metadata.error_code, r.artifacts) == ("failed", "timeout", {})
 
 
+@pytest.mark.req("REQ-22")
 def test_reading_a_job_does_not_wait_for_a_run_that_stores_it(tmp_path: Path, runs: Runs):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)
@@ -151,6 +150,7 @@ def test_reading_a_job_does_not_wait_for_a_run_that_stores_it(tmp_path: Path, ru
     assert page.total > 0
 
 
+@pytest.mark.req("REQ-22")
 def test_no_lock_file_is_left(tmp_path: Path):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)
@@ -158,13 +158,14 @@ def test_no_lock_file_is_left(tmp_path: Path):
     assert sorted(p.name for p in tmp_path.iterdir()) == [job_id, "runs.jsonl"]
 
 
+@pytest.mark.req("REQ-22")
 def test_taking_the_lock_does_not_create_the_job_folder(tmp_path: Path):
     with FsArtifactStore(tmp_path).lock(JOB):
         assert not (tmp_path / JOB).exists()
 
 
 def _holder(root: Path) -> subprocess.Popen[str]:
-    process = subprocess.Popen(  # noqa: S603  # this interpreter, a fixed script
+    process = subprocess.Popen(  # noqa: S603
         [sys.executable, "-c", HOLDER, str(root), JOB], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         cwd=Path(__file__).parents[1], env={"PYTHONPATH": "src"},
     )  # fmt: skip
@@ -181,6 +182,7 @@ def _scope(error: Exception | None) -> JobScope:
     return JobScope(check=check, remaining=lambda: None)
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("error", [JobCancelled("stop"), JobTimeout("late")])
 def test_a_lock_of_another_process_holds_until_it_dies(tmp_path: Path, error: Exception):
     store, process = FsArtifactStore(tmp_path), _holder(tmp_path)
@@ -188,14 +190,15 @@ def test_a_lock_of_another_process_holds_until_it_dies(tmp_path: Path, error: Ex
         with pytest.raises(type(error)), job_scope.activate(_scope(error)), store.lock(JOB):
             pytest.fail("two holders")
     finally:
-        process.kill()  # no cleanup code runs: the kernel releases it
+        process.kill()
         process.communicate()
     assert (tmp_path / f".{JOB}.lock").exists()
-    with job_scope.activate(_scope(error)), store.lock(JOB):  # free: the scope is not asked
+    with job_scope.activate(_scope(error)), store.lock(JOB):
         pass
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.req("REQ-22")
 def test_the_lock_file_is_never_a_link(tmp_path: Path):
     target = tmp_path / "other"
     target.write_text("x")
@@ -205,11 +208,7 @@ def test_the_lock_file_is_never_a_link(tmp_path: Path):
     assert target.read_text() == "x"
 
 
-# ------------------------------------------------------------------ what a crashed run left
-
-
 def _crash_leftovers(root: Path, job_id: str) -> dict[str, Path]:
-    """Files named by the store's own temp-file rule, plus look-alikes that are not its own."""
     job, outside = root / job_id, root / "outside"
     for folder in (job / "raw", job / "debug", outside, root / "fedcba9876543210"):
         folder.mkdir(parents=True, exist_ok=True)
@@ -228,6 +227,7 @@ def _crash_leftovers(root: Path, job_id: str) -> dict[str, Path]:
     return names | {"link": job / "debug" / ".link.md.abcdefgh.tmp"}
 
 
+@pytest.mark.req("REQ-22")
 def test_a_new_run_removes_the_temp_files_of_a_crashed_one(tmp_path: Path):
     names = _crash_leftovers(tmp_path, JOB)
     with FsArtifactStore(tmp_path).lock(JOB):
@@ -235,11 +235,12 @@ def test_a_new_run_removes_the_temp_files_of_a_crashed_one(tmp_path: Path):
     assert left == {"hand", "visible", "other_job", "outside", "link"}
 
 
+@pytest.mark.req("REQ-22")
 def test_the_stores_own_temp_names_match_the_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     store = FsArtifactStore(tmp_path)
     with monkeypatch.context() as m:
         m.setattr("adapters.store.fs.os.replace", lambda a, b: (_ for _ in ()).throw(KeyboardInterrupt))
-        m.setattr("adapters.store.fs.os.unlink", lambda path: None)  # killed: nothing cleans up
+        m.setattr("adapters.store.fs.os.unlink", lambda path: None)
         with pytest.raises(KeyboardInterrupt):
             store.save_text(JOB, "raw/kvitto (1) å.txt", "half")
     assert len(list((tmp_path / JOB / "raw").iterdir())) == 1
@@ -247,6 +248,7 @@ def test_the_stores_own_temp_names_match_the_cleanup(tmp_path: Path, monkeypatch
         assert list((tmp_path / JOB / "raw").iterdir()) == []
 
 
+@pytest.mark.req("REQ-22")
 def test_temp_files_stay_when_other_processes_are_not_locked_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     names = _crash_leftovers(tmp_path, JOB)
     monkeypatch.setattr(lock_module, "fcntl", None)
@@ -254,6 +256,7 @@ def test_temp_files_stay_when_other_processes_are_not_locked_out(tmp_path: Path,
         assert names["top"].exists()
 
 
+@pytest.mark.req("REQ-22")
 def test_a_parse_cleans_up_after_a_crashed_run_of_the_same_job(tmp_path: Path):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)

@@ -1,5 +1,3 @@
-"""Every CLI command closes the service it builds, so the queued run row is in the DB before the process exits."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -20,7 +18,6 @@ from .test_cli import CSV
 
 @pytest.fixture
 def built(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
-    """Every service the CLI builds."""
     services: list[Any] = []
     real = ocr_reader.build_service
 
@@ -34,7 +31,7 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
 
 def run(tmp_path: Path, *args: str) -> Any:
     cfg = tmp_path / "c.toml"
-    cfg.write_text(f'recipes_dir = "{tmp_path / "recipes"}"\nkeep_files = "always"\n')  # rebuild needs the raw file
+    cfg.write_text(f'recipes_dir = "{tmp_path / "recipes"}"\nkeep_files = "always"\n')
     return CliRunner().invoke(cli_app, [*args, "--out", str(tmp_path / "out"), "-c", str(cfg)])
 
 
@@ -50,12 +47,13 @@ def slow_writes(monkeypatch: pytest.MonkeyPatch) -> None:
     real = SqliteRunStore.record_run
 
     def record_run(self: SqliteRunStore, meta: dict[str, Any]) -> None:
-        time.sleep(0.3)
+        time.sleep(0.3)  # lint-tests: ok a slow disk is the condition under test
         real(self, meta)
 
     monkeypatch.setattr(SqliteRunStore, "record_run", record_run)
 
 
+@pytest.mark.req("REQ-16")
 def test_run_row_is_stored_when_parse_exits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     slow_writes(monkeypatch)
     f = tmp_path / "s.csv"
@@ -64,6 +62,7 @@ def test_run_row_is_stored_when_parse_exits(tmp_path: Path, monkeypatch: pytest.
     assert run_rows(tmp_path / "out") == 1
 
 
+@pytest.mark.req("REQ-16")
 def test_run_row_is_stored_when_rebuild_exits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     f = tmp_path / "s.csv"
     f.write_text(CSV)
@@ -76,6 +75,7 @@ def test_run_row_is_stored_when_rebuild_exits(tmp_path: Path, monkeypatch: pytes
     assert run_rows(tmp_path / "again") == 1
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize("command", ["parse", "inspect", "validate"])
 @pytest.mark.parametrize("text", [CSV, ""], ids=["good", "empty"])
 def test_command_closes_the_service_on_success_and_failure(tmp_path: Path, built: list[Any], command: str, text: str):

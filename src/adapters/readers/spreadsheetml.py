@@ -1,5 +1,3 @@
-"""SpreadsheetML 2003 (Excel "XML Spreadsheet", often saved as ``.xls``) → grids of strings. defusedxml only."""
-
 from __future__ import annotations
 
 from adapters.readers.sheets import MAX_COLS, MAX_ROWS, cell_text
@@ -10,7 +8,6 @@ _NS = "{urn:schemas-microsoft-com:office:spreadsheet}"
 
 
 def sniff(head: bytes) -> bool:
-    """``head`` is lower-case (``camt053.sniff_head``): a Workbook root in the Excel 2003 namespace."""
     return b"<workbook" in head and NAMESPACE in head
 
 

@@ -1,9 +1,11 @@
-"""MT940 reader: zero-LLM parse of :60F: / :61: / :86: / :62F: blocks into a SourceTable."""
+# pii-scan: synthetic
 
 from __future__ import annotations
 
 import csv
 import io
+
+import pytest
 
 from adapters.readers.mt940 import read_mt940, sniff
 
@@ -38,7 +40,6 @@ GOLDEN = (
 
 
 def _entries(table):
-    """Transaction rows only: the printed opening / closing balance lines carry no date."""
     return [r for r in table.rows if r[0]]
 
 
@@ -49,27 +50,30 @@ def _table(data: bytes):
     return doc.pages[0], doc.pages[0].tables[0]
 
 
+@pytest.mark.req("REQ-03")
 def test_sniff_true_and_false():
     assert sniff(MT940.encode())
     assert sniff(b"\xef\xbb\xbf" + MT940.encode())
     assert sniff(b"\n:20:X\n:25:Y\n:60F:C240101EUR1,00\n:61:2401021231D1,00NTRF\n")
     assert not sniff(b"Date;Amount\n2024-01-01;5\n")
-    assert not sniff(b":20:X\n:25:Y\n")  # no balance / entry tags
-    assert not sniff(b"%PDF-1.7 :20: :25: :60F: :61:")  # not at line start
+    assert not sniff(b":20:X\n:25:Y\n")
+    assert not sniff(b"%PDF-1.7 :20: :25: :60F: :61:")
     assert not sniff(b"")
 
 
+@pytest.mark.req("REQ-03")
 def test_read_debit_credit_reversal_and_multiline_86():
     page, table = _table(MT940.encode())
     assert table.header == ["Date", "Value date", "Description", "Amount", "Balance", "Reference", "Bank reference"]
     amounts = [r[3] for r in _entries(table)]
-    assert amounts == ["-250.50", "2000.00", "100.00", "-49.50"]  # D, C, RD (credit back), RC (debit back)
-    assert _entries(table)[0][2] == "ICA KVANTUM SOLLENTUNA CARD PURCHASE 2024-01-01"  # multi-line :86: joined
+    assert amounts == ["-250.50", "2000.00", "100.00", "-49.50"]
+    assert _entries(table)[0][2] == "ICA KVANTUM SOLLENTUNA CARD PURCHASE 2024-01-01"
     assert "SE3550000000054910000003" in page.text
     assert not page.warnings
     assert page.method == "text"
 
 
+@pytest.mark.req("REQ-03")
 def test_golden_csv():
     _, table = _table(MT940.encode())
     out = io.StringIO()
@@ -79,12 +83,14 @@ def test_golden_csv():
     assert out.getvalue() == GOLDEN
 
 
+@pytest.mark.req("REQ-03")
 def test_closing_balance_mismatch_warns():
     bad = MT940.replace(":62F:C240105SEK2800,00", ":62F:C240105SEK2900,00")
     page, _ = _table(bad.encode())
     assert any("closing balance" in w for w in page.warnings)
 
 
+@pytest.mark.req("REQ-03")
 def test_debit_opening_balance_and_two_statements():
     two = (
         ":20:A\n:25:ACC\n:60F:D240101EUR10,00\n:61:240102D5,00NTRF\n:86:ONE\n:62F:D240102EUR15,00\n"

@@ -1,0 +1,56 @@
+# Make targets
+
+Each `make` target, what it does and the facts behind it. The short list is in the README Development section.
+
+## Quickstart
+
+```bash
+make check
+make kit-lint
+```
+
+## Build and check
+
+| Target | What it does |
+|---|---|
+| `setup` | Install the package, every extra and the dev tools. |
+| `format` | Rewrite code to the ruff style and apply the safe lint fixes. |
+| `ci` | Run lint (with pyright), typecheck and test. Stop at the first failure. |
+| `test` | Run the suite without the timing tests, then the timing tests. Print the elapsed seconds and fail above `TEST_BUDGET`. Then run the two coverage gates. |
+| `cov-gate` | Check two gates over the data of one `pytest --cov` run: core (domain, application) and adapters (adapters, security, wiring, entry module). Both always run. Each fails under its minimum. |
+| `test-timing` | Run the wall-clock budgets one test at a time and without coverage. Beside the parallel suite, they would measure the other workers. A failure is real, or the machine is busy. |
+| `test-fast` | No coverage. Stop at the first failure. Skip the slow, timing and model tests. |
+| `test-skills` | Run the skill script tests. `make test-skills SKILL=ocr-map` runs one skill. |
+| `typecheck` | Run pyright over the folders of `[tool.pyright]` in `pyproject.toml`. |
+| `kit-lint` | Run each agentic-dev-kit check in `KIT_CHECKS`. Print the last line of each, or the last 20 lines of a failure. Fail if one check fails. |
+| `commit-lint` | Run the kit shape lint, the kit STE lint, then the ocr-reader rules. Give `RANGE=main..HEAD` or `FILE=msg`. |
+| `ste-docs` | Check the docs for Simplified Technical English, one profile for each kind of file. The terms come from `docs/glossary.md`. |
+| `qa` | Run the item-level stability suite. Every step runs, and the target fails at the end if one step failed. The target does not call `test`. |
+| `qa-baseline` | Write the fixture baseline `tests/fixtures.baseline` again. |
+
+## Models and goldens
+
+| Target | What it does |
+|---|---|
+| `test-model` | Opt-in. Run the real `qwen3.5:latest` over the model-path corpus and write `out/model-run.md`. It has no `-n`: one process loads the corpus once against one Ollama. `ARGS=--record-cassettes` saves the model input and output under `tests/cassettes/`. |
+| `golden-refresh` | Record the model cassettes again with the real local model, then write `tests/golden` again. The model suite can fail its accuracy gates; only the recordings count here. |
+
+## Servers and tools
+
+| Target | What it does |
+|---|---|
+| `dash` | The local dashboard over `out/ocr-reader.db`, on `http://127.0.0.1:8771`. |
+| `dev-api` | The HTTP API with reload. It needs the `api` extra. `OCR_READER_CONFIG` names another config file. |
+| `dev-mcp` | The MCP Inspector on the dev server. It needs the `mcp` extra. `OCR_READER_MCP_ROOTS=dir[:dir]` allows `file_path` inputs. |
+| `meta` | Development metadata, for example `make meta ARGS="runs -n 10"`. With no `ARGS`, it lists the limits and access rules. |
+| `start`, `stop`, `restart`, `status` | The local servers in the background: api on 8000, mcp on 8090, dash on 8771. The pids and logs are in `out/run/`. `SERVERS="api dash"` picks some. `stop` sends SIGTERM, then SIGKILL after `GRACE` seconds. |
+| `clean` | Stop the servers, then delete `out/`: the job folders, the run database, `events.jsonl` and `runs.jsonl`. |
+
+## Container images
+
+The image targets need Docker, so they stay outside `make check`. See [container.md](container.md).
+
+| Target | What it does |
+|---|---|
+| `image`, `image-test` | Build the images and test them. |
+| `image-scan` | Fail on a fixable HIGH or CRITICAL finding. Write one SBOM for each image to `out/`. |

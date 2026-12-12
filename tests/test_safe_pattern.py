@@ -1,5 +1,3 @@
-"""Skip patterns come from a model that saw untrusted text: none may stall the process."""
-
 from __future__ import annotations
 
 import itertools
@@ -35,7 +33,7 @@ ATTACKS = [
     "a?" * 28 + "a" * 28,
     "(a|a)" * 23 + "X",
     r"^.*.*.*X",
-    r"(?:\b){1000000000}",  # zero-width body: the engine loops the minimum count
+    r"(?:\b){1000000000}",
     r"(?:){4294967294}",
     r"(a)\1",
     r"(?=a)a",
@@ -44,7 +42,7 @@ ATTACKS = [
     r"a*+b",
     r"(?m)^\s*\s*x",
     r"(?m:^a)",
-    r"(?a)\W*٣\W*٣\W*٣(?:(?:x|y)|(?:z|q))",  # ASCII \W takes the letters and digits of other scripts
+    r"(?a)\W*٣\W*٣\W*٣(?:(?:x|y)|(?:z|q))",
     r"(?a:\W*٣\W*٣\W*٣(?:(?:x|y)|(?:z|q)))",
     r"(?a:\D)*٣",
     r"x(?i:(?a:\W*))é",
@@ -55,8 +53,8 @@ ATTACKS = [
     r"(.*a){12}",
     r"(\w+\s+)+saldo",
     r"(\w+\s*)+$",
-    r"(?:\w*\w*x{201})+",  # the body never fits, but every try of it backtracks
-    r"^(Total|Sum)\s+.*\s+\d+$",  # three runs share the spaces: over a million ways, 0.02 s on an idle M1
+    r"(?:\w*\w*x{201})+",
+    r"^(Total|Sum)\s+.*\s+\d+$",
     r"^(?!\d{4})",
 ]
 LEGITIMATE = [
@@ -79,13 +77,11 @@ LEGITIMATE = [
     r"^Page \d+ of \d+$",
     r"^\s*Total\b.*\d+[.,]\d{2}\s*$",
     r"^\d{1,3}(\s\d{3})*,\d{2}$",
-    # refused when every run was taken to have the whole text to choose from:
     r".*(total|summa|saldo).*",
     r"\bSaldo\b.*\d{2}[.,]\d{2}",
     r"\s*(saldo|balance)\s*$",
     r"balance\s*(brought|carried)\s*(forward|down)",
 ]
-# The slowest patterns found by fuzzing that stay within the budget; timed together in a child process.
 SLOWEST_ACCEPTED = [
     r"(\w{0,200}[ab]{2})??X",
     r"([^b])+\W.{0,3}\S?",
@@ -101,7 +97,7 @@ SLOWEST_ACCEPTED = [
     r".*(total|summa|saldo).*",
     r"\s*(saldo|balance)\s*$",
 ]
-MAX_SEARCH_SECONDS = 0.25  # about 0.008 s on an idle M1
+MAX_SEARCH_SECONDS = 0.25
 _TIMER = """
 import re, sys, time
 worst = 0.0
@@ -119,9 +115,8 @@ print(worst)
 
 
 def _slowest_search(patterns: list[str]) -> float:
-    """Seconds of the slowest search, in a child: an exploding pattern hits the hard timeout, not this process."""
     cmd = [sys.executable, "-W", "ignore", "-c", _TIMER, *patterns]
-    run = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True)  # noqa: S603  # fixed argv
+    run = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True)  # noqa: S603
     return float(run.stdout)
 
 
@@ -138,23 +133,27 @@ def _recipe(*patterns: str) -> Recipe:
     )
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", ATTACKS)
 def test_recipe_refuses_a_pattern_that_can_backtrack_without_bound(pattern):
     with pytest.raises(ValidationError, match="skip pattern"):
         _recipe(pattern)
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", LEGITIMATE)
 def test_recipe_accepts_an_ordinary_pattern(pattern):
     assert _recipe(pattern).skip_patterns == [pattern]
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", [r"\u0345*[\u03b9]*\w*X", r"\d*\d*\d*X", r"[^x]*[a-z]*\w*X", r"(\s*)(\s*)\s*X"])
 def test_runs_that_share_characters_stay_multiplied(pattern):
     with pytest.raises(UnsafePatternError, match="too many ways"):
         check_pattern(pattern)
 
 
+@pytest.mark.req("REQ-25")
 def test_an_unknown_parser_tree_is_refused(monkeypatch):
     class Parser:
         @staticmethod
@@ -166,6 +165,7 @@ def test_an_unknown_parser_tree_is_refused(monkeypatch):
         check_pattern("summa")
 
 
+@pytest.mark.req("REQ-25")
 def test_slowest_accepted_patterns_run_fast():
     for p in SLOWEST_ACCEPTED:
         check_pattern(p)
@@ -204,14 +204,14 @@ def _random_pattern(rng: random.Random, atoms: list[str], groups: list[str], dep
     return out
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize(
     ("atoms", "groups"), [(_ATOMS, ["("]), (_ATOMS + _UNICODE_ATOMS, _GROUPS)], ids=["ascii", "unicode-and-flags"]
 )
 def test_random_accepted_patterns_run_fast(atoms, groups):
-    """Deterministic seed, so a failure repeats."""
-    rng, accepted = random.Random(7), []  # noqa: S311  # test data, not security
+    rng, accepted = random.Random(7), []  # noqa: S311
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # odd but valid syntax warns
+        warnings.simplefilter("ignore")
         while len(accepted) < 400:
             p = _random_pattern(rng, atoms, groups)
             try:
@@ -222,6 +222,7 @@ def test_random_accepted_patterns_run_fast(atoms, groups):
     assert _slowest_search(accepted) < MAX_SEARCH_SECONDS
 
 
+@pytest.mark.req("REQ-25")
 def test_matching_reads_only_the_capped_text():
     rows = [["2024-01-01", "x" * MAX_MATCH_CHARS + " summa", "1,00"], ["2024-01-02", "summa", "2,00"]]
     run = apply_recipe([SourceTable(page=1, index=1, header=HEADER, rows=rows)], _recipe("summa"))
@@ -229,8 +230,8 @@ def test_matching_reads_only_the_capped_text():
     assert run.skipped_by_pattern == 1
 
 
+@pytest.mark.req("REQ-22")
 def test_the_caller_can_stop_a_long_run_between_rows():
-    """No clock in the domain: the pattern loop asks its caller before every row."""
 
     class Stopped(Exception):
         pass
@@ -248,6 +249,7 @@ def test_the_caller_can_stop_a_long_run_between_rows():
     assert len(asked) == 3
 
 
+@pytest.mark.req("REQ-22")
 def test_a_job_time_limit_ends_the_pattern_loop():
     ticks = itertools.count()
     recipes = MemoryRecipeStore()
@@ -257,9 +259,9 @@ def test_a_job_time_limit_ends_the_pattern_loop():
         store=MemoryArtifactStore(),
         banks=TomlBankRegistry(),
         recipes=recipes,
-        monotonic=lambda: float(next(ticks)),  # one second per look at the clock
+        monotonic=lambda: float(next(ticks)),
     )
     data = "Datum;Text;Belopp\n" + "2024-01-01;kaffe;-1,00\n" * 500
     request = ParseRequest(data=data.encode(), filename="st.csv", options=ParseOptions(timeout_s=100))
     assert service.parse(request).metadata.error_code == "timeout"
-    assert next(ticks) < 150  # stopped inside the loop, not after the 500 rows
+    assert next(ticks) < 150

@@ -1,14 +1,3 @@
-"""QA: parse every model-free fixture that has a truth CSV and compare with it.
-
-Fixtures come from tests/corpus (committed synthetic files); --dir points at another folder (e.g. samples/formats).
-
-Prints one line per fixture: `<name> status=<status> accuracy=<x> rows=<n>`.
-With --baseline FILE: exit 1 if any fixture is worse than the recorded line.
-With --write FILE: record the current result as the baseline.
-With --concurrent N: also run N parallel parses of one CSV fixture and require
-identical output and no error.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -20,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 FIXTURES = Path("tests/corpus")
-SKIP_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}  # need the model
+SKIP_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}
 
 
 def parse(path: Path, out: Path) -> tuple[int, dict]:
@@ -28,7 +17,7 @@ def parse(path: Path, out: Path) -> tuple[int, dict]:
     cmd = ["uv", "run", "ocr-reader", "parse", str(path), "--out", str(out), "--no-agents", "--no-learn"]
     if truth.exists():
         cmd += ["--expected", str(truth)]
-    proc = subprocess.run(cmd, capture_output=True, text=True)  # noqa: S603  # fixed argv built above, no shell
+    proc = subprocess.run(cmd, capture_output=True, text=True)  # noqa: S603
     metas = sorted(out.glob("*/metadata.json"), key=lambda p: p.stat().st_mtime)
     meta = json.loads(metas[-1].read_text()) if metas else {}
     return proc.returncode, meta

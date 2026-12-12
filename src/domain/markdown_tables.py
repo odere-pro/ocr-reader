@@ -1,5 +1,3 @@
-"""Parse tables out of model output: Markdown pipe tables, HTML <table>, tab-separated blocks. Pure."""
-
 from __future__ import annotations
 
 import re
@@ -15,13 +13,13 @@ _HTML_TABLE_RE = re.compile(r"<table\b.*?</table\s*>", re.S | re.I)
 
 @dataclass
 class Table:
-    index: int  # 1-based within the page
+    index: int
     header: list[str]
     rows: list[list[str]]
-    line: int  # 1-based line where the header sits
+    line: int
     caption: str | None = None
-    ragged_rows: list[int] = field(default_factory=list)  # 1-based data rows whose cell count != header
-    repairs: list[str] = field(default_factory=list)  # minor, deterministic repairs applied while parsing
+    ragged_rows: list[int] = field(default_factory=list)
+    repairs: list[str] = field(default_factory=list)
 
     @property
     def width(self) -> int:
@@ -82,12 +80,6 @@ def _is_hidden(attrs: list[tuple[str, str | None]]) -> bool:
 
 
 class _HtmlTableParser(HTMLParser):
-    """Collect rows of cell text from one <table>; colspan cells are padded with empty cells and
-    rowspan cells are replicated into the rows below (both capped).
-
-    Script/style/template/noscript/svg/head, comments and hidden elements are dropped.
-    """
-
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self._skip_tag: str | None = None
@@ -97,7 +89,7 @@ class _HtmlTableParser(HTMLParser):
         self._cell: list[str] | None = None
         self._span = 1
         self._rowspan = 1
-        self._pending: dict[int, list] = {}  # column -> [text, rows still to fill]
+        self._pending: dict[int, list] = {}
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if self._skip_tag is not None:
@@ -144,7 +136,6 @@ class _HtmlTableParser(HTMLParser):
             self._row = None
 
     def _fill_pending(self, row: list[str]) -> None:
-        """Insert rowspan cells from earlier rows that sit at the current column."""
         while (slot := self._pending.get(len(row))) is not None:
             row.append(slot[0])
             slot[1] -= 1
@@ -157,8 +148,6 @@ class _HtmlTableParser(HTMLParser):
 
 
 class _HiddenSpanFinder(HTMLParser):
-    """Find character spans of comments and skipped/hidden elements in a whole document."""
-
     def __init__(self, text: str) -> None:
         super().__init__(convert_charrefs=True)
         self._text = text
@@ -200,13 +189,12 @@ class _HiddenSpanFinder(HTMLParser):
 
     def finish(self) -> None:
         self.close()
-        if self._skip_tag is not None:  # never closed: hidden to the end of the document
+        if self._skip_tag is not None:
             self.spans.append((self._skip_start, len(self._text)))
             self._skip_tag = None
 
 
 def _strip_hidden(markdown: str) -> str:
-    """Blank comments and script/style/template/noscript/svg/head/hidden elements (newlines kept)."""
     if "<" not in markdown:
         return markdown
     finder = _HiddenSpanFinder(markdown)
@@ -227,7 +215,6 @@ def _strip_hidden(markdown: str) -> str:
 
 
 def _html_tables(markdown: str) -> tuple[str, list[Table]]:
-    """Parse <table> blocks; return the markdown with them blanked out (line numbers kept) and the tables."""
     tables: list[Table] = []
     markdown = _strip_hidden(markdown)
     lines_before = markdown.splitlines()
@@ -247,7 +234,6 @@ def _html_tables(markdown: str) -> tuple[str, list[Table]]:
 
 
 def _tab_tables(markdown: str) -> tuple[str, list[Table]]:
-    """Blocks of tab-separated lines (some models ignore the pipe-table instruction). First line = header."""
     lines = markdown.splitlines()
     tables: list[Table] = []
     i = 0
@@ -256,7 +242,7 @@ def _tab_tables(markdown: str) -> tuple[str, list[Table]]:
             j = i
             while j < len(lines) and lines[j].count("\t") >= 1 and "|" not in lines[j]:
                 j += 1
-            if j - i >= 3:  # header + at least two rows
+            if j - i >= 3:
                 header = [_clean_cell(c) for c in lines[i].split("\t")]
                 rows = [[_clean_cell(c) for c in ln.split("\t")] for ln in lines[i + 1 : j]]
                 ragged = [k for k, r in enumerate(rows, start=1) if len(r) != len(header)]
@@ -290,7 +276,6 @@ def _typed_or_empty(cell: str) -> bool:
 
 
 def _repair_unescaped_pipes(header: list[str], cells: list[str]) -> list[str] | None:
-    """Rejoin excess middle cells into the single description column; None if the shape does not fit."""
     desc = [i for i, h in enumerate(header) if _DESC_HEADER_RE.search(h)]
     if len(desc) != 1 or len(cells) <= len(header):
         return None

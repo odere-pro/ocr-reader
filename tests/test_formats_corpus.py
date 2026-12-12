@@ -1,6 +1,3 @@
-"""Every format in tests/corpus is read correctly: model-free files match their truth, model-path files go through a
-fake OCR, and the password-protected PDF gives a typed error."""
-
 from __future__ import annotations
 
 import csv
@@ -37,7 +34,6 @@ IMAGES = {
     "photo_800px.jpg": 1,
 }
 SCANNED_PDFS = ["scan_100dpi.pdf", "scan_150dpi.pdf", "scan_300dpi.pdf"]
-# Below 120 dpi input_quality fails whatever the readings say, so no zoomed reading is made.
 NOT_ZOOMED = {"scan_multi.tiff", "photo_800px.jpg", "scan_100dpi.pdf"}
 KINDS = {
     "scan_150dpi.png": "image/png",
@@ -74,6 +70,7 @@ def run_with_ocr(name: str, ocr: FakeOCR):
     return svc.parse(req(name, (CORPUS / name).read_bytes()))
 
 
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize("name", MODEL_FREE)
 def test_model_free_file_matches_truth_exactly(name: str) -> None:
     svc, _, _ = service()
@@ -84,6 +81,7 @@ def test_model_free_file_matches_truth_exactly(name: str) -> None:
     assert as_truth(result.csv, list(expected[0])) == expected
 
 
+@pytest.mark.req("REQ-01")
 @pytest.mark.parametrize(("name", "kind"), KINDS.items())
 def test_routed_by_content_not_extension(name: str, kind: str) -> None:
     data = (CORPUS / name).read_bytes()
@@ -91,6 +89,7 @@ def test_routed_by_content_not_extension(name: str, kind: str) -> None:
     assert kind in (result.mime, result.file_type)
 
 
+@pytest.mark.req("REQ-02")
 def test_ole2_xls_is_real_binary_read_by_calamine() -> None:
     data = (CORPUS / "statement_ole2.xls").read_bytes()
     assert data.startswith(b"\xd0\xcf\x11\xe0")
@@ -99,6 +98,7 @@ def test_ole2_xls_is_real_binary_read_by_calamine() -> None:
     assert len(result.document.tables[0].rows) == len(truth("statement_ole2.xls"))
 
 
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize("name", ["hb_export_utf16le.csv", "hb_export_utf16be.csv"])
 def test_utf16_csv_is_decoded_with_bom(name: str) -> None:
     result = read(name)
@@ -109,6 +109,7 @@ def test_utf16_csv_is_decoded_with_bom(name: str) -> None:
     assert result.document.tables[0].header[0] == "Reskontradatum"
 
 
+@pytest.mark.req("REQ-05")
 def test_multi_page_tiff_gives_one_page_per_frame() -> None:
     result = read("scan_multi.tiff")
     assert result.pages == 2
@@ -116,11 +117,12 @@ def test_multi_page_tiff_gives_one_page_per_frame() -> None:
     assert all(i.image_png.startswith(b"\x89PNG") for i in result.images)
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", list(IMAGES))
 def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
     rows = truth(name)
-    per_page = 1 if name in NOT_ZOOMED else 3  # the read, then the 2 zoomed bands (none below 120 dpi)
-    script = [md for md in ocr_script(rows, IMAGES[name]) for _ in range(per_page)]  # each call reads its own page
+    per_page = 1 if name in NOT_ZOOMED else 3
+    script = [md for md in ocr_script(rows, IMAGES[name]) for _ in range(per_page)]
     ocr = FakeOCR(script)
     result = run_with_ocr(name, ocr)
     assert [c[0] for c in ocr.calls] == [n for n in range(1, IMAGES[name] + 1) for _ in range(per_page)]
@@ -129,16 +131,17 @@ def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
     ]
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", SCANNED_PDFS)
 def test_scanned_pdf_has_no_text_layer_and_goes_to_ocr(name: str) -> None:
     result = read(name)
     assert [bool(i.text_layer) for i in result.images] == [False]
     ocr = FakeOCR(ocr_script(truth(name), 1))
     run_with_ocr(name, ocr)
-    # the read and its zoomed reading (one band: the test reader reads at 72 dpi); none below 120 dpi
     assert [c[0] for c in ocr.calls] == ([1] if name in NOT_ZOOMED else [1, 1])
 
 
+@pytest.mark.req("REQ-05")
 def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -> None:
     name = "mixed_digital_scan.pdf"
     result = read(name)
@@ -149,13 +152,14 @@ def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -
     assert on_text_layer
     ocr = FakeOCR([markdown(rows[len(on_text_layer) :])])
     second = run_with_ocr(name, ocr)
-    assert [c[0] for c in ocr.calls] == [2, 2]  # only the scanned page; read twice (ocr_cross_read)
+    assert [c[0] for c in ocr.calls] == [2, 2]
     assert {t.source_page: t.extraction_method for t in second.report.transactions}.get(1) == "text"
     assert as_truth(second.csv, ["booking_date", "description", "amount", "balance"]) == [
         {k: r[k] for k in ("booking_date", "description", "amount", "balance")} for r in rows
     ]
 
 
+@pytest.mark.req("REQ-13")
 def test_encrypted_pdf_gives_typed_error_that_maps_to_422() -> None:
     data = (CORPUS / "protected.pdf").read_bytes()
     with pytest.raises(EncryptedFile) as caught:
@@ -170,6 +174,7 @@ def test_encrypted_pdf_gives_typed_error_that_maps_to_422() -> None:
     assert result.metadata.error_code == "encrypted_file"
 
 
+@pytest.mark.req("REQ-06")
 def test_multi_frame_tiff_honours_max_pages_and_pages():
     data = (CORPUS / "scan_multi.tiff").read_bytes()
     with pytest.raises(FileTooLarge, match="frames"):

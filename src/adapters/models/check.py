@@ -1,5 +1,3 @@
-"""Is the configured model server there, local, and does it have the model? For the dashboard's button."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -14,7 +12,6 @@ REMOTE = "The model runs on another server, so it is refused."
 
 
 def check_model(cfg: Any) -> tuple[bool, str]:
-    """Fixed words only: nothing of what the server answered."""
     if is_cloud_model(cfg.model):
         return False, REMOTE
     url = cfg.base_url or DEFAULT_URLS[cfg.provider]

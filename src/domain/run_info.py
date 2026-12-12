@@ -1,5 +1,3 @@
-"""Facts of one run in its metadata: the input file, the model calls, the timings, how each page was read."""
-
 from __future__ import annotations
 
 import hashlib
@@ -49,7 +47,6 @@ class ModelsInfo(ReportModel):
     _prompt_hashes: set[str] = PrivateAttr(default_factory=set)
 
     def add_prompt_hash(self, value: str | None) -> None:
-        """Record one call's prompt hash; ``prompt_hash`` is that hash, or a hash of the sorted set when they differ."""
         if not value:
             return
         self._prompt_hashes.add(value)
@@ -80,7 +77,6 @@ VLM_METHODS = ("ocr", "ocr+text_layer")
 
 
 def execution_summary(extraction: Sequence[PageExtraction]) -> tuple[ExecutionPath | None, int]:
-    """(execution_path, pages_vlm) from how each page was read; the path is None when no page was read."""
     vlm = sum(p.method in VLM_METHODS for p in extraction)
     if not extraction:
         return None, 0

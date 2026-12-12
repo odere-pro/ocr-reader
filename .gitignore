@@ -5,13 +5,11 @@ __pycache__/
 .ruff_cache/
 dist/
 
-# Never commit documents or extracted data.
 out/
 tmp/
 *.pdf
 *.png
 *.csv
-# Test fixtures are tracked: corpus, goldens and cassettes (<= 6 MB corpus).
 !tests/corpus/**
 !tests/golden/**
 !tests/cassettes/**

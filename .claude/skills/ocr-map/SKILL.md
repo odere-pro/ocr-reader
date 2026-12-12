@@ -1,6 +1,6 @@
 ---
 name: ocr-map
-description: 'Find where code lives in ocr-reader: modules by layer with their purpose line, symbols by name, and the file and test to start from for a task. Use when you need to locate code or decide where a change goes.'
+description: 'Find where code lives in ocr-reader: modules by layer with their line counts, symbols by name, and the file and test to start from for a task. Use when you need to locate code or decide where a change goes.'
 argument-hint: '[tree [--layer PREFIX] | symbols TERM [--tests]]'
 allowed-tools: Read, Glob, Grep, Bash(uv run python .claude/skills/ocr-map/scripts/map.py*)
 ---
@@ -12,7 +12,7 @@ One command maps the code. Layers: `domain/` (pure) ← `application/` ← `adap
 ## Run
 
 ```bash
-uv run python .claude/skills/ocr-map/scripts/map.py                             # every module: lines + purpose
+uv run python .claude/skills/ocr-map/scripts/map.py                             # every module: lines
 uv run python .claude/skills/ocr-map/scripts/map.py tree --layer adapters/readers
 uv run python .claude/skills/ocr-map/scripts/map.py symbols recipe              # path:line kind name
 uv run python .claude/skills/ocr-map/scripts/map.py symbols corpus_file --tests # also search tests/
@@ -23,8 +23,8 @@ uv run python .claude/skills/ocr-map/scripts/map.py symbols corpus_file --tests 
 ```text
 $ uv run python .claude/skills/ocr-map/scripts/map.py tree --layer adapters/readers
 ## adapters/readers
-camt053.py                    235  ISO 20022 CAMT.053 bank-to-customer statement → grid. Deterministic: no model call.
-detect.py                     100  Decide the file type from its bytes (magic numbers first, the extension only as a tie-breaker).
+camt053.py                    235
+detect.py                     100
 
 $ uv run python .claude/skills/ocr-map/scripts/map.py symbols build_service
 src/wiring.py:212 def build_service
@@ -50,7 +50,7 @@ src/wiring.py:212 def build_service
 
 1. **Locate:** pick the task row, or run `symbols TERM`.
 2. **Read rules:** the `AGENTS.md` of that layer before you edit.
-3. **Confirm:** `map.py tree --layer PREFIX` shows the neighbours and their purpose.
+3. **Confirm:** `map.py tree --layer PREFIX` shows the neighbours and their size.
 
 ## Never
 

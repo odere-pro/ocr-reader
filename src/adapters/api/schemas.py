@@ -1,6 +1,3 @@
-"""Request and response bodies of the HTTP API. Nothing here carries a filesystem path: files go in as uploads, and
-results come out as data (the store's ``artifacts`` locations never leave the process)."""
-
 from __future__ import annotations
 
 from typing import Literal
@@ -20,9 +17,15 @@ class ParseResponse(BaseModel):
 
 
 class ValidateBody(BaseModel):
-    """Exactly one of ``csv`` (text) or ``transactions`` (standard transaction objects, as the API returns them)."""
-
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "description": (
+                "Exactly one of ``csv`` (text) or ``transactions`` (standard transaction objects, as the API "
+                "returns them)."
+            )
+        },
+    )
 
     csv: str | None = Field(default=None, description="Standard-schema or bank-header CSV text.")
     transactions: list[Transaction] | None = Field(

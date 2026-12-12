@@ -1,5 +1,3 @@
-"""Find the transaction table inside a raw grid (spreadsheet sheet, CSV, fixed-width text). Pure."""
-
 from __future__ import annotations
 
 import re
@@ -14,11 +12,11 @@ SCAN_ROWS = 60
 
 @dataclass
 class GridTable:
-    header_row: int  # 0-based index into the grid
+    header_row: int
     header: list[str]
     rows: list[list[str]]
-    preamble: list[str]  # text lines above the header (account info, bank name, period)
-    row_numbers: list[int]  # 1-based grid row number of each entry in rows
+    preamble: list[str]
+    row_numbers: list[int]
 
 
 def _is_number(cell: str) -> bool:
@@ -35,8 +33,6 @@ def looks_like_data(row: list[str]) -> bool:
 
 
 class _Cells:
-    """Memoised cell and row tests for one grid: each cell is parsed at most once (date parsing is the slow part)."""
-
     def __init__(self, grid: list[list[str]]) -> None:
         self.grid = grid
         self.dates: dict[str, bool] = {}
@@ -53,7 +49,7 @@ class _Cells:
             self.numbers[cell] = _is_number(cell)
         return self.numbers[cell]
 
-    def is_data(self, n: int) -> bool:  # ``looks_like_data`` with the memos, same short-circuit order
+    def is_data(self, n: int) -> bool:
         if n not in self.data_rows:
             row = self.grid[n]
             self.data_rows[n] = any(self.date(c) for c in row) and any(self.number(c) for c in row if not self.date(c))
@@ -61,7 +57,6 @@ class _Cells:
 
 
 def _candidates(grid: list[list[str]]) -> list[tuple[int, int]]:
-    """(score without the alias bonus, index) of rows with 2+ labels followed by data rows."""
     cells = _Cells(grid)
     candidates: list[tuple[int, int]] = []
     for i, row in enumerate(grid[:SCAN_ROWS]):
@@ -75,9 +70,7 @@ def _candidates(grid: list[list[str]]) -> list[tuple[int, int]]:
 
 
 def _best_header(grid: list[list[str]], candidates: list[tuple[int, int]]) -> int | None:
-    """Score = base + 100 for a known (alias) header; highest wins, ties go to the first row. Visit rows by base score
-    and stop once even the alias bonus cannot beat the best, so the costly alias check runs on few rows."""
-    best: tuple[int, int] | None = None  # (score, index)
+    best: tuple[int, int] | None = None
     for base, i in sorted(candidates, key=lambda c: (-c[0], c[1])):
         if best is not None and base + 100 < best[0]:
             break
@@ -88,7 +81,6 @@ def _best_header(grid: list[list[str]], candidates: list[tuple[int, int]]) -> in
 
 
 def find_table(grid: list[list[str]]) -> GridTable | None:
-    """Header = the row of labels that is followed by data rows (a date and a number); known bank headers win."""
     grid = [[(c or "").strip() for c in row] for row in grid]
     i = _best_header(grid, _candidates(grid))
     if i is None:

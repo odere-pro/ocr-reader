@@ -1,5 +1,3 @@
-"""Recipes (engine, store, regression replay) and gates. No model server needed."""
-
 from __future__ import annotations
 
 import csv
@@ -80,9 +78,7 @@ def _got(store: FsRecipeStore | MemoryRecipeStore, recipe_id: str) -> tuple[Reci
     return found
 
 
-# ------------------------------------------------------------------ the engine: fixed operations only
-
-
+@pytest.mark.req("REQ-07")
 def test_apply_recipe_maps_and_normalises():
     run = _run([table()], recipe())
     n = run.normalised
@@ -92,13 +88,15 @@ def test_apply_recipe_maps_and_normalises():
     assert run.tables_used == 1
 
 
+@pytest.mark.req("REQ-07")
 def test_recipe_header_match_tolerates_a_near_miss_but_not_a_different_table():
     mapping = to_mapping(recipe(), ["Datum", "Text", "Belop", "Saldo"])
     assert mapping is not None
-    assert mapping.targets[2] == "amount"  # OCR typo
+    assert mapping.targets[2] == "amount"
     assert apply_recipe([table(header=["Item", "2024", "2023"])], recipe()) is None
 
 
+@pytest.mark.req("REQ-07")
 def test_skip_patterns_drop_lines_and_are_counted():
     rows = [*ROWS, ["", "Summa transaktioner", "800,00", ""]]
     run = _run([table(rows=rows)], recipe(skip_patterns=[r"^\s*summa\b"]))
@@ -106,6 +104,7 @@ def test_skip_patterns_drop_lines_and_are_counted():
     assert run.skipped_by_pattern == 1
 
 
+@pytest.mark.req("REQ-07")
 def test_wrapped_lines_join_only_when_the_recipe_says_so():
     rows = [ROWS[0], ["", "KORTKÖP 1234", "", ""], *ROWS[1:]]
     joined = _run([table(rows=rows)], recipe())
@@ -114,6 +113,7 @@ def test_wrapped_lines_join_only_when_the_recipe_says_so():
     assert "KORTKÖP" not in kept.normalised.transactions[0].description
 
 
+@pytest.mark.req("REQ-07")
 def test_tables_with_other_headers_are_reported_not_mixed_in():
     other = SourceTable(page=2, index=1, header=["Konto", "Ränta"], rows=[["1", "2"]])
     run = _run([table(), other], recipe())
@@ -121,6 +121,7 @@ def test_tables_with_other_headers_are_reported_not_mixed_in():
     assert len(run.normalised.transactions) == 3
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -138,6 +139,7 @@ def test_invalid_recipes_are_rejected(change, message):
     assert message in str(err.value)
 
 
+@pytest.mark.req("REQ-07")
 def test_recipe_columns_reject_unknown_fields_and_non_strptime_formats():
     with pytest.raises(ValidationError):
         RecipeColumn(source="X", field="total_wealth")
@@ -145,6 +147,7 @@ def test_recipe_columns_reject_unknown_fields_and_non_strptime_formats():
         RecipeColumn(source="X", field="booking_date", date_format="YYYY-MM-DD")
 
 
+@pytest.mark.req("REQ-07")
 def test_fingerprint_needs_kind_header_and_required_phrases():
     r = recipe(fingerprint=fingerprint_for("csv", HEADER).model_copy(update={"required_phrases": ["Nordbank"]}))
     assert matches(r, "csv", [" datum ", "TEXT", "Belopp", "Saldo"], "Nordbank AB kontoutdrag")
@@ -152,6 +155,7 @@ def test_fingerprint_needs_kind_header_and_required_phrases():
     assert not matches(r, "xlsx", HEADER, "Nordbank")
 
 
+@pytest.mark.req("REQ-07")
 def test_replay_accepts_a_currency_found_where_the_sample_had_none():
     sample = make_sample(table(), recipe())
     assert sample is not None
@@ -161,11 +165,13 @@ def test_replay_accepts_a_currency_found_where_the_sample_had_none():
     assert "row 1 currency: expected 'EUR', got 'SEK'" in replay(recipe(default_currency="SEK"), eur)
 
 
+@pytest.mark.req("REQ-07")
 def test_toml_round_trip_is_exact():
     r = recipe(skip_patterns=[r"^summa"], bank="Nordbank", default_currency="SEK")
     assert load_recipe(dump_recipe(r)) == r
 
 
+@pytest.mark.req("REQ-07")
 def test_replay_reproduces_sample_and_catches_drift():
     r = recipe()
     sample = make_sample(table(), r)
@@ -185,9 +191,7 @@ def test_replay_reproduces_sample_and_catches_drift():
     assert replay(r, truncated) == ["1 rows instead of 3"]
 
 
-# ------------------------------------------------------------------ gates
-
-
+@pytest.mark.req("REQ-11")
 def test_row_counter_reads_transaction_lines_only():
     text = (
         "Kontoutdrag 2026-10-01 – 2026-10-31\nDatum Text Belopp\n2026-10-01 ICA -123,50 876,50\n"
@@ -196,6 +200,7 @@ def test_row_counter_reads_transaction_lines_only():
     assert count_transaction_lines(text) == 3
 
 
+@pytest.mark.req("REQ-11")
 def test_row_counter_reads_a_reference_before_the_date():
     text = (
         "Trans referens Bokf dag Trans dag Text Belopp Saldo\n"
@@ -206,6 +211,7 @@ def test_row_counter_reads_a_reference_before_the_date():
     assert count_transaction_lines(text) == 2
 
 
+@pytest.mark.req("REQ-11")
 def test_gates_pass_on_clean_data_and_name_every_failure():
     good = _run([table()], recipe()).normalised
     assert failures(evaluate(good, source_lines=3)) == []
@@ -218,6 +224,7 @@ def test_gates_pass_on_clean_data_and_name_every_failure():
     assert [f.split(":")[0] for f in failures(evaluate(bad))] == ["balance_chain"]
 
 
+@pytest.mark.req("REQ-11")
 def test_opening_plus_sum_must_equal_printed_closing():
     rows = [["", "Ingående saldo", "", "1 000,00"], *ROWS, ["", "Utgående saldo", "", "1 800,00"]]
     ok = _run([table(rows=rows)], recipe()).normalised
@@ -231,15 +238,14 @@ def test_opening_plus_sum_must_equal_printed_closing():
     assert "printed closing 1900" in gate.detail
 
 
+@pytest.mark.req("REQ-11")
 def test_wrong_date_fails_the_dates_gate():
     rows = [ROWS[0], ["2026-01-02", "LÖN", "1 000,00", "1 876,50"], ROWS[2]]
     n = _run([table(rows=rows)], recipe()).normalised
     assert [f.split(":")[0] for f in failures(evaluate(n))] == ["dates"]
 
 
-# ------------------------------------------------------------------ store
-
-
+@pytest.mark.req("REQ-07")
 def test_fs_store_is_private_and_learned_recipe_overrides_builtin(tmp_path):
     builtin_id, builtin_sample = next((r.id, s) for r, s in builtin_folder().items())
     store = FsRecipeStore(tmp_path / "recipes")
@@ -250,10 +256,11 @@ def test_fs_store_is_private_and_learned_recipe_overrides_builtin(tmp_path):
     assert where.endswith(builtin_id)
     assert oct(Path(where).stat().st_mode)[-3:] == "700"
     assert oct((Path(where) / "recipe.toml").stat().st_mode)[-3:] == "600"
-    (Path(where) / "recipe.toml").write_text("id = 'broken'")  # a broken file is skipped, never half-applied
+    (Path(where) / "recipe.toml").write_text("id = 'broken'")
     assert _got(store, builtin_id)[2] == "builtin"
 
 
+@pytest.mark.req("REQ-07")
 def test_header_signature_is_sha256_16_and_builtin_ids_embed_it():
     from domain.mapping import header_signature
 
@@ -264,6 +271,7 @@ def test_header_signature_is_sha256_16_and_builtin_ids_embed_it():
     assert all(re.search(r"-[0-9a-f]{16}$", r.id) for r, _ in builtin_folder().items())
 
 
+@pytest.mark.req("REQ-07")
 def test_recipe_stored_under_an_old_sha1_id_is_still_found(tmp_path):
     old_sig = hashlib.sha1("|".join(norm_header(h) for h in HEADER).encode(), usedforsecurity=False).hexdigest()[:12]
     old = recipe(id=f"any-csv-{old_sig}")
@@ -275,15 +283,13 @@ def test_recipe_stored_under_an_old_sha1_id_is_still_found(tmp_path):
     assert store.get(old.id) is not None
 
 
+@pytest.mark.req("REQ-07")
 def test_memory_store_learned_recipe_wins():
     builtin_id = next(r.id for r, _ in builtin_folder().items())
     store = MemoryRecipeStore(include_builtin=True)
     store.save(recipe(id=builtin_id, description="mine"), None)
     assert _got(store, builtin_id)[0].description == "mine"
     assert sum(1 for r, _, _ in store.list() if r.id == builtin_id) == 1
-
-
-# ------------------------------------------------------------------ regression replay: every shipped and saved recipe
 
 
 def _all_recipes() -> list[tuple[str, Recipe, RecipeSample | None]]:
@@ -293,10 +299,12 @@ def _all_recipes() -> list[tuple[str, Recipe, RecipeSample | None]]:
     return out
 
 
+@pytest.mark.req("REQ-07")
 def test_builtin_recipes_exist():
     assert len(list(builtin_folder().items())) >= 15
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize(("where", "r", "sample"), _all_recipes(), ids=lambda x: getattr(x, "id", None))
 def test_every_recipe_replays_its_regression_sample(where, r, sample):
     assert sample is not None, f"{r.id} ({where}) has no regression sample"
@@ -314,6 +322,7 @@ def _builtin_service(llm=None) -> ParseStatementService:
     )
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize("name", [*TEXT_FILES, "digital.pdf"])
 def test_every_fixture_format_runs_from_a_builtin_recipe_without_a_model(name):
     llm = FakeLLM([AssertionError("no model call expected")])
@@ -326,8 +335,6 @@ def test_every_fixture_format_runs_from_a_builtin_recipe_without_a_model(name):
     assert not llm.calls
     assert len(r.report.transactions) == len(truth(name))
 
-
-# ------------------------------------------------------------------ held-out format: unknown headers + preamble
 
 GERMAN_HEADER = ["Buchungstag", "Wertstellung", "Verwendungszweck", "Umsatz in EUR", "Kontostand"]
 GERMAN_RECIPE = {
@@ -349,7 +356,6 @@ def _de_amount(value: str) -> str:
 
 
 def german_csv() -> bytes:
-    """The corpus Handelsbanken rows as a German bank export: preamble, dd.mm.yyyy, 1.234,56."""
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";", lineterminator="\n")
     w.writerows(
@@ -376,8 +382,9 @@ def german_csv() -> bytes:
     return buf.getvalue().encode("utf-8")
 
 
+@pytest.mark.req("REQ-07")
 def test_held_out_format_drafts_once_then_runs_without_a_model():
-    llm = FakeLLM([GERMAN_RECIPE])  # first sight of the format: the bank is found by rule, one recipe draft
+    llm = FakeLLM([GERMAN_RECIPE])
     svc = _builtin_service(llm)
     first = svc.parse(ParseRequest(data=german_csv(), filename="umsaetze.csv"))
     assert first.metadata.status == "ok", first.metadata.quality.review_reasons
@@ -385,7 +392,7 @@ def test_held_out_format_drafts_once_then_runs_without_a_model():
     assert first.metadata.recipe.saved
     assert len(llm.calls) == 1
     assert first.metadata.bank.name == "Revolut"
-    assert "Kontoauszug" in llm.calls[0]["prompt"]  # the preamble is context for the draft
+    assert "Kontoauszug" in llm.calls[0]["prompt"]
     second = svc.parse(ParseRequest(data=german_csv(), filename="umsaetze-2.csv"))
     assert second.metadata.recipe.method == "recipe"
     assert second.metadata.models.calls == 0
@@ -393,6 +400,7 @@ def test_held_out_format_drafts_once_then_runs_without_a_model():
     assert second.report.transactions == first.report.transactions
 
 
+@pytest.mark.req("REQ-16")
 def test_cli_recipes_test_and_list_pass_on_builtins(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
@@ -409,10 +417,12 @@ def test_cli_recipes_test_and_list_pass_on_builtins(tmp_path, monkeypatch):
     assert "[fingerprint]" in runner.invoke(app, ["recipes", "show", rid, "-c", str(cfg)]).output
 
 
+@pytest.mark.req("REQ-07")
 def test_parse_options_carry_learn_flag():
     assert ParseOptions(learn_recipes=False).learn_recipes is False
 
 
+@pytest.mark.req("REQ-07")
 def test_draft_guards_reject_empty_booking_date_and_ignore_constant_ui_label():
     header = [*GERMAN_HEADER, "Leer", "Aktion"]
     rows = list(csv.reader(io.StringIO(german_csv().decode()), delimiter=";"))
@@ -437,6 +447,7 @@ def test_draft_guards_reject_empty_booking_date_and_ignore_constant_ui_label():
     assert r.metadata.recipe.columns["Aktion"] == "ignore"
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize("broken", [b"{not json", b"{}", b"\xff\xfe"])
 def test_corrupt_sample_counts_as_missing_and_the_recipe_still_loads(tmp_path: Path, broken: bytes):
     store = FsRecipeStore(tmp_path, include_builtin=False)

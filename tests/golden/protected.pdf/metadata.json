@@ -12,7 +12,7 @@
  "error": "the PDF is password-protected",
  "error_code": "encrypted_file",
  "extraction": [],
- "idempotency_key": "8f4fadfd1aae82a95e88dec25a3ba02ec8d9c04aa01617c7c0c1ad37bfd7a12b",
+ "idempotency_key": "c458e38aa48e73a7c1eef9f6162d05313df2014f6115d3231e18a48fd0ac9c53",
  "input": {
   "delimiter": null,
   "encoding": null,
@@ -82,6 +82,6 @@
   "revisions": 0,
   "saved": false
  },
- "schema_version": "3.0",
+ "schema_version": "3.1",
  "status": "failed"
 }

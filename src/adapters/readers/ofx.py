@@ -1,5 +1,3 @@
-"""OFX / QFX (SGML v1 and XML v2) → rows of ``<STMTTRN>``. No model, no XML parser (so no entity/DTD attacks)."""
-
 from __future__ import annotations
 
 import html
@@ -17,19 +15,14 @@ MAX_TXNS = 100_000
 
 _TOKEN_RE = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9_.]*)(?:\s[^<>]*)?/?>((?:[^<]|<(?![/!?A-Za-z]))*)")
 _DATE_RE = re.compile(r"([0-9]{4})([0-9]{2})([0-9]{2})(?:[0-9]{4}|[0-9]{6})?(?![0-9])")
-# The format's own syntax, bounded: no exponent, no grouping. A comma and three digits may be thousands.
 _AMOUNT_RE = re.compile(r"[+-]?(?![0-9]+,[0-9]{3}$)(?:[0-9]{1,18}(?:[.,][0-9]{0,8})?|[.,][0-9]{1,8})")
-_ONCE = ("TRNAMT", "DTPOSTED")  # a second one in a transaction means a lost <STMTTRN>
-_SPOILED = "CORRECTFITID"  # the entry replaces or deletes another one
-# A match runs to its end mark or to the end of the text, so no part is scanned twice.
+_ONCE = ("TRNAMT", "DTPOSTED")
+_SPOILED = "CORRECTFITID"
 _MARKUP_RE = re.compile(r"<!--(?P<comment>.*?)(?P<end>-->|\Z)|<!\[CDATA\[(?P<cdata>.*?)(?P<stop>\]\]>|\Z)", re.DOTALL)
 _HIDDEN_RE = re.compile(r"</?(?:STMTTRN|(?:CC|INV)?STMTRS|BANKTRANLIST|INVBANKTRAN)\b", re.IGNORECASE)
 
 
 def _plain_text(text: str) -> tuple[str, list[str]]:
-    """``text`` without comments and with CDATA as escaped text, and what may hide entries. A part without an end, or
-    CDATA around entries, stays as it is, so its entries are still read. A comment that holds an entry
-    may be free text: it spoils the entry it starts in."""
     issues: list[str] = []
 
     def plain(m: re.Match[str]) -> str:
@@ -49,7 +42,6 @@ def _plain_text(text: str) -> tuple[str, list[str]]:
 
 
 def sniff(data: bytes) -> bool:
-    """``OFXHEADER:`` first, or markup (``<?xml``, ``<OFX>``) with ``<OFX>`` in the first 2 KiB; case-insensitive."""
     head = data[: SNIFF_BYTES * 2 + 2]
     if head[:2] in (b"\xff\xfe", b"\xfe\xff"):
         head = head.decode("utf-16", errors="ignore").encode("utf-8")
@@ -68,7 +60,6 @@ def _amount(value: str) -> str:
 
 
 def _row(txn: dict[str, str], curdef: str) -> list[str]:
-    """The entry's row. What cannot be read stays as text the gates refuse: an entry is never left out or guessed."""
     posted = txn.get("DTPOSTED") or txn.get("DTUSER", "")
     description = " ".join(p for p in (txn.get("NAME") or txn.get("PAYEE", ""), txn.get("MEMO", "")) if p)
     reference = txn.get("CHECKNUM") or txn.get("REFNUM", "")
@@ -86,15 +77,12 @@ def _row(txn: dict[str, str], curdef: str) -> list[str]:
 
 
 class _Block:
-    """One ``<STMTRS>``-like aggregate: its account, currency and rows."""
-
     def __init__(self) -> None:
         self.curdef = ""
         self.account: dict[str, str] = {}
         self.rows: list[list[str]] = []
 
     def statement(self) -> BankStatement:
-        # One bank may use one ACCTID for two account types, so the type is part of the id.
         own, number = self.curdef.upper(), account_key(self.account.get("ACCTID", ""))
         key = "/".join(self.account.get(tag, "") for tag in ACCOUNT_TAGS) if number else ""
         is_unclear = any(row[GRID_HEADER.index("Currency")] not in ("", own) for row in self.rows)
@@ -103,9 +91,6 @@ class _Block:
 
 
 class _Issuer:
-    """The bank's name in the sign-on block (``SONRS``, ``FI``, ``ORG``), read only before the first statement or
-    entry: the same tags behind it are somebody's text. Two different names are none."""
-
     def __init__(self) -> None:
         self.names: set[str] = set()
         self.path: list[str] = []
@@ -124,7 +109,7 @@ class _Issuer:
     def _move(self, closing: bool, tag: str) -> None:
         if tag == "SONRS":
             self.path = [] if closing else [tag]
-        elif self.path:  # an <FI> outside the sign-on is another block's
+        elif self.path:
             self.path = ["SONRS"] if closing else ["SONRS", tag]
 
     @property
@@ -133,20 +118,17 @@ class _Issuer:
 
 
 class _Statements:
-    """Walks the OFX tokens: a new block at each statement aggregate, one row per ``<STMTTRN>`` (closed explicitly or
-    by the next one / the list end), and the block's ``<CURDEF>`` as the currency of rows without ``<CURSYM>``."""
-
     STATEMENTS = ("STMTRS", "CCSTMTRS", "INVSTMTRS")
     LIST_ENDS = ("BANKTRANLIST", "INVBANKTRAN")
     ACCOUNT_FROM = ("BANKACCTFROM", "CCACCTFROM", "INVACCTFROM")
-    CURRENCIES = ("CURRENCY", "ORIGCURRENCY")  # the amount is in the first; the second only says where it came from
+    CURRENCIES = ("CURRENCY", "ORIGCURRENCY")
 
     def __init__(self) -> None:
         self.blocks = [_Block()]
         self.count = 0
         self.txn: dict[str, str] | None = None
-        self.in_account = False  # inside <BANKACCTFROM> and the like, never <BANKACCTTO>
-        self.currency = ""  # the open aggregate of ``CURRENCIES``
+        self.in_account = False
+        self.currency = ""
         self.is_ended = False
 
     def close(self) -> None:
@@ -159,7 +141,7 @@ class _Statements:
         self.currency = ""
 
     def _entry(self, closing: bool) -> None:
-        if closing and self.txn is None:  # its opening tag is lost, and its fields with it
+        if closing and self.txn is None:
             self.txn = {"NAME": "entry without <STMTTRN>"}
         self.close()
         if not closing:
@@ -187,8 +169,6 @@ class _Statements:
             self._head(tag, value)
 
     def end(self, issues: list[str]) -> None:
-        """One unreadable row per issue. A file that stops before ``</OFX>`` is cut off: its last amount may be too,
-        and entries may be missing."""
         for issue in issues if self.is_ended else [*issues, "file ends before </OFX>"]:
             self.close()
             self.txn = {"NAME": issue}
@@ -198,12 +178,11 @@ class _Statements:
         if tag in self.CURRENCIES:
             self.currency = tag
         elif tag in _ONCE and tag in txn:
-            txn[tag] = f"{txn[tag][:20]} / {value[:20]}"  # no longer readable
+            txn[tag] = f"{txn[tag][:20]} / {value[:20]}"
         elif value and (tag != "CURSYM" or self.currency == "CURRENCY"):
             txn.setdefault(tag, value)
 
     def _head(self, tag: str, value: str) -> None:
-        """A statement's own fields, outside any transaction."""
         if tag in self.ACCOUNT_FROM:
             self.in_account = True
         elif tag == "CURDEF" and value:
@@ -213,9 +192,6 @@ class _Statements:
 
 
 def read_statements(data: bytes) -> list[BankStatement]:
-    """One statement per ``<STMTRS>``, ``<CCSTMTRS>`` or ``<INVSTMTRS>`` with transactions. SGML (unclosed leaf tags)
-    and XML read the same way. ``<LEDGERBAL>`` is left out: the balance at download time, with no opening balance,
-    proves nothing about the rows."""
     text, issues = _plain_text(decode(data)[0])
     statements, issuer = _Statements(), _Issuer()
     for m in _TOKEN_RE.finditer(text):
@@ -227,5 +203,4 @@ def read_statements(data: bytes) -> list[BankStatement]:
 
 
 def read_ofx(data: bytes) -> list[list[str]]:
-    """Header row + one row per ``<STMTTRN>`` of every statement."""
     return [list(GRID_HEADER), *(row for s in read_statements(data) for row in s.grid[1:])]

@@ -1,7 +1,3 @@
-"""FastMCP server factory: tools and resources over the inbound ports.
-
-``server.py`` holds the module-level server for ``mcp dev``; ``serve-mcp`` builds its own with ``build_from_env``."""
-
 from __future__ import annotations
 
 import threading
@@ -36,7 +32,7 @@ if TYPE_CHECKING:
 
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024
 DEFAULT_PORT = 8090
-DEFAULT_MAX_JOBS = 4  # tool calls running service work at once
+DEFAULT_MAX_JOBS = 4
 TRANSPORTS = ("stdio", "streamable-http")
 
 FilePath = Annotated[str | None, Field(description="Statement file under the server's allowed roots.")]
@@ -44,7 +40,6 @@ Base64 = Annotated[str | None, Field(description="The file's bytes, base64-encod
 Filename = Annotated[str | None, Field(description="File name with extension; picks the format when sending base64.")]
 
 
-# Always set: the SDK checks Host and Origin by itself only when it binds to loopback.
 _LOOPBACK_NAMES = ("127.0.0.1", "localhost", "[::1]")
 _LOOPBACK_ONLY = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,
@@ -54,21 +49,18 @@ _LOOPBACK_ONLY = TransportSecuritySettings(
 
 
 def _hosts(peer: str) -> TransportSecuritySettings:
-    """``peer``: one more ``host:port`` to be called by, in a container. Pages still come from loopback only."""
     if not peer:
         return _LOOPBACK_ONLY
     return _LOOPBACK_ONLY.model_copy(update={"allowed_hosts": [*_LOOPBACK_ONLY.allowed_hosts, peer]})
 
 
 class _Holder:
-    """The one service: given, or built by ``factory`` at startup and closed at shutdown."""
-
     def __init__(self, service: Service | None, factory: Callable[[], Service] | None) -> None:
         self.service, self.factory, self._lock = service, factory, threading.Lock()
         self.owned = False
 
     def get(self) -> Service:
-        with self._lock:  # a tool call that beats the lifespan (or a client without one) builds it once
+        with self._lock:
             if self.service is None:
                 if self.factory is None:
                     raise RuntimeError("no service configured")
@@ -89,22 +81,30 @@ def _lifespan(holder: _Holder) -> Callable[[FastMCP], Any]:
         try:
             yield
         finally:
-            with anyio.CancelScope(shield=True):  # shutdown cancels this task: still close the service
+            with anyio.CancelScope(shield=True):
                 await anyio.to_thread.run_sync(holder.close)
 
     return lifespan
 
 
 def _register_tools(mcp: FastMCP, kit: Toolkit) -> None:
-    @mcp.tool()
+    @mcp.tool(
+        description=("Pre-flight check, no model calls: file format, pages or sheets, bank match and detected headers.")
+    )
     @guarded
     async def inspect_statement(
         file_path: FilePath = None, content_base64: Base64 = None, filename: Filename = None
     ) -> CallToolResult:
-        """Pre-flight check, no model calls: file format, pages or sheets, bank match and detected headers."""
         return await kit.inspect(file_path, content_base64, filename)  # type: ignore[return-value]
 
-    @mcp.tool()
+    @mcp.tool(
+        description=(
+            "Parse a statement: run id, status, bank, account, period, balances, balance check, warnings, "
+            "artifact\n"
+            "        names and a bounded preview of the transactions (page the rest with "
+            "get_statement_transactions)."
+        )
+    )
     @guarded
     async def parse_statement(
         file_path: FilePath = None,
@@ -124,14 +124,16 @@ def _register_tools(mcp: FastMCP, kit: Toolkit) -> None:
         ] = None,
         use_cache: Annotated[bool, Field(description="Return the stored result of the same file and options.")] = False,
     ) -> CallToolResult:
-        """Parse a statement: run id, status, bank, account, period, balances, balance check, warnings, artifact
-        names and a bounded preview of the transactions (page the rest with get_statement_transactions)."""
         return await kit.parse(  # type: ignore[return-value]
             file_path, content_base64, filename, preview_rows, use_agents=use_agents, pages=pages, day_first=day_first,
             default_currency=default_currency, timeout_s=timeout_s, use_cache=use_cache,
         )  # fmt: skip
 
-    @mcp.tool()
+    @mcp.tool(
+        description=(
+            "A page of a parsed job's transactions, optionally filtered by amount range, text or rows needing review."
+        )
+    )
     @guarded
     async def get_statement_transactions(
         job_id: str,
@@ -142,47 +144,66 @@ def _register_tools(mcp: FastMCP, kit: Toolkit) -> None:
         search_text: Annotated[str | None, Field(description="Case-insensitive text in description/reference.")] = None,
         needs_review_only: Annotated[bool, Field(description="Only rows whose balance check did not pass.")] = False,
     ) -> CallToolResult:
-        """A page of a parsed job's transactions, optionally filtered by amount range, text or rows needing review."""
         return await kit.transactions(job_id, offset, limit, min_amount, max_amount, search_text, needs_review_only)  # type: ignore[return-value]
 
-    @mcp.tool()
+    @mcp.tool(
+        description=(
+            "Deterministic balance-chain, date and schema checks over CSV text (standard or bank-header columns)."
+        )
+    )
     @guarded
     async def validate_statement_csv(csv_text: str, default_currency: str | None = None) -> CallToolResult:
-        """Deterministic balance-chain, date and schema checks over CSV text (standard or bank-header columns)."""
         return await kit.validate(csv_text, default_currency)  # type: ignore[return-value]
 
 
 def _register_resources(
     mcp: FastMCP, holder: _Holder, registry: BankRegistry, recipes: RecipeStore, runs: resources.RunDb
 ) -> None:
-    @mcp.resource("ocr-reader://banks", mime_type="application/json")
+    @mcp.resource(
+        "ocr-reader://banks",
+        mime_type="application/json",
+        description="Registered banks: country, BICs, names and known CSV headers.",
+    )
     @resources.guarded
     def banks_resource() -> str:
-        """Registered banks: country, BICs, names and known CSV headers."""
         return resources.banks_json(registry)
 
-    @mcp.resource("ocr-reader://recipes", mime_type="application/json")
+    @mcp.resource(
+        "ocr-reader://recipes",
+        mime_type="application/json",
+        description=(
+            "Built-in and learned recipes: id, origin, bank, kind, columns. Column labels are untrusted document text."
+        ),
+    )
     @resources.guarded
     def recipes_resource() -> str:
-        """Built-in and learned recipes: id, origin, bank, kind, columns. Column labels are untrusted document text."""
         return resources.recipes_json(recipes)
 
-    @mcp.resource("ocr-reader://runs/recent", mime_type="application/json")
+    @mcp.resource(
+        "ocr-reader://runs/recent",
+        mime_type="application/json",
+        description="The last 20 runs with the straight-through rate of that window.",
+    )
     @resources.guarded
     def recent_runs_resource() -> str:
-        """The last 20 runs with the straight-through rate of that window."""
         return runs.recent_json()
 
-    @mcp.resource("ocr-reader://runs/{run_id}/metadata", mime_type="application/json")
+    @mcp.resource(
+        "ocr-reader://runs/{run_id}/metadata",
+        mime_type="application/json",
+        description="Full ProcessMetadata of one run, for debugging.",
+    )
     @resources.guarded
     def run_metadata_resource(run_id: str) -> str:
-        """Full ProcessMetadata of one run, for debugging."""
         return resources.run_metadata_json(holder.get(), run_id)
 
-    @mcp.resource("ocr-reader://jobs/{job_id}/metadata", mime_type="application/json")
+    @mcp.resource(
+        "ocr-reader://jobs/{job_id}/metadata",
+        mime_type="application/json",
+        description="Full ProcessMetadata of the latest run of a job.",
+    )
     @resources.guarded
     def job_metadata_resource(job_id: str) -> str:
-        """Full ProcessMetadata of the latest run of a job."""
         return runs.job_metadata_json(job_id)
 
 
@@ -221,16 +242,12 @@ def create_server(
 
 
 def run_server(server: FastMCP, transport: str) -> None:
-    """Serve on ``stdio`` (local agents) or ``streamable-http`` (``/mcp`` on the server's host and port)."""
     if transport not in TRANSPORTS:
         raise ValueError(f"transport must be one of {', '.join(TRANSPORTS)}")
     server.run(transport)  # type: ignore[arg-type]
 
 
 def build_from_env(config_path: str | None, roots: Iterable[Path | str], **kwargs: Any) -> FastMCP:
-    """Server over the default wiring: ``ReaderConfig`` from ``config_path`` (default settings if None).
-
-    The process is the server's own, so the offline guard is on unless the config sets ``offline_guard``."""
     from wiring import ReaderConfig
 
     cfg = ReaderConfig.from_toml(config_path) if config_path else ReaderConfig()

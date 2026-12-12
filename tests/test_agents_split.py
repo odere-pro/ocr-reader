@@ -1,6 +1,6 @@
-"""Agents.py is split (line caps) and the old import paths keep working."""
-
 from pathlib import Path
+
+import pytest
 
 import application as application
 from application import agents
@@ -9,12 +9,14 @@ APP = Path(application.__file__).parent
 CAP = 350
 
 
+@pytest.mark.req("REQ-28")
 def test_modules_stay_under_line_cap():
     for name in ("agents", "untrusted", "bank_id", "stage_transform"):
         lines = len((APP / f"{name}.py").read_text().splitlines())
         assert lines <= CAP, f"{name}.py has {lines} lines"
 
 
+@pytest.mark.req("REQ-28")
 def test_old_import_paths_still_work():
     from application import bank_id, untrusted
 
@@ -28,6 +30,7 @@ def test_old_import_paths_still_work():
     assert untrusted.mask_sample_cell is agents._mask_sample_cell
 
 
+@pytest.mark.req("REQ-28")
 def test_draft_recipe_takes_a_draft_input():
     import inspect
 

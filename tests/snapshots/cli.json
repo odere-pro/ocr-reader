@@ -1,0 +1,369 @@
+{
+  "ocr-reader": {
+    "help": "Bank-statement reader. Nothing leaves this machine.",
+    "params": [],
+    "short_help": null
+  },
+  "ocr-reader dash": {
+    "help": "Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL.",
+    "params": [
+      [
+        "db",
+        "SQLite run store."
+      ],
+      [
+        "port",
+        "Port on 127.0.0.1."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader doctor": {
+    "help": "Check the model server is local, reachable, and has the model; replay every recipe's regression sample.",
+    "params": [
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ],
+      [
+        "m1",
+        "Defaults for a MacBook Pro M1 32 GB."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader inspect": {
+    "help": "What a file is (type, bank, header, rows) with no model call. Exit 0 ok, else the error's code (3 bad file).",
+    "params": [
+      [
+        "file",
+        null
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ],
+      [
+        "m1",
+        "Defaults for a MacBook Pro M1 32 GB."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader parse": {
+    "help": "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need review, 1 = failed.\nA single failed file exits with its ERROR_SPECS exit code.",
+    "params": [
+      [
+        "input",
+        "Statement file, or a folder of them."
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ],
+      [
+        "model",
+        "Local model for images and text (default qwen3.5:latest)."
+      ],
+      [
+        "expected",
+        "Ground-truth CSV (standard schema) → accuracy."
+      ],
+      [
+        "expected_suffix",
+        "For folders: ground truth next to each file, e.g. '.truth.csv'."
+      ],
+      [
+        "dialect",
+        "Extra CSV layout, e.g. handelsbanken."
+      ],
+      [
+        "wide",
+        "Also write parsed_wide.csv."
+      ],
+      [
+        "pages",
+        "PDF pages to read, e.g. \"1-3,7\"."
+      ],
+      [
+        "agents",
+        "Allow the model to draft recipes."
+      ],
+      [
+        "learn",
+        "Save recipes that pass every gate."
+      ],
+      [
+        "force_ocr",
+        "Read digital PDF pages with the model too."
+      ],
+      [
+        "day_first",
+        "How to read 03/04 when nothing else decides."
+      ],
+      [
+        "currency",
+        "Currency for rows without one, e.g. SEK."
+      ],
+      [
+        "timeout",
+        "Time limit per file in seconds."
+      ],
+      [
+        "use_cache",
+        "Return the stored result of the same file and options."
+      ],
+      [
+        "format",
+        "json or csv: one file, the result alone on stdout."
+      ],
+      [
+        "share_run",
+        "Show this run on the container dashboard too. No document content is sent."
+      ],
+      [
+        "m1",
+        "Defaults for a MacBook Pro M1 32 GB."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader rebuild": {
+    "help": "Rebuild a job's report offline from its saved model I/O: (hand-edited) debug/page-NNN.md for the vision\nmodel and debug/agent-NN.json for bank identification and recipe drafting. Nothing is learned.",
+    "params": [
+      [
+        "job_dir",
+        "A job folder, e.g. out/<job_id>."
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "expected",
+        "Ground-truth CSV (standard schema) → accuracy."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader recipes": {
+    "help": "Recipes: one tested converter per file format (TOML).",
+    "params": [],
+    "short_help": null
+  },
+  "ocr-reader recipes list": {
+    "help": "Every recipe: built-in ones shipped with the package and the ones learned on this machine.",
+    "params": [
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader recipes show": {
+    "help": "Print a recipe as TOML.",
+    "params": [
+      [
+        "recipe_id",
+        "Recipe id (see `recipes list`)."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader recipes test": {
+    "help": "Replay regression samples with no model: each recipe must reproduce its recorded rows exactly.",
+    "params": [
+      [
+        "recipe_id",
+        "One recipe; default all."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader serve-api": {
+    "help": "HTTP API (needs the api extra): uvicorn on the app factory. OCR_READER_CONFIG may name the config TOML.",
+    "params": [
+      [
+        "host",
+        "Bind address (loopback only)."
+      ],
+      [
+        "port",
+        "Port."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ],
+      [
+        "reload",
+        "Reload on code changes (development)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader serve-mcp": {
+    "help": "MCP server (needs the mcp extra). Without --root only base64 content is accepted, never file paths.",
+    "params": [
+      [
+        "transport",
+        "stdio (local agents) or streamable-http (/mcp)."
+      ],
+      [
+        "host",
+        "streamable-http bind address (loopback only)."
+      ],
+      [
+        "port",
+        "streamable-http port."
+      ],
+      [
+        "root",
+        "Folder tools may read file_path inputs from (repeatable)."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader servers": {
+    "help": "Start, stop and check the local servers (api, mcp, dash).",
+    "params": [],
+    "short_help": null
+  },
+  "ocr-reader servers restart": {
+    "help": "Stop gracefully what runs, start all: a server that is off is started. Exit 1 if any did not come up.",
+    "params": [
+      [
+        "names",
+        "Servers to act on: api, mcp, dash (default all)."
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "take_over",
+        "Stop an ocr-reader server of another folder that holds the port."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader servers start": {
+    "help": "Start servers in the background; exit 1 if any did not come up.",
+    "params": [
+      [
+        "names",
+        "Servers to act on: api, mcp, dash (default all)."
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "take_over",
+        "Stop an ocr-reader server of another folder that holds the port."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader servers status": {
+    "help": "Show each server's pid, port and state, and who holds a port that is not ours.",
+    "params": [
+      [
+        "names",
+        "Servers to act on: api, mcp, dash (default all)."
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "as_json",
+        "Print JSON, for scripts and skills."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader servers stop": {
+    "help": "Stop servers gracefully: SIGTERM, then SIGKILL after the grace period.",
+    "params": [
+      [
+        "names",
+        "Servers to act on: api, mcp, dash (default all)."
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "grace",
+        "Seconds between SIGTERM and SIGKILL."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader share-runs": {
+    "help": "Show the earlier runs of this folder on the container dashboard. Exit 1 when one was not shared.",
+    "params": [
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ]
+    ],
+    "short_help": null
+  },
+  "ocr-reader validate": {
+    "help": "Check CSV (standard or bank columns) with no model call. Exit 0 = verified, 2 = needs review, else error code.",
+    "params": [
+      [
+        "file",
+        null
+      ],
+      [
+        "out",
+        "Job folders, runs DB and logs go here."
+      ],
+      [
+        "config",
+        "ReaderConfig TOML (ocr-reader.toml.example)."
+      ],
+      [
+        "currency",
+        "Currency for rows without one, e.g. SEK."
+      ],
+      [
+        "m1",
+        "Defaults for a MacBook Pro M1 32 GB."
+      ]
+    ],
+    "short_help": null
+  }
+}

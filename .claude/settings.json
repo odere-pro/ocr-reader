@@ -48,38 +48,6 @@
       "Bash(make qa-baseline:*)"
     ]
   },
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/post_edit_ruff.py"
-            ],
-            "timeout": 10,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop_check.py"
-            ],
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  },
   "enabledPlugins": {
     "pii-guard@agentic-dev-kit": true,
     "reg-check@agentic-dev-kit": true,
@@ -94,7 +62,7 @@
       "source": {
         "source": "github",
         "repo": "odere-pro/agentic-dev-kit",
-        "ref": "v0.3.0"
+        "ref": "3bc1f08eead8f240b9c72fd1a50e1b3bcd8f6b56"
       }
     }
   }

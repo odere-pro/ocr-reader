@@ -1,5 +1,3 @@
-"""Unsigned export without opening balance leaves row 1 sign unverified; not straight through."""
-
 import pytest
 
 from domain import gates
@@ -20,6 +18,7 @@ def _norm(rows):
     return normalise(apply_mapping([table], m).rows, m)
 
 
+@pytest.mark.req("REQ-08")
 def test_unverified_first_row_sign_is_counted_and_fails_the_gate():
     n = _norm(ROWS)
     assert n.unverified_signs == 1
@@ -29,6 +28,7 @@ def test_unverified_first_row_sign_is_counted_and_fails_the_gate():
     assert any(f.startswith("signs_verified") for f in gates.failures(gates.evaluate(n)))
 
 
+@pytest.mark.req("REQ-08")
 def test_signed_statement_has_no_unverified_signs():
     n = _norm([["2026-10-01", "A", "-100,00", "900,00"], ["2026-10-02", "B", "-50,00", "850,00"]])
     assert n.unverified_signs == 0
@@ -43,6 +43,7 @@ def _amounts(n):
     return [str(t.amount) for t in n.transactions]
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("newest_first", [False, True])
 @pytest.mark.parametrize("printed", ["none", "opening", "closing", "both"])
 def test_only_the_opening_balance_verifies_the_first_sign_in_either_order(newest_first, printed):
@@ -60,6 +61,7 @@ def _debits(count, start=1000):
     return [[f"2026-10-{i:02d}", f"T{i}", "10,00", f"{start - 10 * i},00"] for i in range(1, count + 1)]
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("newest_first", [False, True])
 def test_opening_that_does_not_explain_row_1_leaves_its_sign_unverified(newest_first):
     rows = [["", "Ingående saldo", "", "1234,00"], *_debits(12)]
@@ -68,6 +70,7 @@ def test_opening_that_does_not_explain_row_1_leaves_its_sign_unverified(newest_f
     assert n.unverified_signs == 1
 
 
+@pytest.mark.req("REQ-08")
 def test_newest_first_equal_credits_are_not_read_as_oldest_first_debits():
     rows = [["2026-10-03", "C", "100,00", "900,00"], ["2026-10-02", "B", "100,00", "800,00"],
             ["2026-10-01", "A", "100,00", "700,00"]]  # fmt: skip
@@ -81,6 +84,7 @@ RISING = [["2026-10-01", "A", "100,00", "900,00"], ["2026-10-02", "B", "50,00", 
           ["2026-10-03", "C", "20,00", "970,00"]]  # fmt: skip
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("rows", [RISING, RISING[::-1]], ids=["ascending", "descending"])
 def test_rising_balance_without_a_sign_clue_leaves_the_first_row_unverified(rows):
     n = _norm(rows)
@@ -88,6 +92,7 @@ def test_rising_balance_without_a_sign_clue_leaves_the_first_row_unverified(rows
     assert any(f.startswith("signs_verified") for f in gates.failures(gates.evaluate(n)))
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("amount", ["+50,00", "50,00 CR"])
 def test_a_written_credit_sign_verifies_a_rising_balance(amount):
     rows = [RISING[0], ["2026-10-02", "B", amount, "950,00"], RISING[2]]
@@ -95,11 +100,13 @@ def test_a_written_credit_sign_verifies_a_rising_balance(amount):
     assert (_amounts(n), n.unverified_signs) == (["100.00", "50.00", "20.00"], 0)
 
 
+@pytest.mark.req("REQ-08")
 def test_an_opening_balance_verifies_a_rising_balance():
     assert _norm([["", "Ingående saldo", "", "800,00"], *RISING]).unverified_signs == 0
     assert _norm([["", "Ingående saldo", "", "700,00"], *RISING]).unverified_signs == 1
 
 
+@pytest.mark.req("REQ-08")
 def test_separate_in_and_out_columns_verify_a_rising_balance():
     header = ["Datum", "Text", "Insättning", "Uttag", "Saldo"]
     m = alias_mapping(header)
@@ -110,18 +117,21 @@ def test_separate_in_and_out_columns_verify_a_rising_balance():
     assert normalise(apply_mapping([table], m).rows, m).unverified_signs == 0
 
 
+@pytest.mark.req("REQ-08")
 def test_equal_amounts_on_one_day_need_an_opening_balance():
     rows = [["2026-10-01", x, "100,00", b] for x, b in (("A", "700,00"), ("B", "800,00"), ("C", "900,00"))]
-    assert _norm(rows).unverified_signs == 1  # credits oldest first, or debits newest first
+    assert _norm(rows).unverified_signs == 1
     n = _norm([["", "Ingående saldo", "", "600,00"], *rows])
     assert (_amounts(n), n.unverified_signs) == (["100.00"] * 3, 0)
 
 
+@pytest.mark.req("REQ-08")
 def test_zero_first_amount_has_no_sign_to_verify():
     n = _norm([["2026-10-01", "A", "0,00", "900,00"], *ROWS[1:]])
     assert n.unverified_signs == 0
 
 
+@pytest.mark.req("REQ-08")
 def test_models_info_token_fields_default_to_zero():
     m = ModelsInfo()
     assert (m.tokens_in, m.tokens_out) == (0, 0)

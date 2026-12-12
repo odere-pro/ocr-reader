@@ -1,5 +1,3 @@
-"""Readiness checks behind GET /health/ready (run DB write+read in WAL, local model server probe)."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -36,6 +34,7 @@ def service(*checks: Any) -> ParseStatementService:
     )  # fmt: skip
 
 
+@pytest.mark.req("REQ-16")
 def test_service_is_the_readiness_port_and_runs_every_check():
     svc = service(Stub("a"), Stub("b", OSError("disk gone")), Stub("c"))
     assert isinstance(svc, CheckReadiness)
@@ -47,6 +46,7 @@ def test_service_is_the_readiness_port_and_runs_every_check():
     assert "disk gone" in got.checks[1].detail
 
 
+@pytest.mark.req("REQ-16")
 def test_service_with_passing_checks_is_ready_and_closed_service_is_not():
     svc = service(Stub("a"))
     assert svc.ready().ready is True
@@ -56,17 +56,19 @@ def test_service_with_passing_checks_is_ready_and_closed_service_is_not():
     assert "service" in got.failing
 
 
+@pytest.mark.req("REQ-16")
 def test_sqlite_check_writes_and_reads_in_wal(tmp_path):
     db = tmp_path / "runs.db"
     check = SqliteReadinessCheck(db)
     assert check.name == "run_db"
     assert "wal" in check.check()
-    assert check.check()  # repeatable
+    assert check.check()
     conn = sqlite3.connect(db)
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     conn.close()
 
 
+@pytest.mark.req("REQ-16")
 def test_sqlite_check_fails_when_the_db_cannot_be_written(tmp_path):
     (tmp_path / "dir.db").mkdir()
     with pytest.raises(sqlite3.Error):
@@ -77,6 +79,7 @@ def _client(handler: Any) -> httpx.Client:
     return httpx.Client(base_url="http://127.0.0.1:11434", transport=httpx.MockTransport(handler))
 
 
+@pytest.mark.req("REQ-16")
 def test_ollama_check_reads_version_and_loaded_models():
     seen: list[str] = []
 
@@ -92,6 +95,7 @@ def test_ollama_check_reads_version_and_loaded_models():
     assert "qwen" in detail
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize("fail", ["/api/version", "/api/ps"])
 def test_ollama_check_fails_on_either_endpoint(fail):
     def handler(request: httpx.Request) -> httpx.Response:
@@ -103,6 +107,7 @@ def test_ollama_check_fails_on_either_endpoint(fail):
         ModelServerCheck(_client(handler), "ollama", timeout_s=1.0).check()
 
 
+@pytest.mark.req("REQ-16")
 def test_model_check_fails_when_the_server_is_down():
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("refused", request=request)
@@ -111,6 +116,7 @@ def test_model_check_fails_when_the_server_is_down():
         ModelServerCheck(_client(handler), "ollama", timeout_s=1.0).check()
 
 
+@pytest.mark.req("REQ-16")
 def test_openai_check_lists_models():
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/v1/models"
@@ -119,6 +125,7 @@ def test_openai_check_lists_models():
     assert "m" in ModelServerCheck(_client(handler), "openai", timeout_s=1.0).check()
 
 
+@pytest.mark.req("REQ-16")
 def test_wired_service_checks_run_db_and_model_server(tmp_path):
     cfg = ReaderConfig(
         out_dir=tmp_path, recipes_dir=tmp_path / "r", verify_model_server=False, base_url="http://127.0.0.1:9"
@@ -128,5 +135,5 @@ def test_wired_service_checks_run_db_and_model_server(tmp_path):
     names = [c.name for c in got.checks]
     assert names == ["run_db", "model_server"]
     assert got.checks[0].ok is True
-    assert got.checks[1].ok is False  # nothing listens on port 9
+    assert got.checks[1].ok is False
     assert got.failing == ["model_server"]

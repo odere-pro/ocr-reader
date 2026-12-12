@@ -1,5 +1,3 @@
-"""Servers started from the environment run behind the offline guard unless the config turns it off."""
-
 from __future__ import annotations
 
 import asyncio
@@ -24,7 +22,6 @@ from wiring import ReaderConfig, build_service
 
 @pytest.fixture(autouse=True)
 def guard_off() -> Iterator[None]:
-    """Start unguarded and put the process-wide guard back as it was (CLI tests leave it on)."""
     before = network_guard_active()
     uninstall_network_guard()
     yield
@@ -40,7 +37,6 @@ def toml(tmp_path: Path, extra: str = "") -> Path:
 
 
 def run_api(app: Any) -> bool:
-    """Whether the guard is on while the app runs."""
     with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/health/live").status_code == 200
         return network_guard_active()
@@ -57,7 +53,7 @@ def run_mcp(server: Any) -> bool:
 def from_env(interface: str, path: Path, monkeypatch: pytest.MonkeyPatch) -> bool:
     if interface == "mcp":
         server = build_from_env(str(path), [])
-        assert not network_guard_active()  # lazy: building the server installs nothing
+        assert not network_guard_active()
         return run_mcp(server)
     monkeypatch.setenv("OCR_READER_CONFIG", str(path))
     app = app_from_env()
@@ -65,6 +61,7 @@ def from_env(interface: str, path: Path, monkeypatch: pytest.MonkeyPatch) -> boo
     return run_api(app)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 @pytest.mark.parametrize("preset", ["", 'preset = "m1-32gb"'], ids=["plain", "preset"])
 def test_guard_is_on_by_default(interface: str, preset: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -73,18 +70,21 @@ def test_guard_is_on_by_default(interface: str, preset: str, tmp_path: Path, mon
         socket.getaddrinfo("example.com", 443)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 def test_an_explicit_false_wins(interface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert not from_env(interface, toml(tmp_path, "offline_guard = false"), monkeypatch)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 def test_no_config_file_is_guarded_too(interface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.chdir(tmp_path)  # the default out_dir is relative
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("OCR_READER_CONFIG", raising=False)
     assert run_mcp(build_from_env(None, [])) if interface == "mcp" else run_api(app_from_env())
 
 
+@pytest.mark.req("REQ-23")
 def test_embedded_use_stays_unguarded(tmp_path: Path):
     cfg = ReaderConfig.from_toml(toml(tmp_path))
     assert not run_api(create_app(config=cfg))

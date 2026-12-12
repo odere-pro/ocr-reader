@@ -1,8 +1,3 @@
-"""Stages 1-2 of ``ParseStatement``: read the file, then get each page's tables (text layer, or the model reads it).
-
-Mixed into ``ParseStatementService`` by ``pipeline``; ``_check``, ``_progress`` and ``_called`` come from there.
-"""
-
 from __future__ import annotations
 
 import itertools
@@ -27,15 +22,12 @@ if TYPE_CHECKING:
     from application.pipeline import _Job
 
 
-# A text layer whose font has a broken ToUnicode CMap: replacement characters, "(cid:N)" glyph ids, private-use code
-# points. Above this share of non-space characters the text layer is not used at all.
 GARBAGE_MAX = 0.02
 _CID_RE = re.compile(r"\(cid:\d+\)")
 UNCLEAR = "[UNCLEAR]"
 
 
 def garbage_ratio(text: str) -> float:
-    """Share of non-space characters that are encoding garbage (0.0 for an empty text)."""
     if not text:
         return 0.0
     cid = sum(len(m.group()) for m in _CID_RE.finditer(text))
@@ -50,7 +42,6 @@ def _on_page(detail: str, page: int) -> bool:
 
 
 def _balance_breaks_by_page(n: Normalised) -> dict[int, int]:
-    """Balance-chain breaks per page, oldest first like the check itself: a break belongs to the later row."""
     tx = n.transactions
     out: dict[int, int] = {}
     if sum(t.balance is not None for t in tx) < 2:
@@ -67,7 +58,6 @@ def _page_parse_errors(n: Normalised, page: int) -> int:
 
 
 def page_problems(n: Normalised, page: int) -> int:
-    """What a re-read of ``page`` must reduce: its balance breaks, flagged dates and parse errors."""
     dates = sum(_on_page(d, page) for d in n.date_check.details)
     return _balance_breaks_by_page(n).get(page, 0) + dates + _page_parse_errors(n, page)
 
@@ -77,8 +67,6 @@ def _all_problems(n: Normalised) -> int:
 
 
 def repair_context(n: Normalised, page: int) -> RepairContext:
-    """What the model is told when it re-reads ``page``: the balance carried in from the row before the page's first
-    transaction (or the printed opening balance) and the rows that broke on this page."""
     tx = n.transactions
     first = next((i for i, t in enumerate(tx) if t.source_page == page), None)
     expected: Decimal | None = None
@@ -99,8 +87,6 @@ REPAIR_REASON = "balance chain or date check fails"
 
 
 def repair_verdict(before: Normalised, after: Normalised | None, page: int) -> tuple[bool, str]:
-    """Keep a repair re-read only if ``page``'s problems strictly drop, its parse errors don't grow, and the
-    document as a whole gets no worse (a page's last balance feeds the next page's first link)."""
     old = page_problems(before, page)
     if after is None:
         return False, f"page problems {old} → recipe does not apply; not kept, first reading stays"
@@ -114,8 +100,6 @@ def repair_verdict(before: Normalised, after: Normalised | None, page: int) -> t
 
 
 class ExtractStage(ZoomRead):
-    # ------------------------------------------------------------------ read and extract
-
     def _read(self, job: _Job) -> None:
         read = self.reader.read(job.data, job.filename, pages=job.request.options.pages)
         job.read = read
@@ -136,7 +120,7 @@ class ExtractStage(ZoomRead):
             )
 
     def _extract(self, job: _Job) -> None:
-        assert job.read is not None  # noqa: S101  # type narrowing; _read always runs first
+        assert job.read is not None  # noqa: S101
         images = job.read.images
         if job.request.options.force_ocr:
             for img in images:
@@ -151,7 +135,7 @@ class ExtractStage(ZoomRead):
             if photo:
                 image.capture = "photo"
             self._drop_garbage_text_layer(job, image)
-            if image.tables:  # digital page: columns rebuilt from the text layer, no model needed
+            if image.tables:
                 page = DocPage(number=image.number, method="text", text=image.text_layer, tables=image.tables)
                 job.debug[f"debug/page-{image.number:03d}.txt"] = image.text_layer
                 job.meta.extraction.append(
@@ -165,7 +149,7 @@ class ExtractStage(ZoomRead):
             else:
                 page = self._ocr_page(job, image)
             job.pages.append(page)
-            image.image_png = b""  # page done: drop its bitmap (a later re-read renders the page again)
+            image.image_png = b""
             job.meta.timings.per_page_s.append(page.seconds)
             self._progress(job, "extract", i / len(images))
         job.meta.models.execution_path, job.meta.models.pages_vlm = execution_summary(job.meta.extraction)
@@ -177,8 +161,6 @@ class ExtractStage(ZoomRead):
             raise OcrReaderError("the model could not read any page", code="ocr_failed")
 
     def _drop_garbage_text_layer(self, job: _Job, image: PageImage) -> None:
-        """A corrupt text layer (broken font encoding) is not shown to the model, not used to cross-check its digits,
-        and its word-position tables are not trusted: the page is read like a scan."""
         ratio = garbage_ratio(image.text_layer)
         if ratio <= GARBAGE_MAX:
             return
@@ -191,10 +173,9 @@ class ExtractStage(ZoomRead):
     def _repair_read(
         self, job: _Job, image: PageImage, *, text_page: bool, repair: RepairContext
     ) -> tuple[OCRResult, list[SourceTable], list[str]] | None:
-        """The one targeted re-read of a page that broke the balance chain or the date check, told what broke."""
         if not text_page:
             return self._reread(job, image, reason=REPAIR_REASON, repair=repair)
-        job.retried.add(image.number)  # text-layer page: the model reads the image instead
+        job.retried.add(image.number)
         try:
             return self._ocr_once(job, image, repair)
         except (ModelCallFailed, ModelUnavailable) as exc:
@@ -202,7 +183,6 @@ class ExtractStage(ZoomRead):
             return None
 
     def _ocr_page(self, job: _Job, image: PageImage) -> DocPage:
-        """The model reads the page; if its table fails the page checks, the page is re-read once at higher DPI."""
         method = "ocr+text_layer" if image.text_layer else "ocr"
         try:
             result, tables, warnings = self._ocr_once(job, image)
@@ -223,9 +203,9 @@ class ExtractStage(ZoomRead):
                 attempts += 1
                 if len(better[2]) < len(warnings):
                     result, tables, warnings = better
-        if not image.text_layer:  # read from its image alone: a zoomed reading, unless input_quality fails anyway
+        if not image.text_layer:
             tables = self._zoom_read(job, image, tables)
-        job.meta.quality.warnings += quality_warnings(image.number, image.quality)  # low_quality_input, tilt
+        job.meta.quality.warnings += quality_warnings(image.number, image.quality)
         page = DocPage(
             number=image.number,
             method=method,
@@ -257,7 +237,7 @@ class ExtractStage(ZoomRead):
     def _ocr_once(
         self, job: _Job, image: PageImage, repair: RepairContext | None = None
     ) -> tuple[OCRResult, list[SourceTable], list[str]]:
-        assert self.ocr is not None  # noqa: S101  # type narrowing; checked by the caller
+        assert self.ocr is not None  # noqa: S101
         page = image if image.image_png else self._render(job, image)
         if repair is not None or image.tag != "page":
             self._emit(job, "page.reread", page=image.number, reading=image.tag)
@@ -285,24 +265,20 @@ class ExtractStage(ZoomRead):
         return result, tables, warnings
 
     def _render(self, job: _Job, image: PageImage) -> PageImage:
-        """Rasterise a PDF page only now that the model must read it; the bitmap is not kept on ``image``."""
         rendered = self.reader.render_page(job.data, job.filename, image.number)
         if rendered is None or not rendered.image_png:
             raise ModelCallFailed(f"page {image.number}: no image to read")
-        image.quality = rendered.quality  # the page's input quality, kept on the job
+        image.quality = rendered.quality
         return replace(image, image_png=rendered.image_png)
 
     def _reread(
         self, job: _Job, image: PageImage, reason: str, repair: RepairContext | None = None
     ) -> tuple[OCRResult, list[SourceTable], list[str]] | None:
-        """The one retry: the same model reads the page re-rendered at retry_dpi (a PDF page; a photo is decoded again).
-        ``repair``: a balance-break re-read, told what broke on this page."""
         if image.number in job.retried:
             return None
         job.retried.add(image.number)
         hi = self.reader.render_page(job.data, job.filename, image.number, dpi=self.settings.retry_dpi)
         if hi is None and repair is not None:
-            # A photo has no sharper bitmap, but a repair re-read is told what broke, so it still adds information.
             hi = self.reader.render_page(job.data, job.filename, image.number, dpi=None)
         if hi is None:
             note(
@@ -314,7 +290,6 @@ class ExtractStage(ZoomRead):
             return None
         start = self.monotonic()
         try:
-            # The job's view of the page (a corrupt text layer already dropped), the sharper bitmap.
             attempt = self._ocr_once(job, replace(image, image_png=hi.image_png, tag="retry"), repair)
         except (ModelCallFailed, ModelUnavailable) as exc:
             seconds = round(self.monotonic() - start, 2)

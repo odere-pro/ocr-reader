@@ -1,10 +1,3 @@
-"""Model adapters that replay a job's saved model I/O instead of calling a model.
-
-Used by ``ocr-reader rebuild``: ``ReplayOCR`` serves (possibly hand-edited) ``debug/page-NNN.md``;
-``ReplayLanguageModel`` serves the saved bank-identification and recipe-drafting answers in ``debug/agent-NN.json``,
-so a failed run is reproduced offline.
-"""
-
 from __future__ import annotations
 
 import json
@@ -16,12 +9,10 @@ from typing import Any
 from application.ports import OCRResult, PageImage, RepairContext
 from domain.errors import ModelCallFailed, ModelUnavailable
 
-_READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")  # ``debug/<rendering tag>-NNN.md``
+_READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")
 
 
 def record_cassette(job_dir: Path, dest: Path) -> list[str]:
-    """Record mode: copy a finished job's saved model I/O (``debug/page-*.md``, ``debug/agent-*.json``) to ``dest``
-    so ``ReplayOCR.from_job`` / ``ReplayLanguageModel.from_job`` can serve it offline. Returns the copied names."""
     (dest / "debug").mkdir(parents=True, exist_ok=True)
     saved = []
     for src in sorted((job_dir / "debug").glob("*")):
@@ -32,9 +23,6 @@ def record_cassette(job_dir: Path, dest: Path) -> list[str]:
 
 
 class ReplayOCR:
-    """Serves each vision call the reading saved for its (page, rendering tag); an old cassette without tagged
-    files, or a tag it never saved, falls back to ``page-NNN.md``."""
-
     def __init__(self, pages: dict[int, str], tagged: dict[tuple[int, str], str] | None = None) -> None:
         self.pages = pages
         self.tagged = tagged or {}
@@ -53,7 +41,6 @@ class ReplayOCR:
         return cls(pages, tagged)
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
-        """Saved Markdown is replayed as is; a repair context changes nothing."""
         tag = getattr(page, "tag", None)
         text = self.tagged.get((page.number, tag)) if tag else None
         if text is None:
@@ -64,9 +51,6 @@ class ReplayOCR:
 
 
 class ReplayLanguageModel:
-    """``LanguageModel`` that answers each call with the next saved call for the same system prompt (bank
-    identification and recipe drafting each keep their order). A saved error is raised again."""
-
     def __init__(self, calls: list[dict[str, Any]]) -> None:
         self.calls = list(calls)
 

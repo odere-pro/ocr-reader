@@ -1,5 +1,3 @@
-"""``CancelRuns`` for the service: list the jobs in progress, of every process on this run database, and stop one."""
-
 from __future__ import annotations
 
 from typing import Any, Protocol, runtime_checkable
@@ -9,30 +7,20 @@ from domain.errors import StorageFailed
 
 @runtime_checkable
 class CancelRuns(Protocol):
-    def active_runs(self) -> list[dict[str, Any]]:
-        """The jobs in progress, newest first. Raises ``StorageFailed``."""
-        ...
+    def active_runs(self) -> list[dict[str, Any]]: ...
 
-    def cancel_run(self, run_id: str) -> bool:
-        """Ask a job to stop at its next checkpoint. False when it is not in progress. Raises ``StorageFailed``."""
-        ...
+    def cancel_run(self, run_id: str) -> bool: ...
 
 
 class RunCancels(Protocol):
-    """Outbound: the store where one process asks and another one looks."""
-
     def active(self) -> list[dict[str, Any]]: ...
 
     def request(self, run_id: str) -> bool: ...
 
-    def requested(self, run_id: str) -> bool:
-        """Asked at every checkpoint of a job: cheap, and never raises."""
-        ...
+    def requested(self, run_id: str) -> bool: ...
 
 
 class ServiceCancel:
-    """Mixin for ``ParseStatementService``: ``cancels`` is set by its constructor."""
-
     cancels: RunCancels | None
 
     def _open(self) -> None:

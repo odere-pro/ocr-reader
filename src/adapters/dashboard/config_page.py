@@ -1,5 +1,3 @@
-"""The settings the dashboard read at its start. Shown only: they are changed in the config file."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -25,7 +23,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
     ),
     "Network": ("allowed_model_hosts", "allowed_model_servers", "verify_model_server", "offline_guard"),
 }
-HIDDEN: frozenset[str] = frozenset()  # a new setting is named in GROUPS, or here
+HIDDEN: frozenset[str] = frozenset()
 TIPS = {
     "Model": "Which local model is used and how. It must run on this computer.",
     "Reading": "How files are read.",
@@ -36,7 +34,6 @@ INSPECTOR = '<p><a href="/inspector">Turn the MCP Inspector on or off</a></p>'
 
 
 def _address(url: str) -> str:
-    """Host and port only: never a password or a query."""
     try:
         parts = urlsplit(url)
         host = f"[{parts.hostname}]" if parts.hostname and ":" in parts.hostname else parts.hostname

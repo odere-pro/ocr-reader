@@ -1,4 +1,4 @@
-"""Bank files: the bank and the account come from the statements' own facts, never from a counterparty's."""
+# pii-scan: synthetic
 
 from __future__ import annotations
 
@@ -29,9 +29,7 @@ def _key(name: str, data: bytes) -> str | None:
     return _parse(name, data).report.bank.key
 
 
-# ------------------------------------------------------------------ the bank
-
-
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     ("name", "data", "key"),
     [
@@ -52,6 +50,7 @@ def test_the_statements_own_iban_and_bic_name_the_bank(name: str, data: bytes, k
     assert (result.metadata.status, result.metadata.quality.straight_through) == ("ok", True)
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     ("name", "data"),
     [
@@ -73,6 +72,7 @@ AGENT = "<RltdAgts><CdtrAgt><FinInstnId><BICFI>SWEDSESS</BICFI></FinInstnId></Cd
 PARTY = f"<RltdPties><CdtrAcct><Id><IBAN>{IBAN_A}</IBAN></Id><Svcr><FinInstnId><BIC>SWEDSESS</BIC></FinInstnId></Svcr>"
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize("account", [NUMBER, f"<IBAN>{FOREIGN_IBAN}</IBAN>"])
 def test_a_counterpartys_codes_never_name_the_bank(account: str) -> None:
     body = ONE.replace(BARE, account).replace("<RmtInf>", f"{AGENT}{PARTY}</CdtrAcct></RltdPties><RmtInf>")
@@ -81,21 +81,25 @@ def test_a_counterpartys_codes_never_name_the_bank(account: str) -> None:
     assert IBAN_A not in result.report.account.model_dump_json()
 
 
+@pytest.mark.req("REQ-09")
 def test_a_counterparty_never_outvotes_the_account() -> None:
     body = ONE.replace("<RmtInf>", f"{AGENT}<RmtInf>")
     assert _key("c.xml", camt_doc(body)) == "seb"
 
 
+@pytest.mark.req("REQ-09")
 def test_mt940_details_never_name_the_bank() -> None:
     text = MT_ONE.replace("ACC", "1111222").replace(":86:A", f":86:SWEDSESS/{IBAN_A}")
     assert _key("a.sta", text.encode()) is None
 
 
+@pytest.mark.req("REQ-09")
 def test_ofx_counterparty_iban_never_names_the_bank() -> None:
     data = _ofx(("STMTRS", "1111222", "SEK", "-1.00")).replace(b"<ACCTID>777", b"<ACCTID>" + IBAN_A.encode())
     assert _key("a.ofx", data) is None
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     "text",
     [
@@ -113,6 +117,7 @@ def test_the_text_of_an_mt940_message_never_names_the_bank(text: str) -> None:
     assert inspect_document(FileReader(dpi=72), TomlBankRegistry(), text.encode(), "a.sta").bank.name is None
 
 
+@pytest.mark.req("REQ-09")
 def test_a_stored_recipe_never_names_the_bank_of_a_bank_file() -> None:
     from adapters.recipes import MemoryRecipeStore
     from domain.mapping import alias_mapping
@@ -130,6 +135,7 @@ def test_a_stored_recipe_never_names_the_bank_of_a_bank_file() -> None:
     assert (result.metadata.recipe.method, result.report.bank.name) == ("recipe", None)
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize("second", ["", f"{IBAN_B[-11:]}"], ids=["unknown", "maybe-the-same"])
 def test_an_unsplit_mt940_names_no_account_for_all_its_rows(second: str) -> None:
     result = _parse("a.sta", (_sek(MT_ONE, IBAN_B) + _sek(MT_TWO, second)).encode())
@@ -140,6 +146,7 @@ def test_an_unsplit_mt940_names_no_account_for_all_its_rows(second: str) -> None
     assert IBAN_B not in result.csv
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize("written", [f"{IBAN_A}SEK", f"SEBABCDE/{IBAN_A}SEK", "SE45 5000 0000 0583 9825 7466 SEK"])
 def test_a_currency_behind_an_iban_is_no_part_of_it(written: str) -> None:
     text = _sek(MT_ONE, IBAN_A) + _sek(MT_TWO, written)
@@ -148,11 +155,13 @@ def test_a_currency_behind_an_iban_is_no_part_of_it(written: str) -> None:
     assert [(a.account.iban, a.rows) for a in result.report.accounts] == [(IBAN_A, 2)]
 
 
+@pytest.mark.req("REQ-09")
 def test_a_currency_behind_an_iban_that_is_not_the_statements_fails() -> None:
     result = _parse("a.sta", MT_ONE.replace("ACC", f"{IBAN_A}SEK").encode())
     assert result.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-09")
 def test_one_number_with_two_bics_in_one_message_is_unclear() -> None:
     text = MT_ONE.replace(":25:ACC", ":25:DEUTDEFF/1111222\n:25:SWEDSESS/1111222")
     page = FileReader().read(text.encode(), "a.sta").document.pages[0]
@@ -164,13 +173,13 @@ SEB_ROW = ("STMTRS", "1111222", "SEK", "-1.00")
 
 
 def _signed_on(org: str, *blocks: tuple[str, str, str, str], xml: bool = False) -> bytes:
-    """An OFX file whose sign-on block names its issuer; leaf tags are unclosed in SGML."""
     close = "</ORG>" if xml else "\n"
     head = f"<OFX><SIGNONMSGSRSV1><SONRS><FI><ORG>{org}{close}<FID>1</FI></SONRS></SIGNONMSGSRSV1>"
     data = _ofx(*(blocks or (SEB_ROW,))).replace(b"<OFX>", head.encode(), 1)
     return data.replace(b"OFXHEADER:100\nDATA:OFXSGML\n\n", b'<?xml version="1.0"?>') if xml else data
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize("xml", [False, True], ids=["sgml", "xml"])
 @pytest.mark.parametrize(
     ("org", "key"),
@@ -188,12 +197,14 @@ def test_the_ofx_issuer_names_the_bank_only_by_an_exact_name(org: str, key: str 
     assert _key("a.ofx", _signed_on(org, xml=xml)) == key
 
 
+@pytest.mark.req("REQ-09")
 def test_the_ofx_issuer_names_the_bank_of_every_account() -> None:
     result = _parse("a.ofx", _signed_on("SEB", SEB_ROW, ("STMTRS", "3333444", "SEK", "2.00")))
     assert (result.report.bank.key, len(result.report.accounts)) == ("seb", 2)
     assert result.metadata.quality.straight_through
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     ("org", "account", "key"),
     [("SEB", IBAN_A, "seb"), ("Swedbank", IBAN_A, None), ("SEB", FOREIGN_IBAN, None), ("Other", IBAN_A, "seb")],
@@ -203,6 +214,7 @@ def test_an_ofx_issuer_never_overrules_the_account_iban(org: str, account: str, 
     assert _key("a.ofx", _signed_on(org, ("STMTRS", account, "SEK", "-1.00"))) == key
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     "data",
     [
@@ -220,20 +232,23 @@ def test_an_org_elsewhere_names_no_bank(data: bytes) -> None:
     assert _key("a.ofx", data) is None
 
 
+@pytest.mark.req("REQ-09")
 def test_inspect_names_the_same_bank() -> None:
     result = inspect_document(FileReader(dpi=72), TomlBankRegistry(), camt_doc(ONE), "a.xml")
     assert result.bank.name == "SEB"
 
 
+@pytest.mark.req("REQ-09")
 def test_a_doubtful_file_still_fails_multi_account_with_its_bank() -> None:
     result = _parse("unknown.xml", camt_doc(ONE, TWO.replace(IBAN_A, ""), B_ONE))
     assert _is_merged(result)
     gate = _gate(result)
     assert gate is not None
     assert "statement of an unknown account" in gate.detail
-    assert result.report.account == AccountInfo(currency="SEK")  # no account is right for all of its rows
+    assert result.report.account == AccountInfo(currency="SEK")
 
 
+@pytest.mark.req("REQ-09")
 def test_no_recipe_is_learned_from_a_bank_file() -> None:
     from .test_bank_file_statements import _camt
 
@@ -241,9 +256,7 @@ def test_no_recipe_is_learned_from_a_bank_file() -> None:
     assert not _parse("a.xml", camt_doc(_camt("10.00", rows, "30.00"))).metadata.recipe.saved
 
 
-# ------------------------------------------------------------------ the account
-
-
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     ("name", "data", "expected"),
     [
@@ -264,6 +277,7 @@ def test_a_file_of_one_account_names_it(name: str, data: bytes, expected: tuple)
     assert f",{entry.account.iban or entry.account.number}," in result.csv
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     ("name", "parts", "whole"),
     [
@@ -287,10 +301,11 @@ def test_a_file_of_one_account_names_it(name: str, data: bytes, expected: tuple)
     ids=["camt053", "mt940", "mt940_iban", "ofx"],
 )
 def test_ids_are_the_same_in_a_file_of_one_account_and_of_several(name: str, parts: list[bytes], whole: bytes) -> None:
+
     def key(t) -> tuple:
         return (t.account_index, t.amount, t.transaction_id)
 
-    if name == "a.ofx":  # the fixture numbers names and days by place
+    if name == "a.ofx":
         parts = [parts[0], parts[1].replace(b"2026090" + b"1", b"20260902").replace(b"N1", b"N2").replace(b"T1", b"T2")]
     alone = [(i, t.amount, t.transaction_id) for i, p in enumerate(parts) for t in _parse(name, p).report.transactions]
     assert [key(t) for t in _parse(name, whole).report.transactions] == alone
@@ -300,6 +315,7 @@ def _page(account: str | None, currency: str | None = "SEK") -> DocPage:
     return DocPage(1, "sheet", tables=[SourceTable(1, 1, ["Date"], [["x"]])], account=account, currency=currency)
 
 
+@pytest.mark.req("REQ-09")
 @pytest.mark.parametrize("field", [":20:", ":20:A\n:28C:"])
 @pytest.mark.parametrize("own", [IBAN_A, "1111222"])
 def test_the_statements_own_account_goes_before_any_header_text(own: str, field: str) -> None:
@@ -315,6 +331,7 @@ def test_the_statements_own_account_goes_before_any_header_text(own: str, field:
     ]
 
 
+@pytest.mark.req("REQ-09")
 def test_pages_of_no_or_of_several_accounts_name_none() -> None:
     assert only_account([_page(None)]) is None
     assert only_account([_page("1111222"), _page("3333444")]) is None

@@ -24,7 +24,6 @@ EUR thousands
 
 @pytest.fixture
 def digital_pdf(tmp_path: Path) -> Path:
-    """A one-page digital PDF (text layer) whose text is ``EXPECTED_MD``; a copy named ``statement.pdf``."""
     path = tmp_path / "statement.pdf"
     path.write_bytes((PDF_DIR / "digital.pdf").read_bytes())
     return path
@@ -32,7 +31,6 @@ def digital_pdf(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def scanned_pdf(tmp_path: Path) -> Path:
-    """The same page as an image-only PDF (150 dpi, no text layer)."""
     path = tmp_path / "statement_scan.pdf"
     path.write_bytes((PDF_DIR / "scanned.pdf").read_bytes())
     return path

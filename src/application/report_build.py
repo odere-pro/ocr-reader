@@ -1,5 +1,3 @@
-"""The ``StatementReport`` of one finished recipe run. Pure: the pipeline supplies every part."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -31,7 +29,6 @@ def _rows(accounts: list[AccountRun]) -> list[Transaction]:
 
 
 def _summary(accounts: list[AccountStatement]) -> dict[str, Any]:
-    """The report's own fields: those of its one account, or what several have in common."""
     if len(accounts) == 1:
         return accounts[0].model_dump(exclude={"rows", "account"}) | {"account": accounts[0].account}
     currencies = {a.currency for a in accounts}
@@ -44,8 +41,6 @@ def _summary(accounts: list[AccountStatement]) -> dict[str, Any]:
 
 
 def build_report(attempt: Attempt, pages: list[DocPage], *, account: AccountInfo, **facts: Any) -> StatementReport:
-    """``account`` is what the file's header says; of several accounts each brings its own. ``facts``: ``bank``,
-    ``file_type``, ``layout_id``."""
     run = attempt.run
     if attempt.accounts:
         accounts = [_statement(a.run, a.group.pages, a.group.account) for a in attempt.accounts]

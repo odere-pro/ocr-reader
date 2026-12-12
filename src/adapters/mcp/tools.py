@@ -1,7 +1,3 @@
-"""The four tools over the inbound ports. Every call returns a ``CallToolResult``: structured data on
-success; on failure ``isError`` with ``{code, message, hint, retryable}`` taken from ``domain.errors.ERROR_SPECS``.
-Previews and pages are bounded so a 3,000-row statement never floods the calling agent's context window."""
-
 from __future__ import annotations
 
 import base64
@@ -39,13 +35,12 @@ DEFAULT_PREVIEW_ROWS = 20
 MAX_PREVIEW_ROWS = 100
 DEFAULT_PAGE_LIMIT = 100
 MAX_PAGE_LIMIT = 200
-STORE_PAGE = 1000  # rows per read of the stored report while filtering
-DEFAULT_TIMEOUT_S = 3600  # a parse without timeout_s: room for a long scan, an end for a file that never finishes
+STORE_PAGE = 1000
+DEFAULT_TIMEOUT_S = 3600
 log = logging.getLogger("ocr_reader.mcp")
 
 
-class Service(ParseStatement, InspectStatement, ValidateStatement, GetRunMetadata):
-    """What the tools need from the one service: the four inbound ports."""
+class Service(ParseStatement, InspectStatement, ValidateStatement, GetRunMetadata): ...
 
 
 def ok(data: dict[str, Any]) -> CallToolResult:
@@ -63,15 +58,11 @@ def error_result(payload: dict[str, Any]) -> CallToolResult:
 
 
 class NotFound(OcrReaderError):
-    """A stored job or run is unknown (not in ``ERROR_SPECS``: it has no CLI exit code or retry advice)."""
-
     def to_dict(self) -> dict[str, object]:
         return {"code": "not_found", "message": str(self), "hint": NOT_FOUND_HINT, "retryable": False}
 
 
 def guarded(fn: Callable[..., Any]) -> Callable[..., Any]:
-    """Run a tool body: typed errors become error results with their spec hint; anything else is logged and
-    reported as ``internal`` without details."""
 
     @functools.wraps(fn)
     async def wrapper(*args: Any, **kwargs: Any) -> CallToolResult:
@@ -83,14 +74,12 @@ def guarded(fn: Callable[..., Any]) -> Callable[..., Any]:
             return error_result(exc.to_dict())
         except Exception:
             log.exception("unexpected error in MCP tool %s", fn.__name__)
-            return error_result(OcrReaderError("Unexpected error.").to_dict())  # no internals in the message
+            return error_result(OcrReaderError("Unexpected error.").to_dict())
 
     return wrapper
 
 
 class ToolFailure(Exception):
-    """A failure that already is a payload (a failed run carries its run_id)."""
-
     def __init__(self, payload: dict[str, Any]) -> None:
         super().__init__(payload.get("message", ""))
         self.payload = payload
@@ -127,14 +116,13 @@ class Toolkit:
         self.service, self.sandbox, self.max_bytes, self.limiter = service, sandbox, max_bytes, limiter
 
     def load(self, file_path: str | None, content_base64: str | None, filename: str | None) -> tuple[bytes, str]:
-        """The file's bytes and name from exactly one of a sandboxed path or base64 content."""
         if (file_path is None) == (content_base64 is None):
             raise InvalidRequest("give exactly one of file_path and content_base64")
         if file_path is not None:
             data, name = self.sandbox.read(file_path, self.max_bytes)
             return data, filename or name
         content_base64 = content_base64 or ""
-        if len(content_base64) > self.max_bytes * 4 // 3 + 8:  # refuse before decoding
+        if len(content_base64) > self.max_bytes * 4 // 3 + 8:
             raise FileTooLarge(f"content is over the limit of {self.max_bytes} bytes")
         try:
             data = base64.b64decode(content_base64, validate=True)
@@ -164,8 +152,8 @@ class Toolkit:
         except ValidationError as exc:
             raise InvalidRequest(str(exc.errors()[0]["msg"])) from exc
         token = CancelToken()
-        try:  # a cancelled MCP call tells the job to stop at its next checkpoint
-            with job_scope.default_limit(DEFAULT_TIMEOUT_S):  # anyio copies the context into the thread
+        try:
+            with job_scope.default_limit(DEFAULT_TIMEOUT_S):
                 result = await in_thread(self.service().parse, request, cancel=token, limiter=self.limiter)
         except BaseException:
             token.cancel()
@@ -240,7 +228,6 @@ class Toolkit:
 
 
 def summary(result: ParseResult, preview_rows: int) -> dict[str, Any]:
-    """Run facts, totals and at most ``preview_rows`` transactions."""
     meta, report = result.metadata, result.report
     shown = report.transactions[:preview_rows]
     return {
@@ -254,7 +241,7 @@ def summary(result: ParseResult, preview_rows: int) -> dict[str, Any]:
         "balance_check": meta.quality.balance_check.model_dump(mode="json"),
         "review_reasons": meta.quality.review_reasons,
         "warnings": meta.quality.warnings[:20],
-        "artifacts": sorted(result.artifacts),  # names: the store's locations are host paths
+        "artifacts": sorted(result.artifacts),
         "preview": [t.model_dump(mode="json") for t in shown],
         "preview_truncated": len(shown) < len(report.transactions),
         "next": "Use get_statement_transactions(job_id, offset, limit) for more rows.",

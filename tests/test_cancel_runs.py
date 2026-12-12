@@ -1,5 +1,3 @@
-"""Cancel of a running job from outside its process: through the API and through the dashboard."""
-
 from __future__ import annotations
 
 import http.client
@@ -28,17 +26,16 @@ from application import job_scope
 from application.cancel_runs import CancelRuns
 from application.ports import OCRResult, PageImage, ParseRequest, ParseResult
 from domain.errors import ConfigurationError, StorageFailed
+from tests.waiting import wait_until
 from wiring import ReaderConfig, build_service, build_worker_service
 
 from .test_api import LocalClient
 from .test_use_case import GOOD_MD, scan_pdf
 
-WAIT_S = 10.0  # generous: only a hang may reach it
+WAIT_S = 10.0
 
 
 class SlowOCR:
-    """A model that answers only when its job is stopped, as a sent call does: it looks at the job while it waits."""
-
     def __init__(self) -> None:
         self.started = threading.Event()
 
@@ -47,7 +44,7 @@ class SlowOCR:
         end = time.monotonic() + WAIT_S
         while time.monotonic() < end:
             job_scope.check()
-            time.sleep(0.02)
+            time.sleep(0.02)  # lint-tests: ok the fake model stays busy until the job is cancelled
         return OCRResult(markdown=GOOD_MD, model=model, seconds=0.0)
 
 
@@ -84,15 +81,10 @@ def jobs(db: Path):
 
 
 def wait_for(check: Callable[[], object]) -> None:
-    end = time.monotonic() + WAIT_S
-    while not check():
-        assert time.monotonic() < end, "never happened"
-        time.sleep(0.02)
+    assert wait_until(check, WAIT_S), "never happened"
 
 
 class Running:
-    """One parse in a thread of its own."""
-
     def __init__(self, config: ReaderConfig, ocr: SlowOCR) -> None:
         self.service = build_service(config, ocr=ocr)
         self.results: list[ParseResult] = []
@@ -121,9 +113,7 @@ def running(config: ReaderConfig, ocr: SlowOCR) -> Iterator[Running]:
     run.service.close()
 
 
-# ------------------------------------------------------------------ the service
-
-
+@pytest.mark.req("REQ-22")
 def test_a_running_job_stops_when_another_process_asks(running: Running):
     other = SqliteRunCancels(running.db)
     began = time.monotonic()
@@ -134,6 +124,7 @@ def test_a_running_job_stops_when_another_process_asks(running: Running):
     wait_for(lambda: not jobs(running.db))
 
 
+@pytest.mark.req("REQ-22")
 def test_the_service_lists_and_cancels_its_running_jobs(running: Running):
     service = running.service
     assert isinstance(service, CancelRuns)
@@ -141,9 +132,10 @@ def test_the_service_lists_and_cancels_its_running_jobs(running: Running):
     assert (job["run_id"], job["state"], job["filename"]) == (running.run_id, RUNNING, "a.pdf")
     assert service.cancel_run(running.run_id)
     assert running.result().metadata.error_code == "cancelled"
-    assert not service.cancel_run(running.run_id)  # it ended
+    assert not service.cancel_run(running.run_id)
 
 
+@pytest.mark.req("REQ-22")
 def test_without_a_run_database_there_is_nothing_to_cancel():
     worker = build_worker_service()
     with pytest.raises(StorageFailed):
@@ -152,6 +144,7 @@ def test_without_a_run_database_there_is_nothing_to_cancel():
         worker.active_runs()
 
 
+@pytest.mark.req("REQ-22")
 def test_a_closed_service_cancels_nothing(config: ReaderConfig):
     service = build_service(config)
     service.close()
@@ -159,28 +152,28 @@ def test_a_closed_service_cancels_nothing(config: ReaderConfig):
         service.cancel_run("r1")
 
 
-# ------------------------------------------------------------------ the request table
-
-
+@pytest.mark.req("REQ-22")
 def test_only_a_job_in_progress_can_be_cancelled(db: Path):
     cancels = SqliteRunCancels(db)
     assert not cancels.request("unknown")
     start(db)
     assert not cancels.requested("r1")
     assert cancels.request("r1")
-    assert cancels.request("r1")  # a second click changes nothing
+    assert cancels.request("r1")
     assert SqliteRunCancels(db).requested("r1")
     assert not SqliteRunCancels(db).requested("r2")
     assert jobs(db)[0].state == CANCELLING
 
 
+@pytest.mark.req("REQ-22")
 def test_a_stalled_job_leaves_the_list_at_once(db: Path):
     start(db, seconds_ago=STALLED_S + 60)
     assert SqliteRunCancels(db).request("r1")
     assert jobs(db) == []
-    assert SqliteRunCancels(db).requested("r1")  # its process may live after all
+    assert SqliteRunCancels(db).requested("r1")
 
 
+@pytest.mark.req("REQ-22")
 def test_a_job_that_never_answers_its_cancel_can_be_cancelled_again(db: Path):
     start(db)
     cancels = SqliteRunCancels(db)
@@ -193,6 +186,7 @@ def test_a_job_that_never_answers_its_cancel_can_be_cancelled_again(db: Path):
     assert jobs(db) == []
 
 
+@pytest.mark.req("REQ-22")
 def test_an_old_request_is_forgotten(db: Path):
     cancels = SqliteRunCancels(db)
     old = (datetime.now(UTC) - KEEP_REQUESTS - timedelta(minutes=1)).isoformat(timespec="milliseconds")
@@ -204,6 +198,7 @@ def test_an_old_request_is_forgotten(db: Path):
         assert [r[0] for r in c.execute("SELECT run_id FROM cancel_requests")] == ["r1"]
 
 
+@pytest.mark.req("REQ-22")
 def test_the_table_is_not_read_at_every_check(db: Path):
     now = [0.0]
     cancels = SqliteRunCancels(db, clock=lambda: now[0])
@@ -215,6 +210,7 @@ def test_the_table_is_not_read_at_every_check(db: Path):
     assert cancels.requested("r1")
 
 
+@pytest.mark.req("REQ-22")
 def test_a_database_without_the_table_cancels_nothing_and_breaks_no_page(db: Path):
     start(db)
     with closing(connect(db)) as c, c:
@@ -225,6 +221,7 @@ def test_a_database_without_the_table_cancels_nothing_and_breaks_no_page(db: Pat
         SqliteRunCancels(db).request("r1")
 
 
+@pytest.mark.req("REQ-22")
 def test_a_missing_database_is_never_made(tmp_path: Path):
     cancels = SqliteRunCancels(tmp_path / "no.db")
     assert not cancels.requested("r1")
@@ -233,15 +230,13 @@ def test_a_missing_database_is_never_made(tmp_path: Path):
     assert not (tmp_path / "no.db").exists()
 
 
-# ------------------------------------------------------------------ the API
-
-
 @pytest.fixture
 def client(config: ReaderConfig, ocr: SlowOCR) -> Iterator[LocalClient]:
     with LocalClient(create_app(lambda: build_service(config, ocr=ocr))) as c:  # type: ignore[arg-type,return-value]
         yield c
 
 
+@pytest.mark.req("REQ-22")
 def test_the_api_cancels_a_parse_that_is_running(client: LocalClient, ocr: SlowOCR):
     replies = []
     files = {"file": ("a.pdf", scan_pdf(), "application/pdf")}
@@ -257,19 +252,18 @@ def test_the_api_cancels_a_parse_that_is_running(client: LocalClient, ocr: SlowO
     assert client.get("/v1/runs/active").json() == {"jobs": []}
 
 
+@pytest.mark.req("REQ-22")
 def test_the_api_knows_no_job_that_is_not_running(client: LocalClient):
     assert client.post("/v1/runs/nothing/cancel").status_code == 404
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("origin", ["http://evil.example", "null", "http://[::1"])
 def test_the_api_refuses_a_cancel_of_another_page(client: LocalClient, config: ReaderConfig, origin: str):
     db = config.out_dir / "ocr-reader.db"
     start(db)
     assert client.post("/v1/runs/r1/cancel", headers={"Origin": origin}).status_code == 403
     assert not SqliteRunCancels(db).requested("r1")
-
-
-# ------------------------------------------------------------------ the dashboard
 
 
 class Ui:
@@ -304,6 +298,7 @@ def token_of(text: str) -> str:
     return found.group(1)
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("path", ["/", "/progress", "/run/r1"])
 def test_each_page_with_a_running_job_has_its_cancel_button(ui: Ui, db: Path, path: str):
     assert "/progress/cancel" not in ui.send("GET", path)[2]
@@ -313,6 +308,7 @@ def test_each_page_with_a_running_job_has_its_cancel_button(ui: Ui, db: Path, pa
     assert 'name="run_id" value="r1"' in text
 
 
+@pytest.mark.req("REQ-22")
 def test_a_click_asks_the_job_to_stop_and_the_button_goes(ui: Ui, db: Path):
     start(db)
     status, location, _ = ui.cancel("r1", token_of(ui.send("GET", "/progress")[2]))
@@ -323,6 +319,7 @@ def test_a_click_asks_the_job_to_stop_and_the_button_goes(ui: Ui, db: Path):
     assert "/progress/cancel" not in text
 
 
+@pytest.mark.req("REQ-22")
 def test_a_job_that_ended_before_the_click_is_told(ui: Ui, db: Path, monkeypatch: pytest.MonkeyPatch):
     start(db)
     token = token_of(ui.send("GET", "/progress")[2])
@@ -332,6 +329,7 @@ def test_a_job_that_ended_before_the_click_is_told(ui: Ui, db: Path, monkeypatch
     assert "not running" not in ui.send("GET", "/progress")[2]
 
 
+@pytest.mark.req("REQ-22")
 def test_a_cancel_does_not_wait_for_a_slow_model_check(db: Path):
     entered, release = threading.Event(), threading.Event()
 
@@ -355,6 +353,7 @@ def test_a_cancel_does_not_wait_for_a_slow_model_check(db: Path):
         check.join()
 
 
+@pytest.mark.req("REQ-22")
 def test_a_cancel_of_another_page_or_without_the_token_is_refused(ui: Ui, db: Path):
     start(db)
     token = token_of(ui.send("GET", "/progress")[2])

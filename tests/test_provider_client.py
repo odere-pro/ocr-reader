@@ -1,5 +1,3 @@
-"""Providers accept an injected httpx.Client; only a client a provider created is closed by it."""
-
 from __future__ import annotations
 
 from typing import Any, cast
@@ -17,6 +15,7 @@ def _ollama(client: httpx.Client, timeout: float = 30.0) -> OllamaProvider:
                           keep_alive="1m", think=False, client=client)  # fmt: skip
 
 
+@pytest.mark.req("REQ-23")
 def test_injected_client_is_used_and_not_closed_by_provider():
     seen: list[float | None] = []
 
@@ -26,21 +25,23 @@ def test_injected_client_is_used_and_not_closed_by_provider():
 
     shared = new_http_client("http://127.0.0.1:11434")
     provider = _ollama(shared, timeout=7.0)
-    shared._transport = httpx.MockTransport(handler)  # swapped after the provider's checks ran
+    shared._transport = httpx.MockTransport(handler)
     assert provider._client is shared
     provider.list_models()
     provider.close()
-    assert not shared.is_closed  # the owner closes a shared client
-    assert seen == [7.0]  # per-request timeout from the provider, not the client default
+    assert not shared.is_closed
+    assert seen == [7.0]
     shared.close()
 
 
+@pytest.mark.req("REQ-23")
 def test_provider_closes_a_client_it_created():
     provider = HttpProvider("http://127.0.0.1:11434", 5.0)
     provider.close()
     assert provider._client.is_closed
 
 
+@pytest.mark.req("REQ-23")
 def test_make_client_forwards_client():
     shared = new_http_client("http://127.0.0.1:11434")
     for kind in ("ollama", "openai"):
@@ -48,6 +49,7 @@ def test_make_client_forwards_client():
     shared.close()
 
 
+@pytest.mark.req("REQ-23")
 def test_build_service_shares_one_client_and_closes_it_once(tmp_path):
     from ocr_reader import ReaderConfig, build_service
 
@@ -82,6 +84,7 @@ def _bad_clients() -> dict[str, httpx.Client]:
     }
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("flaw", ["base_url", "redirects", "trust_env", "transport"])
 def test_injected_client_that_bypasses_the_guards_is_rejected(flaw):
     client = _bad_clients()[flaw]
@@ -90,6 +93,7 @@ def test_injected_client_that_bypasses_the_guards_is_rejected(flaw):
     client.close()
 
 
+@pytest.mark.req("REQ-23")
 def test_injected_client_with_matching_url_and_trailing_slash_is_accepted():
     client = new_http_client(URL + "/")
     assert HttpProvider(URL, 5.0, client=client)._client is client

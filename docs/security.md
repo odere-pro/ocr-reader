@@ -16,15 +16,20 @@ uv run pytest -q tests/test_security.py tests/test_local_model.py   # network an
 - **Process allow-list:** the process listening on the model port must be a local model server. Default `allowed_model_servers`: `ollama`, `llama-server`, `llama-cpp-server`, `LM Studio`, `lms`, `mlx_lm.server`.
 - **Relays refused:** an SSH tunnel on `127.0.0.1` fails with `untrusted_server`. The check needs `lsof` and is on by default (`verify_model_server`). A model call repeats it when the last check is older than 15 s. Concurrent calls share one lookup.
 - **Unknown owner:** without `lsof`, on an `lsof` timeout or with no visible listener, the check passes. It logs one warning per service.
-- **Cloud models refused:** Ollama runs a name with a `:cloud` or `-cloud` tag on its own servers, behind the local port. Such a name raises `ConfigurationError`. Before each model call, `/api/show` must report no `remote_host` and no `remote_model`, else `ConfigurationError`. Any error but 404, 405 or 501 sends no document. Those mean the server has no such call or no such model. `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
+- **Cloud models refused:**
+  - Ollama runs a name with a `:cloud` or `-cloud` tag on its own servers, behind the local port. Such a name raises `ConfigurationError`.
+  - Before each model call, `/api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
+  - Any error but 404, 405 or 501 sends no document. Those three mean the server has no such call or no such model.
+  - `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
 - **Offline guard:** `install_network_guard()` blocks every non-loopback DNS lookup and socket connect in the process. It raises `NetworkBlockedError`.
-- **Guard scope:** every CLI command runs with the guard on, `serve-api` and `serve-mcp` included. `parse`, `rebuild`, `inspect` and `validate` also set `offline_guard=True` in `ReaderConfig`. Uvicorn started directly (`make dev-api`), `mcp dev` and the `serve-api --reload` child process turn it on at startup. `offline_guard = false` in their TOML turns it off. It stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.
+- **Guard scope:** every CLI command runs with the guard on. This includes `serve-api` and `serve-mcp`; also, `parse`, `rebuild`, `inspect` and `validate` set `offline_guard=True` in `ReaderConfig`. Three starts turn it on: Uvicorn started directly (`make dev-api`), `mcp dev` and the `serve-api --reload` child process. Setting `offline_guard = false` in their TOML turns it off; it stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.
 - **Offline env:** the guard sets `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, `HF_DATASETS_OFFLINE`, `DO_NOT_TRACK` and `ANONYMIZED_TELEMETRY`.
 
 ## Containers
 
 - **Worker:** no network, no volume, nothing kept after a job.
 - **Servers:** no route out. See [container.md](container.md).
+- **Image contents:** `.dockerignore` denies all files, then names what the image needs. No document, test, sample, secret or git data gets in.
 - **Wildcard bind:** only `adapters/container/run.py` binds `0.0.0.0`. It refuses to start without `OCR_READER_CONTAINER=1`.
 - **Host check:** the API, MCP and the dashboard refuse a foreign `Host` on every bind.
 - **MCP Inspector:** starts with the containers, without data or a route out. Any program of this user can use it while it is on. The dashboard turns it off. The MCP server takes the one name `mcp:8090` there, see [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
@@ -77,7 +82,7 @@ uv run pytest -q tests/test_security.py tests/test_local_model.py   # network an
 - **Dashboard actions:** four, in `adapters/dashboard/actions.py`. Each needs a loopback `Host`, an `Origin` equal to it and the token of the page. The body is at most 4096 bytes.
 - **No login there either:** any program of this user can read the page and act.
 - **Dashboard popups:** server-rendered and escaped. The page runs no script (`default-src 'none'`).
-- **Log redaction:** events carry ids, stages, timings, counts, file name, bank and error text. `redact_value` hashes payee, counterparty and description text, and masks IBANs and long digit runs in other strings.
+- **Log redaction:** events carry ids, stages, timings, counts, file name, bank and error text. The function `redact_value` hashes payee, counterparty and description text. It masks IBANs and long digit runs in other strings.
 
 ## See also
 

@@ -1,5 +1,3 @@
-"""The ParseStatement use case is split into a pipeline and three stage modules, each small enough to read."""
-
 from __future__ import annotations
 
 import importlib
@@ -12,6 +10,7 @@ MODULES = ("pipeline", "stage_extract", "stage_transform", "stage_export")
 MAX_LINES = 350
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize("name", MODULES)
 def test_stage_module_exists_and_is_small(name: str) -> None:
     path = APP / f"{name}.py"
@@ -21,6 +20,7 @@ def test_stage_module_exists_and_is_small(name: str) -> None:
     importlib.import_module(f"application.{name}")
 
 
+@pytest.mark.req("REQ-28")
 def test_each_stage_owns_its_methods() -> None:
     from application import pipeline, stage_export, stage_extract, stage_transform
 

@@ -1,5 +1,3 @@
-"""The dashboard's stylesheet: inline, so the page loads nothing else."""
-
 from __future__ import annotations
 
 CSS = """

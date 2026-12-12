@@ -30,7 +30,8 @@ Turn any bank statement file into one verified standard report and CSV, fully of
 
 - **Inputs:** CSV, TXT (delimited or fixed-width), Excel (`.xlsx`, `.xlsm`, `.xlsb`, `.xls`), `.ods`, SpreadsheetML 2003, HTML tables saved as `.xls`, CAMT.053 XML, OFX/QFX, MT940.
 - **Page inputs:** digital PDFs, scanned PDFs, and photos (`PNG`, `JPG`, `TIFF` (multi-page too), `WebP`, `GIF`, `BMP`, `HEIC`).
-- **Outputs:** `StatementReport` JSON (schema `3.0`), standard CSV, and `metadata.json` with timings, gates, and model calls.
+- **Outputs:** `StatementReport` JSON (schema `3.1`), standard CSV, and `metadata.json` with timings, gates, and model calls.
+- **AI label:** each report row has `source`. The value is `ai` when the vision model read the row, else `code`.
 - **Kept files:** the raw file stays only for `failed` and `needs_review` runs. The setting `keep_files` changes that.
 - **Interfaces:** Python library, CLI, REST API (FastAPI), MCP server, and a stdio worker for host apps. A local dashboard shows every run.
 - **Privacy:** local model servers only. No document leaves your machine.
@@ -42,6 +43,13 @@ Turn any bank statement file into one verified standard report and CSV, fully of
 3. **Extract and transform:** match a recipe (one tested TOML converter per format), else known column names. Only then the model drafts a recipe, with at most 2 revisions.
 4. **Gates:** check the balance chain, opening plus sum equals closing, dates, and row count. A failed gate returns `needs_review` with reasons.
 5. **Emit:** write `report.json`, `parsed.csv`, and `metadata.json`. Record the run in SQLite.
+
+## What It Does Not Do
+
+- **No advice:** it does not categorise, budget or give financial advice. It only reads what the file says.
+- **No cloud:** it does not send a document to a cloud model or to any host off this machine.
+- **No silent guess:** it does not return `ok` for a row that a gate cannot prove. A person checks each `needs_review` run.
+- **No action:** it does not pay, send or change anything at a bank.
 
 ## Quickstart
 
@@ -96,7 +104,7 @@ docker compose up -d --wait   # API :8000, MCP :8090, dashboard :8770
 
 ## Output Schema
 
-Schema version `3.0`. Standard CSV columns:
+Schema version `3.1`. Standard CSV columns:
 
 ```text
 transaction_id, booking_date, value_date, description, amount, currency, balance,
@@ -134,8 +142,11 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 | [docs/budget-buddy.md](docs/budget-buddy.md) | How the Budget Buddy app reads files through the worker |
 | [docs/errors.md](docs/errors.md) | Error codes with exit code and HTTP status |
 | [docs/models.md](docs/models.md) | Local model setup and settings |
+| [docs/configuration.md](docs/configuration.md) | Every `ocr-reader.toml` key with its default |
+| [docs/make-targets.md](docs/make-targets.md) | Every `make` target and the facts behind it |
 | [docs/security.md](docs/security.md) | Local-only rules and input limits |
 | [docs/limits.md](docs/limits.md) | Limits and access rules, each with its test |
+| [docs/requirements.md](docs/requirements.md) | Requirement IDs that each test carries |
 | [docs/servers.md](docs/servers.md) | Run the API, MCP server and dashboard in the background |
 | [docs/adr/README.md](docs/adr/README.md) | Index of the decision records |
 | [docs/STYLE.md](docs/STYLE.md) | Writing rules for every Markdown file |
@@ -151,14 +162,11 @@ make format      # ruff format and safe lint fixes
 make test        # parallel suite, timing tests, two coverage gates, 60 s budget; no model server
 make test-fast   # no coverage, stops at first failure, skips slow, timing and model tests
 make lint        # ruff check, ruff format --check and pyright
-make typecheck   # pyright over src, tests, docker, .claude/skills and .claude/hooks
+make typecheck   # pyright over src, tests, docker and .claude/skills
 make check       # test + lint
 make ci          # lint, typecheck, test; stops at first failure
 make start       # api, mcp and dash in the background; make stop ends them
-make dash        # local dashboard on port 8771
 make test-model  # real local model tests (slow, opt-in)
-make dev-api     # FastAPI with auto-reload
-make dev-mcp     # MCP Inspector
 UPDATE_SNAPSHOTS=1 uv run pytest tests/test_contract.py   # after a deliberate schema change
 ```
 

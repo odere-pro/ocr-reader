@@ -1,17 +1,27 @@
+import tomllib
 from pathlib import Path
 
 import pytest
+from devkit_lints import lint_size
 
-SRC = Path(__file__).resolve().parent.parent / "src"
-MAX_LINES = 350
-FILES = sorted(SRC.rglob("*.py"))
-
-
-def test_source_files_found() -> None:
-    assert FILES
+ROOT = Path(__file__).resolve().parent.parent
+MAX_LINES = tomllib.loads((ROOT / "devkit.toml").read_text(encoding="utf-8"))["lints"]["max_module_lines"]
 
 
-@pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(SRC)))
-def test_module_within_line_limit(path: Path) -> None:
-    lines = len(path.read_text(encoding="utf-8").splitlines())
-    assert lines <= MAX_LINES, f"{path.relative_to(SRC)} has {lines} lines (max {MAX_LINES})"
+@pytest.mark.req("REQ-28")
+def test_every_module_is_within_the_size_limits(capsys: pytest.CaptureFixture[str]) -> None:
+    code = lint_size.main(["--root", str(ROOT)])
+    out = capsys.readouterr().out
+    assert code == 0, out
+
+
+@pytest.mark.req("REQ-28")
+def test_a_module_over_350_lines_is_reported(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "devkit.toml").write_text((ROOT / "devkit.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "big.py").write_text("x = 1\n" * 351, encoding="utf-8")
+    (tmp_path / "ok.py").write_text("x = 1\n" * 350, encoding="utf-8")
+    code = lint_size.main(["--root", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "big.py: SZ-01 module has 351 lines (max 350)" in out
+    assert "ok.py" not in out

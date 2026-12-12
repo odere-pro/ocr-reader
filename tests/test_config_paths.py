@@ -1,5 +1,3 @@
-"""``ReaderConfig`` paths: ``~`` expands everywhere; only the cached default service makes them absolute."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -22,21 +20,25 @@ def home(tmp_path, monkeypatch) -> Path:
     return tmp_path / "home"
 
 
+@pytest.mark.req("REQ-32")
 @pytest.mark.parametrize("field", PATH_FIELDS)
 def test_every_path_field_expands_the_home_folder(home, field):
     assert getattr(ReaderConfig.model_validate({field: "~/x"}), field) == home / "x"
 
 
+@pytest.mark.req("REQ-32")
 def test_bank_registry_paths_expand_the_home_folder(home):
     cfg = ReaderConfig.model_validate({"extra_bank_registries": ["~/a.toml", "b.toml"]})
     assert cfg.extra_bank_registries == [home / "a.toml", Path("b.toml")]
 
 
+@pytest.mark.req("REQ-32")
 def test_every_path_in_the_config_is_covered():
     paths = {n for n, f in ReaderConfig.model_fields.items() if "Path" in str(f.annotation)}
     assert paths == {*PATH_FIELDS, "extra_bank_registries"}
 
 
+@pytest.mark.req("REQ-32")
 def test_defaults_expand_but_stay_relative(home):
     cfg = ReaderConfig()
     assert cfg.recipes_dir == home / ".ocr-reader" / "recipes"
@@ -44,11 +46,13 @@ def test_defaults_expand_but_stay_relative(home):
     assert cfg.run_db is None
 
 
+@pytest.mark.req("REQ-32")
 def test_an_unknown_user_is_a_config_error():
     with pytest.raises(ValidationError, match="home directory"):
         ReaderConfig.model_validate({"out_dir": "~no-such-user-here/x"})
 
 
+@pytest.mark.req("REQ-32")
 def test_default_service_pins_relative_paths_to_the_folder_of_the_call(tmp_path, monkeypatch):
     built: list[Any] = []
     real_build = ocr_reader.build_service
@@ -76,7 +80,7 @@ def test_default_service_pins_relative_paths_to_the_folder_of_the_call(tmp_path,
         ocr_reader.parse_statement(
             data, filename=name, config=cfg.model_copy(update={"out_dir": folders[1] / "x" / ".." / "out"})
         )
-        assert len(built) == 2  # the same folder spelled differently is the same service
+        assert len(built) == 2
         assert cfg.out_dir == Path("out")
     finally:
         ocr_reader._close_default_services()

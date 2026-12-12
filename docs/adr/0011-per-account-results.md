@@ -17,7 +17,7 @@ Accepted (2026-11-30)
 - **Split only on proof:** we will split a file only when every statement with rows names its account. It must name no more than one currency.
 - **Doubt stays visible:** we will keep any other file as one result that fails a gate.
 - **One flat list:** we will keep all rows in one list, and each row points to its account.
-- **Empty over wrong:** we will leave the fields of the whole file empty where they would be true of one account only.
+- **Empty over wrong:** we will leave the fields of the whole file empty where they are true of one account only.
 - **Own gates:** we will judge every gate per account, and a file passes when each account does.
 - **Place, not number:** we will name an account in a quality fact by its place in the file. The quality of one account holds no text of the document.
 - **Own ids:** we will make the ids of a row from its own account and currency, as its statement prints them. They are unique inside one split result.
@@ -34,6 +34,6 @@ Accepted (2026-11-30)
 - **Limit:** pages that name no account, such as sheets, are never split.
 - **Limit:** rows of a file that is not split have ids without an account.
 - **Limit:** equal rows in two statements of one account are counted on, so the later one differs from its own file.
-- **Limit:** the details of the whole file's gates may quote a bad line, as they did before.
+- **Limit:** the details of the whole file's gates can quote a bad line, as they did before.
 - **Limit:** a file of two banks has no bank.
 - **Revisit when:** a file needs a bank per account.

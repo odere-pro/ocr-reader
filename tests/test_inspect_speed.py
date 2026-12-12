@@ -1,6 +1,3 @@
-"""``inspect`` uses a light read (no pdfplumber, no image decode) and stays within its 25 ms budget, while
-giving the same answer as inspecting the full read; alias matching is exact-first with a bounded typo check."""
-
 from __future__ import annotations
 
 import os
@@ -35,8 +32,6 @@ TIMED = [
 
 
 class FullRead:
-    """The reader as ``parse`` uses it: the full read, whatever ``inspect`` asks for."""
-
     def __init__(self) -> None:
         self.reader = FileReader()
 
@@ -47,6 +42,7 @@ class FullRead:
         return self.reader.render_page(*args, **kwargs)
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.name)
 def test_light_inspect_matches_inspecting_the_full_read(path: Path):
     banks = TomlBankRegistry()
@@ -56,6 +52,7 @@ def test_light_inspect_matches_inspecting_the_full_read(path: Path):
     assert light == full
 
 
+@pytest.mark.req("REQ-27")
 def test_preview_read_of_a_pdf_skips_pdfplumber(monkeypatch: pytest.MonkeyPatch):
     import pdfplumber
 
@@ -71,6 +68,7 @@ def test_preview_read_of_a_pdf_skips_pdfplumber(monkeypatch: pytest.MonkeyPatch)
     assert all(img.image_png == b"" for img in read.images)
 
 
+@pytest.mark.req("REQ-27")
 def test_preview_read_of_a_photo_does_not_decode_it(monkeypatch: pytest.MonkeyPatch):
     import adapters.readers as readers
 
@@ -84,6 +82,7 @@ def test_preview_read_of_a_photo_does_not_decode_it(monkeypatch: pytest.MonkeyPa
     assert [(img.number, img.image_png) for img in read.images] == [(1, b"")]
 
 
+@pytest.mark.req("REQ-13")
 def test_preview_read_of_a_broken_image_is_still_unsupported():
     from domain.errors import UnsupportedFile
 
@@ -92,18 +91,16 @@ def test_preview_read_of_a_broken_image_is_still_unsupported():
         FileReader().read(data[:64] + b"\x00" * 64, "p.jpg", preview=True)
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.timing
 @pytest.mark.skipif(bool(os.environ.get("OCR_READER_SKIP_TIMING")), reason="timing checks disabled")
 @pytest.mark.parametrize("name", TIMED)
 def test_inspect_stays_within_its_time_budget(name: str):
-    """Median of 7 runs after one warm-up (imports). The alias caches are emptied before each run, as for a new
-    file. Under coverage tracing the pure-Python parts run slower, so the bound is doubled there.
-    Achieved on the dev machine: 1-7 ms for CSV/TXT/XLSX, 7-11 ms for 2-3 page digital PDFs, < 1 ms photos."""
     from domain import mapping
 
     banks, reader = TomlBankRegistry(), FileReader()
     data = (DATA / name).read_bytes()
-    inspect_document(reader, banks, data, name)  # warm imports
+    inspect_document(reader, banks, data, name)
     runs = []
     for _ in range(7):
         mapping._alias_targets.cache_clear()
@@ -115,12 +112,10 @@ def test_inspect_stays_within_its_time_budget(name: str):
     assert statistics.median(runs) < BUDGET_MS * (2 if traced else 1)
 
 
-# ------------------------------------------------------------------ alias matching
-
-
 EDIT_STRINGS = ["", "a", "abc", "abcde", "abdce", "bcd", "é1 a", "abcdeé1 abcd", "abcdeé1 ", "xyz", "abcdeé1 abcdx"]
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 @pytest.mark.parametrize("a", EDIT_STRINGS)
 @pytest.mark.parametrize("b", EDIT_STRINGS)
@@ -128,6 +123,7 @@ def test_bounded_edit_distance_agrees_with_the_full_one(a: str, b: str, k: int):
     assert within_edit_distance(a, b, k) == (edit_distance(a, b) <= k)
 
 
+@pytest.mark.req("REQ-27")
 def test_alias_mapping_is_cached_but_returns_fresh_objects():
     header = ["Date", "Description", "Money out", "Money in", "Balance", "Currency"]
     first = alias_mapping(header)

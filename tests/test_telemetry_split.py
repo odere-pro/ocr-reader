@@ -1,7 +1,7 @@
-"""Telemetry/sqlite.py is split (line caps) and every old name still imports from it."""
-
 import ast
 from pathlib import Path
+
+import pytest
 
 import adapters.telemetry as telemetry
 from adapters.telemetry import sqlite
@@ -12,12 +12,14 @@ NAMES = ("SCHEMA", "RUN_COLUMNS", "_connect", "_first", "open_read_only", "Sqlit
          "_STOP", "_log", "percentile", "summary")  # fmt: skip
 
 
+@pytest.mark.req("REQ-28")
 def test_telemetry_modules_stay_under_line_cap():
     for path in PKG.glob("*.py"):
         lines = len(path.read_text().splitlines())
         assert lines <= CAP, f"{path.name} has {lines} lines"
 
 
+@pytest.mark.req("REQ-28")
 def test_old_names_still_import_from_sqlite():
     for name in NAMES:
         assert hasattr(sqlite, name), name
@@ -35,6 +37,7 @@ def _complexity(fn: ast.AST) -> int:
     return 1 + sum(isinstance(n, branches) for n in ast.walk(fn))
 
 
+@pytest.mark.req("REQ-28")
 def test_telemetry_functions_stay_simple():
     for path in PKG.glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):

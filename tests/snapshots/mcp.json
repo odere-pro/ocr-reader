@@ -1,0 +1,354 @@
+{
+  "prompts": [],
+  "resources": [
+    {
+      "annotations": null,
+      "description": "Registered banks: country, BICs, names and known CSV headers.",
+      "icons": null,
+      "meta": null,
+      "mimeType": "application/json",
+      "name": "banks_resource",
+      "size": null,
+      "title": null,
+      "uri": "ocr-reader://banks"
+    },
+    {
+      "annotations": null,
+      "description": "Built-in and learned recipes: id, origin, bank, kind, columns. Column labels are untrusted document text.",
+      "icons": null,
+      "meta": null,
+      "mimeType": "application/json",
+      "name": "recipes_resource",
+      "size": null,
+      "title": null,
+      "uri": "ocr-reader://recipes"
+    },
+    {
+      "annotations": null,
+      "description": "The last 20 runs with the straight-through rate of that window.",
+      "icons": null,
+      "meta": null,
+      "mimeType": "application/json",
+      "name": "recent_runs_resource",
+      "size": null,
+      "title": null,
+      "uri": "ocr-reader://runs/recent"
+    }
+  ],
+  "templates": [
+    {
+      "annotations": null,
+      "description": "Full ProcessMetadata of one run, for debugging.",
+      "icons": null,
+      "meta": null,
+      "mimeType": "application/json",
+      "name": "run_metadata_resource",
+      "title": null,
+      "uriTemplate": "ocr-reader://runs/{run_id}/metadata"
+    },
+    {
+      "annotations": null,
+      "description": "Full ProcessMetadata of the latest run of a job.",
+      "icons": null,
+      "meta": null,
+      "mimeType": "application/json",
+      "name": "job_metadata_resource",
+      "title": null,
+      "uriTemplate": "ocr-reader://jobs/{job_id}/metadata"
+    }
+  ],
+  "tools": [
+    {
+      "annotations": null,
+      "description": "Pre-flight check, no model calls: file format, pages or sheets, bank match and detected headers.",
+      "execution": null,
+      "icons": null,
+      "inputSchema": {
+        "properties": {
+          "content_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The file's bytes, base64-encoded (use instead of file_path).",
+            "title": "Content Base64"
+          },
+          "file_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Statement file under the server's allowed roots.",
+            "title": "File Path"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "File name with extension; picks the format when sending base64.",
+            "title": "Filename"
+          }
+        },
+        "title": "inspect_statementArguments",
+        "type": "object"
+      },
+      "meta": null,
+      "name": "inspect_statement",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "annotations": null,
+      "description": "Parse a statement: run id, status, bank, account, period, balances, balance check, warnings, artifact\n        names and a bounded preview of the transactions (page the rest with get_statement_transactions).",
+      "execution": null,
+      "icons": null,
+      "inputSchema": {
+        "properties": {
+          "content_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The file's bytes, base64-encoded (use instead of file_path).",
+            "title": "Content Base64"
+          },
+          "day_first": {
+            "default": true,
+            "description": "Read 03/04 as 3 April when nothing else decides.",
+            "title": "Day First",
+            "type": "boolean"
+          },
+          "default_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Currency code for rows without one, e.g. SEK.",
+            "title": "Default Currency"
+          },
+          "file_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Statement file under the server's allowed roots.",
+            "title": "File Path"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "File name with extension; picks the format when sending base64.",
+            "title": "Filename"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "PDF pages to read, e.g. \"1-3\".",
+            "title": "Pages"
+          },
+          "preview_rows": {
+            "default": 20,
+            "description": "Rows to include, at most 100.",
+            "title": "Preview Rows",
+            "type": "integer"
+          },
+          "timeout_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whole-job time limit in seconds, over 0; default 3600.",
+            "title": "Timeout S"
+          },
+          "use_agents": {
+            "default": true,
+            "description": "False = rules only, never call the text model.",
+            "title": "Use Agents",
+            "type": "boolean"
+          },
+          "use_cache": {
+            "default": false,
+            "description": "Return the stored result of the same file and options.",
+            "title": "Use Cache",
+            "type": "boolean"
+          }
+        },
+        "title": "parse_statementArguments",
+        "type": "object"
+      },
+      "meta": null,
+      "name": "parse_statement",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "annotations": null,
+      "description": "A page of a parsed job's transactions, optionally filtered by amount range, text or rows needing review.",
+      "execution": null,
+      "icons": null,
+      "inputSchema": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "max_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Signed amount <= this.",
+            "title": "Max Amount"
+          },
+          "min_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Signed amount >= this.",
+            "title": "Min Amount"
+          },
+          "needs_review_only": {
+            "default": false,
+            "description": "Only rows whose balance check did not pass.",
+            "title": "Needs Review Only",
+            "type": "boolean"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "search_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Case-insensitive text in description/reference.",
+            "title": "Search Text"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "get_statement_transactionsArguments",
+        "type": "object"
+      },
+      "meta": null,
+      "name": "get_statement_transactions",
+      "outputSchema": null,
+      "title": null
+    },
+    {
+      "annotations": null,
+      "description": "Deterministic balance-chain, date and schema checks over CSV text (standard or bank-header columns).",
+      "execution": null,
+      "icons": null,
+      "inputSchema": {
+        "properties": {
+          "csv_text": {
+            "title": "Csv Text",
+            "type": "string"
+          },
+          "default_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Default Currency"
+          }
+        },
+        "required": [
+          "csv_text"
+        ],
+        "title": "validate_statement_csvArguments",
+        "type": "object"
+      },
+      "meta": null,
+      "name": "validate_statement_csv",
+      "outputSchema": null,
+      "title": null
+    }
+  ]
+}

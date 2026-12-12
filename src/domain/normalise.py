@@ -1,5 +1,3 @@
-"""Typed transactions from mapped raw rows: dates, amounts, signs, currency, order, ids. Pure and deterministic."""
-
 from __future__ import annotations
 
 import hashlib
@@ -34,7 +32,7 @@ _CLOSING_RE = re.compile(r"(?i)utgående saldo|closing balance|end(ing)? balance
                          r"utgående balanse|endsaldo|loppusaldo|ultimo")  # fmt: skip
 _DATEISH_RE = re.compile(r"\d{1,4}[-./ ]\d{1,2}|\d{8}|\d{1,2} [^\W\d_]{3,}")
 
-AccountId = str | Mapping[int, str] | None  # the account in the ids: one, or one per page
+AccountId = str | Mapping[int, str] | None
 
 
 @dataclass
@@ -44,20 +42,19 @@ class Normalised:
     balance_check: BalanceCheck = field(default_factory=BalanceCheck)
     date_check: DateCheck = field(default_factory=DateCheck)
     parse_errors: list[str] = field(default_factory=list)
-    skipped: list[str] = field(default_factory=list)  # summary/section lines (no date)
-    undated: list[UndatedRow] = field(default_factory=list)  # skipped lines with an amount and no known label
-    pending: list[PendingRow] = field(default_factory=list)  # skipped lines that are not booked yet
-    unmapped: list[UnmappedTable] = field(default_factory=list)  # tables with dated rows the recipe cannot map
-    break_pages: set[int] = field(default_factory=set)  # pages holding a row where the balance chain breaks
+    skipped: list[str] = field(default_factory=list)
+    undated: list[UndatedRow] = field(default_factory=list)
+    pending: list[PendingRow] = field(default_factory=list)
+    unmapped: list[UnmappedTable] = field(default_factory=list)
+    break_pages: set[int] = field(default_factory=set)
     opening_balance: Decimal | None = None
     closing_balance: Decimal | None = None
-    printed_opening: Decimal | None = None  # read from an opening-balance line (not derived)
+    printed_opening: Decimal | None = None
     printed_closing: Decimal | None = None
-    # Every opening line read, as (rows read before it, balance): pages repeat carried balances.
     opening_lines: set[tuple[int, Decimal]] = field(default_factory=set)
     closing_lines: set[tuple[int, Decimal]] = field(default_factory=set)
     currency: str | None = None
-    unverified_signs: int = 0  # rows whose sign is a guess: unsigned export, no opening balance explains row 1
+    unverified_signs: int = 0
 
     @property
     def openings(self) -> set[Decimal]:
@@ -81,6 +78,10 @@ class _Row:
 _MONEY_FIELDS = ("amount", "debit", "credit", "balance")
 
 
+def _transaction_id(key: str, n: int) -> str:
+    return hashlib.sha256(f"{key}|{n}".encode()).hexdigest()[:16]
+
+
 def _column(rows: list[RawRow], f: str) -> list[str]:
     return [r.values.get(f, "") for r in rows if r.values.get(f, "").strip()]
 
@@ -97,7 +98,6 @@ def normalise(
     out = Normalised()
     info = out.info
 
-    # Formats, decided once per column.
     date_fmt = {
         f: mapping.date_formats.get(f) or infer_date_format(_column(rows, f), day_first=day_first)
         for f in ("booking_date", "value_date")
@@ -126,8 +126,6 @@ def normalise(
 
 @dataclass
 class _Formats:
-    """Per-statement parsing choices: date format per date field, decimal mark, debit markers, sign convention."""
-
     dates: dict[str, str | None]
     decimal: str
     debit_markers: set[str]
@@ -135,15 +133,13 @@ class _Formats:
 
 
 def _typed_row(r: RawRow, fmt: _Formats, out: Normalised, at: int) -> _Row | None:
-    """The typed row, or None for a summary line or a row that fails to parse (recorded on ``out``). ``at`` rows were
-    read before it."""
     v = r.values
     where = f"page {r.page} row {r.row}"
     booking_raw = v.get("booking_date", "").strip()
     booking = _date(booking_raw, fmt.dates["booking_date"])
     if booking is None:
         if not booking_raw or not _DATEISH_RE.search(booking_raw):
-            _summary_line(out, r, fmt, at)  # balance line, subtotal or section heading
+            _summary_line(out, r, fmt, at)
         else:
             out.parse_errors.append(f"{where}: booking_date {booking_raw!r}")
         return None
@@ -168,7 +164,6 @@ def _typed_row(r: RawRow, fmt: _Formats, out: Normalised, at: int) -> _Row | Non
 def _set_currency(
     typed: list[_Row], out: Normalised, embedded: str | None, default: str | None, header: str | None
 ) -> None:
-    """Currency: column → amounts → money column headers ("Saldo SEK") → caller default (statement / bank registry)."""
     if any(t.currency for t in typed):
         out.info.currency_source = "column"
     elif embedded:
@@ -189,13 +184,10 @@ def _add_transactions(typed: list[_Row], out: Normalised, account: AccountId) ->
         before = typed[i - 1].balance if i else out.printed_opening
         verified = None if t.balance is None or before is None else before + t.amount == t.balance
         description = normalize_text(t.raw.values.get("description"))
-        # transaction_id: sha256 of (account, booking date, amount, description, n), first 16 hex chars, where n counts
-        # identical tuples within this statement (1, 2, ...). Stable for the same statement; a partial export that
-        # drops an earlier duplicate renumbers the later ones. The balance is not part of the id.
         own = account.get(t.raw.page) if isinstance(account, Mapping) else account
         key = f"{own or ''}|{t.booking.isoformat()}|{t.amount:.2f}|{description}"
         seen[key] += 1
-        tid = hashlib.sha256(f"{key}|{seen[key]}".encode()).hexdigest()[:16]
+        tid = _transaction_id(key, seen[key])
         out.transactions.append(
             Transaction(
                 transaction_id=tid,
@@ -219,7 +211,6 @@ def _add_transactions(typed: list[_Row], out: Normalised, account: AccountId) ->
 
 
 def _derive_balances(out: Normalised) -> None:
-    """Opening and closing balance from the first and last transaction, when no balance line printed them."""
     if out.transactions and out.opening_balance is None:
         first = out.transactions[0]
         if first.balance is not None:
@@ -265,7 +256,7 @@ def _summary_line(out: Normalised, r: RawRow, fmt: _Formats, at: int) -> None:
         value_date = _date(r.values.get("value_date", ""), fmt.dates["value_date"])
         is_pending = bool(amount and value_date and r.values.get("description"))
         if row := undated_row(r, amount, is_pending=is_pending):
-            out.undated.append(row)  # a pending row too: only the balances prove that no booked money is left out
+            out.undated.append(row)
         if amount and is_pending:
             balance = parse_amount(r.values.get("balance", ""), fmt.decimal)
             out.pending.append(PendingRow(r.page, at, amount, balance))
@@ -273,7 +264,6 @@ def _summary_line(out: Normalised, r: RawRow, fmt: _Formats, at: int) -> None:
 
 
 def _links(rows: list[_Row], ascending: bool) -> list[int]:
-    """Indexes i (1..n-1) where the balance chain breaks, for the given order."""
     breaks = []
     for i in range(1, len(rows)):
         prev, cur = (rows[i - 1], rows[i]) if ascending else (rows[i], rows[i - 1])
@@ -283,8 +273,6 @@ def _links(rows: list[_Row], ascending: bool) -> list[int]:
 
 
 def _order(rows: list[_Row], out: Normalised) -> None:
-    """Oldest first. With balances the chain decides the source order, then the dates, then the places of the balance
-    lines; without balances the dates do."""
     info, check = out.info, out.balance_check
     has_balance = sum(r.balance is not None for r in rows) >= 2
     if has_balance:

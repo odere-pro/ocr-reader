@@ -1,10 +1,4 @@
-"""The one source of every transaction in ``samples/``: invented words and a fixed seed, nothing read from anywhere.
-
-    uv run python samples/generator.py          # write the text samples again
-    uv run python samples/generator.py --check  # exit 1 when a committed one differs
-
-Standard library only. Each number comes from ``Random(SEED).random()``, which Python keeps stable between versions.
-"""
+# pii-scan: synthetic
 
 from __future__ import annotations
 
@@ -26,7 +20,6 @@ HERE = Path(__file__).resolve().parent
 STANDARD = ("booking_date", "value_date", "description", "amount", "currency", "balance", "reference")
 PLAIN = ("booking_date", "description", "amount", "balance")
 
-# Invented names. None is a shop, an employer, a person or a place.
 SHOPS = (
     "PROVMATEN", "TESTLIVS", "EXEMPELBOKHANDELN", "PÅHITTADE KAFÉT", "FIKTIVA APOTEKET", "ATTRAPPGRILLEN",
     "DEMOBENSIN", "LÅTSASBION", "MALLBUTIKEN", "PROVBAGERIET", "TEST & SÖNER", "EXEMPELSPORT",
@@ -53,8 +46,7 @@ class Txn:
 
 
 def rows() -> list[Txn]:
-    """All transactions, oldest first; every balance follows from the one before."""
-    rng = random.Random(SEED)  # noqa: S311  # test data, not security
+    rng = random.Random(SEED)  # noqa: S311
 
     def number(low: int, high: int) -> int:
         return low + int(rng.random() * (high - low + 1))
@@ -178,7 +170,6 @@ BINARY_TRUTHS = {
 
 
 def files() -> dict[str, bytes]:
-    """Every text file of ``samples/`` that holds transactions, by its path there."""
     every = rows()
     bench = every[:BENCH_ROWS]
     out = {

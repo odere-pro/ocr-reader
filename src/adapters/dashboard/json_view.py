@@ -1,5 +1,3 @@
-"""JSON as indented, colored, read-only HTML. Every token is escaped."""
-
 from __future__ import annotations
 
 import json
@@ -15,7 +13,6 @@ def json_html(value: Any) -> str:
 
 
 def stored_json(text: str | None) -> str:
-    """Stored JSON text; shown as it is when it cannot be read."""
     try:
         return json_html(json.loads(text or "{}"))
     except (ValueError, RecursionError):
@@ -47,7 +44,6 @@ def _quoted(text: str) -> str:
 
 
 def _text(text: str, pad: str) -> str:
-    """A text of several lines keeps its line breaks, indented under its key."""
     if "\n" not in text:
         return _quoted(text)
     return "".join(f"\n{pad}{esc(line)}" for line in text.splitlines())

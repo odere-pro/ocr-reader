@@ -1,5 +1,3 @@
-"""REST, MCP and CLI refuse the same bad currency and time limit before any work starts."""
-
 from __future__ import annotations
 
 import json
@@ -32,14 +30,16 @@ def client(svc: api.Probe):
         yield c
 
 
-def refused(r: Any, field: str) -> None:
+def refused(r: Any, field: str) -> bool:
     assert r.status_code == 400
     error = r.json()["error"]
     assert error["code"] == "invalid_request"
     assert field in error["message"]
     assert set(error) == {"code", "message", "hint", "retryable"}
+    return True
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize("currency", BAD_CURRENCIES)
 def test_api_parse_refuses_a_bad_currency(client: api.LocalClient, svc: api.Probe, currency: str):
     r = client.post("/v1/statements/parse", data={"default_currency": currency}, **api.upload(*api.csv_file()))
@@ -47,6 +47,7 @@ def test_api_parse_refuses_a_bad_currency(client: api.LocalClient, svc: api.Prob
     assert svc.seen == []
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize("timeout_s", ["0", "-1", "nan", "inf"])
 def test_api_parse_refuses_a_bad_time_limit(client: api.LocalClient, svc: api.Probe, timeout_s: str):
     r = client.post("/v1/statements/parse", data={"timeout_s": timeout_s}, **api.upload(*api.csv_file()))
@@ -54,25 +55,28 @@ def test_api_parse_refuses_a_bad_time_limit(client: api.LocalClient, svc: api.Pr
     assert svc.seen == []
 
 
+@pytest.mark.req("REQ-17")
 def test_api_parse_keeps_good_values(client: api.LocalClient, svc: api.Probe):
     data = {"default_currency": "SEK", "timeout_s": "30"}
     assert client.post("/v1/statements/parse", data=data, **api.upload(*api.csv_file())).status_code == 200
     assert (svc.seen[0].options.default_currency, svc.seen[0].options.timeout_s) == ("SEK", 30.0)
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize("currency", BAD_CURRENCIES)
 def test_api_validate_refuses_a_bad_currency_in_json_and_query(client: api.LocalClient, currency: str):
     text = api.csv_file()[1].decode()
-    refused(
+    assert refused(
         client.post("/v1/statements/validate", json={"csv": text, "default_currency": currency}), "default_currency"
     )
     raw = client.post(
         "/v1/statements/validate",
         params={"default_currency": currency}, content=text.encode(), headers={"Content-Type": "text/csv"},
     )  # fmt: skip
-    refused(raw, "default_currency")
+    assert refused(raw, "default_currency")
 
 
+@pytest.mark.req("REQ-18")
 def test_mcp_validate_refuses_a_bad_currency(tmp_path: Path):
     service = mcp.make_service(tmp_path / "runs.db")
     server = create_server(mcp.as_service(service), allowed_roots=[tmp_path], run_db=tmp_path / "runs.db")
@@ -84,6 +88,7 @@ def test_mcp_validate_refuses_a_bad_currency(tmp_path: Path):
     assert mcp.data_of(good)["rows"] == 6
 
 
+@pytest.mark.req("REQ-16")
 def test_cli_validate_refuses_a_bad_currency(tmp_path: Path):
     path = tmp_path / "hb_export.csv"
     path.write_bytes(api.csv_file()[1])

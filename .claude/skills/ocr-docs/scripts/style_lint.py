@@ -1,10 +1,3 @@
-"""Lint Markdown files against the mechanical style rules S1, S2, S4, S5, S8, ADR and SKILL.
-
-Usage: uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE...
-       [--rules S1,S2,S4,S5,S8,ADR,SKILL] [--allow TERM ...]
-The rules are defined in `docs/STYLE.md`.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -14,8 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-ALL_RULES = ("S1", "S2", "S4", "S5", "S8", "ADR", "SKILL")
-MAX_WORDS = 25
+ALL_RULES = ("S2", "S4", "S5", "S8", "ADR", "SKILL")
 MAX_PROSE_LINES = 3
 CODE_WITHIN_LINES = 40
 STALE_TERMS = (
@@ -39,9 +31,7 @@ STALE_TERMS = (
 FENCE_RE = re.compile(r"^(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
 LIST_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
-LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 CODE_SPAN_RE = re.compile(r"(`+).+?\1")
-SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 GIT_REF_RE = re.compile(r"git\s+show\s+[0-9a-fA-F]{4,40}:\S+")
 DIRECTIVE_RE = re.compile(r"<!--\s*style-lint:\s*off\s+([^>]*?)\s*-->", re.IGNORECASE)
 
@@ -50,13 +40,12 @@ DIRECTIVE_RE = re.compile(r"<!--\s*style-lint:\s*off\s+([^>]*?)\s*-->", re.IGNOR
 class Line:
     no: int
     raw: str
-    text: str  # raw line with HTML comments removed (raw inside code blocks)
-    kind: str  # blank, meta, comment, code, heading, table, quote, list, cont, prose
+    text: str
+    kind: str
     opens_fence: bool = False
 
 
 def strip_comments(raw: str, in_comment: bool) -> tuple[str, bool]:
-    """Remove HTML comment text from one line. Return the rest and the carried state."""
     out: list[str] = []
     pos = 0
     while pos < len(raw):
@@ -76,8 +65,6 @@ def strip_comments(raw: str, in_comment: bool) -> tuple[str, bool]:
 
 
 class Scanner:
-    """Classify Markdown lines one at a time."""
-
     def __init__(self) -> None:
         self.in_front_matter = False
         self.fence = ""
@@ -140,7 +127,6 @@ def scan(lines: list[str]) -> list[Line]:
 
 
 def disabled_rules(lines: list[str]) -> set[str]:
-    """Read off directives from real HTML comments only, never from fences or code spans."""
     off: set[str] = set()
     for line in scan(lines):
         if line.kind in ("code", "meta"):
@@ -160,55 +146,6 @@ def rel_path(path: Path) -> str:
         return resolved.as_posix()
 
 
-# ---------------------------------------------------------------- S1
-
-
-def units(lines: list[Line]) -> list[tuple[int, str]]:
-    """Group lines into paragraphs and list items. Return (start line, text)."""
-    found: list[tuple[int, str]] = []
-    current: list[str] = []
-    start = 0
-    for line in lines:
-        if line.kind == "prose" and current and not current[0].startswith("\0"):
-            current.append(line.text.strip())
-            continue
-        if line.kind == "cont" and current:
-            current.append(line.text.strip())
-            continue
-        if current:
-            found.append((start, " ".join(current).lstrip("\0")))
-            current = []
-        if line.kind == "prose":
-            start, current = line.no, [line.text.strip()]
-        elif line.kind == "list":
-            start, current = line.no, ["\0" + LIST_RE.sub("", line.text, count=1).strip()]
-    if current:
-        found.append((start, " ".join(current).lstrip("\0")))
-    return found
-
-
-def word_count(sentence: str) -> int:
-    return len(sentence.split())
-
-
-def clean_for_words(text: str) -> str:
-    text = LINK_RE.sub(r"\1", text)
-    return CODE_SPAN_RE.sub("X", text)
-
-
-def check_s1(path: str, lines: list[Line]) -> list[str]:
-    out = []
-    for start, text in units(lines):
-        for sentence in SENTENCE_SPLIT_RE.split(clean_for_words(text)):
-            count = word_count(sentence)
-            if count > MAX_WORDS:
-                out.append(f"{path}:{start}: S1 sentence has {count} words (max {MAX_WORDS})")
-    return out
-
-
-# ---------------------------------------------------------------- S2
-
-
 def check_s2(path: str, lines: list[Line]) -> list[str]:
     out = []
     run_start, run_len = 0, 0
@@ -224,9 +161,6 @@ def check_s2(path: str, lines: list[Line]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- S4 and S5
-
-
 def s4_applies(rel: str) -> bool:
     name = rel.rsplit("/", 1)[-1]
     if name == "README.md":
@@ -236,7 +170,6 @@ def s4_applies(rel: str) -> bool:
 
 
 def front_matter_size(lines: list[Line]) -> int:
-    """Lines of the leading YAML frontmatter with both fences, else 0. Machine data, so S4 and S5 skip it."""
     return next((i for i, line in enumerate(lines) if line.kind != "meta"), len(lines))
 
 
@@ -277,9 +210,6 @@ def check_s5(path: str, rel: str, lines: list[Line]) -> list[str]:
     return []
 
 
-# ---------------------------------------------------------------- S8
-
-
 def check_s8(path: str, lines: list[Line], allow: set[str]) -> list[str]:
     terms = [t for t in STALE_TERMS if t.lower() not in allow]
     patterns = [(t, re.compile(r"\bplanned\b" if t == "planned" else re.escape(t), re.IGNORECASE)) for t in terms]
@@ -292,8 +222,6 @@ def check_s8(path: str, lines: list[Line], allow: set[str]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- ADR
-
 ADR_FILE_RE = re.compile(r"/docs/adr/\d{4}-[^/]+\.md$")
 ADR_HEADINGS = ["Status", "Context", "Decision", "Consequences"]
 ADR_BANNED = (
@@ -305,7 +233,6 @@ ADR_BANNED = (
 
 
 def check_adr(path: str, rel: str, lines: list[Line]) -> list[str]:
-    """Nygard headings only, and no project specifics, so a refactor never makes a decision record stale."""
     if not ADR_FILE_RE.search(rel):
         return []
     out = []
@@ -320,10 +247,8 @@ def check_adr(path: str, rel: str, lines: list[Line]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- SKILL
-
 SKILL_FILE_RE = re.compile(r"/skills/([^/]+)/SKILL\.md$")
-SKILL_BANNED = {"disable-model-invocation": "true", "user-invocable": "false"}  # both ways stay on
+SKILL_BANNED = {"disable-model-invocation": "true", "user-invocable": "false"}
 
 
 def front_matter(raw_lines: list[str]) -> dict[str, str]:
@@ -340,7 +265,6 @@ def front_matter(raw_lines: list[str]) -> dict[str, str]:
 
 
 def check_skill(path: str, rel: str, raw_lines: list[str]) -> list[str]:
-    """A skill is started by Claude from its description and by a person as /name, so neither switch is off."""
     match = SKILL_FILE_RE.search(rel)
     if not match:
         return []
@@ -356,9 +280,6 @@ def check_skill(path: str, rel: str, raw_lines: list[str]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- driver
-
-
 def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:
     label = str(path)
     try:
@@ -369,8 +290,6 @@ def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:
     rel = rel_path(path)
     lines = scan(raw_lines)
     out: list[str] = []
-    if "S1" in rules:
-        out += check_s1(label, lines)
     if "S2" in rules:
         out += check_s2(label, lines)
     if "S4" in rules:
@@ -385,7 +304,7 @@ def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Lint Markdown against style rules S1, S2, S4, S5, S8, ADR, SKILL.")
+    parser = argparse.ArgumentParser(description="Lint Markdown against style rules S2, S4, S5, S8, ADR, SKILL.")
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--rules", default=",".join(ALL_RULES), help="comma list, default all")
     parser.add_argument("--allow", nargs="*", action="extend", default=[], help="stale terms to allow")

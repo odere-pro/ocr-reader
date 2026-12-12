@@ -1,9 +1,3 @@
-"""Type declarations for what ``ParseStatementService`` supplies to the stage mixins.
-
-Nothing here exists at runtime: the attributes and methods are set or defined by the service (and ``ExtractStage``).
-They are declared once so the type checker can see them from ``ExtractStage``, ``TransformStage`` and ``ExportStage``.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable

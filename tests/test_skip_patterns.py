@@ -1,5 +1,3 @@
-"""One refused skip pattern leaves a drafted recipe usable but never clean; a stored recipe is still refused whole."""
-
 from __future__ import annotations
 
 import csv
@@ -26,6 +24,7 @@ def _draft(patterns: list[str]) -> Recipe | None:
     return recipe
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize("refused", [UNSAFE, "(unclosed", "x" * 200, r"^(?!\d{4})"])
 def test_a_drafted_recipe_keeps_the_patterns_that_are_not_refused(refused):
     recipe = _draft([r"^summa\b", refused, r"^saldo\b"])
@@ -34,6 +33,7 @@ def test_a_drafted_recipe_keeps_the_patterns_that_are_not_refused(refused):
     assert len(recipe.columns) == len(ODD_HEADER)
 
 
+@pytest.mark.req("REQ-07")
 def test_the_draft_action_names_the_refused_pattern():
     answer = GOOD_RECIPE | {"skip_patterns": [UNSAFE]}
     draft = DraftInput(kind="csv", header=ODD_HEADER, rows=[["2026-09-28", "x", "1,00", "2,00"]])
@@ -41,6 +41,7 @@ def test_the_draft_action_names_the_refused_pattern():
     assert UNSAFE in action.outcome
 
 
+@pytest.mark.req("REQ-07")
 def test_a_stored_recipe_with_a_refused_pattern_is_refused_whole():
     recipe = _draft([r"^summa\b"])
     assert recipe is not None
@@ -48,8 +49,8 @@ def test_a_stored_recipe_with_a_refused_pattern_is_refused_whole():
         Recipe.model_validate(recipe.model_dump() | {"skip_patterns": [r"^summa\b", UNSAFE]})
 
 
+@pytest.mark.req("REQ-07")
 def test_a_result_without_a_refused_pattern_needs_review_and_is_not_learned():
-    """Every balance proves here, and still: rows the model wanted skipped may be in the result."""
     recipes = MemoryRecipeStore()
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE | {"skip_patterns": [UNSAFE]}]), recipes=recipes)
     result = svc.parse(req("odd.csv", odd_csv(preamble=HANDELSBANKEN)))
@@ -62,6 +63,7 @@ def test_a_result_without_a_refused_pattern_needs_review_and_is_not_learned():
     assert not recipes.list()
 
 
+@pytest.mark.req("REQ-07")
 def test_the_refused_pattern_goes_back_to_the_model_and_a_revision_can_fix_it():
     good = GOOD_RECIPE | {"skip_patterns": [r"^summa\b"]}
     llm = FakeLLM([GOOD_RECIPE | {"skip_patterns": [UNSAFE]}, good])
@@ -75,6 +77,7 @@ def test_the_refused_pattern_goes_back_to_the_model_and_a_revision_can_fix_it():
     assert [r.skip_patterns for r, _, _ in recipes.list()] == [[r"^summa\b"]]
 
 
+@pytest.mark.req("REQ-11")
 def test_a_dated_summary_line_the_refused_pattern_should_skip_is_never_ok():
     header = ["Dag", "Vad", "Kronor"]
     rows = [["2026-09-28", "Kaffe", "-30,00"], ["2026-09-29", "Lunch", "-90,00"], ["2026-09-30", "Utg.", "500,00"]]

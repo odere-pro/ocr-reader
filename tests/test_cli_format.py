@@ -1,5 +1,3 @@
-"""`parse --format`: clean JSON or CSV on stdout, spinner and notes on stderr, exit codes unchanged."""
-
 from __future__ import annotations
 
 import gc
@@ -42,18 +40,21 @@ def stored(tmp_path: Path, name: str) -> str:
     return next((tmp_path / "out").glob(f"*/{name}")).read_text()
 
 
+@pytest.mark.req("REQ-16")
 def test_json_is_the_stored_report_and_nothing_else(tmp_path: Path, statement: Path):
     res = parse(tmp_path, statement, "--format", "json")
     assert res.exit_code == 0, res.output
     assert json.loads(res.stdout) == json.loads(stored(tmp_path, "report.json"))
 
 
+@pytest.mark.req("REQ-16")
 def test_csv_is_the_stored_csv_and_nothing_else(tmp_path: Path, statement: Path):
     res = parse(tmp_path, statement, "--format", "csv")
     assert res.exit_code == 0, res.output
     assert res.stdout == stored(tmp_path, "parsed.csv")
 
 
+@pytest.mark.req("REQ-16")
 def test_table_is_the_default(tmp_path: Path, statement: Path):
     by_default = parse(tmp_path, statement)
     by_name = parse(tmp_path, statement, "--format", "table")
@@ -63,6 +64,7 @@ def test_table_is_the_default(tmp_path: Path, statement: Path):
     assert seconds.sub("", by_default.stdout) == seconds.sub("", by_name.stdout)
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize("fmt", ["json", "csv"])
 def test_failed_file_keeps_its_exit_code_and_an_empty_stdout(tmp_path: Path, fmt: str):
     empty = tmp_path / "e.csv"
@@ -73,6 +75,7 @@ def test_failed_file_keeps_its_exit_code_and_an_empty_stdout(tmp_path: Path, fmt
     assert "e.csv" in res.stderr
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize("fmt", ["json", "csv"])
 def test_needs_review_exits_2_with_output_and_the_reason_on_stderr(tmp_path: Path, fmt: str):
     rows = txns()
@@ -86,6 +89,7 @@ def test_needs_review_exits_2_with_output_and_the_reason_on_stderr(tmp_path: Pat
     assert "hb_export.csv" in res.stderr
 
 
+@pytest.mark.req("REQ-16")
 def test_machine_formats_refuse_a_folder(tmp_path: Path, statement: Path):
     folder = tmp_path / "in"
     folder.mkdir()
@@ -95,6 +99,7 @@ def test_machine_formats_refuse_a_folder(tmp_path: Path, statement: Path):
     assert not (tmp_path / "out").exists()
 
 
+@pytest.mark.req("REQ-16")
 def test_a_folder_keeps_no_earlier_result_in_memory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     folder = tmp_path / "in"
     folder.mkdir()
@@ -117,6 +122,7 @@ def test_a_folder_keeps_no_earlier_result_in_memory(tmp_path: Path, monkeypatch:
     assert alive == [0, 0, 0]
 
 
+@pytest.mark.req("REQ-16")
 def test_a_folder_lists_every_file_and_its_reasons(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     out = io.StringIO()
     monkeypatch.setattr(parsing, "console", Console(file=out, width=300))
@@ -131,10 +137,12 @@ def test_a_folder_lists_every_file_and_its_reasons(tmp_path: Path, monkeypatch: 
     assert reasons
 
 
+@pytest.mark.req("REQ-16")
 def test_unknown_format_is_a_usage_error(tmp_path: Path, statement: Path):
     assert parse(tmp_path, statement, "--format", "xml").exit_code == 2
 
 
+@pytest.mark.req("REQ-16")
 def test_spinner_goes_to_stderr_only(tmp_path: Path, statement: Path, monkeypatch: pytest.MonkeyPatch):
     out, err = io.StringIO(), io.StringIO()
     monkeypatch.setattr(parsing, "console", Console(file=out, force_terminal=True, width=200))
@@ -145,6 +153,7 @@ def test_spinner_goes_to_stderr_only(tmp_path: Path, statement: Path, monkeypatc
     assert "…" not in out.getvalue()
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("name", [f"a{ESC}.csv", "a[red]b.csv"], ids=["escape", "markup"])
 def test_hostile_file_name_is_printed_as_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str):
     out, err = io.StringIO(), io.StringIO()
@@ -157,6 +166,7 @@ def test_hostile_file_name_is_printed_as_text(tmp_path: Path, monkeypatch: pytes
     assert name.replace("\x1b", "").replace("\x07", "") in out.getvalue()
 
 
+@pytest.mark.req("REQ-25")
 def test_document_text_cannot_drive_a_terminal():
     assert parsing.printable("a\x1b[2J\x9bb\x7f\r\tc\n") == "a[2Jb\tc\n"
 
@@ -166,6 +176,7 @@ class Tty(io.StringIO):
         return True
 
 
+@pytest.mark.req("REQ-16")
 def test_machine_output_is_cleaned_on_a_terminal_and_exact_in_a_pipe(monkeypatch: pytest.MonkeyPatch):
     for stream, expected in ((Tty(), "x[2Jy"), (io.StringIO(), "x\x1b[2Jy")):
         monkeypatch.setattr("sys.stdout", stream)
@@ -173,6 +184,7 @@ def test_machine_output_is_cleaned_on_a_terminal_and_exact_in_a_pipe(monkeypatch
         assert stream.getvalue() == expected
 
 
+@pytest.mark.req("REQ-16")
 def test_the_spinner_tells_the_stage_and_never_reaches_stdout(
     tmp_path: Path, statement: Path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -191,5 +203,6 @@ def test_the_spinner_tells_the_stage_and_never_reaches_stdout(
     assert told[:3] == [f"hb_export.csv: {stage} …" for stage in ("read", "extract", "transform")]
 
 
+@pytest.mark.req("REQ-16")
 def test_the_spinner_text_shows_a_share_and_drops_control_characters():
     assert str(parsing._doing("a\x1b.pdf", "extract", 0.375)) == "a.pdf: extract 38% …"

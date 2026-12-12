@@ -1,11 +1,10 @@
-"""The README frontmatter and llms.txt are the index other agents read: they must parse and point at real files."""
-
 from __future__ import annotations
 
 import re
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +24,7 @@ def project() -> dict:
     return tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
 
 
+@pytest.mark.req("REQ-28")
 def test_readme_frontmatter_names_the_project_its_tags_and_llms_txt():
     meta = frontmatter()
     assert meta["title"] == project()["name"]
@@ -38,6 +38,7 @@ def test_readme_frontmatter_names_the_project_its_tags_and_llms_txt():
     assert len(tags) == len(set(tags))
 
 
+@pytest.mark.req("REQ-28")
 def test_llms_txt_has_the_title_and_summary_of_the_readme():
     lines = LLMS.read_text().splitlines()
     meta = frontmatter()
@@ -45,6 +46,7 @@ def test_llms_txt_has_the_title_and_summary_of_the_readme():
     assert lines[2] == f"> {meta['description']}"
 
 
+@pytest.mark.req("REQ-28")
 def test_every_llms_txt_link_is_a_file_in_the_repo():
     links = [m[1] for line in LLMS.read_text().splitlines() if (m := LINK_RE.match(line))]
     assert len(links) >= 10
@@ -52,6 +54,7 @@ def test_every_llms_txt_link_is_a_file_in_the_repo():
     assert not missing, f"llms.txt links to missing files: {missing}"
 
 
+@pytest.mark.req("REQ-28")
 def test_llms_txt_lists_every_guide_and_agents_file():
     text = LLMS.read_text()
     wanted = [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "docs").glob("*.md"))]

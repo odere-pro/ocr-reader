@@ -1,19 +1,3 @@
-"""Bank-statement reader: any statement file in → standard report + CSV + process metadata out, local models only.
-
-Library use (the supported interface)::
-
-    from ocr_reader import parse_statement
-
-    result = parse_statement("statement.pdf")
-    result.report.transactions      # list[Transaction] — the port
-    result.csv                      # standard-schema CSV text
-    result.metadata.quality         # straight_through, balance check, error rate, …
-
-``parse_statement`` reuses one service per config (HTTP pool, run store), closed when the process exits. For custom
-wiring (your own storage, telemetry, fakes in tests) or an explicit lifetime (a web app's lifespan) use
-``with build_service(config, store=..., ...) as service:``.
-"""
-
 from __future__ import annotations
 
 import atexit
@@ -61,7 +45,6 @@ def parse_statement(
     config: ReaderConfig | None = None,
     **options: Any,
 ) -> ParseResult:
-    """Parse one statement file with the default local adapters. ``options`` are ``ParseOptions`` fields."""
     service = _default_service(config or ReaderConfig())
     if isinstance(source, bytes):
         request = ParseRequest(data=source, filename=filename, options=ParseOptions(**options), interface="library")
@@ -78,14 +61,12 @@ _atexit_registered = False
 
 
 def _with_absolute_paths(config: ReaderConfig) -> ReaderConfig:
-    """A long-lived service must not follow the caller's later ``chdir``."""
     paths = {name: value.resolve() for name, value in config if isinstance(value, Path)}
     registries = [p.resolve() for p in config.extra_bank_registries]
     return config.model_copy(update={**paths, "extra_bank_registries": registries})
 
 
 def _default_service(config: ReaderConfig) -> ParseStatementService:
-    """One long-lived service per config, built on first use and closed at interpreter exit."""
     global _atexit_registered
     config = _with_absolute_paths(config)
     key = config.model_dump_json()
@@ -107,7 +88,7 @@ def _close_default_services() -> None:
         service.close()
 
 
-def main() -> None:  # console script: developer CLI
+def main() -> None:
     from adapters.cli import main as cli_main
 
     cli_main()

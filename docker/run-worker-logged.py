@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Start the worker like run-worker.sh and send the metadata of each run to the dashboard's server.
-
-For a host app that opens no socket itself. Bytes go through unchanged. A server that is down or refuses a run never
-delays or fails a file. Standard library only: the host app runs it with the system Python.
-"""
 
 import json
 import os
@@ -22,12 +17,11 @@ PORT = os.environ.get("OCR_READER_API_PORT", "8000")
 CHUNK = 64 * 1024
 MAX_ANSWER_BYTES = 256 * 1024 * 1024
 SEND_S = 2.0
-STOP_S = 5.0  # for a worker that is told to end
-WAIT_S = 3.0  # at the end, for the runs not sent yet
+STOP_S = 5.0
+WAIT_S = 3.0
 
 
 def send(runs: "queue.Queue[bytes | None]") -> None:
-    # No proxy of the environment: the address is this computer's own.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     while (body := runs.get()) is not None:
         request = urllib.request.Request(
@@ -36,7 +30,7 @@ def send(runs: "queue.Queue[bytes | None]") -> None:
         try:
             opener.open(request, timeout=SEND_S).close()
         except (OSError, ValueError):
-            continue  # the run is only not shown
+            continue
 
 
 def copy_in(sink: BinaryIO) -> None:
@@ -46,11 +40,10 @@ def copy_in(sink: BinaryIO) -> None:
             sink.flush()
         sink.close()
     except OSError:
-        return  # the worker ended; its exit code says why
+        return
 
 
 def frames(stream: BinaryIO) -> Iterator[bytes]:
-    """Each frame of the worker, prefix and body. ValueError for one that is cut or too large."""
     while prefix := stream.read(4):
         if len(prefix) < 4:
             raise ValueError("cut frame")
@@ -64,7 +57,6 @@ def frames(stream: BinaryIO) -> Iterator[bytes]:
 
 
 def end(worker: "subprocess.Popen[bytes]") -> int:
-    """Stop a worker whose frames cannot be followed any more; never an exit code of 0."""
     worker.terminate()
     try:
         return worker.wait(STOP_S) or 1
@@ -74,7 +66,6 @@ def end(worker: "subprocess.Popen[bytes]") -> int:
 
 
 def metadata(body: bytes) -> bytes:
-    """The run record of one reply as JSON; empty when it has none."""
     try:
         found = json.loads(body).get("metadata")
     except (ValueError, AttributeError, RecursionError):

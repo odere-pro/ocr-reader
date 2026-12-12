@@ -1,5 +1,3 @@
-"""Keeps ``job.meta.extraction`` in step with a page the model re-read, so rows are stamped with how they were read."""
-
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
@@ -13,7 +11,6 @@ from domain.table_checks import Cell, check_numbers
 
 
 def record_reread(extraction: list[PageExtraction], debug: dict[str, str], page: DocPage, markdown: str) -> None:
-    """Keep a re-read: store its model output and replace the page's extraction entry (method, model, attempts...)."""
     debug[f"debug/page-{page.number:03d}.md"] = markdown
     entry = PageExtraction(
         page=page.number,
@@ -33,7 +30,6 @@ def record_reread(extraction: list[PageExtraction], debug: dict[str, str], page:
 
 
 def _unproven_warnings(page: DocPage, text: str, proven: Collection[Cell]) -> list[str]:
-    """``page.warnings`` with the text-layer number checks repeated without the ``proven`` cells."""
     again: dict[str, list[str]] = {}
     for t in page.tables:
         for old in check_numbers([t], text):
@@ -50,8 +46,6 @@ def clear_proven(
     recipe: Recipe,
     repaired: Collection[int],
 ) -> bool:
-    """After the repairs: drop the text-layer warning of cells the balance chain proves, in the page, its extraction
-    entry and its repair's outcome. True when a page changed (its gates are stale)."""
     changed = False
     for idx, page in enumerate(pages):
         if page.number not in repaired or not texts.get(page.number):

@@ -1,5 +1,3 @@
-"""Gates over the statements of one file: they are of one account, in one currency, and no row counts twice. Pure."""
-
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -13,16 +11,14 @@ from domain.report import Gate, Transaction
 
 MULTI_ACCOUNT = "multi_account"
 STATEMENTS_DISTINCT = "statements_distinct"
-OPENING_LABEL = "Opening balance"  # description of a bank file's printed opening balance row
+OPENING_LABEL = "Opening balance"
 
 
 def _named(page: DocPage) -> bool:
-    """Only bank files say whose statement a page is."""
     return bool(page.account or page.currency)
 
 
 def accounts_named(pages: Sequence[DocPage]) -> int:
-    """How many accounts the pages name. One number kept by two banks is two; an IBAN is one whatever its bank code."""
     bics: dict[str, set[str]] = defaultdict(set)
     for p in pages:
         if p.account:
@@ -35,10 +31,6 @@ def _count(n: int, one: str, many: str) -> str:
 
 
 def multi_account_gates(pages: Sequence[DocPage], transactions: Sequence[Transaction] = ()) -> list[Gate]:
-    """A failed gate when a file's statements name two accounts or currencies, only some name one, or their rows are
-    in two currencies: one report cannot hold both. Nothing otherwise. Counts only, never an account number. Page 1
-    counts without rows too: the report's account is read from it. Pages that name nothing (PDF, CSV) may hold rows in
-    two currencies on one page only."""
     used = [p for i, p in enumerate(pages) if i == 0 or p.tables]
     filled = [p for p in pages if p.tables]
     accounts = accounts_named(used)
@@ -59,15 +51,12 @@ def _dated(row: RawRow) -> bool:
 
 
 def _openings(rows: Sequence[RawRow], named: set[int]) -> int:
-    """Statements that still print their own opening balance: ``join_statements`` leaves one in continuous ones."""
     return len(
         {r.page for r in rows if r.page in named and not _dated(r) and r.values.get("description") == OPENING_LABEL}
     )
 
 
 def _repeated(rows: Sequence[RawRow], named: set[int]) -> set[int]:
-    """Pages whose rows are all on another page too, or one of them with its reference. Of pages that name no account
-    only equal ones count: two equal card payments may stand on two pages of a PDF."""
     by_page: dict[int, list[RawRow]] = defaultdict(list)
     for r in rows:
         if _dated(r):
@@ -85,9 +74,6 @@ def _repeated(rows: Sequence[RawRow], named: set[int]) -> set[int]:
 def distinct_gates(
     rows: Sequence[RawRow], transactions: Sequence[Transaction], pages: Sequence[DocPage], *, verified: bool
 ) -> list[Gate]:
-    """A failed gate when statements of one file repeat each other's rows, or do not continue each other (a gap next
-    to a statement that nets to zero leaves every sum intact). Nothing otherwise. ``verified``: the printed balances
-    prove the rows; then a repeated statement that moves the balance is a real one."""
     named = {p.number for p in pages if _named(p)}
     repeated = _repeated(rows, named)
     if verified and repeated:

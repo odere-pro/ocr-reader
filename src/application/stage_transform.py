@@ -1,8 +1,3 @@
-"""Stage 3 of ``ParseStatement``: bank, recipe (stored, alias or model-drafted), gates, break repair, learning.
-
-Mixed into ``ParseStatementService`` by ``pipeline``; what it needs from there is declared in ``stage_host``.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
@@ -34,15 +29,12 @@ if TYPE_CHECKING:
     from application.pipeline import _Job
     from domain.recipe import FileKind
 
-# Gates whose failure says "the recipe is wrong" (worth another draft) rather than "the reading is wrong".
 MAPPING_GATES = {"rows_found", "no_parse_errors"}
 
 
 class TransformStage(StageHost):
-    # ------------------------------------------------------------------ transform: recipe → gates
-
     def _transform(self, job: _Job) -> StatementReport:
-        head = "\n".join(header_text(p.text) for p in job.pages[:1])  # page 1 only: later pages repeat body text
+        head = "\n".join(header_text(p.text) for p in job.pages[:1])
         if job.read and job.read.images:
             head += "\n" + "\n".join(header_text(img.text_layer) for img in job.read.images[:1])
         tables = [t for p in job.pages for t in p.tables]
@@ -65,13 +57,12 @@ class TransformStage(StageHost):
 
     def _kind(self, job: _Job, table: SourceTable) -> FileKind:
         page = next((p for p in job.pages if p.number == table.page and table in p.tables), None)
-        file_type = job.meta.input.file_type  # set by the reader from its own FileKind
-        if file_type in BANK_FILE_KINDS or page is None or page.method == "sheet":  # MT940 pages are method="text"
+        file_type = job.meta.input.file_type
+        if file_type in BANK_FILE_KINDS or page is None or page.method == "sheet":
             return cast("FileKind", file_type)
         return "pdf" if page.method == "text" else "image"
 
     def _primary(self, job: _Job, tables: list[SourceTable]) -> list[SourceTable]:
-        """The transaction table layout: the header shared by the most data rows."""
         groups: dict[str, list[SourceTable]] = {}
         for t in tables:
             if any(looks_like_data(r) for r in t.rows[:10]):
@@ -95,11 +86,10 @@ class TransformStage(StageHost):
         return gates + refused_gates(run.refused_patterns)
 
     def _source_lines(self, job: _Job, run: RecipeRun) -> int | None:
-        """Independent row count: transaction-looking lines in the PDF text layer, when every row came from it."""
         pages = {r.page for r in run.applied.rows}
         text_pages = [p for p in job.pages if p.number in pages and p.method == "text"]
         if not text_pages or len(text_pages) != len(pages) or any(p.number not in job.images for p in text_pages):
-            return None  # also None for bank-file pages, which have no image
+            return None
         return sum(count_transaction_lines(job.images[p.number].text_layer) for p in text_pages)
 
     def _resolve(
@@ -138,7 +128,6 @@ class TransformStage(StageHost):
     def _alias(
         self, job: _Job, tables: list[SourceTable], primary: list[SourceTable], kind: FileKind, bank: BankInfo, ctx: Any
     ) -> Attempt | None:
-        """The recipe built from known column names, run and gated; None when the header has unknown names."""
         alias = alias_mapping(primary[0].header)
         if alias is None:
             return None
@@ -155,7 +144,7 @@ class TransformStage(StageHost):
 
     def _may_draft(self, job: _Job) -> bool:
         if job.meta.input.file_type in BANK_FILE_KINDS:
-            return False  # CAMT/OFX/MT940 are structured: never a model call
+            return False
         return bool(job.request.options.use_agents and self.llm is not None and job.model)
 
     def _draft(
@@ -169,8 +158,7 @@ class TransformStage(StageHost):
         ctx: dict[str, Any],
         first_errors: list[str] | None = None,
     ) -> Attempt | None:
-        """The model drafts a recipe; code runs it and the gates judge it; failures go back, ≤ max revisions."""
-        assert self.llm is not None  # noqa: S101  # type narrowing; checked by the caller
+        assert self.llm is not None  # noqa: S101
         rows, info = [r for t in primary for r in t.rows][:12], job.meta.input
         rule, errors, previous, best = self.banks.get(bank.name) if bank.name else None, first_errors, None, None
         draft = DraftInput(
@@ -210,8 +198,6 @@ class TransformStage(StageHost):
     def _reread_failing_pages(
         self, job: _Job, attempt: Attempt, bank: BankInfo, head: str, ctx: dict[str, Any]
     ) -> Attempt:
-        """Pages whose rows break the balance chain or the date check are read once more by the model, told what
-        broke there. A re-read is kept only if that page's problems strictly drop (and nothing gets worse overall)."""
         pages = sorted(p for p in attempt.run.normalised.break_pages if p in job.images and p not in job.retried)
         if not pages or not self.settings.ocr_retries or self.ocr is None:
             return attempt
@@ -219,7 +205,7 @@ class TransformStage(StageHost):
         for number in pages:
             self._check(job)
             n = attempt.run.normalised
-            if number not in n.break_pages:  # fixed by the re-read of a page before it
+            if number not in n.break_pages:
                 continue
             image = job.images[number]
             idx = next(i for i, p in enumerate(job.pages) if p.number == number and p.method != "sheet")
@@ -256,7 +242,6 @@ class TransformStage(StageHost):
         return attempt
 
     def _learn(self, job: _Job, attempt: Attempt) -> None:
-        """A recipe that passed every gate (built from aliases or drafted) is saved with a regression sample."""
         info = job.meta.recipe
         info.id = attempt.recipe.id
         mapping = attempt.run.mapping
@@ -265,10 +250,9 @@ class TransformStage(StageHost):
         if attempt.failed or info.method not in ("alias", "model"):
             return
         if job.meta.input.file_type in BANK_FILE_KINDS:
-            return  # every bank writes these alike: one bank's recipe would name another's layout
+            return
         bank, n = job.meta.bank, attempt.run.normalised
-        # A poisoned recipe is permanent: known bank, clean non-trivial parse, and a balance chain for a model mapping.
-        if bank is None or not bank.name or bank.confidence < ACCEPT or not attempt.recipe.bank:  # never slug "any"
+        if bank is None or not bank.name or bank.confidence < ACCEPT or not attempt.recipe.bank:
             return
         if len(n.transactions) < 3 or n.parse_errors or (info.method == "model" and n.balance_check.pass_rate is None):
             return
@@ -283,8 +267,6 @@ class TransformStage(StageHost):
     def _detect_bank(
         self, job: _Job, text: str, primary: list[SourceTable], kind: FileKind, stored: Recipe | None
     ) -> tuple[BankInfo, Any, dict[str, Any], Attempt | None]:
-        """Rules, then a known format's recorded bank if printed here. The model only when a new format's alias recipe
-        fails a gate: an unknown bank is never saved, so a clean alias parse never asks it (rule 1)."""
         rules, tables = self.banks.rules(), [t for p in job.pages for t in p.tables]
         is_bank_file = job.meta.input.file_type in BANK_FILE_KINDS
         codes = statement_codes(job.pages) if is_bank_file else None
@@ -306,7 +288,7 @@ class TransformStage(StageHost):
         return bank, account, self._context(job, bank, account), early
 
     def _ask_bank(self, job: _Job, text: str, detection: Any, rules: Any, bank: BankInfo) -> BankInfo:
-        assert self.llm is not None  # noqa: S101  # type narrowing; _may_draft checked it
+        assert self.llm is not None  # noqa: S101
         info, action = identify_bank(self.llm, job.model, text, detection, rules, job.agent_calls, self._called(job))
         job.meta.agent_actions.append(action)
         return info if info is not None and info.name and info.confidence >= bank.confidence else bank

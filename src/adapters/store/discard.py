@@ -1,5 +1,3 @@
-"""``ArtifactStore`` that keeps nothing: the caller gets the result in memory, and no job can read another one's."""
-
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence

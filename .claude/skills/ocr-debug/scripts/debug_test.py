@@ -1,5 +1,3 @@
-"""debug.py: one run's summary and events, the event log filter and server log tail, on a temp out folder."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -42,6 +40,7 @@ def out(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.mark.req("REQ-31")
 def test_run_prints_summary_files_and_its_events(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert ocr_debug.main(["--out", str(out), "run"]) == 0
     text = capsys.readouterr().out
@@ -51,16 +50,19 @@ def test_run_prints_summary_files_and_its_events(out: Path, capsys: pytest.Captu
     assert "## events (2)" in text
 
 
+@pytest.mark.req("REQ-31")
 def test_run_by_run_id(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert ocr_debug.main(["--out", str(out), "run", "run1"]) == 0
     assert "job        job1" in capsys.readouterr().out
 
 
+@pytest.mark.req("REQ-31")
 def test_missing_job_exits_1(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert ocr_debug.main(["--out", str(tmp_path), "run"]) == 1
     assert "No job" in capsys.readouterr().out
 
 
+@pytest.mark.req("REQ-31")
 def test_logs_filters_by_event(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert ocr_debug.main(["--out", str(out), "logs", "--event", "job.failed"]) == 0
     lines = capsys.readouterr().out.splitlines()
@@ -68,6 +70,7 @@ def test_logs_filters_by_event(out: Path, capsys: pytest.CaptureFixture[str]) ->
     assert "job.failed" in lines[0]
 
 
+@pytest.mark.req("REQ-31")
 def test_server_log_tail_and_missing_log(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert ocr_debug.main(["--out", str(out), "logs", "--server", "api"]) == 1
     (out / "run").mkdir()
@@ -99,6 +102,7 @@ def run(out: Path, *args: str) -> int:
     return ocr_debug.main(["--out", str(out), *args])
 
 
+@pytest.mark.req("REQ-31")
 def test_logs_page_the_database(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(db, "logs", "--event", "job.*", "-n", "2", "--json") == 0
     got = capsys.readouterr()
@@ -108,6 +112,7 @@ def test_logs_page_the_database(db: Path, capsys: pytest.CaptureFixture[str]) ->
     assert [json.loads(line)["id"] for line in capsys.readouterr().out.splitlines()] == [4, 5]
 
 
+@pytest.mark.req("REQ-31")
 def test_logs_filters(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(db, "logs", "--level", "error", "--run", "run1", "--since", "2020-01-01", "--since", "nope") == 0
     got = capsys.readouterr()
@@ -116,12 +121,14 @@ def test_logs_filters(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert "Ignored since" in got.err
 
 
+@pytest.mark.req("REQ-31")
 def test_logs_fall_back_to_the_event_file(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(out, "logs", "--event", "job.*", "--run", "run1") == 0
     assert len(capsys.readouterr().out.splitlines()) == 2
     assert run(out, "logs", "--level", "error") == 1
 
 
+@pytest.mark.req("REQ-31")
 def test_progress(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(db, "progress") == 0
     text = capsys.readouterr().out
@@ -131,6 +138,7 @@ def test_progress(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert json.loads(capsys.readouterr().out)[0]["state"] == "running"
 
 
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize("ident", [[], ["run1"], ["job1"]])
 def test_diagnose_names_the_cause_without_content(
     db: Path, capsys: pytest.CaptureFixture[str], ident: list[str]
@@ -144,6 +152,7 @@ def test_diagnose_names_the_cause_without_content(
     assert "secret" not in text
 
 
+@pytest.mark.req("REQ-31")
 def test_insights(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(db, "insights") == 0
     assert "top-errors" in capsys.readouterr().out
@@ -157,29 +166,34 @@ def test_insights(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert json.loads(capsys.readouterr().out)["top-errors"][0]["runs"] == 1
 
 
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize("args", [["insights", "nope"], ["diagnose", "nope"]])
 def test_unknown_names_exit_1(db: Path, args: list[str]) -> None:
     assert run(db, *args) == 1
 
 
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize("cmd", ["progress", "diagnose"])
 def test_no_database_is_told(tmp_path: Path, cmd: str) -> None:
     with pytest.raises(SystemExit, match="No database"):
         run(tmp_path, cmd)
 
 
+@pytest.mark.req("REQ-31")
 def test_a_broken_database_exits_1(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (tmp_path / "ocr-reader.db").write_text("no database")
     assert run(tmp_path, "progress") == 1
     assert "Cannot read" in capsys.readouterr().err
 
 
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize("n", ["0", "-3", "99999", "x"])
 def test_line_count_is_checked(db: Path, n: str) -> None:
     with pytest.raises(SystemExit):
         run(db, "logs", "-n", n)
 
 
+@pytest.mark.req("REQ-31")
 def test_control_characters_never_reach_the_terminal(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (out / "events.jsonl").write_text(
         json.dumps({"event": "job.started", "run_id": "run1", "filename": "a\x1b]0;x\x07"})
@@ -195,11 +209,13 @@ def test_control_characters_never_reach_the_terminal(out: Path, capsys: pytest.C
         assert "\x07" not in text
 
 
+@pytest.mark.req("REQ-31")
 def test_an_event_id_that_is_too_large_is_refused(db: Path) -> None:
     with pytest.raises(SystemExit):
         run(db, "logs", "--before", str(2**63))
 
 
+@pytest.mark.req("REQ-31")
 def test_previous_server_log(out: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (out / "run").mkdir()
     (out / "run" / "api.log").write_text("now")

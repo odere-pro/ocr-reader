@@ -1,8 +1,3 @@
-"""Frames on a byte stream: a 4-byte big-endian length, that many bytes of JSON, then ``size`` raw bytes of file.
-
-A frame that cannot be read ends the worker: after one, where the next frame starts is a guess.
-"""
-
 from __future__ import annotations
 
 import json
@@ -17,14 +12,11 @@ MAX_RESPONSE_BYTES = 256 * 1024 * 1024
 _LENGTH = struct.Struct(">I")
 
 
-class FrameError(Exception):
-    """The stream does not hold a valid frame. The message never quotes what was read."""
+class FrameError(Exception): ...
 
 
 class WorkerOptions(BaseModel):
-    """The ``ParseOptions`` a host may set."""
-
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"description": "The ``ParseOptions`` a host may set."})
 
     pages: str | None = Field(default=None, max_length=200)
     day_first: bool = True
@@ -45,7 +37,6 @@ class Request(BaseModel):
 
 
 def _read(stream: BinaryIO, size: int, *, or_eof: bool = False) -> bytes | None:
-    """Exactly ``size`` bytes; None at the end of the stream before the first one, if ``or_eof``."""
     data = bytearray()
     while len(data) < size:
         chunk = stream.read(size - len(data))
@@ -58,7 +49,6 @@ def _read(stream: BinaryIO, size: int, *, or_eof: bool = False) -> bytes | None:
 
 
 def read_request(stream: BinaryIO, max_bytes: int) -> tuple[Request, bytes] | None:
-    """The next request and its file bytes; None at the end of the stream."""
     prefix = _read(stream, _LENGTH.size, or_eof=True)
     if prefix is None:
         return None

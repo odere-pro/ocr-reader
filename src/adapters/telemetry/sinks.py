@@ -1,5 +1,3 @@
-"""``EventSink`` adapters. Events carry ids, stages, timings and counts — never document contents."""
-
 from __future__ import annotations
 
 import hashlib
@@ -14,14 +12,12 @@ from typing import Any
 from application.untrusted import mask_numbers
 
 logger = logging.getLogger("ocr_reader")
-logger.addHandler(logging.NullHandler())  # library: silent unless the host configures logging
+logger.addHandler(logging.NullHandler())
 
-ERROR_SUFFIXES = (".failed", ".error", ".aborted")  # events of these kinds are logged as errors
+ERROR_SUFFIXES = (".failed", ".error", ".aborted")
 
 
-# Keys whose values are raw document text (payee / counterparty): hashed, never logged as is.
 _TEXT_KEYS = frozenset({"payee", "counterparty", "merchant", "description", "text", "memo"})
-# Keys that are identifiers or digests: left alone (a long run of digits in a run id is not an account number).
 _ID_KEYS = frozenset({"ts", "created"})
 
 
@@ -30,14 +26,13 @@ def _is_id_key(key: str) -> bool:
 
 
 def redact_value(key: str, value: Any) -> Any:
-    """Hash raw payee/counterparty text; mask IBANs, card and account numbers in any other string. Recursive."""
     if isinstance(value, dict):
         return {k: redact_value(str(k), v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return [redact_value(key, v) for v in value]
     if isinstance(value, str) and not _is_id_key(key):
         if key.lower() in _TEXT_KEYS:
-            if value.startswith("sha256:"):  # already hashed upstream (idempotent)
+            if value.startswith("sha256:"):
                 return value
             return "sha256:" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
         return mask_numbers(value)
@@ -49,7 +44,6 @@ def redact_fields(fields: dict[str, Any]) -> dict[str, Any]:
 
 
 def with_correlation(fields: dict[str, Any]) -> dict[str, Any]:
-    """Every line carries ``run_id`` and ``trace_id`` (``None`` when the caller has none)."""
     return {"run_id": None, "trace_id": None, **fields}
 
 
@@ -70,7 +64,6 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_json_logging(path: Path | str | None = None, level: int = logging.INFO, *, redact: bool = True) -> None:
-    """Opt-in JSON-lines logging for the ``ocr_reader`` logger (file or stdout). The host app may do its own."""
     handler: logging.Handler
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -83,8 +76,6 @@ def configure_json_logging(path: Path | str | None = None, level: int = logging.
 
 
 class LoggingEventSink:
-    """Events → stdlib logging (so they follow the host app's logging setup)."""
-
     def emit(self, event: str, **fields: Any) -> None:
         level = logging.ERROR if event.endswith(ERROR_SUFFIXES) else logging.INFO
         logger.log(level, event, extra={"fields": redact_fields(fields)})
@@ -116,13 +107,11 @@ class MultiEventSink:
         for sink in self.sinks:
             try:
                 sink.emit(event, **fields)
-            except Exception:  # telemetry must never break a job
+            except Exception:
                 logger.debug("event sink failed", exc_info=True)
 
 
 class RecordingEventSink:
-    """Keeps events in memory (tests)."""
-
     def __init__(self) -> None:
         self.events: list[tuple[str, dict[str, Any]]] = []
 

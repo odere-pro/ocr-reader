@@ -1,5 +1,3 @@
-"""Filtered pages of the ``runs`` table, newest first."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -11,7 +9,7 @@ from adapters.telemetry.event_log import clean, time_parts
 from adapters.telemetry.queries import DEFAULT_PAGE_SIZE, like
 
 STATUSES = ("ok", "needs_review", "failed")
-NONE = "(none)"  # stands for an empty column in a filter
+NONE = "(none)"
 MAX_CHOICES = 100
 CHOICE_COLUMNS = ("bank", "file_type", "error_code", "interface")
 COLUMNS = (
@@ -22,8 +20,6 @@ COLUMNS = (
 
 @dataclass(frozen=True)
 class RunFilter:
-    """Empty fields filter nothing. ``text`` is looked for in the file name, the run id and the job id."""
-
     status: str = ""
     bank: str = ""
     file_type: str = ""
@@ -39,7 +35,6 @@ class RunFilter:
 
     @classmethod
     def of(cls, given: Mapping[str, str | None]) -> tuple[RunFilter, list[str]]:
-        """The filter of raw text values, and a note for each value that was ignored."""
         values, notes = clean(given, cls.names())
         if values.get("status") and values["status"] not in STATUSES:
             notes.append(f"status: not one of {', '.join(STATUSES)}")
@@ -70,23 +65,21 @@ class RunPage:
 
 
 def run_page(conn: sqlite3.Connection, flt: RunFilter, *, page: int = 1, size: int = DEFAULT_PAGE_SIZE) -> RunPage:
-    """Page ``page`` (from 1) of the runs; a number past the end gives the last page."""
     where, args = flt.where()
     tail = f" WHERE {where}" if where else ""
-    total = conn.execute(f"SELECT COUNT(*) FROM runs{tail}", args).fetchone()[0]  # noqa: S608  # fixed columns; values are bound
+    total = conn.execute(f"SELECT COUNT(*) FROM runs{tail}", args).fetchone()[0]  # noqa: S608
     pages = max(1, -(-total // size))
     page = min(max(1, page), pages)
-    sql = f"SELECT {COLUMNS} FROM runs{tail} ORDER BY created DESC, run_id LIMIT ? OFFSET ?"  # noqa: S608  # as above
+    sql = f"SELECT {COLUMNS} FROM runs{tail} ORDER BY created DESC, run_id LIMIT ? OFFSET ?"  # noqa: S608
     return RunPage(conn.execute(sql, [*args, size, (page - 1) * size]).fetchall(), page, pages, total)
 
 
 def run_choices(conn: sqlite3.Connection) -> dict[str, list[str]]:
-    """The stored values of each column a run can be filtered by."""
     return {
         c: [
             r[0]
             for r in conn.execute(
-                f"SELECT DISTINCT COALESCE(NULLIF({c}, ''), ?) FROM runs ORDER BY 1 LIMIT ?",  # noqa: S608  # fixed columns
+                f"SELECT DISTINCT COALESCE(NULLIF({c}, ''), ?) FROM runs ORDER BY 1 LIMIT ?",  # noqa: S608
                 (NONE, MAX_CHOICES),
             )
         ]

@@ -1,8 +1,3 @@
-"""A run store that holds no document content: what it writes is picked by name, so a new field stays out.
-
-For a container, whose database is a plain file on a volume. Masking is not enough there: gate details quote payees,
-dates and amounts."""
-
 from __future__ import annotations
 
 import re
@@ -44,7 +39,6 @@ class RunStore(Protocol):
 
 
 def _text(value: Any) -> Any:
-    """A kept string is a name or a code: short, plain, and never a long number. Anything else becomes empty."""
     if isinstance(value, list):
         return [_text(v) for v in value[:MAX_ITEMS]]
     if isinstance(value, str) and not (_NAME.fullmatch(value) and mask_numbers(value) == value):
@@ -57,12 +51,10 @@ def _pick(source: Any, names: tuple[str, ...]) -> dict[str, Any]:
 
 
 def _ids(meta: dict[str, Any]) -> dict[str, Any]:
-    """Ids are hex by construction, so a long run of digits in one is no account number."""
     return {k: v for k in ("job_id", "run_id") if isinstance(v := meta.get(k), str) and _HEX.fullmatch(v)}
 
 
 def _bank(bank: Any) -> dict[str, Any]:
-    """A bank's name only when it is a registered one: a printed name is document text."""
     out = _pick(bank, _BANK)
     return out if out.get("name") in _registered() else out | {"name": None, "key": None}
 
@@ -73,7 +65,6 @@ def _registered() -> frozenset[str]:
 
 
 def without_content(meta: dict[str, Any]) -> dict[str, Any]:
-    """Run metadata with names, counts, codes and times only."""
     q = meta.get("quality") or {}
     timings = meta.get("timings") or {}
     check, dates = q.get("balance_check"), q.get("date_check")
@@ -102,8 +93,6 @@ def without_content(meta: dict[str, Any]) -> dict[str, Any]:
 
 
 class ContentFreeRunStore:
-    """``EventSink`` + ``RunRecorder`` decorator."""
-
     def __init__(self, inner: RunStore) -> None:
         self.inner = inner
 

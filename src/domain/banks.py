@@ -1,5 +1,3 @@
-"""Rule-based bank detection from statement header text and table headers. Pure."""
-
 from __future__ import annotations
 
 import re
@@ -13,14 +11,13 @@ from domain.mapping import ALIASES, norm_header
 from domain.report import AccountInfo, BankInfo
 from domain.values import CURRENCY_CODES
 
-# Evidence weights; confidences combine as 1 - Π(1 - w).
 W_BIC = 0.95
 W_IBAN = 0.9
 W_HEADER = 0.85
 W_NAME = 0.8
 W_CLEARING_LABELLED = 0.7
-ACCEPT = 0.8  # rule result accepted without asking a model
-MARGIN = 0.2  # …and at least this far ahead of the runner-up
+ACCEPT = 0.8
+MARGIN = 0.2
 
 
 @dataclass
@@ -28,12 +25,12 @@ class BankRule:
     name: str
     country: str | None = None
     bic: list[str] = field(default_factory=list)
-    iban_codes: list[str] = field(default_factory=list)  # bank-code part of the IBAN (SE: 3 digits)
-    clearing: list[tuple[int, int]] = field(default_factory=list)  # Swedish clearing-number ranges
+    iban_codes: list[str] = field(default_factory=list)
+    clearing: list[tuple[int, int]] = field(default_factory=list)
     names: list[str] = field(default_factory=list)
     headers: list[list[str]] = field(default_factory=list)
-    has_bare_account: bool = False  # prints its account number without a label, first on a line above the header
-    key: str | None = None  # stable id for host apps, never renamed
+    has_bare_account: bool = False
+    key: str | None = None
     currency: str | None = None
     day_first: bool = True
 
@@ -41,16 +38,15 @@ class BankRule:
 @dataclass
 class Detection:
     info: BankInfo
-    candidates: list[tuple[str, float, list[str]]]  # (bank, confidence, evidence) best first
+    candidates: list[tuple[str, float, list[str]]]
     account: AccountInfo
-    accepted: bool  # confident enough to skip the model
+    accepted: bool
 
 
 _BIC_RE = re.compile(r"\b([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b")
 _CLEARING_RE = re.compile(r"(?i)clearing(?:nummer|nr|\.? ?nr\.?|number)?\s*[:.]?\s*(\d{4})(?:-\d)?")
 _ACCOUNT_RE = re.compile(r"(?i)(?:konto(?:nummer|nr)?|account(?: number| no\.?)?)\s*[:.]?\s*([\d][\d \-]{5,24}\d)")
-_BARE_ACCOUNT_RE = re.compile(r"(?m)^(\d{9,20})(?=\s|$)")  # 8 digits may be a date
-# A known code after the whole word: "Valutadag" and "Valuta dag" are date column headers, not currency DAG.
+_BARE_ACCOUNT_RE = re.compile(r"(?m)^(\d{9,20})(?=\s|$)")
 _CURRENCY_RE = re.compile(r"(?i)\b(?:valuta|currency)\b\s*[:.]?\s*(" + "|".join(sorted(CURRENCY_CODES)) + r")\b")
 
 
@@ -59,11 +55,9 @@ _TXN_AMOUNT_RE = re.compile(r"-?\d[\d \u00a0.,']*[.,]\d{2}\b")
 
 
 def _is_transaction_line(line: str) -> bool:
-    """A statement row: a date and an amount on one line, or a tab-separated row."""
     return bool(_TXN_DATE_RE.search(line) and _TXN_AMOUNT_RE.search(line)) or line.count("\t") >= 2
 
 
-# Words that open a header line with a date ("Saldo 2024-01-31 1 234,56"): no transaction starts with one.
 _LABEL_WORDS = frozenset({
     "saldo", "balance", "balanse", "ingående", "utgående", "inngående", "opening", "closing", "disponibelt",
     "aktuellt", "bokfört", "utskriven", "utskrivet", "utskriftsdatum", "printed", "created", "skapad", "period",
@@ -84,7 +78,6 @@ def _is_column_header(line: str) -> bool:
 
 
 def _is_labelled(line: str) -> bool:
-    """A dated header line by its own words alone: a label stands first, or a balance label is all it says."""
     date = _TXN_DATE_RE.search(line)
     if date is None:
         return False
@@ -95,9 +88,6 @@ def _is_labelled(line: str) -> bool:
 
 
 def _preamble(lines: list[str]) -> list[str]:
-    """The lines before the first transaction: all of them when there is none. A row-like line is no transaction when
-    its own words say so, or when words stand before its date and the page's first column header comes below it. Of
-    the latter only those words are kept: a second pass then decides the same without the column header."""
     top = next((i for i, ln in enumerate(lines) if _is_column_header(ln)), -1)
     out: list[str] = []
     for i, line in enumerate(lines):
@@ -111,12 +101,11 @@ def _preamble(lines: list[str]) -> list[str]:
     return out
 
 
-_EDGE_LINES = 6  # footer lines of page 1 read for codes
+_EDGE_LINES = 6
 _LABELLED_BIC_RE = re.compile(
     r"\b(?:BIC|SWIFT)(?:[ /-]*(?:BIC|SWIFT|CODE|KOD|ADRESS))*\s*[:.]?\s*([A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b"
 )
 
-# A label that opens its line or column. "till konto 5555…" or a giro account may be anybody's.
 _FOOTER_ACCOUNT_RE = re.compile(
     r"(?im)(?:^ ?|(?<=\t)|(?<=  ))(?:konto(?:nummer|nr)|account(?: number| no\.?)|(?:konto|account)(?= ?:))"
     r"\s{0,9}[:.]?\s{0,9}\d[\d \-]{5,24}\d"
@@ -124,8 +113,6 @@ _FOOTER_ACCOUNT_RE = re.compile(
 
 
 def _footer_facts(lines: list[str]) -> list[str]:
-    """Codes and labelled facts after the last transaction line, one per line. The words around them are dropped: a
-    counterparty wrapped under the last row cannot be told from a footer. Two account numbers leave none."""
     text = "\n".join(lines)
     upper = text.upper()
     facts = [f"BIC {bic}" for bic in _LABELLED_BIC_RE.findall(upper)]
@@ -142,10 +129,6 @@ def _footer_facts(lines: list[str]) -> list[str]:
 
 
 def header_text(markdown_or_text: str) -> str:
-    """Page 1 text that can name the bank: what stands before the first transaction line, plus the codes (never the
-    words) of the last lines after the last one. Table rows and everything between transaction lines are dropped, so
-    "KONTOAVGIFT HANDELSBANKEN" or a wrapped "BETALNING TILL NORDEA FINANS" never counts. Works for Markdown, HTML
-    tables and plain text layers; a second pass changes nothing."""
     text = re.sub(r"<table\b.*?</table\s*>", " ", markdown_or_text, flags=re.S | re.I)
     lines = text.split("\f")[0].splitlines()
     head = _preamble(lines)
@@ -173,14 +156,12 @@ _GENERIC = {"din", "er", "vår", "min", "your", "our", "my", "the", "en", "ett",
 
 
 def _meaningful(name: str) -> bool:
-    """A real bank name, not a phrase like "Din bank" or "Fiktiv sparbank"."""
     words = re.findall(r"[^\W\d_]+", name.lower())
     rest = [w for w in words if w not in _GENERIC and w not in _BANK_WORDS]
     return bool(rest) or any(w.endswith(_BANK_WORDS) and w not in _BANK_WORDS for w in words)
 
 
 def printed_bank_names(text: str) -> list[str]:
-    """Bank-like names printed in the statement header ("Handels & Sparbanken", "Norrsken Bank")."""
     names = []
     for line in text.splitlines()[:15]:
         for m in _PRINTED_BANK_RE.finditer(line):
@@ -191,7 +172,6 @@ def printed_bank_names(text: str) -> list[str]:
 
 
 def _account(text: str, iban: str | None, rule: BankRule | None) -> AccountInfo:
-    """IBAN, account number and currency printed in the statement header."""
     account = AccountInfo(iban=iban)
     if m := _ACCOUNT_RE.search(text):
         account.number = re.sub(r"[ \-]", "", m.group(1))
@@ -204,14 +184,12 @@ def _account(text: str, iban: str | None, rule: BankRule | None) -> AccountInfo:
 
 @dataclass
 class _Clues:
-    """What the header text and table headers offer as evidence, extracted once for all rules."""
-
     text: str
     bics: set[str]
-    ibans: list[str]  # valid ones only
+    ibans: list[str]
     header_sigs: set[tuple[str, ...]]
     clearings: list[int]
-    issuer: str | None = None  # a bank file's own name of its bank
+    issuer: str | None = None
 
 
 def _bic_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
@@ -234,7 +212,6 @@ def _header_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
 
 
 def _name_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
-    # "BIC SWEDBANK" has the shape of a code (a wrapped "SWIFT SWEDBANK"): a word in that place is not a name
     found = (n for n in r.names if re.search(rf"(?<!\w)(?<!BIC ){re.escape(n)}(?!\w)", c.text, flags=re.I))
     name = next(found, None)
     return None if name is None else (W_NAME, f"name '{name}' in header text")
@@ -246,7 +223,6 @@ def _clearing_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
 
 
 def _issuer_evidence(r: BankRule, c: _Clues) -> tuple[float, str] | None:
-    """Only a whole name counts: "SEB Kort" may be another company."""
     issuer = " ".join((c.issuer or "").split()).casefold()
     name = next((n for n in (r.name, *r.names) if n.casefold() == issuer), None)
     return None if name is None else (W_NAME, f"issuer name '{name}'")
@@ -256,7 +232,6 @@ _EVIDENCE = (_bic_evidence, _iban_evidence, _header_evidence, _name_evidence, _c
 
 
 def _rank(scores: dict[str, list[tuple[float, str]]]) -> list[tuple[str, float, list[str]]]:
-    """Banks with any evidence, best first; confidence = 1 - Π(1 - w)."""
     ranked = []
     for name, ev in scores.items():
         if not ev:
@@ -270,7 +245,6 @@ def _rank(scores: dict[str, list[tuple[float, str]]]) -> list[tuple[str, float, 
 
 
 def _other_printed_name(rule: BankRule, evidence: list[str], text: str) -> str | None:
-    """Another bank's name printed in the header, when the top rule rests on column names or a clearing number."""
     if not all(e in ("known export header",) or e.startswith("clearing") for e in evidence):
         return None
     keys = [_flat(n) for n in [rule.name, *rule.names]]
@@ -285,7 +259,6 @@ def _verdict(ranked: list[tuple[str, float, list[str]]], rules: list[BankRule], 
     rule = next(r for r in rules if r.name == top[0])
     other = _other_printed_name(rule, top[2], text)
     if other is not None:
-        # The statement prints another bank's name: column names or a clearing number can't overrule it.
         return BankInfo(evidence=[f"printed name '{other}' differs from {top[0]} column evidence"]), False
     runner = ranked[1][1] if len(ranked) > 1 else 0.0
     info = BankInfo(
@@ -300,8 +273,6 @@ def _verdict(ranked: list[tuple[str, float, list[str]]], rules: list[BankRule], 
 
 
 class StatementCodes(NamedTuple):
-    """The codes of the bank that keeps one statement's account; never a counterparty's."""
-
     iban: str | None
     bic: str | None
     issuer: str | None = None
@@ -311,7 +282,7 @@ def _pointed_at(codes: StatementCodes, rules: list[BankRule]) -> set[str]:
     bics, ibans = {codes.bic} if codes.bic else set(), [codes.iban] if codes.iban else []
     clues = _Clues("", bics, ibans, set(), [], codes.issuer)
     by_account = {r.name for r in rules if _bic_evidence(r, clues) or _iban_evidence(r, clues)}
-    if codes.iban and not by_account:  # an account of no registered bank: a name cannot say otherwise
+    if codes.iban and not by_account:
         return set()
     return by_account | {r.name for r in rules if _issuer_evidence(r, clues)}
 
@@ -319,8 +290,6 @@ def _pointed_at(codes: StatementCodes, rules: list[BankRule]) -> set[str]:
 def detect_bank(
     text: str, headers: list[list[str]], rules: list[BankRule], statements: Sequence[StatementCodes] | None = None
 ) -> Detection:
-    """``statements``: the codes of every statement of a bank file. Only they name its bank, when all point at one; its
-    text may quote anybody, so it gives no account. None for any other file."""
     text = header_text(text)
     pointed = [_pointed_at(s, rules) for s in statements or ()]
     named = set().union(*pointed)

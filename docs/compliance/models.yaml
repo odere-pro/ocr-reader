@@ -1,0 +1,14 @@
+models:
+  local/qwen:
+    route: ollama
+    id: "qwen3.5:latest"
+    heritage: {open_weights: true, publisher: "Alibaba Qwen team", runs: "local Ollama on the owner's machine"}
+routes:
+  ollama:
+    base_url: "http://127.0.0.1:11434"
+    provider: {zdr: true, data_collection: deny}
+roles:
+  read:
+    primary: local/qwen
+    owner: repository owner
+    uses: [vision, identify_bank, draft_recipe]

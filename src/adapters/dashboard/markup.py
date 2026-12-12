@@ -1,5 +1,3 @@
-"""HTML building blocks. Every value is escaped here."""
-
 from __future__ import annotations
 
 import html
@@ -33,7 +31,6 @@ def pct(v: Any) -> str:
 
 
 def tip(label: str, text: str, tag: str = "span") -> str:
-    """``label`` (HTML) with a help text on hover or keyboard focus."""
     name = f"tip{next(_ids)}"
     return (
         f'<{tag} class="tip" tabindex="0" aria-describedby="{name}">{label}'
@@ -43,7 +40,7 @@ def tip(label: str, text: str, tag: str = "span") -> str:
 
 def heading(column: str) -> str:
     text = COLUMNS.get(column)
-    label = esc(column).replace("_", "_<wbr>")  # a narrow column breaks its name there
+    label = esc(column).replace("_", "_<wbr>")
     return f"<th>{tip(label, text) if text else label}</th>"
 
 
@@ -62,7 +59,6 @@ def bar(done: int, total: int) -> str:
 
 
 def field(name: str, value: str, help_text: str, control: str) -> str:
-    """A labelled form control with a help text; ``control`` takes ``{attrs}``."""
     tid = f"tip{next(_ids)}"
     attrs = f'name="{esc(name)}" aria-describedby="{tid}"'
     inner = control.replace("{attrs}", attrs).replace("{value}", esc(value))
@@ -71,12 +67,10 @@ def field(name: str, value: str, help_text: str, control: str) -> str:
 
 
 def plain(value: str) -> str:
-    """Escaped, and never read as a place to fill in by ``field``."""
     return esc(value).replace("{", "&#123;")
 
 
 def select(value: str, choices: list[str], *, empty: bool = True) -> str:
-    """The control for ``field``: a list of choices, with the current value kept even when it is not in it."""
     known = choices if not value or value in choices else [value, *choices]
     options = "".join(
         f'<option value="{plain(c)}"{" selected" if c == value else ""}>{plain(c)}</option>' for c in known

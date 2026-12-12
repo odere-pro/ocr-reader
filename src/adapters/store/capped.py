@@ -1,5 +1,3 @@
-"""``FsArtifactStore`` for a small tmpfs: only the newest jobs stay, and no run log is kept beside the database."""
-
 from __future__ import annotations
 
 import contextlib
@@ -26,7 +24,7 @@ class CappedArtifactStore(FsArtifactStore):
         pass
 
     def _make_room(self) -> None:
-        with contextlib.suppress(FileNotFoundError):  # the first job, or another thread removed it
+        with contextlib.suppress(FileNotFoundError):
             jobs = sorted((p for p in self.root.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime)
             for old in jobs[: max(0, len(jobs) - self.max_jobs + 1)]:
                 shutil.rmtree(old, ignore_errors=True)

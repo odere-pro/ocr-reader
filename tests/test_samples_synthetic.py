@@ -1,7 +1,3 @@
-"""Proof that ``samples/`` holds invented data only: each file is the output of a seeded generator, or reads as it.
-
-The generator is standard library code that reads nothing. A file that held anything else would not match."""
-
 from __future__ import annotations
 
 import csv
@@ -26,7 +22,7 @@ SAMPLES = ROOT / "samples"
 DIGITAL = ("branded_portrait", "classic", "compact_landscape", "landscape_panel", "sections")
 SCANS = ("landscape_panel", "sections")
 SCAN_SEED, SCAN_DPI, BLOCK = 7, 150, 8
-MAX_BLOCK = 20.0  # grey levels of 255: JPEG noise stays below
+MAX_BLOCK = 20.0
 
 
 def _generator() -> ModuleType:
@@ -51,11 +47,13 @@ def rows_of(text: str) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(text)))
 
 
+@pytest.mark.req("REQ-29")
 @pytest.mark.parametrize("name", sorted(BUILT))
 def test_each_text_sample_is_what_the_generator_writes(name: str):
     assert (SAMPLES / name).read_bytes() == BUILT[name]
 
 
+@pytest.mark.req("REQ-29")
 def test_the_generator_reads_nothing_and_gives_the_same_twice():
     source = (SAMPLES / "generator.py").read_text()
     rows = source[source.index("def rows()") : source.index("def sv(")]
@@ -64,6 +62,7 @@ def test_the_generator_reads_nothing_and_gives_the_same_twice():
     assert "Random(SEED)" in rows
 
 
+@pytest.mark.req("REQ-29")
 def test_every_description_is_made_of_the_invented_words():
     words = {*GEN.SHOPS, *GEN.PLACES, *GEN.BILLS, *GEN.INCOME}
     for t in GEN.rows():
@@ -72,6 +71,7 @@ def test_every_description_is_made_of_the_invented_words():
         assert shop or person or t.text in words, t.text
 
 
+@pytest.mark.req("REQ-29")
 def test_no_sample_file_is_outside_the_proof():
     proven = set(BUILT) | {"formats/statement.xlsx", "formats/statement.ods", "formats/photo_page1.jpg"}
     proven |= {f"{folder}/{v}.pdf" for folder in ("bench", "statements") for v in DIGITAL}
@@ -94,6 +94,7 @@ BENCH = {f"bench/{v}.pdf": "bench/truth.standard.csv" for v in DIGITAL}
 FULL = {f"statements/{v}.pdf": "csv/sample.standard.csv" for v in DIGITAL}
 
 
+@pytest.mark.req("REQ-29")
 @pytest.mark.parametrize(("name", "truth"), [*SPREADSHEETS.items(), *BENCH.items(), *FULL.items()])
 def test_each_binary_sample_holds_exactly_the_generated_rows(service, name: str, truth: str):
     request = ParseRequest(
@@ -111,38 +112,36 @@ def test_each_binary_sample_holds_exactly_the_generated_rows(service, name: str,
 def page_images(path: Path, scale: float) -> list[Image.Image]:
     pdf = pdfium.PdfDocument(path.read_bytes())
     try:
-        return [page.render(scale=scale).to_pil().convert("L") for page in pdf]  # pyright: ignore[reportArgumentType]  # takes a float
+        return [page.render(scale=scale).to_pil().convert("L") for page in pdf]  # type: ignore
     finally:
         pdf.close()
 
 
 def as_scans(pages: list[Image.Image]) -> list[Image.Image]:
-    """The same slight tilt, grey cast and speckle the committed scans were made with; the seed is part of it."""
-    rng, out = random.Random(SCAN_SEED), []  # noqa: S311  # test data, not security
+    rng, out = random.Random(SCAN_SEED), []  # noqa: S311
     for page in pages:
         img = page.rotate(rng.uniform(-0.8, 0.8), expand=False, fillcolor=255, resample=Image.Resampling.BICUBIC)
         img = img.filter(ImageFilter.GaussianBlur(0.4)).point(lambda v: int(v * 0.93 + 8))
         w, h = img.size
         for _ in range(w * h // 900):
-            grey = rng.choice((90, 140, 200))  # drawn first, as in the script that made the scans
+            grey = rng.choice((90, 140, 200))
             img.putpixel((rng.randrange(w), rng.randrange(h)), grey)
         out.append(img)
     return out
 
 
 def worst_block(a: Image.Image, b: Image.Image) -> float:
-    """The largest mean difference of any small block, in grey levels: one other digit makes one block differ a lot."""
     diff = ImageChops.difference(a, b)
     return diff.resize((a.width // BLOCK, a.height // BLOCK), Image.Resampling.BOX).getextrema()[1]  # type: ignore[return-value]
 
 
 def embedded(path: Path) -> list[Image.Image]:
-    """The pictures inside a scan, not drawn again at another size."""
     with pdfplumber.open(path) as pdf:
         streams = [page.images[0]["stream"] for page in pdf.pages]
         return [Image.open(io.BytesIO(s.get_rawdata())).convert("L") for s in streams]
 
 
+@pytest.mark.req("REQ-29")
 @pytest.mark.parametrize("folder", ["bench", "statements"])
 @pytest.mark.parametrize("variant", SCANS)
 def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
@@ -150,12 +149,11 @@ def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
     scans = embedded(SAMPLES / folder / f"{variant}_scan.pdf")
     assert [s.size for s in scans] == [e.size for e in expected]
     assert max(worst_block(e, s) for e, s in zip(expected, scans, strict=True)) < MAX_BLOCK
-    assert worst_block(expected[0], scans[1]) > 4 * MAX_BLOCK  # the measure tells other rows apart
+    assert worst_block(expected[0], scans[1]) > 4 * MAX_BLOCK
 
 
+@pytest.mark.req("REQ-29")
 def test_the_photo_is_a_picture_of_the_first_rows():
-    """The same page as ``bench/classic.pdf``, turned and blurred, up to the last of its 20 rows. Above them only the
-    period and the page number differ, because the photographed statement is shorter."""
     pdf = pdfium.PdfDocument((SAMPLES / "bench" / "classic.pdf").read_bytes())
     page = pdf[0].render(scale=2).to_pil().convert("RGB")
     pdf.close()
@@ -170,6 +168,7 @@ def test_the_photo_is_a_picture_of_the_first_rows():
 OLD_WORDS = ("BOLÅN", "TECHNOVA", "SICKLA", "KISTA", "NACKA")
 
 
+@pytest.mark.req("REQ-29")
 def test_the_built_in_recipe_samples_hold_invented_words_only():
     for path in (ROOT / "src/adapters/recipes/builtin").glob("*/sample.json"):
         text = path.read_text(encoding="utf-8")

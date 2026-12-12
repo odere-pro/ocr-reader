@@ -1,5 +1,3 @@
-"""``inspect`` and ``validate`` CLI commands call the inbound ports (no model) and map typed errors to exits."""
-
 from __future__ import annotations
 
 import importlib
@@ -20,12 +18,14 @@ def run(*args: str):
     return CliRunner().invoke(cli_app, list(args))
 
 
+@pytest.mark.req("REQ-16")
 def test_commands_are_registered_and_app_stays_small():
     assert {"inspect", "validate"} <= cli_module.COMMANDS
     assert cli_module.__file__ is not None
     assert len(Path(cli_module.__file__).read_text().splitlines()) <= 350
 
 
+@pytest.mark.req("REQ-16")
 def test_inspect_prints_json_and_exits_zero(tmp_path: Path):
     f = tmp_path / "s.csv"
     f.write_text(CSV)
@@ -37,6 +37,7 @@ def test_inspect_prints_json_and_exits_zero(tmp_path: Path):
     assert body["filename"] == "s.csv"
 
 
+@pytest.mark.req("REQ-16")
 def test_inspect_empty_file_maps_to_exit_3(tmp_path: Path):
     f = tmp_path / "e.csv"
     f.write_bytes(b"")
@@ -45,6 +46,7 @@ def test_inspect_empty_file_maps_to_exit_3(tmp_path: Path):
     assert json.loads(res.stdout)["error"]["code"] == "empty_file"
 
 
+@pytest.mark.req("REQ-16")
 def test_validate_prints_quality_json(tmp_path: Path):
     f = tmp_path / "s.csv"
     f.write_text(CSV)
@@ -55,6 +57,7 @@ def test_validate_prints_quality_json(tmp_path: Path):
     assert body["parse_errors"] == 0
 
 
+@pytest.mark.req("REQ-16")
 def test_validate_unmappable_columns_maps_to_exit_4(tmp_path: Path):
     f = tmp_path / "x.csv"
     f.write_text("foo,bar\n1,2\n3,4\n")
@@ -63,6 +66,7 @@ def test_validate_unmappable_columns_maps_to_exit_4(tmp_path: Path):
     assert json.loads(res.stdout)["error"]["code"] in ("mapping_failed", "no_table_found")
 
 
+@pytest.mark.req("REQ-16")
 def test_validate_empty_csv_maps_to_exit_3(tmp_path: Path):
     f = tmp_path / "e.csv"
     f.write_text("  \n")
@@ -71,11 +75,13 @@ def test_validate_empty_csv_maps_to_exit_3(tmp_path: Path):
     assert json.loads(res.stdout)["error"]["code"] == "empty_file"
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize("command", ["inspect", "validate"])
 def test_missing_file_is_a_usage_error(tmp_path: Path, command: str):
     assert run(command, str(tmp_path / "nope.csv")).exit_code == 2
 
 
+@pytest.mark.req("REQ-16")
 def test_parse_command_records_interface_cli(tmp_path: Path, monkeypatch):
     import ocr_reader
 
@@ -93,7 +99,6 @@ def test_parse_command_records_interface_cli(tmp_path: Path, monkeypatch):
 
 
 def capture_parse(monkeypatch) -> list:
-    """Requests the parse command sends to the service."""
     import ocr_reader
 
     from .test_use_case import service
@@ -106,6 +111,7 @@ def capture_parse(monkeypatch) -> list:
     return seen
 
 
+@pytest.mark.req("REQ-16")
 def test_parse_command_maps_the_reading_options(tmp_path: Path, monkeypatch):
     seen = capture_parse(monkeypatch)
     f = tmp_path / "s.csv"
@@ -118,6 +124,7 @@ def test_parse_command_maps_the_reading_options(tmp_path: Path, monkeypatch):
     )  # fmt: skip
 
 
+@pytest.mark.req("REQ-16")
 def test_parse_command_defaults_are_the_library_defaults(tmp_path: Path, monkeypatch):
     from application.ports import ParseOptions
 
@@ -128,6 +135,7 @@ def test_parse_command_defaults_are_the_library_defaults(tmp_path: Path, monkeyp
     assert seen[0].options == ParseOptions()
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize(("option", "value"), [("--currency", "eur"), ("--timeout", "0"), ("--timeout", "nan")])
 def test_parse_command_refuses_a_bad_option_before_a_run(tmp_path: Path, monkeypatch, option: str, value: str):
     seen = capture_parse(monkeypatch)

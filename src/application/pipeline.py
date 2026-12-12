@@ -1,16 +1,3 @@
-"""``ParseStatement`` use case: one file in, common report + CSV + metadata out (docs/adr/0001).
-
-    file → reader (structured formats, PDF text layer; images → the model → table)
-         → fingerprint (file kind + header) → recipe store
-             hit  → run recipe (no AI)                              ┐
-             miss → known header names → recipe (no AI)             ├→ gates → ok | needs_review
-                    unknown → the model drafts a recipe, ≤ 2 revisions ┘
-         → passing alias/model recipes are saved with a regression sample
-
-Rules decide, the model proposes: every model output (a table or a recipe) is run and checked by code. Nothing that
-fails a gate is returned as verified; it comes back as ``needs_review`` with reasons.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -76,7 +63,6 @@ from domain.report import EnvironmentInfo, InputInfo, ModelsInfo, ProcessMetadat
 
 
 def plain_name(name: str | None) -> str:
-    """The last part of a caller's file name. It names a file in the job folder, so never "..", "." or blank."""
     last = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
     return last if last.strip(". ") else "upload"
 
@@ -105,7 +91,7 @@ class _Job:
     retried: set[int] = field(default_factory=set)
     debug: dict[str, str] = field(default_factory=dict)
     period: tuple[Any, Any] | None = None
-    agent_calls: list[dict[str, Any]] = field(default_factory=list)  # text-model I/O, saved as debug/agent-NN.json
+    agent_calls: list[dict[str, Any]] = field(default_factory=list)
 
 
 class ParseStatementService(
@@ -132,8 +118,6 @@ class ParseStatementService(
         closers: Sequence[Callable[[], None]] = (),
         checks: Sequence[ReadinessCheck] = (),
     ) -> None:
-        """``closers`` release what the composition root opened for this service (HTTP pool, run store);
-        injected adapters stay the caller's to close."""
         self.reader, self.store, self.banks, self.recipes = reader, store, banks, recipes
         self.ocr, self.llm = ocr, llm
         self.events = events or _NullEvents()
@@ -148,17 +132,14 @@ class ParseStatementService(
         self._closed = False
         self._close_lock = threading.Lock()
 
-    # ------------------------------------------------------------------ lifecycle
-
     def close(self) -> None:
-        """Release wired resources. Idempotent; ``parse`` raises ``ConfigurationError`` afterwards."""
         with self._close_lock:
             if self._closed:
                 return
             self._closed = True
             closers, self._closers = self._closers, []
         for close in closers:
-            with contextlib.suppress(Exception):  # close everything even if one fails
+            with contextlib.suppress(Exception):
                 close()
 
     def __enter__(self) -> ParseStatementService:
@@ -167,29 +148,23 @@ class ParseStatementService(
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    # ------------------------------------------------------------------ inbound port
-
     def _open(self) -> None:
         if self._closed:
             raise ConfigurationError("ParseStatementService is closed")
 
     def inspect(self, data: bytes, filename: str) -> InspectResult:
-        """Format, size, rule-detected bank and table header; no model calls."""
         self._open()
         return inspect_document(self.reader, self.banks, data, filename)
 
     def validate_csv(self, csv_text: str, *, default_currency: str | None = None) -> Quality:
-        """Deterministic normalisation + gates over standard or bank-header CSV text; no model calls."""
         self._open()
         return validate_csv_text(self.reader, csv_text, default_currency=default_currency)
 
     def get_run(self, run_id: str) -> dict[str, Any] | None:
-        """Full metadata of one run from the run store; None when unknown or no run store is wired."""
         self._open()
         return self.runs.get_run(run_id) if self.runs is not None else None
 
     def record_run(self, meta: ProcessMetadata) -> bool:
-        """Store the metadata of a run another process did; a known run is never replaced."""
         self._open()
         add = getattr(self.recorder, "add_run", None)
         if add is None:
@@ -197,7 +172,6 @@ class ParseStatementService(
         return add(meta.model_dump(mode="json"))
 
     def get_job_rows(self, job_id: str, *, offset: int = 0, limit: int = 100) -> PageSlice | None:
-        """A page of the transactions in a stored job's report.json; None when the job is unknown."""
         self._open()
         return job_rows(self.store, job_id, offset, limit)
 
@@ -207,7 +181,7 @@ class ParseStatementService(
         self._open()
         data, filename, load_error = self._load(request)
         opts = request.options
-        model = require_local_model(opts.model or self.settings.model)  # also a name set past validation
+        model = require_local_model(opts.model or self.settings.model)
         key = idempotency_key(data, opts, tool_version=self.settings.tool_version, model=model)
         trace_id = request.trace_id or uuid.uuid4().hex
         if load_error is None:
@@ -246,18 +220,18 @@ class ParseStatementService(
         self._emit(job, "job.started", filename=filename, size=len(data))
         report = StatementReport()
         try:
-            if load_error is not None:  # a missing or unreadable path: a bad request, not a crash
+            if load_error is not None:
                 raise load_error
             with job_scope.activate(self._scope(job)):
                 self._stage(job, "read", lambda: self._read(job))
                 self._stage(job, "extract", lambda: self._extract(job))
                 report = self._stage(job, "transform", lambda: self._transform(job))
-        except (ConfigurationError, KeyboardInterrupt) as exc:  # wired wrong or stopped: not a document problem
+        except (ConfigurationError, KeyboardInterrupt) as exc:
             self._emit(job, "job.aborted", error=type(exc).__name__)
             raise
         except OcrReaderError as exc:
             self._fail(job, exc.code, str(exc))
-        except Exception as exc:  # the job boundary: a bug or library failure becomes a typed error, never a crash
+        except Exception as exc:
             err = classify(exc)
             self._fail(job, err.code, str(err))
             self._emit(job, "job.error", trace=traceback.format_exc())
@@ -265,7 +239,7 @@ class ParseStatementService(
         csv_text = standard_csv(stamp_methods(report, job.meta.extraction), filename)
         job.meta.timings.total_s = round(self.monotonic() - job.started, 3)
         if job.meta.models.used:
-            with contextlib.suppress(Exception):  # e.g. which model server answered, known after the first call
+            with contextlib.suppress(Exception):
                 job.meta.environment = self.environment()
         artifacts = self._export(job, report, csv_text)
         q = job.meta.quality
@@ -283,8 +257,6 @@ class ParseStatementService(
         )
         self._progress(job, "done", 1.0)
         return ParseResult(job_id=job.job_id, report=report, metadata=job.meta, csv=csv_text, artifacts=artifacts)
-
-    # ------------------------------------------------------------------ plumbing
 
     def _load(self, request: ParseRequest) -> tuple[bytes, str, OcrReaderError | None]:
         if request.data is not None:
@@ -327,7 +299,7 @@ class ParseStatementService(
 
     def _progress(self, job: _Job, stage: str, fraction: float) -> None:
         if job.progress:
-            with contextlib.suppress(Exception):  # a broken callback must not break the job
+            with contextlib.suppress(Exception):
                 job.progress(stage, fraction)
 
     def _fail(self, job: _Job, code: str, message: str) -> None:
@@ -335,8 +307,6 @@ class ParseStatementService(
         job.meta.error_code = code
         job.meta.error = without_paths(message)
         self._emit(job, "job.failed", error_code=code, error=message[:500])
-
-    # ------------------------------------------------------------------ quality
 
     def _quality(self, job: _Job, report: StatementReport, attempt: Attempt) -> None:
         q = file_quality(job.meta.quality, attempt)

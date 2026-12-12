@@ -16,7 +16,7 @@ Accepted (2026-11-29)
 - **Versioned schema:** we will version the report and metadata schemas. A breaking change bumps the version.
 - **Snapshot check:** we will compare the live JSON schema with a stored snapshot per version. Any drift fails the build.
 - **Fixed CSV:** we will keep a fixed, ordered column set in the standard CSV.
-- **Three statuses:** we will report "ok" when every gate passed, "needs review" with output and reasons, or "failed" with an error code. Nothing of a failed run may be used as data.
+- **Three statuses:** we will report "ok" when every gate passed, "needs review" with output and reasons, or "failed" with an error code. Nothing of a failed run can be used as data.
 - **One error table:** we will map each error code to one exit code, HTTP status, hint and retry advice. Every interface reads that table.
 - **Unknown codes:** we will map them to the internal error.
 - **Bad files never raise:** we will return "failed" with a code for a document problem. Only a caller mistake raises.

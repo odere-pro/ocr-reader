@@ -1,5 +1,3 @@
-"""Read-side helpers over the run store: KPI summary with the percentiles SQLite can't compute."""
-
 from __future__ import annotations
 
 import contextlib
@@ -21,7 +19,6 @@ MAX_FILTER_CHARS = 200
 
 @contextlib.contextmanager
 def time_limit(conn: sqlite3.Connection, seconds: float = QUERY_SECONDS) -> Iterator[None]:
-    """Stop any query of ``conn`` after ``seconds``: it raises ``sqlite3.OperationalError``."""
     deadline = time.monotonic() + seconds
     conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 10_000)
     try:
@@ -31,12 +28,10 @@ def time_limit(conn: sqlite3.Connection, seconds: float = QUERY_SECONDS) -> Iter
 
 
 def like(text: str) -> str:
-    """``text`` as a literal inside ``LIKE ? ESCAPE '!'``."""
     return text.replace("!", "!!").replace("%", "!%").replace("_", "!_")
 
 
 def day_or_time(text: str) -> str:
-    """A day or a time as the start of a stored UTC time stamp. ``ValueError`` when it is neither."""
     moment = datetime.fromisoformat(text)
     if moment.tzinfo is not None:
         moment = moment.astimezone(UTC).replace(tzinfo=None)
@@ -52,10 +47,6 @@ def page_size(text: str | None) -> int:
 def read_only_query(
     conn: sqlite3.Connection, sql: str, args: dict[str, Any] | None = None
 ) -> tuple[list[str], list[tuple]]:
-    """Run one SELECT/WITH/VALUES/EXPLAIN query: ``QUERY_SECONDS`` timeout, ``MAX_ROWS`` cap.
-
-    Raises ``ValueError`` for other statements and ``sqlite3.Error`` for bad SQL.
-    """
     if not sql.lstrip().lower().startswith(_ALLOWED):
         raise ValueError("Only SELECT / WITH queries are allowed.")
     with time_limit(conn):
@@ -75,7 +66,6 @@ def percentile(values: list[float], p: float) -> float | None:
 
 
 def summary(conn: sqlite3.Connection) -> dict[str, Any]:
-    """KPI view plus percentiles SQLite can't compute."""
     kpi = dict(conn.execute("SELECT * FROM v_kpi").fetchone() or {})
     times = [r[0] for r in conn.execute("SELECT total_s FROM runs WHERE total_s IS NOT NULL")]
     kpi["p50_job_seconds"] = percentile(times, 0.5)

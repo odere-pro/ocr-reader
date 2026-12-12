@@ -1,4 +1,4 @@
-"""One ``model.call`` record per call of the model: who was asked, how many tokens, how long, how it ended."""
+# pii-scan: synthetic
 
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ def calls_of(events: Any) -> list[dict[str, Any]]:
     return [{k: v for k, v in fields.items() if k in KEYS} for name, fields in events.events if name == "model.call"]
 
 
+@pytest.mark.req("REQ-24")
 def test_a_vision_call_is_logged_with_model_tokens_and_time():
     svc, _, events = service(ocr=CountingOCR([GOOD_MD]))
     models = svc.parse(photo()).metadata.models
@@ -54,6 +55,7 @@ def test_a_vision_call_is_logged_with_model_tokens_and_time():
     assert models.used == ["vis"]
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize(
     ("error", "outcome", "counted"),
     [(ModelCallFailed(SECRET), "model_error", True), (ModelUnavailable(SECRET), "model_unavailable", False)],
@@ -70,12 +72,14 @@ def test_a_failed_vision_call_is_counted_and_its_text_is_not_logged(error: Excep
     assert SECRET not in json.dumps(calls)
 
 
+@pytest.mark.req("REQ-24")
 def test_tokens_a_server_does_not_report_are_unknown_not_zero():
     svc, _, events = service(ocr=FakeOCR([GOOD_MD]))
     svc.parse(photo())
     assert calls_of(events)[0]["tokens_in"] is None
 
 
+@pytest.mark.req("REQ-24")
 def test_both_calls_of_a_bank_question_and_the_draft_are_counted():
     nobody = {"bank": "Nowhere Bank", "confidence": 0.9, "evidence": []}
     svc, _, events = service(llm=FakeLLM([nobody, nobody, GOOD_RECIPE]))
@@ -86,6 +90,7 @@ def test_both_calls_of_a_bank_question_and_the_draft_are_counted():
     assert models.calls == len(roles)
 
 
+@pytest.mark.req("REQ-24")
 def test_calls_past_the_debug_log_are_still_counted(monkeypatch):
     monkeypatch.setattr("application.provenance.MAX_AGENT_CALLS", 0)
     svc, _, _ = service(llm=LocalLanguageModel(UsageProvider(GOOD_RECIPE)))
@@ -94,6 +99,7 @@ def test_calls_past_the_debug_log_are_still_counted(monkeypatch):
     assert (models.tokens_in, models.tokens_out) == (11 * models.calls, 7 * models.calls)
 
 
+@pytest.mark.req("REQ-24")
 def test_tokens_of_an_answer_that_is_no_json_are_counted():
     class BadJson(UsageProvider):
         def complete_json(self, *, model, system, prompt, schema):
@@ -107,6 +113,7 @@ def test_tokens_of_an_answer_that_is_no_json_are_counted():
     assert models.tokens_in == 11 * models.calls
 
 
+@pytest.mark.req("REQ-24")
 def test_a_call_that_never_reached_the_server_has_no_old_tokens():
     class FailsLater(UsageProvider):
         def complete_json(self, *, model, system, prompt, schema):
@@ -123,6 +130,7 @@ def test_a_call_that_never_reached_the_server_has_no_old_tokens():
     assert lm.last_usage == (0, 0)
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("failing", [False, True])
 def test_a_log_that_cannot_be_written_changes_no_answer(failing: bool):
     def full(_: ModelCall) -> None:
@@ -136,6 +144,7 @@ def test_a_log_that_cannot_be_written_changes_no_answer(failing: bool):
         pass
 
 
+@pytest.mark.req("REQ-24")
 def test_a_refused_server_does_not_report_the_tokens_of_the_call_before():
     class Refuses:
         calls = 0
@@ -145,18 +154,20 @@ def test_a_refused_server_does_not_report_the_tokens_of_the_call_before():
             if self.calls > 1:
                 raise UntrustedServer("ssh")
 
-    lm = LocalLanguageModel(UsageProvider({"a": 1}), guard=Refuses())  # pyright: ignore[reportArgumentType]  # fake
+    lm = LocalLanguageModel(UsageProvider({"a": 1}), guard=Refuses())  # type: ignore
     lm.complete_json(model="m", system="s", prompt="p", schema={})
     with pytest.raises(UntrustedServer):
         lm.complete_json(model="m", system="s", prompt="p", schema={})
     assert lm.last_usage == (0, 0)
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("text", [None, "{", "[]", "1", "[" * 100_000])
 def test_an_odd_call_event_does_not_break_the_page(text: str | None):
     assert model_calls([{"event": "model.call", "ts": "t", "fields_json": text}]) == []
 
 
+@pytest.mark.req("REQ-24")
 def test_a_stopped_process_is_not_a_call_outcome():
     seen: list[ModelCall] = []
     with pytest.raises(KeyboardInterrupt), timed("vision", "m", seen.append):
@@ -173,6 +184,7 @@ def run_db(path: Path, *, content_free: bool = False) -> SqliteRunStore:
     return inner
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("content_free", [False, True], ids=["host", "container"])
 def test_the_run_database_keeps_calls_and_totals(tmp_path: Path, content_free: bool):
     run_db(tmp_path / "x.db", content_free=content_free).close()
@@ -191,6 +203,7 @@ def test_the_run_database_keeps_calls_and_totals(tmp_path: Path, content_free: b
     assert len(rows) == 1
 
 
+@pytest.mark.req("REQ-24")
 def test_a_log_reset_keeps_the_totals_of_the_runs(tmp_path: Path):
     store = run_db(tmp_path / "x.db")
     store.close()
@@ -200,15 +213,18 @@ def test_a_log_reset_keeps_the_totals_of_the_runs(tmp_path: Path):
         assert summary(c)["tokens_in"] >= 100
 
 
+@pytest.mark.req("REQ-24")
 def test_an_event_that_is_no_json_does_not_break_the_view(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     store._conn.execute("INSERT INTO events (ts, event, level, fields_json) VALUES ('2026', 'model.call', 'info', '{')")
     store._conn.commit()
     store.close()
     with open_read_only(tmp_path / "x.db") as c:
-        c.execute("SELECT * FROM v_model_calls").fetchall()
+        rows = c.execute("SELECT * FROM v_model_calls").fetchall()
+    assert len(rows) == 1
 
 
+@pytest.mark.req("REQ-24")
 def test_the_dashboard_shows_tokens_time_and_the_calls_of_a_run(tmp_path: Path):
     run_db(tmp_path / "x.db").close()
     dash = Dashboard(tmp_path / "x.db")

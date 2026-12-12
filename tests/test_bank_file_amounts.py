@@ -1,5 +1,3 @@
-"""Bank file amounts keep their own decimals: none is cut off, and three are never read as a thousands group."""
-
 from __future__ import annotations
 
 from decimal import Decimal
@@ -23,6 +21,7 @@ MT_THREE = (
 )
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(
     ("text", "shown"),
     [("12,3456", "12.3456"), ("5,125", "5.1250"), ("5,120", "5.12"), ("5,1", "5.10"), ("5,", "5.00")],
@@ -32,6 +31,7 @@ def test_mt940_keeps_two_decimals_or_the_real_ones(text: str, shown: str) -> Non
     assert doc.tables[0].rows[1][3] == f"-{shown}"
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(
     ("name", "data"), [("a.ofx", OFX_THREE), ("a.xml", CAMT_THREE), ("a.sta", MT_THREE)], ids=["ofx", "camt", "mt940"]
 )

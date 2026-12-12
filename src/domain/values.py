@@ -1,5 +1,3 @@
-"""Deterministic value normalisation. Formats are decided per column over all values, never per cell."""
-
 from __future__ import annotations
 
 import math
@@ -9,18 +7,13 @@ from collections.abc import Iterable, Sequence
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
-# --------------------------------------------------------------------------- text
-
 
 def normalize_text(value: str | None) -> str:
-    """Unicode NFC, NBSP → space, collapsed whitespace. Case and wording are kept."""
     if not value:
         return ""
     text = unicodedata.normalize("NFC", str(value)).replace(" ", " ").replace(" ", " ")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
     return " ".join(text.split())
 
-
-# --------------------------------------------------------------------------- dates
 
 DATE_FORMATS = (
     "%Y-%m-%d",
@@ -47,7 +40,6 @@ DATE_FORMATS = (
 MONTH_FIRST = {"%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y"}
 SAMPLE = 600
 
-# Nordic, German, Spanish, French, Dutch, Polish and Ukrainian month names → English, so strptime %b/%B can read them.
 _MONTHS = {
     "januari": "January", "janvier": "January", "januar": "January", "jan": "Jan",
     "februari": "February", "februar": "February", "feb": "Feb",
@@ -61,18 +53,14 @@ _MONTHS = {
     "oktober": "October", "okt": "Oct", "oct": "Oct",
     "november": "November", "nov": "Nov",
     "december": "December", "dezember": "December", "des": "Dec", "dez": "Dec", "dec": "Dec",
-    # Spanish
     "enero": "January", "ene": "Jan", "febrero": "February", "marzo": "March", "abril": "April", "abr": "Apr",
     "mayo": "May", "junio": "June", "julio": "July", "agosto": "August", "ago": "Aug",
     "septiembre": "September", "setiembre": "September", "octubre": "October",
     "noviembre": "November", "diciembre": "December", "dic": "Dec",
-    # French
     "janv": "Jan", "février": "February", "fevrier": "February", "févr": "Feb",
     "avril": "April", "avr": "Apr", "juin": "June", "juillet": "July", "juil": "Jul",
     "août": "August", "aout": "August", "septembre": "September", "décembre": "December", "déc": "Dec",
-    # Dutch
     "maart": "March", "mrt": "Mar", "mei": "May", "augustus": "August",
-    # Polish (genitive as used in dates, plus nominative)
     "stycznia": "January", "styczeń": "January", "sty": "Jan", "lutego": "February", "luty": "February",
     "lut": "Feb", "marca": "March", "marzec": "March", "kwietnia": "April", "kwiecień": "April", "kwi": "Apr",
     "maja": "May", "czerwca": "June", "czerwiec": "June", "cze": "Jun", "lipca": "July", "lipiec": "July",
@@ -80,7 +68,6 @@ _MONTHS = {
     "wrzesień": "September", "wrz": "Sep", "października": "October", "październik": "October", "paź": "Oct",
     "listopada": "November", "listopad": "November", "lis": "Nov", "grudnia": "December", "grudzień": "December",
     "gru": "Dec",
-    # Ukrainian (genitive as used in dates)
     "січня": "January", "лютого": "February", "березня": "March", "квітня": "April", "травня": "May",
     "червня": "June", "липня": "July", "серпня": "August", "вересня": "September", "жовтня": "October",
     "листопада": "November", "грудня": "December",
@@ -101,15 +88,13 @@ def parse_date_with(value: str, fmt: str) -> date | None:
 
 
 def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_share: float = 0.9) -> str | None:
-    """Pick the format that parses the column; ambiguity (dd/mm vs mm/dd) resolved by values > 12,
-    then by the smallest date span (statement dates sit close together), then by ``day_first``."""
     vals = [v for v in (normalize_text(x) for x in values) if v]
     if not vals:
         return None
-    if len(vals) > SAMPLE:  # head + tail + spread: enough to decide, bounded cost on long statements
+    if len(vals) > SAMPLE:
         step = len(vals) // SAMPLE
         vals = vals[:100] + vals[::step][: SAMPLE - 200] + vals[-100:]
-    probe = vals[:20]  # a few leading non-date rows ("Pending", opening balance) must not veto a format
+    probe = vals[:20]
     allowed_misses = max(2, math.ceil(len(probe) * (1 - min_share)))
     scored: list[tuple[float, int, int, str]] = []
     for fmt in DATE_FORMATS:
@@ -118,7 +103,7 @@ def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_shar
             if parse_date_with(v, fmt) is None:
                 misses += 1
                 if misses > allowed_misses:
-                    break  # rejected: no need to parse the rest of the probe
+                    break
         if misses > allowed_misses:
             continue
         parsed = [parse_date_with(v, fmt) for v in vals]
@@ -136,14 +121,11 @@ def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_shar
 
 
 def parse_date(value: str) -> date | None:
-    """Single value, no column context: first format that fits (ISO first)."""
     for fmt in DATE_FORMATS:
         if (d := parse_date_with(value, fmt)) is not None:
             return d
     return None
 
-
-# --------------------------------------------------------------------------- amounts
 
 CURRENCY_CODES = {
     "SEK", "NOK", "DKK", "EUR", "USD", "GBP", "CHF", "PLN", "UAH", "CZK", "HUF", "ISK", "JPY", "CAD", "AUD", "CNY",
@@ -155,7 +137,6 @@ _DRCR_RE = re.compile(r"(?i)\s*(cr|dr|d|c|kredit|debet)\.?$")
 
 
 def split_currency(value: str) -> tuple[str, str | None]:
-    """Remove a currency code/symbol from an amount string; return (rest, ISO code or None)."""
     text = value
     code: str | None = None
     if m := _CODE_RE.search(text):
@@ -165,12 +146,11 @@ def split_currency(value: str) -> tuple[str, str | None]:
         if symbol in text:
             code = code or iso
             text = text.replace(symbol, "")
-    text = _KR_RE.sub("", text)  # "kr" is SEK/NOK/DKK: strip, but don't guess the code
+    text = _KR_RE.sub("", text)
     return text.strip(), code
 
 
 def currency_code(cell: str) -> tuple[str | None, bool]:
-    """(code, known) of a currency cell: an empty cell and "kr" name no code and are known; other text is not."""
     text = normalize_text(cell).upper().rstrip(".")
     if re.fullmatch(r"[A-Z]{3}", text):
         return text, True
@@ -185,7 +165,6 @@ def _clean_amount(value: str) -> str:
 
 
 def infer_decimal_mark(values: Iterable[str]) -> str | None:
-    """',' or '.' from the column's values; None when there is no evidence (e.g. whole numbers only)."""
     comma = dot = 0
     for raw in values:
         t = _clean_amount(raw).strip("()+-")
@@ -201,7 +180,6 @@ def infer_decimal_mark(values: Iterable[str]) -> str | None:
             continue
         sep, digits = m.group(1), len(m.group(2))
         if digits == 3 and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", t):
-            # "1,234" or "1.234.567": thousands separator, so the other mark is the decimal one.
             if sep == ",":
                 dot += 0.25
             else:
@@ -216,7 +194,6 @@ def infer_decimal_mark(values: Iterable[str]) -> str | None:
 
 
 def _strip_sign(t: str) -> tuple[str, bool]:
-    """Remove DR/CR suffix, parentheses and leading/trailing minus; return (rest, negative)."""
     negative = False
     if m := _DRCR_RE.search(t):
         if m.group(1).lower() in ("dr", "d", "debet"):
@@ -232,7 +209,6 @@ def _strip_sign(t: str) -> tuple[str, bool]:
 
 
 def _decimal_of(t: str, decimal: str) -> str | None:
-    """The decimal mark used in digits-and-marks ``t``: ',' or '.', "" for none, None for invalid grouping."""
     if "," in t and "." in t:
         return "," if t.rfind(",") > t.rfind(".") else "."
     if "," not in t and "." not in t:
@@ -245,7 +221,7 @@ def _decimal_of(t: str, decimal: str) -> str | None:
     return "" if thousands else sep
 
 
-MAX_AMOUNT_DIGITS = 24  # sums of these are exact: decimal arithmetic rounds above 28 digits
+MAX_AMOUNT_DIGITS = 24
 
 
 def _to_decimal(t: str, dec: str) -> Decimal | None:
@@ -265,7 +241,6 @@ def _to_decimal(t: str, dec: str) -> Decimal | None:
 
 
 def parse_amount(value: str, decimal: str = ".") -> Decimal | None:
-    """'-21 304,16', '21.304,16-', '(1,234.50)', '−59,00 kr', '1 200.00 CR', '45.00 DR' → Decimal."""  # noqa: RUF002  intentional: Unicode minus/dash/space variants are parsed on purpose
     t, negative = _strip_sign(_clean_amount(value))
     t = t.lstrip("+")
     if not t or not re.fullmatch(r"[\d.,']+", t) or not t[0].isdigit():
@@ -279,18 +254,15 @@ def parse_amount(value: str, decimal: str = ".") -> Decimal | None:
 
 
 def money(value: Decimal) -> Decimal:
-    """Exact value with its real decimals, at least two (12.5 → 12.50, 1.005 → 1.005, 1.000 → 1.00). Never rounds."""
     whole, _, decimals = f"{value:f}".partition(".")
     return Decimal(f"{whole}.{decimals.rstrip('0'):0<2}")
 
 
 def shows_credit_sign(value: str) -> bool:
-    """True when the text itself says "money in": a leading plus or a credit suffix ('+50.00', '50.00 CR')."""
     t = _clean_amount(value)
     return t.startswith("+") or _DRCR_RE.search(t) is not None
 
 
 def amount_currency(values: Sequence[str]) -> str | None:
-    """Currency code found inside amount strings, if all that have one agree."""
     codes = {c for v in values if v for _, c in [split_currency(normalize_text(v))] if c}
     return codes.pop() if len(codes) == 1 else None

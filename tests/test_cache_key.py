@@ -1,6 +1,6 @@
-"""The idempotency key covers tool version and effective model; every run gets a trace_id."""
-
 from __future__ import annotations
+
+import pytest
 
 from adapters.banks.toml_registry import TomlBankRegistry
 from adapters.readers import FileReader
@@ -30,6 +30,7 @@ def _req(trace_id: str | None = None) -> ParseRequest:
     return ParseRequest(data=data, filename=name, options=ParseOptions(), trace_id=trace_id)
 
 
+@pytest.mark.req("REQ-07")
 def test_different_tool_version_is_a_cache_miss():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     a = _svc(store, events, model="m", tool_version="1.0").parse(_req())
@@ -38,6 +39,7 @@ def test_different_tool_version_is_a_cache_miss():
     assert "job.cached" not in events.names()
 
 
+@pytest.mark.req("REQ-07")
 def test_different_effective_model_is_a_cache_miss():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     a = _svc(store, events, model="m1", tool_version="1.0").parse(_req())
@@ -46,6 +48,7 @@ def test_different_effective_model_is_a_cache_miss():
     assert "job.cached" not in events.names()
 
 
+@pytest.mark.req("REQ-07")
 def test_same_version_and_model_is_a_cache_hit():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     svc = _svc(store, events, model="m", tool_version="1.0")
@@ -54,6 +57,7 @@ def test_same_version_and_model_is_a_cache_hit():
     assert "job.cached" in events.names()
 
 
+@pytest.mark.req("REQ-24")
 def test_missing_trace_id_is_generated_on_every_event():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     result = _svc(store, events, model="m").parse(_req())
@@ -62,6 +66,7 @@ def test_missing_trace_id_is_generated_on_every_event():
     assert {f["trace_id"] for _, f in events.events} == {result.metadata.trace_id}
 
 
+@pytest.mark.req("REQ-24")
 def test_caller_trace_id_is_kept():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     result = _svc(store, events, model="m").parse(_req("abc123"))

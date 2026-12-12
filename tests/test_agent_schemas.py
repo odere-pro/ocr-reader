@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from application.agents import BANK_SCHEMA, recipe_schema
 
 
@@ -18,6 +20,7 @@ def _objects(node: Any, path: str = "$") -> list[tuple[str, dict[str, Any]]]:
     return found
 
 
+@pytest.mark.req("REQ-25")
 def test_bank_schema_objects_forbid_additional_properties() -> None:
     objs = _objects(BANK_SCHEMA)
     assert objs
@@ -25,8 +28,9 @@ def test_bank_schema_objects_forbid_additional_properties() -> None:
         assert obj.get("additionalProperties") is False, path
 
 
+@pytest.mark.req("REQ-25")
 def test_recipe_schema_objects_forbid_additional_properties() -> None:
     objs = _objects(recipe_schema(3))
-    assert len(objs) >= 2  # root and date_formats
+    assert len(objs) >= 2
     for path, obj in objs:
         assert obj.get("additionalProperties") is False, path

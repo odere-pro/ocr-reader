@@ -1,5 +1,3 @@
-"""``serve-api`` and ``serve-mcp``: start the other driving adapters (their extras are imported lazily)."""
-
 from __future__ import annotations
 
 import os
@@ -15,7 +13,6 @@ cli = typer.Typer()
 
 
 def _require_extra(extra: str, *modules: str) -> None:
-    """Exit 2 with the install command when an optional extra's packages are missing (imports stay lazy)."""
     import importlib
 
     for name in modules:
@@ -27,14 +24,16 @@ def _require_extra(extra: str, *modules: str) -> None:
             raise typer.Exit(2) from exc
 
 
-@cli.command("serve-api")
+@cli.command(
+    "serve-api",
+    help=("HTTP API (needs the api extra): uvicorn on the app factory. OCR_READER_CONFIG may name the config TOML."),
+)
 def serve_api(
     host: Annotated[str, typer.Option(help="Bind address (loopback only).")] = "127.0.0.1",
     port: Annotated[int, typer.Option(help="Port.")] = 8000,
     config: ConfigOpt = None,
     reload: Annotated[bool, typer.Option(help="Reload on code changes (development).")] = False,
 ) -> None:
-    """HTTP API (needs the api extra): uvicorn on the app factory. OCR_READER_CONFIG may name the config TOML."""
     _require_extra("api", "fastapi", "python_multipart", "uvicorn")
     if not is_loopback_host(host):
         console.print("[red]The API has no authentication: bind to 127.0.0.1 or ::1 and put a gateway in front.[/]")
@@ -46,7 +45,10 @@ def serve_api(
     uvicorn.run("adapters.api.app:app_from_env", factory=True, host=host, port=port, reload=reload)
 
 
-@cli.command("serve-mcp")
+@cli.command(
+    "serve-mcp",
+    help=("MCP server (needs the mcp extra). Without --root only base64 content is accepted, never file paths."),
+)
 def serve_mcp(
     transport: Annotated[str, typer.Option(help="stdio (local agents) or streamable-http (/mcp).")] = "stdio",
     host: Annotated[str, typer.Option(help="streamable-http bind address (loopback only).")] = "127.0.0.1",
@@ -56,7 +58,6 @@ def serve_mcp(
     ] = None,
     config: ConfigOpt = None,
 ) -> None:
-    """MCP server (needs the mcp extra). Without --root only base64 content is accepted, never file paths."""
     _require_extra("mcp", "mcp")
     if transport not in ("stdio", "streamable-http"):
         console.print("[red]--transport must be stdio or streamable-http[/]")
@@ -68,7 +69,7 @@ def serve_mcp(
 
     try:
         server = core.build_from_env(str(config) if config else None, root or [], host=host, port=port)
-    except Exception as exc:  # bad config or a root that does not exist
+    except Exception as exc:
         console.print(f"[red]Cannot start the MCP server:[/] {exc}")
         raise typer.Exit(2) from exc
     core.run_server(server, transport)

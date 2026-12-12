@@ -24,7 +24,7 @@
    "warnings": []
   }
  ],
- "idempotency_key": "430437807e49234a2584157d9012cf3a10924bae4c637b24d40c1dbc35ce0ec8",
+ "idempotency_key": "7e3a03130dde5de92265d1972eb724d0fffe7ff9adf2ea6fa6239812790d34e8",
  "input": {
   "delimiter": ";",
   "encoding": "utf-16",
@@ -193,6 +193,6 @@
   "revisions": 0,
   "saved": false
  },
- "schema_version": "3.0",
+ "schema_version": "3.1",
  "status": "ok"
 }

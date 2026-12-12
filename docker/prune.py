@@ -1,9 +1,3 @@
-"""Build step: make the Python runtime and the package folders small and quick to import.
-
-prune.py python HOME                                drop what never runs from a standalone CPython
-prune.py site FOLDER PYPROJECT [PACKAGE_DIR ...]    drop the named package folders, write the version, compile
-"""
-
 from __future__ import annotations
 
 import compileall
@@ -13,12 +7,10 @@ import sys
 import tomllib
 from pathlib import Path
 
-# Only what no library imports. ``pydoc`` and ``xmlrpc`` stay: defusedxml loads both.
 STDLIB_UNUSED = (
     *("test", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3", "pydoc_data", "site-packages"),
     *("turtle.py", "venv"),
 )
-# Codecs and text drawing of Pillow that no reader uses: AVIF, and fonts with the libraries only they link.
 PILLOW_UNUSED = ("PIL/_avif*.so", "PIL/_imagingft*.so", "pillow.libs/libavif*", "pillow.libs/libharfbuzz*",
                  "pillow.libs/libfreetype*")  # fmt: skip
 DROP_DIRS = frozenset({"tests", "test", "__pycache__"})
@@ -31,7 +23,6 @@ def remove(path: Path) -> None:
 
 
 def compile_only(folder: Path) -> None:
-    """Every module as a ``.pyc`` beside where its source was: smaller, and one stat per import instead of three."""
     mode = py_compile.PycInvalidationMode.UNCHECKED_HASH
     if not compileall.compile_dir(
         folder, quiet=1, workers=0, legacy=True, stripdir=str(folder), invalidation_mode=mode
@@ -49,7 +40,7 @@ def prune_python(home: Path) -> None:
         if path.name != "python3.12":
             remove(path)
     for path in (home / "lib").iterdir():
-        if path.name != "python3.12":  # Tcl, Tk, and a shared libpython the static binary does not load
+        if path.name != "python3.12":
             remove(path)
     lib = home / "lib" / "python3.12"
     for path in [
@@ -67,10 +58,10 @@ def prune_python(home: Path) -> None:
 
 def prune_site(site: Path, project: Path, unused: list[str]) -> None:
     for name in unused:
-        shutil.rmtree(site / name)  # a wrong name fails the build
+        shutil.rmtree(site / name)
     for pattern in PILLOW_UNUSED:
         for path in [*site.glob(pattern)] or [site / pattern]:
-            path.unlink()  # so does a pattern that matches nothing
+            path.unlink()
     for path in sorted(site.rglob("*"), reverse=True):
         if (path.is_dir() and path.name in DROP_DIRS) or (
             path.is_file() and (path.suffix in DROP_SUFFIXES or path.name in DROP_NAMES)
@@ -78,7 +69,7 @@ def prune_site(site: Path, project: Path, unused: list[str]) -> None:
             remove(path)
     remove(site / "bin")
     version = tomllib.loads(project.read_text())["project"]["version"]
-    info = site / f"ocr_reader-{version}.dist-info"  # what importlib.metadata reads the version from
+    info = site / f"ocr_reader-{version}.dist-info"
     info.mkdir()
     (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: ocr-reader\nVersion: {version}\n")
     compile_only(site)

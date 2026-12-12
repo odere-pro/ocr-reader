@@ -1,13 +1,3 @@
-"""Navigate ocr-reader: modules by layer with their purpose line, and a symbol finder.
-
-Usage:
-  uv run python .claude/skills/ocr-map/scripts/map.py [tree] [--layer PREFIX]
-  uv run python .claude/skills/ocr-map/scripts/map.py symbols TERM [--tests]
-
-``tree`` prints ``path lines purpose`` per module, grouped by package. ``symbols`` prints ``path:line kind name``
-for every top-level class or function (and method) whose name contains TERM. Read-only, stdlib only.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -17,11 +7,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 SRC = ROOT / "src"
 TESTS = ROOT / "tests"
-
-
-def purpose(tree: ast.Module) -> str:
-    doc = ast.get_docstring(tree) or ""
-    return doc.strip().splitlines()[0] if doc.strip() else "-"
 
 
 def modules(base: Path, layer: str | None) -> list[Path]:
@@ -44,7 +29,7 @@ def tree_lines(layer: str | None) -> list[str]:
         text = path.read_text(encoding="utf-8")
         if not text.strip():
             continue
-        out.append(f"{rel.name:<28} {len(text.splitlines()):>4}  {purpose(ast.parse(text))}")
+        out.append(f"{rel.name:<28} {len(text.splitlines()):>4}")
     return out
 
 

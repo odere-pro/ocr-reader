@@ -1,10 +1,3 @@
-"""Golden snapshots: ``parsed.csv`` and ``report.json`` (plus the normalised ``metadata.json``) for every corpus file.
-
-Model-path files replay offline from ``tests/cassettes/<file>/debug`` (recorded with
-``make test-model ARGS=--record-cassettes``); the default suite never calls a model. Run ids, timestamps, timings and
-absolute paths are normalised away. ``UPDATE_GOLDEN=1 pytest tests/test_golden.py`` refreshes ``tests/golden/``.
-"""
-
 from __future__ import annotations
 
 import difflib
@@ -52,7 +45,7 @@ def parse(name: str, tmp: Path) -> dict[str, str]:
     path = CORPUS / name
     cassette = CASSETTES / name
     truth = Path(f"{path}.truth.csv")
-    ocr = ReplayOCR.from_job(cassette) if cassette.is_dir() else ReplayOCR({})  # no cassette: a model call fails loudly
+    ocr = ReplayOCR.from_job(cassette) if cassette.is_dir() else ReplayOCR({})
     llm = ReplayLanguageModel.from_job(cassette) if cassette.is_dir() else ReplayLanguageModel([])
     config = ReaderConfig(out_dir=tmp, recipes_dir=tmp / "recipes", offline_guard=True, ocr_retries=False)
     service = build_service(config, ocr=ocr, llm=llm)
@@ -71,6 +64,7 @@ def parse(name: str, tmp: Path) -> dict[str, str]:
     return out
 
 
+@pytest.mark.req("REQ-12")
 @pytest.mark.parametrize("name", NAMES)
 def test_golden(name: str, tmp_path: Path) -> None:
     got = parse(name, tmp_path)
@@ -91,5 +85,6 @@ def test_golden(name: str, tmp_path: Path) -> None:
     assert not problems, "\n\n".join(problems) + "\n(UPDATE_GOLDEN=1 pytest tests/test_golden.py refreshes)"
 
 
+@pytest.mark.req("REQ-29")
 def test_every_model_cassette_has_a_corpus_file() -> None:
     assert {p.name for p in CASSETTES.iterdir() if p.is_dir()} <= set(NAMES)

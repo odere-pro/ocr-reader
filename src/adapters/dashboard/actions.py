@@ -1,5 +1,3 @@
-"""The things the dashboard does on a click, and the guards in front of them."""
-
 from __future__ import annotations
 
 import hmac
@@ -17,7 +15,7 @@ from adapters.dashboard.context import DashboardContext
 from adapters.dashboard.markup import esc
 
 FORM = "application/x-www-form-urlencoded"
-RECENT_S = 20.0  # a page that refreshes by itself shows a result for this long
+RECENT_S = 20.0
 Form = Mapping[str, list[str]]
 Act = Callable[[Form], tuple[bool, str]]
 _log = logging.getLogger("ocr_reader.dashboard")
@@ -25,8 +23,6 @@ _log = logging.getLogger("ocr_reader.dashboard")
 
 @dataclass(frozen=True)
 class Result:
-    """How the last click of a page ended."""
-
     ok: bool
     text: str
     at: str
@@ -46,7 +42,6 @@ def button(path: str, text: str, csrf: str, **fields: str) -> str:
 
 
 def same_page(headers: Mapping[str, str]) -> bool:
-    """Only a page of this very server may act: a form always sends ``Origin``, and it names host and port."""
     origin, site = headers.get("Origin"), headers.get("Sec-Fetch-Site")
     return origin == f"http://{headers.get('Host')}" and site in (None, "same-origin")
 
@@ -69,12 +64,11 @@ class Actions:
         return False
 
     def run(self, path: str, body: bytes = b"") -> str:
-        """Do it, and the page to show next. A failure is a result of the page, named by its class only."""
         back, act = self._all()[path]
-        with self._locks[back]:  # one page's clicks in turn; a cancel never waits for a slow model check
+        with self._locks[back]:
             try:
                 ok, text = act(parse_qs(body.decode("utf-8", "replace")))
-            except Exception as exc:  # shown to the user, without its text: it can name paths
+            except Exception as exc:
                 _log.warning("action failed")
                 ok, text = False, f"It did not work ({type(exc).__name__})."
             self.last[back] = Result(ok, text, datetime.now(UTC).strftime("%H:%M:%S UTC"))
@@ -96,19 +90,19 @@ class Actions:
         return True, ""
 
     def _check(self, _: Form) -> tuple[bool, str]:
-        assert self.context.check_model is not None  # noqa: S101  # type narrowing; see ``_all``
+        assert self.context.check_model is not None  # noqa: S101
         ok, text = self.context.check_model()
         _log.info("model connection checked")
         return ok, text
 
     def _on(self, _: Form) -> tuple[bool, str]:
-        assert self.context.inspector is not None  # noqa: S101  # type narrowing; see ``_all``
+        assert self.context.inspector is not None  # noqa: S101
         self.context.inspector.turn_on()
         _log.info("inspector turned on")
         return True, ""
 
     def _off(self, _: Form) -> tuple[bool, str]:
-        assert self.context.inspector is not None  # noqa: S101  # type narrowing; see ``_all``
+        assert self.context.inspector is not None  # noqa: S101
         self.context.inspector.turn_off()
         _log.info("inspector turned off")
         return True, ""

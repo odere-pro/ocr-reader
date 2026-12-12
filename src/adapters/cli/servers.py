@@ -1,10 +1,3 @@
-"""``servers start|stop|restart|status``: run the local servers in the background and stop them gracefully.
-
-Each server runs in its own process group. Its pid and log live in ``<out>/run/`` (mode 0600). ``stop`` sends
-SIGTERM, waits for the grace period, and only then sends SIGKILL. A port another process holds is never taken from it
-unless it is an ocr-reader server and ``--take-over`` is given (``port_owner``).
-"""
-
 from __future__ import annotations
 
 import json
@@ -27,9 +20,9 @@ from adapters.cli.options import OutOpt, console
 cli = typer.Typer(help="Start, stop and check the local servers (api, mcp, dash).")
 
 HOST = "127.0.0.1"
-DASH_PORT = 8771  # 8765 and 8766 are Budget Buddy's, 8770 is the container dashboard's
-START_TIMEOUT = 20.0  # seconds to wait for the port to open
-STOP_GRACE = 10.0  # seconds between SIGTERM and SIGKILL
+DASH_PORT = 8771
+START_TIMEOUT = 20.0
+STOP_GRACE = 10.0
 POLL = 0.1
 _ENTRY = "from adapters.cli.app import main; main()"
 
@@ -38,7 +31,7 @@ _ENTRY = "from adapters.cli.app import main; main()"
 class Server:
     name: str
     port: int
-    args: tuple[str, ...]  # ``ocr-reader`` arguments; ``{out}`` is replaced with the out folder
+    args: tuple[str, ...]
 
     def argv(self, out: Path) -> list[str]:
         return [sys.executable, "-c", _ENTRY, *(a.replace("{out}", str(out)) for a in self.args)]
@@ -67,12 +60,11 @@ def _pid_file(out: Path, name: str) -> Path:
 
 
 def _alive(pid: int) -> bool:
-    """True while ``pid`` runs and still leads its own process group (so a reused pid is not ours)."""
     try:
-        if os.waitpid(pid, os.WNOHANG)[0]:  # our own child that exited: reap it, it is not a live server
+        if os.waitpid(pid, os.WNOHANG)[0]:
             return False
     except ChildProcessError:
-        pass  # not our child: the usual case, ``start`` ran in an earlier process
+        pass
     try:
         os.kill(pid, 0)
         return os.getpgid(pid) == pid
@@ -81,7 +73,6 @@ def _alive(pid: int) -> bool:
 
 
 def _ended_by_itself(out: Path, name: str) -> bool:
-    """True when a server was started and is gone without a ``stop``: it crashed, or the computer restarted."""
     return _read_pid(out, name) is None and _ended_note(out, name).exists()
 
 
@@ -90,7 +81,6 @@ def _ended_note(out: Path, name: str) -> Path:
 
 
 def _read_pid(out: Path, name: str) -> int | None:
-    """The pid of a running server, or None. A stale pid file is removed; a note stays that the server ended."""
     path = _pid_file(out, name)
     try:
         pid = int(path.read_text().strip())
@@ -128,7 +118,6 @@ def _wait_ready(proc: subprocess.Popen[bytes], port: int, timeout: float) -> boo
 
 
 def _free_port(server: Server, take_over: bool) -> bool:
-    """True when the port can be used. Tells who holds it and what to do; takes it over only when asked."""
     if not _port_open(server.port):
         return True
     owner = port_owner.owner_of(server.name, server.port)
@@ -144,7 +133,6 @@ def _free_port(server: Server, take_over: bool) -> bool:
 
 
 def start_one(server: Server, out: Path, timeout: float = START_TIMEOUT, *, take_over: bool = False) -> bool:
-    """Start ``server`` in the background; True once its port accepts connections."""
     if (pid := _read_pid(out, server.name)) is not None:
         console.print(f"{server.name}: already running (pid {pid}) on http://{HOST}:{server.port}")
         return True
@@ -152,13 +140,13 @@ def start_one(server: Server, out: Path, timeout: float = START_TIMEOUT, *, take
         return False
     log = _run_dir(out) / f"{server.name}.log"
     if log.exists():
-        log.replace(log.with_suffix(".log.1"))  # why the last one ended stays readable
+        log.replace(log.with_suffix(".log.1"))
     if _ended_by_itself(out, server.name):
         console.print(f"{server.name}: had ended by itself; why is in run/{server.name}.log.1")
         _ended_note(out, server.name).unlink(missing_ok=True)
     fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "wb") as handle:
-        proc = subprocess.Popen(  # noqa: S603  # fixed argv, no shell
+        proc = subprocess.Popen(  # noqa: S603
             server.argv(out), stdin=subprocess.DEVNULL, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True
         )
     pid_file = _pid_file(out, server.name)
@@ -176,7 +164,6 @@ def start_one(server: Server, out: Path, timeout: float = START_TIMEOUT, *, take
 
 
 def stop_pid(pid: int, grace: float = STOP_GRACE) -> bool:
-    """SIGTERM the process group, wait up to ``grace`` seconds, then SIGKILL. True when it stopped on SIGTERM."""
     try:
         os.killpg(pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -213,27 +200,27 @@ def _pick(names: list[str] | None) -> list[Server]:
     return [SERVERS[n] for n in names] if names else list(SERVERS.values())
 
 
-@cli.command("start")
+@cli.command("start", help="Start servers in the background; exit 1 if any did not come up.")
 def start(names: NamesArg = None, out: OutOpt = Path("out"), take_over: TakeOverOpt = False) -> None:
-    """Start servers in the background; exit 1 if any did not come up."""
     results = [start_one(s, out, take_over=take_over) for s in _pick(names)]
     raise typer.Exit(0 if all(results) else 1)
 
 
-@cli.command("stop")
+@cli.command("stop", help="Stop servers gracefully: SIGTERM, then SIGKILL after the grace period.")
 def stop(
     names: NamesArg = None,
     out: OutOpt = Path("out"),
     grace: Annotated[float, typer.Option(help="Seconds between SIGTERM and SIGKILL.")] = STOP_GRACE,
 ) -> None:
-    """Stop servers gracefully: SIGTERM, then SIGKILL after the grace period."""
     for server in reversed(_pick(names)):
         stop_one(server, out, grace)
 
 
-@cli.command("restart")
+@cli.command(
+    "restart",
+    help=("Stop gracefully what runs, start all: a server that is off is started. Exit 1 if any did not come up."),
+)
 def restart(names: NamesArg = None, out: OutOpt = Path("out"), take_over: TakeOverOpt = False) -> None:
-    """Stop gracefully what runs, start all: a server that is off is started. Exit 1 if any did not come up."""
     picked = _pick(names)
     for server in reversed(picked):
         if _read_pid(out, server.name) is not None:
@@ -243,7 +230,6 @@ def restart(names: NamesArg = None, out: OutOpt = Path("out"), take_over: TakeOv
 
 
 def state_of(server: Server, out: Path) -> dict[str, object]:
-    """The state of one server: running, starting, stopped, ended by itself, or who else holds its port."""
     ended, pid, is_open = _ended_by_itself(out, server.name), _read_pid(out, server.name), _port_open(server.port)
     row: dict[str, object] = {"server": server.name, "pid": pid, "url": f"http://{HOST}:{server.port}"}
     if pid is not None:
@@ -255,13 +241,12 @@ def state_of(server: Server, out: Path) -> dict[str, object]:
     return row | {"state": "ended by itself" if ended else "stopped", "detail": ""}
 
 
-@cli.command("status")
+@cli.command("status", help="Show each server's pid, port and state, and who holds a port that is not ours.")
 def status(
     names: NamesArg = None,
     out: OutOpt = Path("out"),
     as_json: Annotated[bool, typer.Option("--json", help="Print JSON, for scripts and skills.")] = False,
 ) -> None:
-    """Show each server's pid, port and state, and who holds a port that is not ours."""
     rows = [state_of(server, out) for server in _pick(names)]
     if as_json:
         typer.echo(json.dumps(rows, indent=2))

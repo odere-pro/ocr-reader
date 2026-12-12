@@ -1,5 +1,3 @@
-"""SQLite run-store schema: tables, metric views, the run column list, connection setup and in-place upgrade."""
-
 from __future__ import annotations
 
 import re
@@ -214,7 +212,6 @@ def connect(path: Path, read_only: bool = False) -> sqlite3.Connection:
 
 
 def migrate(conn: sqlite3.Connection) -> None:
-    """Older databases: add new run columns, and drop views so the current definitions are recreated."""
     exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
     if exists:
         have = {r[1] for r in conn.execute("PRAGMA table_info(runs)")}

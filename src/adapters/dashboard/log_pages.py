@@ -1,7 +1,3 @@
-"""The pages that list events, runs and jobs in progress: filters, paging, and a popup with the whole event.
-
-The popup is the browser's own (``popover``), so the page needs no script."""
-
 from __future__ import annotations
 
 import json
@@ -124,7 +120,6 @@ CALL_FIELDS = ("role", "page", "model", "tokens_in", "tokens_out", "seconds", "o
 
 
 def model_calls(events: list[sqlite3.Row] | list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The model calls of one run, in order."""
     found = []
     for row in events:
         if row["event"] != "model.call":
@@ -161,7 +156,6 @@ def logs_link(run_id: str) -> str:
 
 
 def event_table(rows: list[sqlite3.Row]) -> str:
-    """One line per event; a click anywhere on it opens the popup with all of it."""
     if not rows:
         return '<p class="muted">No events.</p>'
     head = "".join(heading(c) for c in ("ts", "level", "event", "run_id", "details"))
@@ -241,6 +235,5 @@ def _number(query: Query, name: str, ignored: list[str]) -> int | None:
 
 
 def _only_slow(exc: sqlite3.OperationalError) -> None:
-    """A stopped query is told on the page; any other database error is the server's to answer."""
     if "interrupted" not in str(exc):
         raise exc

@@ -1,5 +1,3 @@
-"""Number and date parsing must round-trip every way banks print them (edge-case tables)."""
-
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -44,6 +42,7 @@ def render(value: Decimal, decimal: str, thousands: str, negative_style: str) ->
     ]
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("negative_style", NEGATIVE_STYLES)
 @pytest.mark.parametrize(("decimal", "thousands"), STYLES)
 @pytest.mark.parametrize("value", AMOUNTS)
@@ -52,6 +51,7 @@ def test_amount_round_trip(value, decimal, thousands, negative_style):
     assert parse_amount(text, decimal) == value
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(("decimal", "thousands"), [(",", " "), (".", ",")])
 @pytest.mark.parametrize(
     "values",
@@ -69,6 +69,7 @@ def test_decimal_mark_inferred_from_column(values, decimal, thousands):
 UNAMBIGUOUS = ["%Y-%m-%d", "%y-%m-%d", "%d.%m.%Y", "%Y%m%d", "%d %b %Y", "%Y/%m/%d"]
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("fmt", UNAMBIGUOUS)
 @pytest.mark.parametrize(
     ("start", "offsets"),
@@ -76,7 +77,7 @@ UNAMBIGUOUS = ["%Y-%m-%d", "%y-%m-%d", "%d.%m.%Y", "%Y%m%d", "%d %b %Y", "%Y/%m/
         (date(2001, 1, 1), [0, 1, 2]),
         (date(2026, 1, 1), [0, 5, 10, 20, 31, 40, 59]),
         (date(2049, 12, 1), [0, 3, 6, 9, 12, 15, 18, 21]),
-        (date(2024, 2, 20), list(range(0, 15))),  # leap day inside
+        (date(2024, 2, 20), list(range(0, 15))),
     ],
 )
 def test_date_column_round_trip(start, offsets, fmt):
@@ -87,6 +88,7 @@ def test_date_column_round_trip(start, offsets, fmt):
     assert [parse_date_with(v, chosen) for v in column] == dates
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("fmt", ["%d/%m/%Y", "%m/%d/%Y"])
 @pytest.mark.parametrize(
     ("start", "n"),
@@ -101,6 +103,7 @@ def test_day_month_order_resolved_when_a_day_exceeds_12(start, n, fmt):
     assert [parse_date_with(v, chosen) for v in column] == dates
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize("label", ["Pending", "Ing\u00e5ende saldo", "Opening balance"])
 @pytest.mark.parametrize("junk", [0, 1, 2])
 @pytest.mark.parametrize("offset", [0, 100, 364])

@@ -1,9 +1,3 @@
-"""Error types with stable codes (used in metadata, logs and dashboards).
-
-``ERROR_SPECS`` is the one mapping from a code to what each driving adapter does with it: the CLI exit code, the HTTP
-status and the recovery hint an MCP client gets. Adapters look codes up here instead of keeping their own tables.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -33,15 +27,13 @@ ErrorCode = Literal[
 
 @dataclass(frozen=True)
 class ErrorSpec:
-    exit_code: int  # CLI process exit code (0 = ok, 1 = failed run without a more specific code)
+    exit_code: int
     http_status: int
-    hint: str  # what the caller can do about it (MCP error objects, API problem details)
+    hint: str
     retryable: bool = False
-    retry_after_s: int | None = None  # HTTP Retry-After for retryable errors
+    retry_after_s: int | None = None
 
 
-# Exit codes by group: 3 = bad input file, 4 = file read but no statement in it, 5 = model, 64/78 = sysexits usage
-# and config, 124/130 = timeout and cancel as in coreutils ``timeout`` and SIGINT.
 ERROR_SPECS: Mapping[str, ErrorSpec] = MappingProxyType(
     {
         "empty_file": ErrorSpec(3, 400, "The file is empty: send the statement file itself."),
@@ -83,7 +75,6 @@ ERROR_SPECS: Mapping[str, ErrorSpec] = MappingProxyType(
 
 
 def spec_for(code: str | None) -> ErrorSpec:
-    """The mapping for ``code``; unknown or missing codes count as ``internal``."""
     return ERROR_SPECS.get(code or "internal", ERROR_SPECS["internal"])
 
 
@@ -100,13 +91,10 @@ class OcrReaderError(Exception):
         return spec_for(self.code)
 
     def to_dict(self) -> dict[str, object]:
-        """Structured error for MCP tools and API bodies."""
         return {"code": self.code, "message": str(self), "hint": self.spec.hint, "retryable": self.spec.retryable}
 
 
 class InternalError(OcrReaderError):
-    """A bug or an unexpected library failure, wrapped so callers see one error type."""
-
     code: ErrorCode = "internal"
 
 
@@ -123,8 +111,6 @@ class EmptyFile(OcrReaderError):
 
 
 class EncryptedFile(OcrReaderError):
-    """The file is password-protected, so no page can be read."""
-
     code: ErrorCode = "encrypted_file"
 
 
@@ -133,14 +119,10 @@ class ModelUnavailable(OcrReaderError):
 
 
 class UntrustedServer(OcrReaderError):
-    """The model port is served by something other than a local model server (e.g. an SSH tunnel)."""
-
     code: ErrorCode = "untrusted_server"
 
 
 class ModelCallFailed(OcrReaderError):
-    """The model answered, but not usably (bad JSON, server error)."""
-
     code: ErrorCode = "model_error"
 
 
@@ -161,25 +143,18 @@ class JobCancelled(OcrReaderError):
 
 
 class InvalidRequest(OcrReaderError):
-    """Bad arguments to an inbound port (offset, limit, ids)."""
-
     code: ErrorCode = "invalid_request"
 
 
 class StorageFailed(OcrReaderError):
-    """An outbound store could not save or load results."""
-
     code: ErrorCode = "storage_error"
 
 
 class ConfigurationError(OcrReaderError):
-    """Misconfiguration: the only error ``parse`` raises instead of returning a failed result."""
-
     code: ErrorCode = "configuration"
 
 
 def classify(exc: BaseException) -> OcrReaderError:
-    """The typed error for any exception: typed ones pass through, the rest become ``internal`` (or ``timeout``)."""
     if isinstance(exc, OcrReaderError):
         return exc
     if isinstance(exc, TimeoutError):

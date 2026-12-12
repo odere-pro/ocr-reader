@@ -1,10 +1,3 @@
-# Bank rules for deterministic detection. Best-effort public identifiers; extend freely.
-# bic: SWIFT/BIC codes (first 8 chars matched). iban_codes: bank-code part of the IBAN (SE: chars 5-7).
-# clearing: Swedish clearing-number ranges [from, to]. names: how the bank appears in documents.
-# key: stable id for host apps; never rename one.
-# has_bare_account: the account number stands unlabelled, first on a line above the header.
-# headers: known CSV/Excel export headers (matched case/punctuation-insensitively).
-
 [[bank]]
 key = "handelsbanken"
 name = "Handelsbanken"

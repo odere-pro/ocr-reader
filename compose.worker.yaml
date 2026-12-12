@@ -1,7 +1,3 @@
-# The worker on a Unix socket, for a host app that runs in a container. docs/container.md
-#
-# It serves one connection and ends; the restart policy starts a clean one. The flags are those of docker/run-worker.sh.
-# A host app mounts the volume read-only and joins group 65532.
 name: ocr-reader-worker
 
 services:

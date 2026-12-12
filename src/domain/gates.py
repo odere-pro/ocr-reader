@@ -1,5 +1,3 @@
-"""Gates: nothing is "done" without proof. Every result, from any path, is checked the same way."""
-
 from __future__ import annotations
 
 import itertools
@@ -10,7 +8,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from domain.document import DocPage, SourceTable
-from domain.input_quality import LOW_DPI as LOW_DPI  # re-exported: readers
+from domain.input_quality import LOW_DPI as LOW_DPI
 from domain.input_quality import PageQuality, input_quality_gate, zoom_skip_reason
 from domain.left_out import ROWS_LEFT_OUT, left_out_gates
 from domain.mapping import ColumnMapping, RawRow, apply_mapping
@@ -23,14 +21,11 @@ from domain.statement_gates import MULTI_ACCOUNT, STATEMENTS_DISTINCT, distinct_
 if TYPE_CHECKING:
     from domain.recipe import RecipeRun
 
-# Up to two leading tokens with a digit (a reference like "2021-123456") may stand before the date; words may not.
 _TXN_DATE = re.compile(r"(?:\S*\d\S*\s+){0,2}?(?<!\d)\d{2,4}[-./]\d{1,2}[-./]\d{1,4}(?!\d)")
 _TXN_AMOUNT = re.compile(r"[-−]?\d[\d  .,']*[.,]\d{2}(?!\d)")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 
 
 def count_transaction_lines(text: str) -> int:
-    """Lines in a PDF text layer that look like a transaction: start with a date (or a reference and a date) and
-    carry an amount after it."""
     count = 0
     for line in text.splitlines():
         s = line.strip()
@@ -41,7 +36,6 @@ def count_transaction_lines(text: str) -> int:
 
 
 MODEL_ROWS = "model_rows_verified"
-# Gates about reading the document (a better recipe can't fix these; a re-read or a person can).
 READING_GATES = frozenset(
     {
         "all_pages_read",
@@ -58,7 +52,6 @@ READING_GATES = frozenset(
 
 
 def sum_verified(n: Normalised) -> bool | None:
-    """Printed opening + sum of amounts = printed closing; None when the statement does not print both."""
     if n.printed_opening is None or n.printed_closing is None or not n.transactions:
         return None
     return n.printed_opening + sum((t.amount for t in n.transactions), Decimal(0)) == n.printed_closing
@@ -160,19 +153,15 @@ def failures(gates: list[Gate]) -> list[str]:
     return [f"{g.name}: {g.detail}" if g.detail else g.name for g in gates if not g.passed]
 
 
-# ------------------------------------------------------------------ the zoomed reading
-
 TEXT_FIELDS = ("booking_date", "value_date", "description", "counterparty", "reference", "bank_reference")
 MONEY_FIELDS = ("amount", "debit", "credit", "direction", "balance")
 
 
 def band_key(page: int, band: int) -> str:
-    """Job debug file with zoomed band ``band`` (0-based) of a page the model read from its image alone."""
     return f"debug/band-{band}-{page:03d}.md"
 
 
 def vote_key(page: int) -> str:
-    """Job debug file listing the cells a page's readings disagreed on (``reading_vote``)."""
     return f"debug/vote-{page:03d}.md"
 
 
@@ -180,8 +169,6 @@ _COLUMN = re.compile(r"\bcolumn (\d+):")
 
 
 def vote_problems(debug: Mapping[str, str], page: int, mapping: ColumnMapping | None = None) -> list[str]:
-    """The page's vote record, one disagreement per line: a voted page was not read unanimously. ``mapping`` names
-    each column by its field ("column 3" → "description")."""
 
     def field(m: re.Match[str]) -> str:
         c = int(m.group(1)) - 1
@@ -192,7 +179,6 @@ def vote_problems(debug: Mapping[str, str], page: int, mapping: ColumnMapping | 
 
 
 def band_readings(debug: Mapping[str, str], page: int) -> list[str]:
-    """The page's zoomed reading, band by band; empty when it is missing (all bands are kept, or none)."""
     keys = itertools.takewhile(lambda key: key in debug, (band_key(page, k) for k in range(9)))
     return [debug[key] for key in keys]
 
@@ -205,9 +191,6 @@ MODEL_METHODS = frozenset({"ocr", "ocr+text_layer"})
 
 
 def model_rows_gate(n: Normalised, row_pages: AbstractSet[int], pages: list[DocPage]) -> Gate:
-    """Rows the model read need math that verifies their amounts: a passing balance chain or a passing printed
-    opening + sum = closing. Without either, a misread amount would end as a plain ``ok`` (ADR 0001). Rows read by
-    code (sheet, text layer, bank file) are unchanged: their cells are the source's own characters."""
     model_pages = sorted({p.number for p in pages if p.method in MODEL_METHODS} & row_pages)
     if not model_pages:
         return Gate(name=MODEL_ROWS, passed=True, applicable=False, detail="no rows read by the model")
@@ -242,8 +225,6 @@ def _key(r: RawRow) -> tuple[str, ...]:
 
 
 def _diffs(x: RawRow, y: RawRow, fields: tuple[str, ...]) -> list[str]:
-    """Cells where two readings of one row differ (only whitespace is forgiven). A summary line (no date in either
-    reading, e.g. "Utgående saldo") is not a transaction: only its money is compared."""
     return [
         f"row {x.row}: {f} {_cell(f, x.values.get(f, ''))!r} vs {_cell(f, y.values.get(f, ''))!r}"
         for f in fields
@@ -252,8 +233,6 @@ def _diffs(x: RawRow, y: RawRow, fields: tuple[str, ...]) -> list[str]:
 
 
 def _partners(x: RawRow, rows: list[RawRow], used: set[int], loose: bool) -> list[int]:
-    """Unused rows with ``x``'s key (booking date, amount, balance); ``loose`` (money verified by the chain): the
-    same booking date and amount or balance, so a misread amount in one band still aligns."""
     free = [i for i, y in enumerate(rows) if i not in used]
     exact = [i for i in free if _key(rows[i]) == _key(x)]
     if exact or not loose:
@@ -269,9 +248,6 @@ def _partners(x: RawRow, rows: list[RawRow], used: set[int], loose: bool) -> lis
 def zoom_diffs(
     first: list[SourceTable], bands: list[list[SourceTable]], mapping: ColumnMapping, fields: tuple[str, ...]
 ) -> list[str]:
-    """Disagreements between a page's reading and its zoomed reading (rows of all bands). Each first-reading row is
-    aligned on its key, not by order, then its cells compared; a row only one reading has is a disagreement. A row
-    read in two overlapping bands needs one copy that agrees."""
     a, b = _rows(first, mapping), [r for band in bands for r in _rows(band, mapping)]
     used: set[int] = set()
     out = []
@@ -288,8 +264,6 @@ def zoom_diffs(
 
 
 def band_tables(markdown: str, page: int) -> list[SourceTable]:
-    """A band's tables. A band below the page's table header has none printed: when the model made the first data row
-    the header, that row goes back into the table."""
     out = []
     for t in find_tables(markdown):
         data = any(_TXN_DATE.search(h) or _TXN_AMOUNT.fullmatch(h.strip()) for h in t.header)
@@ -305,11 +279,6 @@ def _no_zoom(page: int, quality: Mapping[int, PageQuality]) -> str:
 def cross_read_gate(
     run: RecipeRun, pages: list[DocPage], debug: Mapping[str, str], quality: Mapping[int, PageQuality] | None = None
 ) -> Gate:
-    """Each page the model read from its image alone was read again in zoomed bands. Any disagreement on dates,
-    description, counterparty or reference (and on money when the balance chain does not verify it) fails. A page
-    without a zoomed reading fails too, also when it was skipped because its input fails ``input_quality`` anyway.
-    A page whose cells were voted fails on every cell its readings disagreed on, also where the majority
-    now matches the zoomed reading: a vote never clears a page."""
     used = {r.page for r in run.applied.rows}
     scanned = [p for p in pages if p.method == "ocr" and p.number in used]
     if not scanned:
@@ -330,8 +299,6 @@ def cross_read_gate(
 def input_gates(
     run: RecipeRun, pages: list[DocPage], debug: Mapping[str, str], quality: Mapping[int, PageQuality]
 ) -> list[Gate]:
-    """Gates on the pages as read: ``input_quality``, ``ocr_cross_read``, ``model_rows_verified`` and, only when they
-    fail, ``multi_account`` and ``statements_distinct``."""
     row_pages = {r.page for r in run.applied.rows}
     unverified = {t.source_page for t in run.normalised.transactions if t.balance_verified is not True}
     zoomed = {p.number for p in pages if band_readings(debug, p.number)}

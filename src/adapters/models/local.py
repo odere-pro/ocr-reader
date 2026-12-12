@@ -1,5 +1,3 @@
-"""``VisionOCR`` and ``LanguageModel`` adapters over local model servers (Ollama / OpenAI-compatible)."""
-
 from __future__ import annotations
 
 import logging
@@ -20,12 +18,10 @@ from security import DEFAULT_ALLOWED_SERVERS, LOOKUP_TIMEOUT_S, check_model_serv
 _log = logging.getLogger("ocr_reader")
 
 SERVER_CHECK_SECONDS = 15.0
-GATE_POLL_S = 0.5  # how often a queued call looks at its job's deadline and cancel
+GATE_POLL_S = 0.5
 
 
 class _ModelGate:
-    """Counting gate whose limit can change in place, so every holder and waiter shares one gate."""
-
     def __init__(self, limit: int) -> None:
         self.limit = max(1, limit)
         self._active = 0
@@ -39,7 +35,7 @@ class _ModelGate:
     def __enter__(self) -> None:
         with self._cond:
             while self._active >= self.limit:
-                job_scope.check()  # raises before a slot is taken, so there is none to give back
+                job_scope.check()
                 self._cond.wait(GATE_POLL_S)
             self._active += 1
 
@@ -49,8 +45,6 @@ class _ModelGate:
             self._cond.notify()
 
 
-# One GPU: model calls in this process run at most N at a time (set via ``configure_model_gate``).
-# The gate is created once; reconfiguring only changes its limit, never swaps the object.
 _gate = _ModelGate(1)
 
 
@@ -59,8 +53,6 @@ def configure_model_gate(limit: int) -> None:
 
 
 class ServerGuard:
-    """Re-checks who owns the model port at most every few seconds; raises UntrustedServer if it isn't local."""
-
     def __init__(self, url: str, allowed: tuple[str, ...] = DEFAULT_ALLOWED_SERVERS, enabled: bool = True) -> None:
         self.url, self.allowed, self.enabled = url, allowed, enabled
         self.owner: str | None = None
@@ -74,7 +66,6 @@ class ServerGuard:
     def check(self) -> None:
         if not self.enabled or self._fresh():
             return
-        # Concurrent calls share one lookup. Behind a stuck one, a call does its own: the check is never skipped.
         locked = self._lock.acquire(timeout=LOOKUP_TIMEOUT_S)
         try:
             if not self._fresh():
@@ -96,12 +87,10 @@ class ServerGuard:
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.S | re.I)
 _FENCE_RE = re.compile(r"^```[a-zA-Z]*[ \t]*\n(.*?)\n?```\s*$", re.S)
-# DeepSeek-OCR grounding markup: <|ref|>label<|/ref|><|det|>[[x1, y1, x2, y2]]<|/det|>
 _GROUNDING_RE = re.compile(r"<\|ref\|>.*?<\|/ref\|>|<\|det\|>.*?<\|/det\|>", re.S)
 
 
 def clean_markdown(raw: str) -> str:
-    """Drop reasoning blocks, grounding markup and a wrapping ```markdown fence some models add."""
     text = _GROUNDING_RE.sub("", _THINK_RE.sub("", raw)).strip()
     match = _FENCE_RE.match(text)
     if match:
@@ -111,20 +100,19 @@ def clean_markdown(raw: str) -> str:
 
 def _unavailable(exc: ProviderError) -> bool:
     if isinstance(exc, ProviderTimeout):
-        return False  # a slow answer fails the page, not the job
+        return False
     msg = str(exc).lower()
     return "unreachable" in msg or "not found" in msg or "404" in msg
 
 
 @contextmanager
 def _model_call() -> Iterator[None]:
-    """One gated model call with typed errors. A job past its deadline or cancelled never starts one."""
     try:
         with _gate:
             job_scope.check()
             yield
     except ProviderError as exc:
-        job_scope.check()  # a call cut short by the job's deadline ends the job, it is not a bad page
+        job_scope.check()
         if _unavailable(exc):
             raise ModelUnavailable(str(exc)) from exc
         raise ModelCallFailed(str(exc)) from exc
@@ -136,7 +124,6 @@ class LocalVisionOCR:
         self.guard = guard
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
-        """A repair re-read (``repair_context``) gets the balance-repair prompt and never the text layer."""
         if self.guard:
             self.guard.check()
         chosen = get_profile(model, self.profile)
@@ -164,7 +151,6 @@ class LocalLanguageModel:
 
     @property
     def last_usage(self) -> tuple[int, int]:
-        """(prompt, completion) tokens of this thread's latest call; the provider object is shared across jobs."""
         return getattr(self._local, "usage", (0, 0))
 
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
@@ -172,8 +158,8 @@ class LocalLanguageModel:
         if self.guard:
             self.guard.check()
         with _model_call():
-            self.provider.last_usage = (0, 0)  # a call without an answer must not report the one before it
+            self.provider.last_usage = (0, 0)
             try:
                 return self.provider.complete_json(model=model, system=system, prompt=prompt, schema=schema)
             finally:
-                self._local.usage = tuple(self.provider.last_usage)  # read while holding the gate
+                self._local.usage = tuple(self.provider.last_usage)

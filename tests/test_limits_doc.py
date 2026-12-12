@@ -1,5 +1,3 @@
-"""docs/limits.md is a contract: every row names a real test, and listed values match the code."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -23,7 +21,7 @@ from adapters.worker import serve as worker
 from domain import input_quality, safe_pattern, values
 from ocr_reader import ReaderConfig
 
-from . import test_limits, test_make_targets, test_size_limits, test_suite_budget
+from . import test_limits, test_make_targets, test_no_free_text, test_size_limits, test_suite_budget
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "limits.md"
@@ -34,8 +32,9 @@ assert _BENCH.loader is not None
 bench = importlib.util.module_from_spec(_BENCH)
 _BENCH.loader.exec_module(bench)
 
-VALUES = {  # row label -> the value in the code
+VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),
+    "Docstrings and comments in code, config and build files": str(test_no_free_text.MAX_FREE_TEXT),
     "Core coverage (domain, application)": f"{test_make_targets.CORE_COV_MIN} %",
     "Adapter coverage (adapters, security, wiring)": f"{test_make_targets.ADAPTER_COV_MIN} %",
     "Amount digits": str(values.MAX_AMOUNT_DIGITS),
@@ -91,10 +90,12 @@ def rows() -> list[tuple[str, str, str]]:
 ROWS = rows()
 
 
+@pytest.mark.req("REQ-28")
 def test_doc_has_limit_and_access_rows() -> None:
     assert len(ROWS) >= 25
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize(("label", "value", "ref"), ROWS, ids=[r[0] for r in ROWS])
 def test_row_names_a_real_test(label: str, value: str, ref: str) -> None:
     path, _, name = ref.partition("::")
@@ -103,6 +104,7 @@ def test_row_names_a_real_test(label: str, value: str, ref: str) -> None:
     assert re.search(rf"^def {re.escape(name)}\(", source.read_text(encoding="utf-8"), re.M), f"{label}: no {ref}"
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize("label", sorted(VALUES))
 def test_row_value_matches_the_code(label: str) -> None:
     by_label = {r[0]: r[1] for r in ROWS}
@@ -110,5 +112,6 @@ def test_row_value_matches_the_code(label: str) -> None:
     assert by_label[label] == VALUES[label]
 
 
+@pytest.mark.req("REQ-28")
 def test_no_history_notes() -> None:
     assert not (ROOT / "docs" / "history").exists(), "record a limit in docs/limits.md and a test, not a history note"

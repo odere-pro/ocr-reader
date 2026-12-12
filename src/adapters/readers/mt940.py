@@ -1,5 +1,3 @@
-"""SWIFT MT940 → ``Document``: ``:60F:`` opening, ``:61:``/``:86:`` entries, ``:62F:`` closing. No model calls."""
-
 from __future__ import annotations
 
 import re
@@ -21,19 +19,16 @@ from domain.document import DocPage, Document, SourceTable
 
 HEADER = ["Date", "Value date", "Description", "Amount", "Balance", "Reference", "Bank reference"]
 _TAG_RE = re.compile(r"^:(\d{2}[A-Z]?):(.*)$")
-# Amounts: digits and a decimal comma, bounded, and nothing behind that could be more of the number.
 _AMOUNT = r"([0-9]{1,18}(?:,[0-9]{0,8})?)"
 _BALANCE_RE = re.compile(rf"^([CD])([0-9]{{6}})([A-Z]{{3}}){_AMOUNT}$")
 _ENTRY_RE = re.compile(rf"^([0-9]{{6}})([0-9]{{4}})?(RC|RD|C|D)[A-Z]?{_AMOUNT}(?=\s*(?:[A-Z]|$))")
 _REFERENCES_RE = re.compile(r"[,0-9]\s*[NFS][A-Z0-9]{3}((?:(?!//).){0,16})(?://(.{0,16}))?$")
 _INDENT_RE = re.compile(r"^[ \t﻿]+(?=:[0-9]{2}[A-Z]?:)")
-_BROKEN_TAG_RE = re.compile(r"^\s*(?::\s*)?6[0-2][FM]?\s*:")  # an entry or balance that would read as free text
-# What may follow a broken tag, blanks removed: a value cut short, the start of a date, or an amount.
+_BROKEN_TAG_RE = re.compile(r"^\s*(?::\s*)?6[0-2][FM]?\s*:")
 _VALUE_RE = re.compile(r"[CDR]{0,2}\d*$|\d\d|(?:\D*\d){6}|.*\d[.,]")
 _BALANCE_TAGS = ("60", "62", "64", "65")
 _BLOCK_START_RE = re.compile(r"\{4:[ \t]*(?=:[0-9]{2}[A-Z]?:)")
 _TRAILER_RE = re.compile(r"-\}.*$|\}$")
-# Reversal of a credit takes money out again; reversal of a debit gives it back.
 _SIGN = {"C": 1, "RD": 1, "D": -1, "RC": -1}
 
 
@@ -42,7 +37,6 @@ def _tag_present(text: str, *tags: str) -> bool:
 
 
 def sniff(data: bytes) -> bool:
-    """True for SWIFT MT940 text: ``:20:`` and ``:25:`` plus an opening balance or an entry, each at line start."""
     if not data:
         return False
     try:
@@ -82,7 +76,6 @@ def _balance(field: str) -> tuple[Decimal, str] | None:
 
 
 def _fields(block: list[str]) -> list[tuple[str, list[str]]]:
-    """Tag blocks of one statement: continuation lines (no leading ``:tag:``) belong to the previous tag."""
     out: list[tuple[str, list[str]]] = []
     for line in block:
         m = _TAG_RE.match(line)
@@ -94,27 +87,24 @@ def _fields(block: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def _references(line: str) -> list[str]:
-    """[customer reference, bank reference] behind the amount: ``NTRFcustomer//bank``; ``NONREF`` says there is none."""
     m = _REFERENCES_RE.search(line)
     found = (m.group(1), m.group(2) or "") if m else ("", "")
     return ["" if ref.strip() == "NONREF" else ref.strip() for ref in found]
 
 
 def _read_entry(line: str) -> tuple[str, str, Decimal | None]:
-    """(booking date, value date, signed amount) of a ``:61:`` line; no amount when any of them cannot be read."""
     m = _ENTRY_RE.match(line)
     try:
         if m:
             value = _ymd(m.group(1))
             booked = _entry_date(value, m.group(2))
             return booked.isoformat(), value.isoformat(), _SIGN[m.group(3)] * _amount(m.group(4))
-    except ValueError:  # not a day of the calendar
+    except ValueError:
         pass
     return "", "", None
 
 
 def _is_broken_tag(tag: str, line: str) -> bool:
-    """A line below ``tag`` that may be an entry or balance. Only a ``:86:`` holds free text, such as "61:2 bar"."""
     m = _BROKEN_TAG_RE.match(line)
     if m is None or tag != "86" or line.lstrip().startswith(":"):
         return m is not None
@@ -122,8 +112,6 @@ def _is_broken_tag(tag: str, line: str) -> bool:
 
 
 class _Statement:
-    """One statement's fields folded into preamble lines, entry rows and warnings."""
-
     def __init__(self) -> None:
         self.warnings: list[str] = []
         self.preamble: list[str] = []
@@ -132,16 +120,16 @@ class _Statement:
         self.account: str | None = None
         self.bic: str | None = None
         self.currency: str | None = None
-        self.is_unclear = False  # two accounts or two currencies in one message
-        self.is_open = False  # an opening balance was read and no closing one since
+        self.is_unclear = False
+        self.is_open = False
         self.rows: list[list[str]] = []
-        self.pending: list[str] | None = None  # the last :61: row, waiting for its :86: details
-        self.running: Decimal | None = None  # opening + entries, only to word the mismatch warning
+        self.pending: list[str] | None = None
+        self.running: Decimal | None = None
 
     def feed(self, tag: str, lines: list[str]) -> None:
         first = lines[0]
         self.warnings += [f"unreadable line {ln.strip()[:40]!r}" for ln in lines[1:] if _is_broken_tag(tag, ln)]
-        if tag.startswith(_BALANCE_TAGS):  # a :86: below a balance is about the statement
+        if tag.startswith(_BALANCE_TAGS):
             self.pending = None
         if tag in ("25", "25P"):
             self._account(first)
@@ -157,7 +145,6 @@ class _Statement:
             self._closing(first)
 
     def _account(self, first: str) -> None:
-        """``BIC/account``: the bank is no part of the account. Nothing after the slash is no account."""
         bank, slash, rest = first.partition("/")
         bic = bic_code(bank) if slash else None
         account = account_key(rest if bic else first) if not slash or account_key(rest) else None
@@ -190,7 +177,7 @@ class _Statement:
 
     def _entry(self, first: str) -> None:
         booked, value, amount = _read_entry(first.strip())
-        if amount is None:  # the row stays, as text that is no date and no number: the gates refuse it
+        if amount is None:
             self.warnings.append(f"unreadable :61: line {first.strip()!r}")
             self.pending = [unreadable_date(""), "", "", unreadable(first.strip()), "", "", ""]
         else:
@@ -215,8 +202,6 @@ class _Statement:
         self.preamble.append(f"closing balance: {money_text(self.closing)} {bal[1]}")
 
     def finish(self) -> None:
-        """Printed-balance lines in the shape the normaliser reads as the statement's opening and closing, not as
-        transactions: opening + sum(entries) is then checked against the stated :62F:, never a computed balance."""
         if not self.rows:
             if self.opening is not None and self.closing is not None and self.opening != self.closing:
                 self.warnings.append("balance moved without entries")
@@ -271,6 +256,6 @@ def read_mt940(data: bytes) -> Document:
     statements = [_statement(b) for b in blocks]
     has_balances = any(s.opening is not None or s.closing is not None for s in statements)
     for s in statements:
-        if has_balances and s.closing is None:  # :62F: is mandatory then: the message is cut off
+        if has_balances and s.closing is None:
             s.warnings.append("no readable closing balance")
     return Document(pages=[_statement_page(i, s) for i, s in enumerate(statements, start=1)])

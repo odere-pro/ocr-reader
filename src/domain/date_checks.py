@@ -1,5 +1,3 @@
-"""Dates the balance chain cannot verify, and the period a statement prints. Pure."""
-
 from __future__ import annotations
 
 import re
@@ -21,7 +19,6 @@ _PERIOD_RE = re.compile(
 
 
 def statement_period(text: str) -> tuple[date, date] | None:
-    """The period printed in the statement header ("Period: 2026-09-28 – 2026-11-27"), if there is one."""  # noqa: RUF002  intentional: Unicode minus/dash/space variants are parsed on purpose
     m = _PERIOD_RE.search(text or "")
     if not m:
         return None
@@ -34,7 +31,6 @@ def statement_period(text: str) -> tuple[date, date] | None:
 
 
 def check_dates(rows: list[_Row], out: Normalised, period: tuple[date, date] | None) -> None:
-    """Flag dates the balance chain can't verify (rows are oldest first here). Flagged pages get re-read."""
     check = out.date_check
     check.checked = len(rows)
     if period:
@@ -44,8 +40,6 @@ def check_dates(rows: list[_Row], out: Normalised, period: tuple[date, date] | N
     for i, r in enumerate(rows):
         prev_d = rows[i - 1].booking if i > 0 else None
         next_d = rows[i + 1].booking if i + 1 < len(rows) else None
-        # Out of order: a row later than the next one AND later than the previous one is the odd one out;
-        # a row earlier than the previous one is out of order otherwise.
         if prev_d and next_d and r.booking > next_d and r.booking > prev_d:
             flagged[i] = "later than its neighbours"
         elif prev_d and r.booking < prev_d and (i - 1) not in flagged:

@@ -24,7 +24,7 @@ Accepted (2026-11-30)
 - **Health in every image:** we will give each service a check of its own.
 - **Logs without content:** we will write logs to the existing local database, and only fields named in a list.
 - **Reply choice:** we will let a host ask for a CSV reply in place of the report. It holds the fields the host needs to keep its ids. The default reply stays the report, and an older image refuses the option.
-- **Exact fields:** we will bump the schema version on a breaking change to a field a host app may hash.
+- **Exact fields:** we will bump the schema version on a breaking change to a field a host app can hash.
 
 ## Consequences
 

@@ -1,8 +1,8 @@
-"""Text-model token usage is read per call inside the gate and summed into ``models.tokens_in/out``."""
-
 from __future__ import annotations
 
 import threading
+
+import pytest
 
 from adapters.models.local import LocalLanguageModel
 
@@ -10,8 +10,6 @@ from .test_use_case import GOOD_RECIPE, odd_csv, req, service
 
 
 class UsageProvider:
-    """Like the real providers: usage of the latest call sits on the shared object."""
-
     def __init__(self, answer, usage=(11, 7)) -> None:
         self.answer, self.usage = answer, usage
         self.last_usage = (0, 0)
@@ -21,6 +19,7 @@ class UsageProvider:
         return self.answer
 
 
+@pytest.mark.req("REQ-02")
 def test_text_calls_counted_in_models_info():
     llm = LocalLanguageModel(UsageProvider(GOOD_RECIPE))
     r = service(llm=llm)[0].parse(req("odd.csv", odd_csv()))
@@ -32,6 +31,7 @@ def test_text_calls_counted_in_models_info():
     assert m.tokens_out % 7 == 0
 
 
+@pytest.mark.req("REQ-02")
 def test_usage_is_per_thread():
     class Slow(UsageProvider):
         def complete_json(self, *, model, system, prompt, schema):

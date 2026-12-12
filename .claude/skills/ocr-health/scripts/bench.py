@@ -1,11 +1,3 @@
-"""Time the model-free parse of every tests/corpus fixture in-process and compare with a per-file budget.
-
-Usage: uv run python .claude/skills/ocr-health/scripts/bench.py [--runs 5] [--budget-ms 50] [--dir tests/corpus]
-
-Each run uses a fresh in-memory service (no cache hit, no learning, no model). Prints one line per file:
-``<name> median_ms=<x> max_ms=<y> status=<s> rows=<n>`` and exits 1 when a median is over budget or a parse failed.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -24,9 +16,9 @@ from adapters.store.memory import MemoryArtifactStore  # noqa: E402
 from application.pipeline import ParseStatementService  # noqa: E402
 from application.ports import ParseOptions, ParseRequest  # noqa: E402
 
-MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}  # may need the model
+MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}
 OPTIONS = ParseOptions(use_agents=False, learn_recipes=False)
-BUDGET_MS = 50  # median per file; the row in docs/limits.md
+BUDGET_MS = 50
 
 
 def fixtures(root: Path) -> list[Path]:
@@ -47,7 +39,7 @@ def parse_once(data: bytes, name: str) -> tuple[float, str, int]:
 
 def bench(path: Path, runs: int) -> tuple[float, float, str, int]:
     data = path.read_bytes()
-    parse_once(data, path.name)  # warm-up: first-use imports
+    parse_once(data, path.name)
     times, status, rows = [], "?", 0
     for _ in range(runs):
         ms, status, rows = parse_once(data, path.name)

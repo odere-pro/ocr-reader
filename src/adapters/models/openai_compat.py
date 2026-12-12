@@ -1,5 +1,3 @@
-"""OpenAI-compatible local servers: LM Studio, llama.cpp server, vLLM, MLX servers."""
-
 from __future__ import annotations
 
 import base64

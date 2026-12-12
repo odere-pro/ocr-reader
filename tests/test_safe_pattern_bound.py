@@ -1,5 +1,3 @@
-"""The step bound is checked against a backtracking matcher that counts every step it takes on short texts."""
-
 from __future__ import annotations
 
 import random
@@ -15,15 +13,13 @@ from domain import safe_pattern
 
 from .test_safe_pattern import _random_pattern
 
-CHARS = 12  # the text cut for this test: an exhaustive backtracking run stays short
+CHARS = 12
 ATOMS = ["a", ".", r"\w", r"\s", r"\W", "[ab]", "[^b]", r"\d", "$", "^", r"\b", "", "X", "1", " ", "-"]
 ALPHABETS = ["a", "ab", "a ", "a1", "1-", "ab1 -X\n", "a\n"]
 _WORD = re.compile(r"\w")
 
 
 class _Matcher:
-    """Greedy, depth-first, no shortcuts: what ``re`` does, without its optimisations."""
-
     def __init__(self, text: str) -> None:
         self.text, self.steps = text, 0
 
@@ -92,14 +88,15 @@ class _Matcher:
         return bool(_WORD.match(before)) != bool(_WORD.match(after))
 
 
+@pytest.mark.req("REQ-25")
 def test_no_search_takes_more_steps_than_its_bound(monkeypatch):
     monkeypatch.setattr(safe_pattern, "MAX_MATCH_CHARS", CHARS)
     monkeypatch.setattr(safe_pattern, "STEP_BUDGET", 5_000)
     parser: Any = import_module("re._parser")
-    rng, checked = random.Random(11), 0  # noqa: S311  # test data, not security
+    rng, checked = random.Random(11), 0  # noqa: S311
     while checked < 1_500:
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # odd but valid syntax warns
+            warnings.simplefilter("ignore")
             pattern = _random_pattern(rng, ATOMS, ["(", "(?:"])
             try:
                 tree = parser.parse(pattern, re.I)
@@ -116,6 +113,7 @@ def test_no_search_takes_more_steps_than_its_bound(monkeypatch):
         assert matcher.steps <= bound, f"{pattern!r} on {text!r}: {matcher.steps} steps, bound {bound}"
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", [r"(?:\w*x{13})+", r"\w{0,9}1{2}", r"\w+\W", r"a* {2}", r"[^b]{3,}-", r"\w*\w*X"])
 def test_the_bound_is_not_below_the_worst_text_of_a_known_pattern(monkeypatch, pattern):
     monkeypatch.setattr(safe_pattern, "MAX_MATCH_CHARS", CHARS)

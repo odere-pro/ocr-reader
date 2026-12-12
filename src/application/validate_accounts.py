@@ -1,5 +1,3 @@
-"""Standard CSV rows of several accounts, for ``ValidateStatement``: each account's rows are checked alone."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -10,12 +8,10 @@ from domain.document import SourceTable
 from domain.export import standard_csv
 from domain.report import AccountInfo, AccountStatement, StatementReport, Transaction
 
-_STANDARD = {"transaction_id", "booking_date", "account", "currency"}  # a bank's own "Account" may be the other party
+_STANDARD = {"transaction_id", "booking_date", "account", "currency"}
 
 
 def account_tables(tables: list[SourceTable]) -> list[list[SourceTable]]:
-    """The tables of each (account, currency) of a standard CSV; one group of all when it names one, too many, or
-    leaves a row without an account."""
     if len(tables) != 1 or not set(tables[0].header) >= _STANDARD:
         return [tables]
     [table] = tables
@@ -32,7 +28,6 @@ def account_tables(tables: list[SourceTable]) -> list[list[SourceTable]]:
 
 
 def transactions_csv(transactions: Sequence[Transaction]) -> str:
-    """Standard CSV of rows without their report. With several account indexes, a placeholder names each account."""
     places = {index: i for i, index in enumerate(sorted({t.account_index for t in transactions}))}
     accounts = [AccountStatement(account=AccountInfo(number=f"account {i + 1}")) for i in places.values()]
     rows = [t.model_copy(update={"account_index": places[t.account_index]}) for t in transactions]

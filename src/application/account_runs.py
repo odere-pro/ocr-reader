@@ -1,5 +1,3 @@
-"""A file with several accounts: its recipe run on each account alone."""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -19,7 +17,6 @@ GateFn = Callable[[RecipeRun, list[DocPage]], list[Gate]]
 
 
 def _run(group: AccountGroup, attempt: Attempt, context: dict[str, Any]) -> RecipeRun | None:
-    """The file's own currency goes before a recipe's: it is printed for this account."""
     account, recipe = group.account, attempt.recipe
     if account.currency:
         recipe = recipe.model_copy(update={"default_currency": None})
@@ -32,7 +29,6 @@ def _run(group: AccountGroup, attempt: Attempt, context: dict[str, Any]) -> Reci
 
 
 def account_runs(pages: Sequence[DocPage], attempt: Attempt, context: dict[str, Any], gate: GateFn) -> list[AccountRun]:
-    """One run per account, each with its own account, currency and pages; empty when the file is not split."""
     out: list[AccountRun] = []
     for group in account_groups(pages):
         run = _run(group, attempt, context)
@@ -45,14 +41,12 @@ def account_runs(pages: Sequence[DocPage], attempt: Attempt, context: dict[str, 
 
 
 def file_quality(q: Quality, attempt: Attempt) -> Quality:
-    """Fill ``q`` from a file's run, or from the runs of its accounts."""
     if not attempt.accounts:
         return apply_quality(q, attempt.run, attempt.gates)
     return merge_quality(q, [apply_quality(Quality(), a.run, a.gates) for a in attempt.accounts])
 
 
 def file_info(attempt: Attempt) -> NormalisationInfo:
-    """How the rows were normalised; the source order only when every account has the same."""
     infos = [r.normalised.info for r in attempt.runs]
     orders = {i.source_order for i in infos}
     return infos[0] if len(orders) == 1 else infos[0].model_copy(update={"source_order": "unknown"})

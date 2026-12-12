@@ -1,10 +1,3 @@
-"""Recipes: one tested converter per source format, as data. A fixed engine runs them; nothing is ever executed.
-
-A recipe says how one format becomes the common schema: which header identifies it (fingerprint), which source
-column is which standard field, date formats, decimal mark, sign convention, which lines to skip, and whether
-wrapped text lines join the row above. It is TOML on disk, reviewable by a person, and carries a regression sample.
-"""
-
 from __future__ import annotations
 
 import re
@@ -34,7 +27,7 @@ from domain.skip_patterns import pattern_problem
 from domain.values import money
 
 FileKind = Literal["csv", "txt", "xlsx", "xls", "ods", "html", "pdf", "image", "camt053", "ofx", "mt940"]
-BANK_FILE_KINDS = frozenset({"camt053", "ofx", "mt940"})  # their readers give a dot decimal mark
+BANK_FILE_KINDS = frozenset({"camt053", "ofx", "mt940"})
 Origin = Literal["builtin", "alias", "model", "manual"]
 MAX_SKIP_PATTERNS = 12
 MAX_SAMPLE_ROWS = 40
@@ -45,8 +38,13 @@ class _Model(BaseModel):
 
 
 class Fingerprint(_Model):
-    """What identifies the format: file kind + normalised header + optional phrases that must appear."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "What identifies the format: file kind + normalised header + optional phrases that must appear."
+            )
+        }
+    )
     kind: FileKind
     header: list[str] = Field(description="Normalised header labels, in order.")
     required_phrases: list[str] = Field(default_factory=list)
@@ -57,8 +55,11 @@ class Fingerprint(_Model):
 
 
 class ReaderSpec(_Model):
-    """How the reader found the table (recorded; checked on later files of the same format)."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "How the reader found the table (recorded; checked on later files of the same format)."
+        }
+    )
     encoding: str | None = None
     delimiter: str | None = None
 
@@ -103,7 +104,7 @@ class Recipe(_Model):
     skip_patterns: list[str] = Field(default_factory=list, max_length=MAX_SKIP_PATTERNS)
     join_wrapped_lines: bool = True
     default_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
-    _refused: tuple[str, ...] = PrivateAttr(default=())  # never stored, kept by model_copy
+    _refused: tuple[str, ...] = PrivateAttr(default=())
 
     @field_validator("skip_patterns")
     @classmethod
@@ -118,7 +119,6 @@ class Recipe(_Model):
         return self._refused
 
     def without_patterns(self, refused: tuple[str, ...]) -> Recipe:
-        """A copy that knows its draft lost skip patterns (why, one entry each): its result always needs review."""
         copy = self.model_copy()
         copy._refused = refused
         return copy
@@ -136,9 +136,6 @@ class Recipe(_Model):
         return self
 
 
-# --------------------------------------------------------------------------- matching
-
-
 def fingerprint_for(kind: FileKind, header: list[str]) -> Fingerprint:
     return Fingerprint(kind=kind, header=[norm_header(h) for h in header if h.strip()])
 
@@ -152,7 +149,6 @@ def matches(recipe: Recipe, kind: str, header: list[str], text: str) -> bool:
 
 
 def to_mapping(recipe: Recipe, header: list[str]) -> ColumnMapping | None:
-    """Position-based mapping of a table header through the recipe (exact label, then a near-miss)."""
     wanted = {norm_header(c.source): c for c in recipe.columns}
     targets: list[str] = []
     used: set[str] = set()
@@ -179,9 +175,6 @@ def to_mapping(recipe: Recipe, header: list[str]) -> ColumnMapping | None:
     return None if mapping.problems() else mapping
 
 
-# --------------------------------------------------------------------------- engine
-
-
 @dataclass
 class RecipeRun:
     normalised: Normalised
@@ -203,10 +196,6 @@ def apply_recipe(
     day_first: bool = True,
     check: Callable[[], None] = lambda: None,
 ) -> RecipeRun | None:
-    """Run a recipe over the tables it applies to (in page order). Fixed operations only:
-    map columns → join wrapped lines → drop lines matching skip patterns → normalise (dates, amounts, signs,
-    currency, order). None when no table matches the recipe. ``check`` runs before each row is matched against the
-    skip patterns and may raise: one row is bounded (``safe_pattern``), the number of rows is not."""
     applied = Applied()
     primary: ColumnMapping | None = None
     used = 0
@@ -219,7 +208,7 @@ def apply_recipe(
         primary = primary or m
         first = len(applied.rows)
         apply_mapping([t], m, applied, join_wrapped=recipe.join_wrapped_lines)
-        if m.targets != primary.targets:  # its columns stand in another order than ``primary.header`` says
+        if m.targets != primary.targets:
             for r in applied.rows[first:]:
                 r.cells = ()
         used += 1
@@ -258,7 +247,6 @@ def recipe_from_mapping(
     reader: ReaderSpec | None = None,
     currency: str | None = None,
 ) -> Recipe:
-    """Freeze a mapping that worked (aliases or a model draft) as a recipe, with the formats the run decided."""
     formats = normalised.info.date_formats if normalised else {}
     columns = [
         RecipeColumn(source=h, field=t, date_format=formats.get(t) if t in ("booking_date", "value_date") else None)
@@ -289,12 +277,14 @@ def recipe_from_mapping(
     )
 
 
-# --------------------------------------------------------------------------- regression samples
-
-
 class RecipeSample(_Model):
-    """A slice of the source table (as the reader produced it) and the common-schema rows it must give."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "A slice of the source table (as the reader produced it) and the common-schema rows it must give."
+            )
+        }
+    )
     header: list[str]
     rows: list[list[str]]
     expected: list[dict[str, str]]
@@ -324,7 +314,6 @@ def sample_rows(transactions: list[Transaction]) -> list[dict[str, str]]:
 
 
 def make_sample(table: SourceTable, recipe: Recipe, *, max_rows: int = MAX_SAMPLE_ROWS) -> RecipeSample | None:
-    """First rows of a table + what the recipe makes of them, now. Replaying must reproduce it exactly."""
     head = SourceTable(page=1, index=1, header=table.header, rows=table.rows[:max_rows])
     run = apply_recipe([head], recipe)
     if run is None or not run.normalised.transactions:
@@ -333,8 +322,6 @@ def make_sample(table: SourceTable, recipe: Recipe, *, max_rows: int = MAX_SAMPL
 
 
 def replay(recipe: Recipe, sample: RecipeSample) -> list[str]:
-    """Differences between what the recipe produces from its sample now and what was recorded (empty = pass). A
-    currency found where the sample recorded none is no difference: samples saved before it was read stay valid."""
     run = apply_recipe([SourceTable(page=1, index=1, header=sample.header, rows=sample.rows)], recipe)
     got = sample_rows(run.normalised.transactions) if run else []
     if len(got) != len(sample.expected):

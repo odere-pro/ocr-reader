@@ -1,5 +1,3 @@
-"""The ``parse`` command: a table of results, or one statement as clean JSON or CSV on stdout (``--format``)."""
-
 from __future__ import annotations
 
 import re
@@ -25,7 +23,6 @@ cli = typer.Typer()
 
 MAX_REASONS = 30
 REASONS_PER_FILE = 5
-# C0 and C1 controls and DEL, except tab and newline: file names and document text must not drive the terminal.
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
@@ -59,7 +56,6 @@ def printable(text: str) -> str:
 
 
 def write_out(text: str) -> None:
-    """Exact text into a pipe or file (``typer.echo`` would strip ANSI); control characters dropped on a terminal."""
     sys.stdout.write(printable(text) if sys.stdout.isatty() else text)
 
 
@@ -96,8 +92,6 @@ def _row(name: str, r: ParseResult) -> list[str]:
 
 @dataclass(frozen=True)
 class _Outcome:
-    """What is kept of a parsed file until the folder ends: never its report or CSV."""
-
     row: list[str]
     reasons: list[str]
     status: str
@@ -109,7 +103,6 @@ def _outcome(name: str, r: ParseResult) -> _Outcome:
 
 
 def _doing(name: str, stage: str = "", done: float = 0.0) -> Text:
-    """The spinner's text: the file, its stage and, once part of the stage is done, how much."""
     return Text(f"{printable(name)}: {stage}{f' {done:.0%}' if done else ''} …" if stage else f"{printable(name)} …")
 
 
@@ -117,7 +110,7 @@ def _parse_one(service: Any, request: ParseRequest, name: str, fmt: Format, shar
     with err_console.status(_doing(name)) as status:
         try:
             r = service.parse(request, progress=lambda stage, done: status.update(_doing(name, stage, done)))
-        except ConfigurationError as exc:  # no file can work: the whole command ends
+        except ConfigurationError as exc:
             err_console.print(Text(printable(str(exc))))
             raise typer.Exit(exc.spec.exit_code) from exc
     if fmt is not Format.table:
@@ -138,7 +131,6 @@ def _print_table(outcomes: list[_Outcome], out_dir: Path) -> None:
 
 
 def _print_one(name: str, r: ParseResult, fmt: Format) -> None:
-    """The report or CSV alone on stdout (nothing for a failed run); the reasons go to stderr."""
     for line in _reasons(name, r):
         err_console.print(Text(printable(line)))
     if r.metadata.status != "failed":
@@ -154,7 +146,13 @@ def _exit_code(outcomes: list[_Outcome]) -> int:
     return 2 if any(o.status == "needs_review" for o in outcomes) else 0
 
 
-@cli.command()
+@cli.command(
+    help=(
+        "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need "
+        "review, 1 = failed.\n"
+        "A single failed file exits with its ERROR_SPECS exit code."
+    )
+)
 def parse(
     input: Annotated[Path, typer.Argument(exists=True, help="Statement file, or a folder of them.")],
     out: OutOpt = Path("out"),
@@ -178,8 +176,6 @@ def parse(
     share_run: share.ShareOpt = False,
     m1: M1Opt = False,
 ) -> None:
-    """Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need review, 1 = failed.
-    A single failed file exits with its ERROR_SPECS exit code."""
     from ocr_reader import ParseRequest, build_service
 
     if format is not Format.table and input.is_dir():

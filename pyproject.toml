@@ -44,7 +44,6 @@ only-include = ["src"]
 sources = ["src"]
 
 [dependency-groups]
-# What the container images install, locked in uv.lock (Dockerfile). They change no install of the package itself.
 image-worker = [
     "defusedxml>=0.7.1",
     "pdfplumber>=0.11.11",
@@ -61,6 +60,7 @@ image-server = [
     "uvicorn>=0.34.0",
 ]
 dev = [
+    "agentic-dev-kit",
     "fastapi>=0.115.0",
     "mcp[cli]>=1.6.0,<2",
     "pyright>=1.1.414",
@@ -68,8 +68,12 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
     "python-multipart>=0.0.20",
+    "pyyaml>=6.0",
     "ruff>=0.17.6",
 ]
+
+[tool.uv.sources]
+agentic-dev-kit = { git = "https://github.com/odere-pro/agentic-dev-kit", rev = "3bc1f08eead8f240b9c72fd1a50e1b3bcd8f6b56" }
 
 [tool.ruff]
 line-length = 120
@@ -86,24 +90,16 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "securit
 
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]
-"tests/**" = ["S101", "S105", "S106"]  # pytest uses plain assert; test fixtures hold fake passwords and tokens
-# Intentional non-ASCII text: multilingual bank headers/months (Cyrillic, accents), typographic dashes and minus signs in
-# the amounts and dates being parsed, and fixtures that contain them on purpose.
+"tests/**" = ["S101", "S105", "S106"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
-# Needs Docker: runs the docker command, asserts, and holds one-line programs for the containers.
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
 "src/adapters/dashboard/markup.py" = ["RUF001"]
 "tests/test_domain.py" = ["RUF001"]
 "tests/test_recipes.py" = ["RUF001"]
-".claude/skills/**/*_test.py" = ["S101"]  # skill script tests live beside their script
-# Hook scripts guard the Python version before they import; their specs use unittest asserts and run tools.
-".claude/hooks/post_edit_ruff.py" = ["E402", "UP036"]
-".claude/hooks/stop_check.py" = ["E402", "UP036"]
-".claude/hooks/*_test.py" = ["S101", "S603", "S607", "PT009"]
-".claude/hooks/testing/*.py" = ["S101", "S603", "S607", "PT009"]
+".claude/skills/**/*_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", ".claude/skills", ".claude/hooks"]
+testpaths = ["tests", ".claude/skills"]
 python_files = ["test_*.py", "*_test.py"]
 pythonpath = ["."]
 addopts = '-m "not model"'
@@ -111,6 +107,7 @@ markers = [
     "model: runs the real local Ollama model (slow, opt-in via make test-model)",
     "timing: a wall-clock budget; make test runs these alone, after the parallel suite",
     "slow: slower than 1 s, skipped by make test-fast",
+    "req(id): the requirement in docs/requirements.md that the test proves",
 ]
 
 [tool.coverage.run]
@@ -123,7 +120,6 @@ skip_covered = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise NotImplementedError"]
 
 [tool.pyright]
-include = ["src", "tests", "docker", ".claude/skills", ".claude/hooks"]
-extraPaths = [".claude/hooks"]
+include = ["src", "tests", "docker", ".claude/skills"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"

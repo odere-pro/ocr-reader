@@ -1,5 +1,3 @@
-"""A model call already sent stops when its job is cancelled or late: the connection closes and the gate is free."""
-
 from __future__ import annotations
 
 import json
@@ -19,16 +17,13 @@ from application.job_scope import JobScope
 from application.ports import CancelToken, PageImage
 from domain.errors import JobCancelled, JobTimeout
 
-WAIT_S = 10.0  # generous: only a hang may reach it
+WAIT_S = 10.0
 READ_TIMEOUT_S = 60.0
 PAGE = PageImage(number=1, image_png=b"x" * 300_000)
 ANSWER = json.dumps({"message": {"content": "| a |"}, "done_reason": "stop"}).encode()
 
 
 class Server:
-    """A loopback server that reads a model call and answers after ``answer`` is set; ``hung_up`` is set by a client
-    that closes the connection first."""
-
     def __init__(self) -> None:
         self.sock = socket.create_server(("127.0.0.1", 0))
         self.url = f"http://127.0.0.1:{self.sock.getsockname()[1]}"
@@ -54,7 +49,7 @@ class Server:
             length = next(int(x.split(b":")[1]) for x in head.split(b"\r\n") if x.lower().startswith(b"content-length"))
             while len(body) < length:
                 body += conn.recv(65536)
-            if head.startswith(b"POST /api/show "):  # where the model runs, asked before each call
+            if head.startswith(b"POST /api/show "):
                 return conn.sendall(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}")
             self.requests.append(body)
             self.received.set()
@@ -69,7 +64,7 @@ class Server:
                     return self.hung_up.set()
             for chunk in self.chunks:
                 conn.sendall(chunk)
-                time.sleep(0.3)
+                time.sleep(0.3)  # lint-tests: ok the fake server drips chunks to test a slow body
 
 
 @pytest.fixture
@@ -100,6 +95,7 @@ def scope(token: CancelToken, late: threading.Event | None = None) -> JobScope:
     return JobScope(check=check, remaining=lambda: None)
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("shared", [False, True], ids=["own_client", "shared_client"])
 def test_a_cancel_closes_the_call_in_flight(server: Server, shared: bool):
     token, client = CancelToken(), new_http_client(server.url) if shared else None
@@ -108,16 +104,18 @@ def test_a_cancel_closes_the_call_in_flight(server: Server, shared: bool):
     with job_scope.activate(scope(token)), pytest.raises(JobCancelled):
         local.LocalVisionOCR(provider(server, client=client)).transcribe(PAGE, model="m")
     assert time.monotonic() - start < READ_TIMEOUT_S / 2
-    assert server.hung_up.wait(WAIT_S)  # the server sees it and can stop the model
+    assert server.hung_up.wait(WAIT_S)
     assert local._gate._active == 0
 
 
+@pytest.mark.req("REQ-22")
 def test_a_text_call_and_a_passed_deadline_stop_too(server: Server):
     with job_scope.activate(scope(CancelToken(), late=server.received)), pytest.raises(JobTimeout):
         local.LocalLanguageModel(provider(server)).complete_json(model="m", system="s", prompt="p", schema={})
     assert server.hung_up.wait(WAIT_S)
 
 
+@pytest.mark.req("REQ-22")
 def test_a_call_after_an_aborted_one_gets_its_own_answer(server: Server):
     token, client = CancelToken(), provider(server)
     threading.Thread(target=lambda: server.received.wait(WAIT_S) and token.cancel(), daemon=True).start()
@@ -127,15 +125,17 @@ def test_a_call_after_an_aborted_one_gets_its_own_answer(server: Server):
     assert client.vision(model="m", prompt="p", image_png=b"x").text == "| a |"
 
 
+@pytest.mark.req("REQ-22")
 def test_a_slow_answer_in_pieces_is_read_whole(server: Server):
     whole = server.chunks[0]
     server.chunks = [whole[:30], whole[30:60], whole[60:]]
-    threading.Timer(0.8, server.answer.set).start()  # longer than one poll
+    threading.Timer(0.8, server.answer.set).start()
     with job_scope.activate(scope(CancelToken())):
         result = local.LocalVisionOCR(provider(server)).transcribe(PAGE, model="m")
     assert result.markdown == "| a |\n"
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize("in_job", [True, False])
 def test_the_read_timeout_still_holds(server: Server, in_job: bool):
     start = time.monotonic()
@@ -145,6 +145,7 @@ def test_the_read_timeout_still_holds(server: Server, in_job: bool):
     assert time.monotonic() - start >= 0.7
 
 
+@pytest.mark.req("REQ-22")
 def test_the_request_is_the_same_in_and_out_of_a_job(server: Server):
     server.answer.set()
     provider(server).vision(model="m", prompt="p", image_png=PAGE.image_png)

@@ -1,5 +1,3 @@
-"""Short help texts in simple English: 200 characters at most (``tests/test_dashboard_logs.py`` checks it)."""
-
 from __future__ import annotations
 
 MAX_TIP = 200

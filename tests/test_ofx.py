@@ -1,5 +1,3 @@
-"""OFX/QFX reader: SGML (v1, unclosed tags) and XML (v2) ``<STMTTRN>`` → rows, no model, golden CSV."""
-
 from __future__ import annotations
 
 import csv
@@ -9,7 +7,6 @@ import pytest
 
 from adapters.readers.ofx import GRID_HEADER, read_ofx, sniff
 
-# (posted, user date, amount, fitid, name, memo)
 TXNS = [
     ("20260928120000[0:GMT]", "20260927", "-21304.16", "T001", "RÄNTA TESTLÅN", ""),
     ("20260929", "", "150000.00", "T002", "LÖN PROVBOLAGET EXEMPEL AB", "Lön sep"),
@@ -70,6 +67,7 @@ def _to_truth_csv(grid: list[list[str]]) -> str:
     return out.getvalue()
 
 
+@pytest.mark.req("REQ-03")
 def test_sniff_true() -> None:
     assert sniff(build_sgml())
     assert sniff(build_xml())
@@ -77,6 +75,7 @@ def test_sniff_true() -> None:
     assert sniff("OFXHEADER:100\nDATA:OFXSGML".encode("utf-16"))
 
 
+@pytest.mark.req("REQ-03")
 @pytest.mark.parametrize(
     "data",
     [b"", b"%PDF-1.7 <OFX>", b"a,b,c\n1,2,3\n", b"<html><body><table></table></body></html>", b"\x89PNG\r\n\x1a\n"],
@@ -85,10 +84,12 @@ def test_sniff_false(data: bytes) -> None:
     assert not sniff(data)
 
 
+@pytest.mark.req("REQ-03")
 def test_sniff_ignores_ofx_far_into_file() -> None:
     assert not sniff(b"x" * 3000 + b"<OFX>")
 
 
+@pytest.mark.req("REQ-03")
 @pytest.mark.parametrize("build", [build_sgml, build_xml], ids=["sgml", "xml"])
 def test_read_matches_golden_csv(build) -> None:
     grid = read_ofx(build())
@@ -97,19 +98,21 @@ def test_read_matches_golden_csv(build) -> None:
     assert _to_truth_csv(grid) == GOLDEN_CSV
 
 
+@pytest.mark.req("REQ-03")
 def test_sgml_and_xml_agree() -> None:
     assert read_ofx(build_sgml()) == read_ofx(build_xml())
 
 
+@pytest.mark.req("REQ-03")
 def test_currency_override_and_no_transactions() -> None:
     sgml = build_sgml().replace(b"<TRNAMT>-109.00", b"<CURRENCY><CURRATE>1<CURSYM>EUR\n<TRNAMT>-109.00")
-    # a CURRENCY aggregate inside a transaction overrides CURDEF for that row only
     grid = read_ofx(sgml)
     assert [r[GRID_HEADER.index("Currency")] for r in grid[1:]] == ["SEK", "SEK", "EUR"]
     assert read_ofx(b"<OFX><CURDEF>SEK</CURDEF></OFX>") == [GRID_HEADER]
 
 
+@pytest.mark.req("REQ-13")
 def test_malformed_input_never_raises() -> None:
     [header, row] = read_ofx(b"<OFX><STMTTRN><DTPOSTED>x<TRNAMT></STMTTRN></OFX>")
     assert header == GRID_HEADER
-    assert row[0].endswith("unreadable: x")  # kept, so the file needs review
+    assert row[0].endswith("unreadable: x")

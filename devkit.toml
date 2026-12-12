@@ -1,0 +1,43 @@
+[project]
+apps = ["ocr-reader"]
+
+[lints]
+skip = ["cassettes", "samples", "templates", ".claude/worktrees"]
+code_comments = "ban"
+max_module_lines = 350
+max_complexity = 10
+link_checks = ["links", "fences", "commands"]
+
+[commit]
+scope_required = true
+subject_words = 20
+forbid_trailers = ["*"]
+
+[hooks]
+python_fix = true
+stop_check = true
+
+[regcheck]
+regulations = "docs/compliance/regulations.yaml"
+profile = "docs/compliance/regulation-profile.yaml"
+requirements = "docs/requirements.md"
+readme = "README.md"
+answers = "docs/compliance/reg-review.md"
+app_src = "src"
+code_dirs = ["src"]
+allowed_hosts = ["127.0.0.1", "::1", "localhost"]
+gateway_factory = "src/adapters/models/http.py"
+ai_inventory = "docs/compliance/ai-inventory.md"
+output_schema = "src/domain/recipe.py"
+audit = "src/domain/audit.py"
+models = "docs/compliance/models.yaml"
+models_loader = "model_list:load"
+loader_paths = ["src", "tests"]
+eval_dir = "eval"
+
+[imports]
+http_client_exempt_paths = ["src/wiring.py", "src/adapters/container/run.py", "src/adapters/models/check.py"]
+
+[privacy]
+allowed_dirs = []
+allowed_paths = ["tests/fixtures/*", "tests/corpus/*", "tests/cassettes/*", "samples/formats/*", "src/adapters/api/swagger/*"]

@@ -1,5 +1,3 @@
-"""The page that turns the MCP Inspector on and off."""
-
 from __future__ import annotations
 
 from adapters.dashboard.actions import Result, button

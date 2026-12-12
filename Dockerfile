@@ -1,5 +1,3 @@
-# Images: `worker` (stdio, no network), `server` (API with Swagger, MCP, dashboard) and `inspector` (MCP Inspector).
-# Runtime: distroless without a shell or package manager, a standalone CPython, and wheels locked in uv.lock.
 FROM ghcr.io/astral-sh/uv:0.10.10@sha256:cbe0a44ba994e327b8fe7ed72beef1aaa7d2c4c795fd406d1dbf328bacb2f1c5 AS uv
 
 FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS build

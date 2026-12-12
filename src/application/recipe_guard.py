@@ -1,19 +1,14 @@
-"""Deterministic checks on a model-drafted recipe against the sample table it was drafted from."""
-
 from __future__ import annotations
 
 from domain.document import SourceTable
 from domain.recipe import Recipe, to_mapping
 from domain.values import parse_amount
 
-# Fields that cannot be fed from a column with no content in the sample.
 NEEDS_CONTENT = ("booking_date", "debit", "credit")
 NUMERIC = ("amount", "debit", "credit")
 
 
 def guard_recipe(recipe: Recipe | None, tables: list[SourceTable]) -> tuple[Recipe | None, list[str]]:
-    """Return the recipe with constant `extra` columns (the same label in every row, e.g. a button) downgraded to
-    `ignore`, plus problems for booking_date/debit/credit mapped to an empty column."""
     if recipe is None:
         return None, []
     date_sources = {c.source for c in recipe.columns if c.field == "booking_date"}
@@ -23,9 +18,8 @@ def guard_recipe(recipe: Recipe | None, tables: list[SourceTable]) -> tuple[Reci
         if m is None:
             continue
         date_idx = [i for i, label in enumerate(t.header) if label in date_sources]
-        # Footer/summary rows (no booking date) must not count: they blank out label columns.
         dated = [r for r in t.rows if any(i < len(r) and r[i].strip() for i in date_idx)]
-        rows = dated or t.rows  # no dates at all (empty date column): judge on every row
+        rows = dated or t.rows
         for i, label in enumerate(t.header):
             rows_by_source.setdefault(label, []).extend(r[i].strip() if i < len(r) else "" for r in rows)
     problems: list[str] = []

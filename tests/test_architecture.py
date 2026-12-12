@@ -1,9 +1,9 @@
-"""Hexagon rules: the core (domain, application) never depends on adapters or infrastructure."""
-
 from __future__ import annotations
 
 import ast
 from pathlib import Path
+
+import pytest
 
 PKG = Path(__file__).resolve().parents[1] / "src"
 
@@ -15,7 +15,7 @@ FORBIDDEN = {
     "application": ("adapters", "wiring", *INFRASTRUCTURE),
 }
 NO_IO_CALLS = {"open", "print", "input"}
-INTERFACES = ("cli", "api", "mcp", "worker")  # the driving adapters: each is independent of the others
+INTERFACES = ("cli", "api", "mcp", "worker")
 
 
 def imports(path: Path) -> list[str]:
@@ -29,6 +29,7 @@ def imports(path: Path) -> list[str]:
     return out
 
 
+@pytest.mark.req("REQ-28")
 def test_core_does_not_import_adapters():
     bad = []
     for layer, forbidden in FORBIDDEN.items():
@@ -37,6 +38,7 @@ def test_core_does_not_import_adapters():
     assert bad == []
 
 
+@pytest.mark.req("REQ-28")
 def test_domain_does_no_io():
     bad = []
     for f in (PKG / "domain").rglob("*.py"):
@@ -53,6 +55,7 @@ def test_domain_does_no_io():
     assert bad == []
 
 
+@pytest.mark.req("REQ-28")
 def test_runtime_package_has_no_devtools():
     assert not (PKG / "devtools").exists(), "the wheel ships no benchmark or fixture tooling"
     assert not (PKG / "cli.py").exists(), "CLI lives in adapters/cli/"
@@ -67,7 +70,6 @@ def _function_import_lines(path: Path) -> set[int]:
 
 
 def _imported_modules(node: ast.Import | ast.ImportFrom, path: Path) -> list[str]:
-    """Absolute dotted names an import statement can reach (relative imports resolved against the file)."""
     if isinstance(node, ast.Import):
         return [a.name for a in node.names]
     base = node.module or ""
@@ -94,12 +96,8 @@ def _cross_interface(path: Path, own: str, only_top_level: bool) -> list[str]:
     return bad
 
 
+@pytest.mark.req("REQ-28")
 def test_interface_adapters_do_not_import_each_other():
-    """cli, api, mcp and worker are independent: no import among them at module level.
-
-    Imports inside function bodies are exempt here on purpose (serve-mcp lazily imports the MCP adapter so the
-    mcp extra stays optional); the lazy-import test below pins exactly which ones are allowed.
-    """
     bad = []
     for own in INTERFACES:
         for f in (PKG / "adapters" / own).rglob("*.py"):
@@ -107,8 +105,8 @@ def test_interface_adapters_do_not_import_each_other():
     assert bad == []
 
 
+@pytest.mark.req("REQ-28")
 def test_only_cli_may_import_other_interfaces_and_only_lazily():
-    """api, mcp and worker never import a sibling at all (lazy or not); cli may, inside function bodies only."""
     bad = []
     for own in ("api", "mcp", "worker"):
         for f in (PKG / "adapters" / own).rglob("*.py"):

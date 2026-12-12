@@ -1,5 +1,3 @@
-"""``prompt_hash``, ``pages_vlm`` and ``execution_path`` in the report metadata."""
-
 from __future__ import annotations
 
 from dataclasses import replace
@@ -26,17 +24,15 @@ def _page(**kw) -> PageImage:
 
 
 def _hash(**kw) -> str | None:
-    ocr = LocalVisionOCR(_Provider())  # pyright: ignore[reportArgumentType]  # partial fake provider
+    ocr = LocalVisionOCR(_Provider())  # type: ignore
     return ocr.transcribe(_page(**kw.pop("page", {})), model="qwen3.5:latest", **kw).prompt_hash
 
 
 def _ext(method: str) -> PageExtraction:
-    return PageExtraction(page=1, method=method)  # pyright: ignore[reportArgumentType]  # tests pass odd methods
+    return PageExtraction(page=1, method=method)  # type: ignore
 
 
-# ------------------------------------------------------------------ the adapter
-
-
+@pytest.mark.req("REQ-24")
 def test_adapter_returns_a_stable_16_hex_hash():
     h = _hash()
     assert h is not None
@@ -45,6 +41,7 @@ def test_adapter_returns_a_stable_16_hex_hash():
     assert _hash() == h
 
 
+@pytest.mark.req("REQ-24")
 def test_hash_follows_the_templates_actually_used():
     scan = _hash()
     photo = _hash(page={"capture": "photo"})
@@ -53,6 +50,7 @@ def test_hash_follows_the_templates_actually_used():
     assert len({scan, photo, digital, repair}) == 4
 
 
+@pytest.mark.req("REQ-24")
 def test_hash_ignores_page_data_in_the_filled_template():
     a = _hash(page={"text_layer": "A" * 500})
     b = _hash(page={"text_layer": "B" * 500})
@@ -62,6 +60,7 @@ def test_hash_ignores_page_data_in_the_filled_template():
     )
 
 
+@pytest.mark.req("REQ-24")
 def test_hash_includes_the_text_agent_templates(monkeypatch):
     before = _hash()
     monkeypatch.setattr(agents, "MAPPING_SYSTEM", agents.MAPPING_SYSTEM + " changed")
@@ -69,6 +68,7 @@ def test_hash_includes_the_text_agent_templates(monkeypatch):
     assert _hash() != before
 
 
+@pytest.mark.req("REQ-24")
 def test_hash_follows_the_vision_templates(monkeypatch):
     base = prompts.PROFILES["default"]
     edited = replace(base, plain=base.plain + " changed")
@@ -77,15 +77,14 @@ def test_hash_follows_the_vision_templates(monkeypatch):
     assert _hash() != base.prompt_hash(None)
 
 
+@pytest.mark.req("REQ-24")
 def test_the_model_request_is_unchanged():
     system, user = prompts.PROFILES["default"].messages(None)
     assert system == prompts.VISION_SCAN_SYSTEM
     assert user == prompts.VISION_SCAN_USER
 
 
-# ------------------------------------------------------------------ execution_summary
-
-
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize(
     ("methods", "path", "vlm"),
     [
@@ -100,20 +99,20 @@ def test_execution_summary(methods, path, vlm):
     assert execution_summary([_ext(m) for m in methods]) == (path, vlm)
 
 
+@pytest.mark.req("REQ-24")
 def test_old_reports_still_load():
     m = ModelsInfo.model_validate({"model": "m", "used": [], "calls": 0})
     assert (m.prompt_hash, m.pages_vlm, m.execution_path) == (None, 0, None)
 
 
-# ------------------------------------------------------------------ the pipeline
-
-
+@pytest.mark.req("REQ-24")
 def test_digital_pdf_is_deterministic():
     svc, _, _ = service(FakeOCR([GOOD_MD]), FakeLLM([]))
     m = svc.parse(req("s.pdf", statement_pdf())).metadata.models
     assert (m.execution_path, m.pages_vlm, m.prompt_hash) == ("deterministic", 0, None)
 
 
+@pytest.mark.req("REQ-24")
 def test_photo_is_vlm_and_carries_the_adapter_hash():
     class Hashed(FakeOCR):
         def transcribe(self, page: PageImage, *, model: str, repair_context=None) -> OCRResult:
@@ -125,12 +124,14 @@ def test_photo_is_vlm_and_carries_the_adapter_hash():
     assert (m.execution_path, m.pages_vlm, m.prompt_hash) == ("vlm", 1, "abcd1234abcd1234")
 
 
+@pytest.mark.req("REQ-24")
 def test_scan_without_adapter_hash_leaves_it_empty():
     svc, _, _ = service(FakeOCR([GOOD_MD]), FakeLLM([]))
     m = svc.parse(req("scan.pdf", scan_pdf())).metadata.models
     assert (m.execution_path, m.pages_vlm, m.prompt_hash) == ("vlm", 1, None)
 
 
+@pytest.mark.req("REQ-24")
 def test_distinct_page_hashes_combine_order_independently():
     a, b = ModelsInfo(), ModelsInfo()
     for x in ("1111111111111111", "2222222222222222", "1111111111111111"):
@@ -144,8 +145,8 @@ def test_distinct_page_hashes_combine_order_independently():
     assert single.prompt_hash == "1111111111111111"
 
 
+@pytest.mark.req("REQ-24")
 def test_hash_selection_matches_the_request_selection():
-    """prompt_hash hashes the system template that ``messages`` sends, for every route."""
     prof, text = prompts.PROFILES["default"], prompts.text_agent_templates()
     routes = [
         ({}, prompts.VISION_SCAN_SYSTEM, prof.plain),

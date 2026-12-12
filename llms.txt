@@ -2,7 +2,7 @@
 
 > Local-first bank statement parser: CSV, TXT, Excel/XLSX, ODS, SpreadsheetML/HTML-XLS, PDF, photos, MT940, OFX and CAMT.053 to one standard schema (CLI, API, MCP).
 
-ocr-reader turns one bank file into a `StatementReport` (schema 3.0), a formula-safe CSV and run metadata. It runs offline: structured files never call a model, and scans or photos use one local model on loopback. Python 3.12, ports and adapters (`domain` <- `application` <- `adapters`), one composition root in `src/wiring.py`.
+ocr-reader turns one bank file into a `StatementReport` (schema 3.1), a formula-safe CSV and run metadata. It runs offline: structured files never call a model, and scans or photos use one local model on loopback. Python 3.12, ports and adapters (`domain` <- `application` <- `adapters`), one composition root in `src/wiring.py`.
 
 Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent must follow before it edits code.
 
@@ -24,8 +24,12 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 ## Operation and rules
 
 - [docs/models.md](docs/models.md): local model setup and settings
+- [docs/configuration.md](docs/configuration.md): every `ocr-reader.toml` key with its default
+- [docs/make-targets.md](docs/make-targets.md): every `make` target and the facts behind it
 - [docs/security.md](docs/security.md): local-only rules and input limits
 - [docs/limits.md](docs/limits.md): every limit and access rule with the test that holds it
+- [docs/requirements.md](docs/requirements.md): requirement IDs that each test carries
+- [docs/glossary.md](docs/glossary.md): the abbreviations the docs use
 - [docs/STYLE.md](docs/STYLE.md): writing rules for every Markdown file
 
 ## Code rules by layer
