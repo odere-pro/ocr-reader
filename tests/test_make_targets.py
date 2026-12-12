@@ -1,5 +1,3 @@
-"""The Makefile exposes a fast test loop and no benchmark target."""
-
 import re
 import shutil
 import subprocess
@@ -50,9 +48,7 @@ def test_test_skills_runs_the_skill_tests(args: tuple[str, ...], path: str) -> N
 
 
 CORE_COV_MIN = 90
-"""Domain + application."""
 ADAPTER_COV_MIN = 92
-"""Adapters, security.py, wiring.py, ocr_reader.py; measured 94."""
 
 
 @pytest.mark.req("REQ-28")
@@ -66,7 +62,6 @@ def test_coverage_gates_are_two_separate_thresholds() -> None:
 
 @pytest.mark.req("REQ-28")
 def test_pyproject_measures_all_of_src_and_sets_no_single_gate() -> None:
-    """A bare `pytest --cov` must not gate on a blended total."""
     cfg = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["coverage"]
     assert cfg["run"]["source"] == ["src"]
     assert "fail_under" not in cfg["report"]

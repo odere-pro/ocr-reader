@@ -1,9 +1,3 @@
-"""Non-blocking run-store decorator: one writer thread drains a bounded queue into a ``SqliteRunStore``.
-
-The lock guards the counters and the closed flag. Telemetry must never kill the writer. The stop marker blocks
-only while the writer drains a full queue.
-"""
-
 from __future__ import annotations
 
 import copy
@@ -22,13 +16,6 @@ _log = logging.getLogger("ocr_reader")
 
 
 class AsyncRunStore:
-    """Non-blocking ``EventSink`` + ``RunRecorder`` decorator: one writer thread drains a bounded queue into ``inner``.
-
-    A locked database (dashboard, second process) stalls only the writer thread, never a parse. When the queue is
-    full, or the store is closed, the item is dropped; write errors count in ``failed``.
-    ``close`` flushes everything queued, then closes ``inner``.
-    """
-
     def __init__(self, inner: SqliteRunStore, *, maxsize: int = 1000) -> None:
         self.inner = inner
         self.failed = 0
@@ -40,7 +27,6 @@ class AsyncRunStore:
 
     @property
     def _conn(self) -> sqlite3.Connection:
-        """The wrapped store's connection (lifecycle tests check it is closed)."""
         return self.inner._conn
 
     def _run(self) -> None:
@@ -57,7 +43,6 @@ class AsyncRunStore:
         self._q.task_done()
 
     def flush(self) -> None:
-        """Block until every queued write is committed. Readers call this so a finished run is always visible."""
         self._q.join()
 
     def _put(self, fn: Any, *args: Any, **kwargs: Any) -> None:
@@ -76,7 +61,6 @@ class AsyncRunStore:
         self._put(self.inner.record_run, copy.deepcopy(meta))
 
     def add_run(self, meta: dict[str, Any]) -> bool:
-        """Written at once, after what is queued: the caller is told whether it was stored."""
         self.flush()
         return self.inner.add_run(meta)
 

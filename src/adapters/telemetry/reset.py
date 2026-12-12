@@ -1,10 +1,3 @@
-"""Delete the log from the run database and its files. Events of running jobs stay, so they can still be followed.
-
-A job counts as running while its last event is younger than ``STALLED_S``.
-
-The code opens and closes each transaction itself.
-"""
-
 from __future__ import annotations
 
 import os
@@ -22,8 +15,6 @@ from domain.errors import StorageFailed
 
 
 class SqliteLogResetter:
-    """``LogResetter``. ``flush`` drains an async writer first; the files are emptied, not removed."""
-
     def __init__(
         self,
         path: Path,
@@ -61,8 +52,6 @@ class SqliteLogResetter:
 
 
 def _wipe(conn: sqlite3.Connection) -> bool:
-    """Rewrite the database without its free space, and empty the write-ahead file. False when a reader is in the way:
-    the rows are gone, their bytes stay until they are written over."""
     try:
         conn.execute("VACUUM")
         busy = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
@@ -75,7 +64,7 @@ def _delete_rows(conn: sqlite3.Connection, scope: Scope) -> LogReset:
     running = running_ids(conn, datetime.now(UTC))
     marks = ", ".join("?" * len(running))
     events = conn.execute(
-        f"DELETE FROM events WHERE run_id IS NULL OR run_id NOT IN ({marks})",  # noqa: S608  # only marks; values are bound
+        f"DELETE FROM events WHERE run_id IS NULL OR run_id NOT IN ({marks})",  # noqa: S608
         running,
     ).rowcount
     if scope != "all":

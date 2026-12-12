@@ -1,16 +1,3 @@
-"""SWIFT MT940 → ``Document``: ``:60F:`` opening, ``:61:``/``:86:`` entries, ``:62F:`` closing. No model calls.
-
-Amounts are digits and a decimal comma, bounded, with nothing behind them that could be more of the number. A
-broken tag is an entry or balance that would read as free text. What may follow a broken tag, with blanks
-removed, is a value cut short, the start of a date, or an amount. A reversal of a credit takes money out
-again. A reversal of a debit gives it back. A day that is not on the calendar is a value error. The message
-state tracks: unclear means two accounts or two currencies in one message. Open means an opening balance was
-read and no closing one since. ``pending`` is the last :61: row, waiting for its :86: details. ``running`` is
-opening plus entries, only to word the mismatch warning. A :86: below a balance is about the statement. A row
-with no amount stays as text that is no date and no number, so the gates refuse it. When balances exist, :62F:
-is mandatory, so a missing one means the message is cut off.
-"""
-
 from __future__ import annotations
 
 import re
@@ -50,7 +37,6 @@ def _tag_present(text: str, *tags: str) -> bool:
 
 
 def sniff(data: bytes) -> bool:
-    """True for SWIFT MT940 text: ``:20:`` and ``:25:`` plus an opening balance or an entry, each at line start."""
     if not data:
         return False
     try:
@@ -90,7 +76,6 @@ def _balance(field: str) -> tuple[Decimal, str] | None:
 
 
 def _fields(block: list[str]) -> list[tuple[str, list[str]]]:
-    """Tag blocks of one statement: continuation lines (no leading ``:tag:``) belong to the previous tag."""
     out: list[tuple[str, list[str]]] = []
     for line in block:
         m = _TAG_RE.match(line)
@@ -102,14 +87,12 @@ def _fields(block: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def _references(line: str) -> list[str]:
-    """[customer reference, bank reference] behind the amount: ``NTRFcustomer//bank``; ``NONREF`` says there is none."""
     m = _REFERENCES_RE.search(line)
     found = (m.group(1), m.group(2) or "") if m else ("", "")
     return ["" if ref.strip() == "NONREF" else ref.strip() for ref in found]
 
 
 def _read_entry(line: str) -> tuple[str, str, Decimal | None]:
-    """(booking date, value date, signed amount) of a ``:61:`` line; no amount when any of them cannot be read."""
     m = _ENTRY_RE.match(line)
     try:
         if m:
@@ -122,7 +105,6 @@ def _read_entry(line: str) -> tuple[str, str, Decimal | None]:
 
 
 def _is_broken_tag(tag: str, line: str) -> bool:
-    """A line below ``tag`` that may be an entry or balance. Only a ``:86:`` holds free text, such as "61:2 bar"."""
     m = _BROKEN_TAG_RE.match(line)
     if m is None or tag != "86" or line.lstrip().startswith(":"):
         return m is not None
@@ -130,8 +112,6 @@ def _is_broken_tag(tag: str, line: str) -> bool:
 
 
 class _Statement:
-    """One statement's fields folded into preamble lines, entry rows and warnings."""
-
     def __init__(self) -> None:
         self.warnings: list[str] = []
         self.preamble: list[str] = []
@@ -165,7 +145,6 @@ class _Statement:
             self._closing(first)
 
     def _account(self, first: str) -> None:
-        """``BIC/account``: the bank is no part of the account. Nothing after the slash is no account."""
         bank, slash, rest = first.partition("/")
         bic = bic_code(bank) if slash else None
         account = account_key(rest if bic else first) if not slash or account_key(rest) else None
@@ -223,8 +202,6 @@ class _Statement:
         self.preamble.append(f"closing balance: {money_text(self.closing)} {bal[1]}")
 
     def finish(self) -> None:
-        """Printed-balance lines in the shape the normaliser reads as the statement's opening and closing, not as
-        transactions: opening + sum(entries) is then checked against the stated :62F:, never a computed balance."""
         if not self.rows:
             if self.opening is not None and self.closing is not None and self.opening != self.closing:
                 self.warnings.append("balance moved without entries")

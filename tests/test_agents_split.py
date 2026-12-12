@@ -1,5 +1,3 @@
-"""Agents.py is split (line caps) and the old import paths keep working."""
-
 from pathlib import Path
 
 import pytest

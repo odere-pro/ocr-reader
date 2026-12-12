@@ -1,8 +1,3 @@
-"""``ocr_cross_read``. A page the model reads from its image alone is read a second time in
-zoomed bands (about twice the glyph size); rows are aligned on (booking date, amount, balance) and any disagreement on
-dates, description, counterparty or reference (and on money when the balance chain does not verify it) fails the gate,
-so a misread cell can never end as a plain ``ok``."""
-
 from __future__ import annotations
 
 import io
@@ -28,13 +23,10 @@ CIRCLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRCLE K 4711")
 _ROWS = GOOD_MD.split("|---:|\n", 1)[1].splitlines(keepends=True)
 TOP_BAND = GOOD_MD.split("|---:|\n", 1)[0] + "|---:|\n" + "".join(_ROWS[:2])
 BOTTOM_BAND = "| " + _ROWS[1].strip()[2:] + "\n|---|---|---|---:|---:|\n" + _ROWS[2]
-"""No printed header."""
 
 
 @dataclass
 class TagOCR(FakeOCR):
-    """``FakeOCR`` that also records the rendering tag of each call."""
-
     tags: list[str] | None = None
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: object = None) -> OCRResult:
@@ -48,9 +40,6 @@ def _gate(r):  # type: ignore[no-untyped-def]
 
 @pytest.mark.req("REQ-05")
 def test_two_agreeing_readings_pass_and_the_second_is_a_zoomed_rendering():
-    """A small page reaches the zoom whole: one band. A larger bitmap than the first
-    reading.
-    """
     ocr = TagOCR([GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -66,11 +55,6 @@ def test_two_agreeing_readings_pass_and_the_second_is_a_zoomed_rendering():
 
 @pytest.mark.req("REQ-05")
 def test_an_a4_page_is_read_in_two_overlapping_bands_and_rows_align_across_them():
-    """The second band starts below the table header: the model turns its first data row into a header, which goes
-    back into the table; the row both bands hold is matched once.
-
-    The normal read at 200 dpi: an A4 page needs two bands for twice the glyph size.
-    """
     ocr = TagOCR([GOOD_MD, TOP_BAND, BOTTOM_BAND])
     svc, _, _ = service(ocr)
     svc.reader = FileReader()
@@ -84,7 +68,6 @@ def test_an_a4_page_is_read_in_two_overlapping_bands_and_rows_align_across_them(
 
 @pytest.mark.req("REQ-11")
 def test_a_misread_description_is_never_a_plain_ok():
-    """The measured case: one rendering reads the fictional "CIRKLE K", the other the real brand "CIRCLE K"."""
     for script in ([CIRCLE_MD, CIRKLE_MD], [CIRKLE_MD, CIRCLE_MD]):
         svc, _, _ = service(FakeOCR(script))
         r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -98,7 +81,6 @@ def test_a_misread_description_is_never_a_plain_ok():
 
 @pytest.mark.req("REQ-05")
 def test_a_value_date_off_by_one_fails():
-    """Voted, still fails."""
     other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 |", "| 2026-09-29 | 2026-09-27 |")
     svc, _, _ = service(FakeOCR([GOOD_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -108,7 +90,6 @@ def test_a_value_date_off_by_one_fails():
 
 @pytest.mark.req("REQ-05")
 def test_money_is_left_out_when_the_balance_chain_verifies_it():
-    """Breaks its own chain; the kept reading's chain holds."""
     other = GOOD_MD.replace("-109,00", "-190,00")
     svc, _, _ = service(FakeOCR([GOOD_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -118,7 +99,6 @@ def test_money_is_left_out_when_the_balance_chain_verifies_it():
 
 @pytest.mark.req("REQ-05")
 def test_money_is_compared_when_no_balance_chain_verifies_it():
-    """Money is part of the alignment key."""
     other = NO_BALANCE_MD.replace("-109,00", "-190,00")
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -148,7 +128,6 @@ def test_no_zoomed_reading_fails_the_gate():
 
 @pytest.mark.req("REQ-05")
 def test_a_photo_is_read_in_zoomed_bands_from_its_own_pixels():
-    """205 dpi-equivalent: can end ok. The tie: one rescaled reading."""
     ocr = TagOCR([CIRKLE_MD, CIRCLE_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("p.jpg", corpus_file("photo_2400px.jpg")[1]))
@@ -160,7 +139,6 @@ def test_a_photo_is_read_in_zoomed_bands_from_its_own_pixels():
 
 @pytest.mark.req("REQ-05")
 def test_a_photo_below_120_dpi_is_not_zoomed():
-    """A 68 dpi photo fails input_quality whatever its readings say; its bands would only cost calls."""
     ocr = TagOCR([CIRKLE_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("p.jpg", corpus_file("photo_800px.jpg")[1]))
@@ -171,8 +149,6 @@ def test_a_photo_below_120_dpi_is_not_zoomed():
 
 @pytest.mark.req("REQ-05")
 def test_a_clean_300_dpi_page_whose_chain_verifies_is_still_zoomed():
-    """The measured case: the 300 dpi scan's chain verifies, yet its full-page reading says "CIRCLE K".
-    Skipping the zoom on a verified page would make that a silent ``ok``."""
     ocr = TagOCR([CIRCLE_MD, CIRKLE_MD, CIRKLE_MD])
     svc, _, _ = service(ocr)
     svc.reader = FileReader()
@@ -185,7 +161,6 @@ def test_a_clean_300_dpi_page_whose_chain_verifies_is_still_zoomed():
 
 @pytest.mark.req("REQ-05")
 def test_a_retry_is_not_the_second_reading():
-    """The page-check retry reads the same scale; the zoomed reading still runs and is what is compared."""
     ocr = TagOCR([RAGGED_MD, GOOD_MD, GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -219,7 +194,6 @@ C = ["2026-03-08", "ÅNGSTRÖM", "-100,00", "4 400,00"]
 
 @pytest.mark.req("REQ-05")
 def test_zoom_diffs_align_on_keys_and_forgive_only_whitespace():
-    """B in both bands. Aligned by key, not by order."""
     first = table(A, B, C)
     same = [table(["2026-03-06", "CIRKLE K 4711 ", "-1000,00", "5000,00"], B), table(B, C)]
     assert zoom_diffs(first, same, MAPPING, ("amount", *TEXT_FIELDS)) == []
@@ -234,7 +208,6 @@ def test_zoom_diffs_align_on_keys_and_forgive_only_whitespace():
 
 @pytest.mark.req("REQ-05")
 def test_zoom_diffs_loose_alignment_only_when_the_chain_verifies_money():
-    """A band that misreads an amount still aligns on date and balance when money is not compared."""
     band = [table(["2026-03-06", "CIRKLE K 4711", "-1 900,00", "5 000,00"])]
     assert zoom_diffs(table(A), band, MAPPING, TEXT_FIELDS) == []
     strict = zoom_diffs(table(A), band, MAPPING, ("amount", *TEXT_FIELDS))
@@ -260,7 +233,6 @@ def test_band_tables_put_a_data_row_made_header_back():
 
 
 def _lines_image() -> Image.Image:
-    """A text line: 14 px ink, 16 px gap."""
     img = Image.new("RGB", (1240, 1754), "white")
     draw = ImageDraw.Draw(img)
     for y in range(40, 1700, 30):
@@ -270,7 +242,6 @@ def _lines_image() -> Image.Image:
 
 @pytest.mark.req("REQ-05")
 def test_band_edges_overlap_and_fall_between_text_lines():
-    """About 8% overlap."""
     img = _lines_image()
     (_, t0, _, b0), (_, t1, _, b1) = band_boxes(img, 2)
     assert (t0, b1) == (0, img.height)
@@ -282,9 +253,6 @@ def test_band_edges_overlap_and_fall_between_text_lines():
 
 @pytest.mark.req("REQ-05")
 def test_zoomed_bands_reach_the_budget_and_double_the_glyph_size():
-    """Glyphs about twice the size of a 2000 px full-page read (1.14x the source). The
-    whole page reaches 2x.
-    """
     budget = pixel_budget(8192)
     pngs = zoom_bands(_lines_image(), normal_side=2000, max_pixels=budget)
     assert len(pngs) == 2
@@ -297,7 +265,6 @@ def test_zoomed_bands_reach_the_budget_and_double_the_glyph_size():
 
 @pytest.mark.req("REQ-05")
 def test_render_bands_of_a_format_without_a_bitmap_is_empty():
-    """A page with no scan: 300 dpi source."""
     assert FileReader().render_bands(b"a;b\n1;2\n", "x.csv", 1) == []
     assert FileReader().render_bands(corpus_file("photo_800px.jpg")[1], "p.jpg", 2) == []
     assert len(FileReader().render_bands(statement_pdf(), "s.pdf", 1)) == 2

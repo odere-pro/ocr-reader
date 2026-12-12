@@ -1,5 +1,3 @@
-"""The idempotency key covers tool version and effective model; every run gets a trace_id."""
-
 from __future__ import annotations
 
 import pytest

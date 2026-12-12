@@ -1,5 +1,3 @@
-"""Currencies with more than two decimals keep every digit through normalise, CSV export and recipe samples."""
-
 from decimal import Decimal
 
 import pytest

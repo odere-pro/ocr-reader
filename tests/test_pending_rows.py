@@ -1,5 +1,3 @@
-"""Rows not booked yet whose printed balances continue the booked chain: proven, so they alone never need review."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -82,7 +80,6 @@ def test_a_broken_booked_chain_proves_no_pending_row():
     ],
 )
 def test_the_value_dates_do_not_decide(rows: list[str]):
-    """A pending card purchase may be older than an instant transfer that is booked already."""
     assert outcome("hb.csv", _text(rows)) == ("ok", [])
 
 

@@ -1,5 +1,3 @@
-"""`parse` maps a single-file failure to the ``ERROR_SPECS`` exit code, as `inspect` and `validate` do."""
-
 from __future__ import annotations
 
 from pathlib import Path

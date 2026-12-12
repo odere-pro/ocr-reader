@@ -1,5 +1,3 @@
-"""Schema 3.0: a bank file with several accounts gives one result per account, only when every page names its own."""
-
 from __future__ import annotations
 
 import csv
@@ -352,7 +350,6 @@ def test_an_account_without_a_letter_or_digit_is_unknown(written: str) -> None:
 
 @pytest.mark.req("REQ-10")
 def test_an_empty_account_of_another_format_is_unknown() -> None:
-    """It has a BANKID."""
     camt = camt_doc(ONE.replace(f"<IBAN>{IBAN_A}</IBAN>", "<Othr><Id>--</Id></Othr>"))
     data = _ofx(("STMTRS", "-", "SEK", "-1.00"))
     for name, content in (("a.xml", camt), ("a.ofx", data)):

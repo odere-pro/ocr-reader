@@ -1,5 +1,3 @@
-"""The dashboard's config page, its links, and its three guarded actions."""
-
 from __future__ import annotations
 
 import http.client
@@ -49,8 +47,6 @@ class FakeSwitch:
 
 
 class Page:
-    """A dashboard over HTTP."""
-
     def __init__(self, port: int) -> None:
         self.port, self.host = port, f"127.0.0.1:{port}"
 
@@ -241,7 +237,7 @@ def test_the_open_link_is_there_only_while_it_is_on(ui: Page, switch: FakeSwitch
 def test_the_navigation_opens_the_inspector_when_it_is_on_else_its_page(ui: Page, switch: FakeSwitch):
     assert "Turn on" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]
     switch.now = "starting"
-    assert "http-equiv=refresh" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]  # then it opens
+    assert "http-equiv=refresh" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]
     switch.now = "on"
     reply = ui.send("GET", "/inspector/open?url=http://evil.example", Host="localhost:1")
     assert (reply.status, reply.headers["Location"]) == (302, "http://127.0.0.1:6274/")
@@ -342,7 +338,6 @@ def test_a_post_that_is_too_large_or_odd_is_refused(ui: Page, switch: FakeSwitch
 
 @pytest.mark.req("REQ-26")
 def test_every_page_has_the_security_headers(ui: Page):
-    """The value no-referrer would send "Origin: null", so the policy is same-origin."""
     for reply in (ui.send("GET", "/"), ui.send("GET", "/swagger"), ui.send("GET", "/config"), ui.post("/inspector/on")):
         for name, value in SECURITY_HEADERS.items():
             assert reply.headers[name] == value
@@ -441,7 +436,6 @@ def test_a_planted_link_or_pipe_is_not_followed(tmp_path: Path):
 
 @pytest.mark.req("REQ-26")
 def test_a_click_is_forgotten_when_the_service_restarts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """The state still shows the failure of the start before."""
     switch = FileSwitch(tmp_path)
     switch.turn_on()
     status(tmp_path, '{"state": "failed"}')

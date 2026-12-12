@@ -1,5 +1,3 @@
-"""The README frontmatter and llms.txt are the index other agents read: they must parse and point at real files."""
-
 from __future__ import annotations
 
 import re

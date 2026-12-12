@@ -1,5 +1,3 @@
-"""What the place of a printed balance line proves: the sign of the oldest row and the direction of one day's rows."""
-
 from decimal import Decimal
 
 import pytest

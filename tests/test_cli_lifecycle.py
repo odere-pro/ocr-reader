@@ -1,5 +1,3 @@
-"""Every CLI command closes the service it builds, so the queued run row is in the DB before the process exits."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -20,7 +18,6 @@ from .test_cli import CSV
 
 @pytest.fixture
 def built(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
-    """Every service the CLI builds."""
     services: list[Any] = []
     real = ocr_reader.build_service
 
@@ -33,7 +30,6 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
 
 
 def run(tmp_path: Path, *args: str) -> Any:
-    """The rebuild command needs the raw config file."""
     cfg = tmp_path / "c.toml"
     cfg.write_text(f'recipes_dir = "{tmp_path / "recipes"}"\nkeep_files = "always"\n')
     return CliRunner().invoke(cli_app, [*args, "--out", str(tmp_path / "out"), "-c", str(cfg)])

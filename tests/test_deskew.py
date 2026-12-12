@@ -1,5 +1,3 @@
-"""Projection-profile deskew: tilt is estimated within 0.3° and removed; level pages are untouched."""
-
 from __future__ import annotations
 
 import io
@@ -15,7 +13,6 @@ TOL = 0.3
 
 
 def _page(tilt: float = 0.0) -> Image.Image:
-    """A statement-like page of text lines (word blocks), turned by ``tilt`` degrees counter-clockwise."""
     img = Image.new("RGB", (1240, 1754), "white")
     draw = ImageDraw.Draw(img)
     for row in range(40):
@@ -81,14 +78,12 @@ def _upright(name: str) -> Image.Image:
 
 @pytest.mark.req("REQ-05")
 def test_corpus_photos_are_tilted_one_to_two_degrees_and_agree() -> None:
-    """One generator tilt, whatever the size or EXIF turn."""
     angles = [estimate_skew(_upright(name)) for name in PHOTOS]
     assert all(1.0 <= abs(a) <= 2.0 for a in angles), angles
     assert max(angles) - min(angles) <= TOL, angles
 
 
 def _render(name: str, scale: float = 2.0) -> Image.Image:
-    """Pdfium accepts a float scale."""
     import pypdfium2 as pdfium
 
     pdf = pdfium.PdfDocument(str(CORPUS / name))

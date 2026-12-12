@@ -43,7 +43,6 @@ from domain.values import (
     ],
 )
 def test_infer_date_format(values, expected):
-    """28 > 12 forces month-first."""
     assert infer_date_format(values) == expected
 
 
@@ -55,9 +54,6 @@ def test_date_probe_tolerates_leading_non_date_rows():
 
 @pytest.mark.req("REQ-08")
 def test_ambiguous_dates_prefer_small_span_then_day_first():
-    """01/02 .. 03/02: day-first gives 1-3 Feb (span 2 days); month-first gives Jan 2 - Mar
-    2.
-    """
     assert infer_date_format(["01/02/2026", "02/02/2026", "03/02/2026"]) == "%d/%m/%Y"
     assert infer_date_format(["02/01/2026", "02/02/2026"], day_first=False) == "%m/%d/%Y"
 
@@ -74,7 +70,6 @@ def test_ambiguous_dates_prefer_small_span_then_day_first():
     ],
 )
 def test_infer_decimal_mark(values, expected):
-    """Thousands groups only → decimal is '.'."""
     assert infer_decimal_mark(values) == expected
 
 
@@ -118,7 +113,6 @@ def test_alias_mapping_handelsbanken_with_category_extra():
 
 @pytest.mark.req("REQ-08")
 def test_alias_mapping_languages_and_valuta():
-    """Lone transaction date → booking date."""
     m = _alias(["Bokføringsdato", "Forklaring", "Ut", "Inn", "Saldo", "Valuta"])
     assert m.targets == ["booking_date", "description", "debit", "credit", "balance", "currency"]
     assert m.sign_convention == "debit_credit"
@@ -278,7 +272,6 @@ def test_unsigned_amounts_get_sign_from_balance():
 
 @pytest.mark.req("REQ-08")
 def test_extra_columns_parse_errors_and_stable_ids():
-    """Same date/amount/text twice → occurrence number keeps them apart."""
     header = ["Reskontradatum", "Text", "Belopp", "Saldo", "Verifikationsnr", "Kategori"]
     rows = [
         ["2026-10-01", "ICA", "-10,00", "90,00", "V1", "Groceries"],
@@ -429,7 +422,6 @@ from domain.mapping import edit_distance  # noqa: E402
 
 @pytest.mark.req("REQ-08")
 def test_header_typos_from_ocr_still_map():
-    """Short or unrelated words are not "typos"."""
     m = _alias(["Reskontratum", "Transaktlonsdatum", "Text", "Belop", "Saldo"])
     assert m.targets == ["booking_date", "value_date", "description", "amount", "balance"]
     assert _alias(["Datum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]).targets[:2] == [
@@ -457,7 +449,6 @@ def test_printed_bank_name_overrules_column_evidence():
 
 @pytest.mark.req("REQ-08")
 def test_statement_period_parsing():
-    """End before start."""
     assert statement_period("Period: 2026-09-28 – 2026-11-27") == (date(2026, 9, 28), date(2026, 11, 27))
     assert statement_period("Periode: 28.09.2026 – 05.10.2026") == (date(2026, 9, 28), date(2026, 10, 5))
     assert statement_period("Period: 26-09-28 – 26-11-27") == (date(2026, 9, 28), date(2026, 11, 27))
@@ -467,7 +458,6 @@ def test_statement_period_parsing():
 
 @pytest.mark.req("REQ-11")
 def test_date_check_flags_what_the_balance_chain_cannot():
-    """Amounts are fine: only the dates are wrong."""
     header = ["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]
     rows = [
         ["2026-09-28", "2026-09-28", "A", "-1,00", "99,00"],

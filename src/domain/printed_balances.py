@@ -1,5 +1,3 @@
-"""Printed opening and closing lines of a statement, settled by its running balance. Pure."""
-
 from __future__ import annotations
 
 import itertools
@@ -15,16 +13,12 @@ PRINTED_BALANCES = "printed_balances"
 
 
 def lines_newest_first(rows: list[_Row], out: Normalised) -> bool:
-    """Whether the lines stand around the source rows as in a newest-first file: closing above, opening below. Only the
-    places count: a direction chosen to fit the values could hide a printed balance that the rows contradict."""
     opens, closes = {at for at, _ in out.opening_lines}, {at for at, _ in out.closing_lines}
     n = len(rows)
     return n in opens and 0 not in opens and 0 in closes and n not in closes
 
 
 def settle_printed(rows: list[_Row], out: Normalised) -> None:
-    """Pages repeat balance lines (carried forward), so of the lines printed, the one the oldest or newest row proves is
-    the statement's. Without a running balance nothing proves one: different lines fail the gate."""
     if not rows:
         return
     first, last = rows[0], rows[-1]
@@ -35,15 +29,11 @@ def settle_printed(rows: list[_Row], out: Normalised) -> None:
 
 
 def explaining_openings(rows: list[_Row], out: Normalised) -> set[Decimal]:
-    """The printed openings the oldest of ``rows`` can follow, by a credit or by a debit."""
     first = rows[0]
     return {o for o in out.openings if first.balance is not None and abs(first.balance - o) == first.amount}
 
 
 def opening_start(rows: list[_Row], out: Normalised, *, at_top: bool) -> Decimal | None:
-    """The opening balance to take the sign of the oldest of ``rows`` from; None when the lines prove no one sign.
-    ``at_top``: the source starts with the oldest row. Only a line before the oldest row, or one that is no running
-    balance, can be the statement's opening: any other may be carried over from an earlier page."""
     fits = explaining_openings(rows, out)
     if not fits:
         return out.opening_balance
@@ -55,7 +45,6 @@ def opening_start(rows: list[_Row], out: Normalised, *, at_top: bool) -> Decimal
 
 
 def _lines_add_up(n: Normalised) -> bool:
-    """Whether every line equals the opening plus the rows before its place, and the lines at both ends are used."""
     count = len(n.transactions)
     sums = [Decimal(0), *itertools.accumulate(t.amount for t in n.transactions)]
     descending = n.info.source_order == "descending"
@@ -65,8 +54,6 @@ def _lines_add_up(n: Normalised) -> bool:
 
 
 def printed_balance_gates(n: Normalised) -> list[Gate]:
-    """A failed gate when a printed balance contradicts the running balance of the oldest or newest row, or when no
-    running balance tells which of several lines is the statement's."""
     if not n.transactions:
         return []
     first, last = n.transactions[0], n.transactions[-1]

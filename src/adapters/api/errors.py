@@ -1,8 +1,3 @@
-"""Typed errors to HTTP responses, using ``ERROR_SPECS`` (the one code to status table).
-
-An unexpected error returns a body with no internals.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -24,7 +19,6 @@ def problem(code: str, message: str) -> dict[str, Any]:
 
 
 def problem_response(code: str, message: str, *, body: dict[str, Any] | None = None) -> JSONResponse:
-    """Status and ``Retry-After`` from the spec of ``code``; ``body`` replaces the default ``{"error": ...}``."""
     spec = spec_for(code)
     headers = {"Retry-After": str(spec.retry_after_s)} if spec.retry_after_s else None
     content = body if body is not None else {"error": problem(code, message)}

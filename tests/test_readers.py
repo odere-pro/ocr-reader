@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Readers + domain on every non-OCR format: exact match with ground truth, no model involved (golden tests)."""
 
 from __future__ import annotations
 
@@ -69,7 +68,6 @@ def test_newest_first_export_is_written_oldest_first():
 
 @pytest.mark.req("REQ-02")
 def test_extra_columns_kept_from_xlsx_and_preamble_is_text():
-    """Header on row 6 of the sheet."""
     _got, n, read = run(*corpus_file("statement.xlsx"))
     assert n.transactions[0].extra == {"Verifikationsnr": "V100001"}
     page = read.document.pages[0]
@@ -145,7 +143,6 @@ def test_reader_errors():
 
 
 def _ods_with_mimetype_flags(*, encrypted: bool = False, compress_type: int | None = None) -> bytes:
-    """Patch the method in the local header and the central directory."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr("mimetype", "application/vnd.oasis.opendocument.spreadsheet")
@@ -247,7 +244,6 @@ def test_digital_pdf_reads_exactly_from_text_layer():
 
 @pytest.mark.req("REQ-04")
 def test_layout_helpers_split_and_filter():
-    """Thousands group stays."""
     from adapters.readers.pdf_layout import Cell, _horizontal, _split_at_columns, _split_header
 
     merged = Cell("Saldo Meddelande", 10, 90, [("Saldo", 10, 30), ("Meddelande", 37, 90)])
@@ -318,7 +314,6 @@ def test_frame_side_caps_pixels_and_closes_the_image(monkeypatch):
 
 @pytest.mark.req("REQ-06")
 def test_sniff_zip_total_uncompressed_cap_is_100mb():
-    """Stored (ratio ~1) so only the absolute total-size cap can reject it."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
         zf.writestr("xl/workbook.xml", b"0" * (101 * 1024 * 1024))
@@ -357,7 +352,6 @@ def test_sniff_routes_bank_formats_by_content_not_extension(data, kind):
 @pytest.mark.req("REQ-03")
 @pytest.mark.parametrize(("data", "kind"), [(CAMT_XML, "camt053"), (OFX_SGML, "ofx"), (MT940_TXT, "mt940")])
 def test_bank_formats_read_without_model_into_tables(data, kind):
-    """Dateless opening/closing balance rows frame the entry rows."""
     read = FileReader().read(data, "export.txt")
     assert read.file_type == kind
     [table] = read.document.tables
@@ -379,7 +373,6 @@ def test_ordinary_csv_and_txt_not_misrouted():
 
 @pytest.mark.req("REQ-01")
 def test_fixed_width_single_spaces_never_split_and_minority_overrun_stays_whole():
-    """Overruns the shared gap: 1 of 10 lines."""
     from adapters.readers.text import read_fixed_width
 
     rows = [
@@ -397,7 +390,6 @@ def test_fixed_width_single_spaces_never_split_and_minority_overrun_stays_whole(
 
 @pytest.mark.req("REQ-01")
 def test_fixed_width_one_space_valley_never_splits():
-    """Date | text | amount, no split at "ICA NARA"."""
     from adapters.readers.text import read_fixed_width
 
     lines = [f"2026-09-0{d}  ICA NARA {d} TESTA   {d}" for d in range(1, 6)]
@@ -406,7 +398,6 @@ def test_fixed_width_one_space_valley_never_splits():
 
 @pytest.mark.req("REQ-01")
 def test_decode_bom_first_and_fallbacks():
-    """Cp1252-undefined byte: latin-1 fallback, never raises."""
     assert decode(b"\xef\xbb\xbfAke;1") == ("Ake;1", "utf-8-sig")
     assert decode("Åke;1".encode("utf-16-le").join([b"\xff\xfe", b""])) == ("Åke;1", "utf-16")
     assert decode("Åke".encode("utf-16-be").join([b"\xfe\xff", b""])) == ("Åke", "utf-16")
@@ -425,11 +416,6 @@ def test_spreadsheet_readers_use_calamine_not_openpyxl_xlrd_odfpy(name, monkeypa
 
 
 def _biff8_xls(rows: list[list[object]]) -> bytes:
-    """Minimal real BIFF8 workbook in an OLE2 container (no xls writer is installed).
-
-    LABELSST. >= 4096 bytes: stored in regular sectors, no mini stream. Data sectors
-    2..n+1; sector 0 = FAT, sector 1 = directory.
-    """
     import struct
 
     def rec(rid: int, body: bytes) -> bytes:
@@ -618,7 +604,6 @@ def test_pdf_page_ceiling_raises_file_too_large():
 
 @pytest.mark.req("REQ-06")
 def test_sharp_retry_render_is_capped_at_2600_px():
-    """20.8 in: 300 dpi would be 6250 px; wide, so the pixel budget allows 2600."""
     data = _blank_pdf(1, size=(1500, 700))
     page = FileReader().render_page(data, "x.pdf", 1, dpi=300)
     assert page is not None

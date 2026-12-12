@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""commit_lint.py: the ocr-reader subject case, body, plan id and identity rules. The kit lints hold the rest."""
 
 from __future__ import annotations
 
@@ -17,7 +16,6 @@ assert spec is not None
 assert spec.loader is not None
 lint = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = lint
-"""Dataclasses look the module up."""
 spec.loader.exec_module(lint)
 
 GOOD = "feat(readers): read MT940 bank files\n\n- one reader module with tests\n- route by content\n"
@@ -70,7 +68,6 @@ def test_rules_the_kit_lints_hold_are_left_to_them():
     ],
 )
 def test_kit_commit_lint_holds_the_shape_rules(text, code):
-    """The kit lint reads `[commit]` in devkit.toml: a scope, 20 subject words, no trailer at all."""
     from devkit_lints import commit_lint
 
     settings = commit_lint.Settings.for_root(SCRIPT.parents[4])
@@ -84,9 +81,9 @@ def _repo(tmp_path: Path, name: str, email: str, message: str) -> Path:
     env_args = ["-c", f"user.name={name}", "-c", f"user.email={email}", "-c", "commit.gpgsign=false"]
     git = ["git", "-C", str(tmp_path)]
     for args in (["init", "-q"], ["config", "user.name", OWNER[0]], ["config", "user.email", OWNER[1]]):
-        subprocess.run([*git, *args], check=True)  # noqa: S603  # fixed argv in a temp repo
+        subprocess.run([*git, *args], check=True)  # noqa: S603
     (tmp_path / "a.txt").write_text("a\n")
-    subprocess.run([*git, "add", "a.txt"], check=True)  # noqa: S603  # fixed argv in a temp repo
+    subprocess.run([*git, "add", "a.txt"], check=True)  # noqa: S603
     subprocess.run([*git, *env_args, "commit", "-q", "-m", message], check=True)  # noqa: S603
     return tmp_path
 

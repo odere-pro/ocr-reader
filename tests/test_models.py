@@ -1,5 +1,3 @@
-"""Model client hardening: retries, timeouts, redirects, host allow-list, token counts, concurrency gate."""
-
 from __future__ import annotations
 
 import json
@@ -169,7 +167,6 @@ def test_gate_serialises_model_calls():
 
     class Slow:
         def vision(self, **kw):
-            """It uses a real wait, because the autouse fixture turns time.sleep into a no-op."""
             nonlocal active, peak
             with lock:
                 active += 1
@@ -190,9 +187,6 @@ def test_gate_serialises_model_calls():
 
 @pytest.mark.req("REQ-22")
 def test_reconfiguring_gate_mid_flight_keeps_the_limit():
-    """build_service reconfigures the gate on every parse_statement() call. The short wait gives a
-    leaking second call time to overlap.
-    """
     local.configure_model_gate(1)
     active, peak, lock = 0, 0, threading.Lock()
     started, release = threading.Event(), threading.Event()
@@ -269,7 +263,6 @@ def test_connect_error_stays_unavailable():
 
 
 def _captured_options(call):
-    """The first request asks where the model runs."""
     seen = []
 
     def handler(request):

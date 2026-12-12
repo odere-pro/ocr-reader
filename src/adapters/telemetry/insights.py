@@ -1,11 +1,3 @@
-"""Ready-made questions to the run database, for the debug skill and the dashboard's SQL page.
-
-Read-only, over the last ``:days`` days. The answers hold ids, codes, counts and times: never a file name, a bank name
-or the text of an event, so they can be quoted.
-
-``reading`` tells how to read the answer.
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -27,12 +19,10 @@ class Insight:
     sql: str
 
     def text(self, days: int = DEFAULT_DAYS) -> str:
-        """The query with the days written in, to run by hand."""
         return self.sql.replace(":days", str(days))
 
 
 def _sql(text: str) -> str:
-    """Short names: ``$since``; ``$fields`` and ``$meta`` (JSON columns, empty when they hold no valid JSON)."""
     for name, value in (
         ("$since", "strftime('%Y-%m-%dT%H:%M:%S', 'now', '-' || :days || ' days')"),
         ("$before", "strftime('%Y-%m-%dT%H:%M:%S', 'now', '-' || (2 * :days) || ' days')"),
@@ -206,7 +196,6 @@ BY_NAME = {i.name: i for i in INSIGHTS}
 
 
 def run_insight(conn: sqlite3.Connection, insight: Insight, days: int = DEFAULT_DAYS) -> tuple[list[str], list[tuple]]:
-    """The columns and rows of the answer."""
     if not 1 <= days <= MAX_DAYS:
         raise ValueError(f"days must be 1 to {MAX_DAYS}")
     return read_only_query(conn, insight.sql, {"days": days})

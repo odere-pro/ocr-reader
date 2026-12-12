@@ -1,5 +1,3 @@
-"""One run at a time stores a job's files; a crashed run leaves neither a held lock nor temp files behind."""
-
 from __future__ import annotations
 
 import errno
@@ -21,7 +19,6 @@ from domain.errors import JobCancelled, JobTimeout
 from .test_use_case import hb_csv, req, service
 
 WAIT_S = 10.0
-"""Generous: only a hang may reach it."""
 JOB = "0123456789abcdef"
 HOLDER = """
 import sys
@@ -33,8 +30,6 @@ with FsArtifactStore(sys.argv[1]).lock(sys.argv[2]):
 
 
 class PausedStore(FsArtifactStore):
-    """Stops its first run after the first file, until ``go`` is set; ``log`` is (thread, file) in write order."""
-
     def __init__(self, root: Path) -> None:
         super().__init__(root)
         self.paused, self.go = threading.Event(), threading.Event()
@@ -50,8 +45,6 @@ class PausedStore(FsArtifactStore):
 
 
 class Runs:
-    """Parses of one job in named threads over one ``PausedStore``."""
-
     def __init__(self, root: Path) -> None:
         self.store, self.results = PausedStore(root), dict[str, Any]()
 
@@ -93,7 +86,6 @@ def platform(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
 
 @pytest.mark.req("REQ-22")
 def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
-    """All of one run, then all of the other."""
     first = runs.pause_first()
     second = runs.start("second")
     second.join(0.3)
@@ -116,7 +108,6 @@ def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
 
 @pytest.mark.req("REQ-22")
 def test_another_job_is_not_held_up(runs: Runs):
-    """Another option: another job id."""
     runs.pause_first()
     other = runs.start("other", wide=True)
     other.join(WAIT_S)
@@ -174,7 +165,7 @@ def test_taking_the_lock_does_not_create_the_job_folder(tmp_path: Path):
 
 
 def _holder(root: Path) -> subprocess.Popen[str]:
-    process = subprocess.Popen(  # noqa: S603  # this interpreter, a fixed script
+    process = subprocess.Popen(  # noqa: S603
         [sys.executable, "-c", HOLDER, str(root), JOB], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         cwd=Path(__file__).parents[1], env={"PYTHONPATH": "src"},
     )  # fmt: skip
@@ -194,7 +185,6 @@ def _scope(error: Exception | None) -> JobScope:
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("error", [JobCancelled("stop"), JobTimeout("late")])
 def test_a_lock_of_another_process_holds_until_it_dies(tmp_path: Path, error: Exception):
-    """No cleanup code runs: the kernel releases it. Free: the scope is not asked."""
     store, process = FsArtifactStore(tmp_path), _holder(tmp_path)
     try:
         with pytest.raises(type(error)), job_scope.activate(_scope(error)), store.lock(JOB):
@@ -219,7 +209,6 @@ def test_the_lock_file_is_never_a_link(tmp_path: Path):
 
 
 def _crash_leftovers(root: Path, job_id: str) -> dict[str, Path]:
-    """Files named by the store's own temp-file rule, plus look-alikes that are not its own."""
     job, outside = root / job_id, root / "outside"
     for folder in (job / "raw", job / "debug", outside, root / "fedcba9876543210"):
         folder.mkdir(parents=True, exist_ok=True)
@@ -248,7 +237,6 @@ def test_a_new_run_removes_the_temp_files_of_a_crashed_one(tmp_path: Path):
 
 @pytest.mark.req("REQ-22")
 def test_the_stores_own_temp_names_match_the_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Killed: nothing cleans up."""
     store = FsArtifactStore(tmp_path)
     with monkeypatch.context() as m:
         m.setattr("adapters.store.fs.os.replace", lambda a, b: (_ for _ in ()).throw(KeyboardInterrupt))

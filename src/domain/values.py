@@ -1,5 +1,3 @@
-"""Deterministic value normalisation. Formats are decided per column over all values, never per cell."""
-
 from __future__ import annotations
 
 import math
@@ -11,7 +9,6 @@ from decimal import Decimal, InvalidOperation
 
 
 def normalize_text(value: str | None) -> str:
-    """Unicode NFC, NBSP → space, collapsed whitespace. Case and wording are kept."""
     if not value:
         return ""
     text = unicodedata.normalize("NFC", str(value)).replace(" ", " ").replace(" ", " ")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
@@ -75,8 +72,6 @@ _MONTHS = {
     "червня": "June", "липня": "July", "серпня": "August", "вересня": "September", "жовтня": "October",
     "листопада": "November", "грудня": "December",
 }  # fmt: skip
-"""Nordic, German, Spanish, French, Dutch, Polish and Ukrainian month names mapped to English, so strptime %b and %B can
-read them."""
 _WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
@@ -93,8 +88,6 @@ def parse_date_with(value: str, fmt: str) -> date | None:
 
 
 def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_share: float = 0.9) -> str | None:
-    """Pick the format that parses the column; ambiguity (dd/mm vs mm/dd) resolved by values > 12,
-    then by the smallest date span (statement dates sit close together), then by ``day_first``."""
     vals = [v for v in (normalize_text(x) for x in values) if v]
     if not vals:
         return None
@@ -128,7 +121,6 @@ def infer_date_format(values: Iterable[str], *, day_first: bool = True, min_shar
 
 
 def parse_date(value: str) -> date | None:
-    """Single value, no column context: first format that fits (ISO first)."""
     for fmt in DATE_FORMATS:
         if (d := parse_date_with(value, fmt)) is not None:
             return d
@@ -145,7 +137,6 @@ _DRCR_RE = re.compile(r"(?i)\s*(cr|dr|d|c|kredit|debet)\.?$")
 
 
 def split_currency(value: str) -> tuple[str, str | None]:
-    """Remove a currency code/symbol from an amount string; return (rest, ISO code or None)."""
     text = value
     code: str | None = None
     if m := _CODE_RE.search(text):
@@ -160,7 +151,6 @@ def split_currency(value: str) -> tuple[str, str | None]:
 
 
 def currency_code(cell: str) -> tuple[str | None, bool]:
-    """(code, known) of a currency cell: an empty cell and "kr" name no code and are known; other text is not."""
     text = normalize_text(cell).upper().rstrip(".")
     if re.fullmatch(r"[A-Z]{3}", text):
         return text, True
@@ -175,7 +165,6 @@ def _clean_amount(value: str) -> str:
 
 
 def infer_decimal_mark(values: Iterable[str]) -> str | None:
-    """',' or '.' from the column's values; None when there is no evidence (e.g. whole numbers only)."""
     comma = dot = 0
     for raw in values:
         t = _clean_amount(raw).strip("()+-")
@@ -205,7 +194,6 @@ def infer_decimal_mark(values: Iterable[str]) -> str | None:
 
 
 def _strip_sign(t: str) -> tuple[str, bool]:
-    """Remove DR/CR suffix, parentheses and leading/trailing minus; return (rest, negative)."""
     negative = False
     if m := _DRCR_RE.search(t):
         if m.group(1).lower() in ("dr", "d", "debet"):
@@ -221,7 +209,6 @@ def _strip_sign(t: str) -> tuple[str, bool]:
 
 
 def _decimal_of(t: str, decimal: str) -> str | None:
-    """The decimal mark used in digits-and-marks ``t``: ',' or '.', "" for none, None for invalid grouping."""
     if "," in t and "." in t:
         return "," if t.rfind(",") > t.rfind(".") else "."
     if "," not in t and "." not in t:
@@ -235,7 +222,6 @@ def _decimal_of(t: str, decimal: str) -> str | None:
 
 
 MAX_AMOUNT_DIGITS = 24
-"""Sums of numbers this long are exact. Decimal arithmetic rounds above 28 digits."""
 
 
 def _to_decimal(t: str, dec: str) -> Decimal | None:
@@ -255,7 +241,6 @@ def _to_decimal(t: str, dec: str) -> Decimal | None:
 
 
 def parse_amount(value: str, decimal: str = ".") -> Decimal | None:
-    """'-21 304,16', '21.304,16-', '(1,234.50)', '−59,00 kr', '1 200.00 CR', '45.00 DR' → Decimal."""  # noqa: RUF002  intentional: Unicode minus/dash/space variants are parsed on purpose
     t, negative = _strip_sign(_clean_amount(value))
     t = t.lstrip("+")
     if not t or not re.fullmatch(r"[\d.,']+", t) or not t[0].isdigit():
@@ -269,18 +254,15 @@ def parse_amount(value: str, decimal: str = ".") -> Decimal | None:
 
 
 def money(value: Decimal) -> Decimal:
-    """Exact value with its real decimals, at least two (12.5 → 12.50, 1.005 → 1.005, 1.000 → 1.00). Never rounds."""
     whole, _, decimals = f"{value:f}".partition(".")
     return Decimal(f"{whole}.{decimals.rstrip('0'):0<2}")
 
 
 def shows_credit_sign(value: str) -> bool:
-    """True when the text itself says "money in": a leading plus or a credit suffix ('+50.00', '50.00 CR')."""
     t = _clean_amount(value)
     return t.startswith("+") or _DRCR_RE.search(t) is not None
 
 
 def amount_currency(values: Sequence[str]) -> str | None:
-    """Currency code found inside amount strings, if all that have one agree."""
     codes = {c for v in values if v for _, c in [split_currency(normalize_text(v))] if c}
     return codes.pop() if len(codes) == 1 else None

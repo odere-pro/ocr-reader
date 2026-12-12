@@ -1,5 +1,3 @@
-"""Ready-made questions to the run database."""
-
 from __future__ import annotations
 
 import sqlite3

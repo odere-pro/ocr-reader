@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Schema 2.0 and later: the fields a host app needs for its own permanent ids, pending and drift checks."""
 
 from __future__ import annotations
 
@@ -94,7 +93,6 @@ def test_bank_reference_holds_the_banks_own_entry_id(data: bytes, name: str, ref
 
 @pytest.mark.req("REQ-12")
 def test_mt940_customer_reference_is_the_reference(tmp_path: Path):
-    """NONREF means "no reference"."""
     rows = _parse(MT940, "m.sta", tmp_path).report.transactions
 
     assert [t.reference for t in rows] == ["CUSTREF1", None]
@@ -153,7 +151,6 @@ def test_the_report_refuses_a_currency_that_is_no_code():
     ids=["handelsbanken", "seb_swedish", "seb_english", "camt_iban", "unknown"],
 )
 def test_bank_key_names_the_bank(data: bytes, name: str, key: str | None, tmp_path: Path):
-    """The account IBAN of the CAMT sample has the bank code of SEB."""
     assert _parse(data, name, tmp_path).report.bank.key == key
 
 
@@ -281,10 +278,6 @@ HOST_IDS = {
     "seb_english": (SEB_ENGLISH, "SEB", ["343ece9a7994", "d2433753718c"]),
     "seb_plain": (SEB_PLAIN, "SEB", ["829f365eda15", "da44c58b7376"]),
 }
-"""
-A host app (Budget Buddy) gives these bytes these ids with its own parser. It stores them for good:
-never edit a value.
-"""
 
 
 @pytest.mark.req("REQ-12")

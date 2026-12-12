@@ -1,5 +1,3 @@
-"""The MCP adapter: tools, resources, bounded previews, path sandbox, error hints, transports, CLI commands."""
-
 from __future__ import annotations
 
 import ast
@@ -38,7 +36,6 @@ MCP_DIR = Path(__file__).parents[1] / "src" / "adapters" / "mcp"
 
 
 Row = tuple[str, str, Decimal, Decimal]
-"""Date, text, amount, running balance."""
 
 
 def txns(n: int = 6) -> list[Row]:
@@ -51,7 +48,6 @@ def txns(n: int = 6) -> list[Row]:
 
 
 def hb_csv(rows: list[Row]) -> bytes:
-    """A Handelsbanken-style export of ``rows`` (decimal comma)."""
     lines = ["Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo;Meddelande"]
     lines += [f"{d};{d};{text};{amount};{balance};".replace(".", ",") for d, text, amount, balance in rows]
     return ("\n".join(lines) + "\n").encode()
@@ -75,7 +71,6 @@ class Probe(ParseStatementService):
 
 
 def as_service(svc: Probe) -> Service:
-    """``Service`` is a nominal class over the five ports; ``Probe`` implements all of them."""
     return cast(Service, svc)
 
 
@@ -166,7 +161,6 @@ def test_lists_the_documented_tools_and_resources(server):
 
 @pytest.mark.req("REQ-18")
 def test_module_exposes_a_server_object_for_mcp_dev():
-    """`mcp dev` looks for `mcp`, `server` or `app`."""
     from adapters.mcp import server as module
 
     assert module.mcp.name == "ocr-reader"
@@ -560,9 +554,6 @@ def test_cancelled_mcp_call_cancels_a_running_job(svc: Probe, root: Path, server
     svc.parse = polling_parse  # type: ignore[method-assign]
 
     async def go() -> None:
-        """The MCP server cancels a call with an anyio scope, which a thread shield holds
-        back.
-        """
         import anyio
 
         async with anyio.create_task_group() as tg:

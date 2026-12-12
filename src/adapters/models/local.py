@@ -1,15 +1,3 @@
-"""``VisionOCR`` and ``LanguageModel`` adapters over local model servers (Ollama / OpenAI-compatible).
-
-``GATE_POLL_S`` is how often a queued call looks at its job's deadline and cancel. The check raises before a
-slot is taken, so no slot needs to go back. One GPU serves the process: model calls run at most N at a time
-(set with ``configure_model_gate``). The gate exists once. Reconfiguring changes its limit and never swaps the
-object. Concurrent calls share one lookup. Behind a stuck lookup, a call does its own, so the check is never
-skipped. DeepSeek-OCR grounding markup looks like ``<|ref|>label<|/ref|><|det|>[[x1, y1, x2, y2]]<|/det|>``. A
-slow answer fails the page, not the job. A call cut short by the job's deadline ends the job. It is not a bad
-page. A call without an answer must not report the usage of the one before it. The usage is read while the
-call holds the gate.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -34,8 +22,6 @@ GATE_POLL_S = 0.5
 
 
 class _ModelGate:
-    """Counting gate whose limit can change in place, so every holder and waiter shares one gate."""
-
     def __init__(self, limit: int) -> None:
         self.limit = max(1, limit)
         self._active = 0
@@ -67,8 +53,6 @@ def configure_model_gate(limit: int) -> None:
 
 
 class ServerGuard:
-    """Re-checks who owns the model port at most every few seconds; raises UntrustedServer if it isn't local."""
-
     def __init__(self, url: str, allowed: tuple[str, ...] = DEFAULT_ALLOWED_SERVERS, enabled: bool = True) -> None:
         self.url, self.allowed, self.enabled = url, allowed, enabled
         self.owner: str | None = None
@@ -107,7 +91,6 @@ _GROUNDING_RE = re.compile(r"<\|ref\|>.*?<\|/ref\|>|<\|det\|>.*?<\|/det\|>", re.
 
 
 def clean_markdown(raw: str) -> str:
-    """Drop reasoning blocks, grounding markup and a wrapping ```markdown fence some models add."""
     text = _GROUNDING_RE.sub("", _THINK_RE.sub("", raw)).strip()
     match = _FENCE_RE.match(text)
     if match:
@@ -124,7 +107,6 @@ def _unavailable(exc: ProviderError) -> bool:
 
 @contextmanager
 def _model_call() -> Iterator[None]:
-    """One gated model call with typed errors. A job past its deadline or cancelled never starts one."""
     try:
         with _gate:
             job_scope.check()
@@ -142,7 +124,6 @@ class LocalVisionOCR:
         self.guard = guard
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
-        """A repair re-read (``repair_context``) gets the balance-repair prompt and never the text layer."""
         if self.guard:
             self.guard.check()
         chosen = get_profile(model, self.profile)
@@ -170,7 +151,6 @@ class LocalLanguageModel:
 
     @property
     def last_usage(self) -> tuple[int, int]:
-        """(prompt, completion) tokens of this thread's latest call; the provider object is shared across jobs."""
         return getattr(self._local, "usage", (0, 0))
 
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:

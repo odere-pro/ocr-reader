@@ -1,5 +1,3 @@
-"""Reset of the log through the API: what goes, what stays, and who may ask."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -42,7 +40,7 @@ def db_of(config: ReaderConfig) -> Path:
 
 def count(config: ReaderConfig, table: str) -> int:
     with open_read_only(db_of(config)) as c:
-        return c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608  # fixed names in this file
+        return c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608
 
 
 def kept_files(config: ReaderConfig) -> set[str]:

@@ -1,6 +1,3 @@
-"""Every format in tests/corpus is read correctly: model-free files match their truth, model-path files go through a
-fake OCR, and the password-protected PDF gives a typed error."""
-
 from __future__ import annotations
 
 import csv
@@ -38,7 +35,6 @@ IMAGES = {
 }
 SCANNED_PDFS = ["scan_100dpi.pdf", "scan_150dpi.pdf", "scan_300dpi.pdf"]
 NOT_ZOOMED = {"scan_multi.tiff", "photo_800px.jpg", "scan_100dpi.pdf"}
-"""Below 120 dpi input_quality fails whatever the readings say, so no zoomed reading is made."""
 KINDS = {
     "scan_150dpi.png": "image/png",
     "scan_150dpi.webp": "image/webp",
@@ -124,7 +120,6 @@ def test_multi_page_tiff_gives_one_page_per_frame() -> None:
 @pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", list(IMAGES))
 def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
-    """A frame costs one read, then 2 zoomed bands (none below 120 dpi). Each call reads its own page."""
     rows = truth(name)
     per_page = 1 if name in NOT_ZOOMED else 3
     script = [md for md in ocr_script(rows, IMAGES[name]) for _ in range(per_page)]
@@ -139,9 +134,6 @@ def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
 @pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", SCANNED_PDFS)
 def test_scanned_pdf_has_no_text_layer_and_goes_to_ocr(name: str) -> None:
-    """The calls are the read and its zoomed reading (one band, because the test reader reads at 72
-    dpi); none below 120 dpi.
-    """
     result = read(name)
     assert [bool(i.text_layer) for i in result.images] == [False]
     ocr = FakeOCR(ocr_script(truth(name), 1))
@@ -151,7 +143,6 @@ def test_scanned_pdf_has_no_text_layer_and_goes_to_ocr(name: str) -> None:
 
 @pytest.mark.req("REQ-05")
 def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -> None:
-    """Only the scanned page goes to the model, and it is read twice (ocr_cross_read)."""
     name = "mixed_digital_scan.pdf"
     result = read(name)
     assert [bool(i.text_layer) for i in result.images] == [True, False]

@@ -1,5 +1,3 @@
-"""The report/metadata models are the port: any schema change must be deliberate (bump SCHEMA_VERSION)."""
-
 from __future__ import annotations
 
 import json
@@ -17,7 +15,6 @@ SCHEMA_CHANGED = "{} schema changed. If intended: bump SCHEMA_VERSION (breaking)
 
 
 def _saved_and_now(name: str, schema: dict) -> tuple[str, str]:
-    """The saved snapshot and the schema now. UPDATE_SNAPSHOTS=1 writes the snapshot first."""
     path = SNAP / f"{name}.v{SCHEMA_VERSION}.json"
     text = json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if os.environ.get("UPDATE_SNAPSHOTS"):

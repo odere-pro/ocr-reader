@@ -1,5 +1,3 @@
-"""No host path leaves the REST API: not in a failed run's message, not in run metadata."""
-
 from __future__ import annotations
 
 import json
@@ -21,8 +19,6 @@ SERVER = "/Users/someone/bin/ollama"
 
 
 class DeniedFolder(FsArtifactStore):
-    """A disk that refuses the first write, with the path in the error as the OS reports it."""
-
     def save_bytes(self, job_id: str, name: str, data: bytes) -> str:
         raise PermissionError(13, "Permission denied", str(self.root / name))
 

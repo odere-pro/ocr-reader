@@ -1,5 +1,3 @@
-"""A kept repair re-read: the text layer's numbers are overruled only where the balance chain proves the new cell."""
-
 from __future__ import annotations
 
 import random
@@ -69,9 +67,6 @@ def test_balance_between_two_verified_links_is_proven():
 
 @pytest.mark.req("REQ-05")
 def test_row_one_amount_needs_the_printed_opening_balance():
-    """With no predecessor, nothing checks row 1. An opening balance that does not match proves
-    nothing. A misread opening can come from a transaction line.
-    """
     text = TEXT.replace("-100,00", "-10,00")
     assert _proven(ROWS, text) == {(1, 1, AMOUNT)}
     assert _proven(ROWS[1:], text) == set()
@@ -114,7 +109,6 @@ Utgående saldo 250,00"""
 
 
 def _read(*rows: str, opening: str = "275,00", closing: str = "250,00") -> list[list[str]]:
-    """``date|text|amount|balance`` rows between the two balance lines."""
     body = [[*r.split("|"), ""] for r in rows]
     return [["", "Ingående saldo", "", opening, ""], *body, ["", "Utgående saldo", "", closing, ""]]
 
@@ -144,9 +138,6 @@ def test_a_minus_that_may_belong_elsewhere_confirms_nothing(printed):
 
 @pytest.mark.req("REQ-05")
 def test_a_printed_number_confirms_one_cell_in_its_own_column():
-    """Amount and balance can be swapped, or one number read twice. Then the digits stand on the line,
-    but the cells do not.
-    """
     rows = _read("2026-10-01|HYRA|-50,00|225,00", "2026-10-02|LÖN|225,00|450,00", closing="450,00")
     text = SIGNED.replace("LÖN 25,00 250,00", "LÖN 450,00 225,00").replace("saldo 250,00", "saldo 450,00")
     assert _proven(rows, text) == set()
@@ -220,7 +211,6 @@ def _printed_text(rng: random.Random, opening: Decimal, rows: list[tuple[str, De
 
 
 def _misread(rng: random.Random, opening: Decimal, truth: list[tuple[str, Decimal, Decimal]]) -> list[list[str]]:
-    """The rows with a few wrong cells, most of them then bent until their own balance chain holds."""
     amounts, balances = [a for _, a, _ in truth], [b for _, _, b in truth]
     for _ in range(rng.randint(1, 3)):
         i, cells = rng.randrange(len(truth)), rng.choice([amounts, balances])
@@ -243,7 +233,6 @@ def _misread(rng: random.Random, opening: Decimal, truth: list[tuple[str, Decima
 
 @pytest.mark.req("REQ-05")
 def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
-    """The readings leave a sign to the chain."""
     rng = random.Random(7)  # noqa: S311  seeded fuzz, not cryptography
     proven = 0
     for _ in range(1500):
@@ -264,9 +253,6 @@ def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
 
 @pytest.mark.req("REQ-05")
 def test_balance_between_opposite_amounts_is_not_proven():
-    """Both signs flipped give the same sum. Only the balance, which the text layer contradicts, tells
-    them apart.
-    """
     text = "2026-10-01 A -5,00 100,00 R1\n2026-10-02 B 10,00 110,00 R2\n2026-10-03 C -10,00 100,00 R3"
     rows = [
         ["2026-10-01", "A", "-5,00", "100,00", "R1"],
@@ -324,7 +310,6 @@ def _gate(result) -> bool:
 
 
 def _repaired(md: str):
-    """It makes no extra model call."""
     ocr = FakeOCR([md])
     result = service(ocr)[0].parse(req("s.pdf", statement_pdf(md=WRONG_MD)))
     assert len(ocr.calls) == 1

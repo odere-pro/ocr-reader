@@ -1,5 +1,3 @@
-"""The committed corpus in tests/corpus stays small and every file has its truth CSV."""
-
 from pathlib import Path
 
 import pytest

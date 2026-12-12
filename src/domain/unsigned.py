@@ -1,5 +1,3 @@
-"""Signs of exports that print only positive amounts, taken from the running balance."""
-
 from __future__ import annotations
 
 import itertools
@@ -14,7 +12,6 @@ if TYPE_CHECKING:
 
 
 def _fits(order: list[_Row], start: Decimal | None) -> tuple[list[tuple[Decimal, _Row]], bool]:
-    """(balance change, row) pairs of oldest-first rows, and whether the changes explain at least 90% of amounts."""
     balances = [r.balance for r in order if r.balance is not None]
     before, targets = ([start, *balances], order) if start is not None else (balances, order[1:])
     pairs = [(new - old, t) for (old, new), t in zip(itertools.pairwise(before), targets, strict=True)]
@@ -22,8 +19,6 @@ def _fits(order: list[_Row], start: Decimal | None) -> tuple[list[tuple[Decimal,
 
 
 def fix_unsigned(rows: list[_Row], out: Normalised) -> None:
-    """Exports with only positive amounts: take each sign from the balance change, in the date order first. Only an
-    opening balance that explains the oldest row gives its sign: a closing balance repeats the newest row's balance."""
     if not rows or any(r.amount < 0 or r.balance is None for r in rows):
         return
     one_day = rows[0].booking == rows[-1].booking
@@ -52,7 +47,6 @@ def fix_unsigned(rows: list[_Row], out: Normalised) -> None:
 
 
 def _reads_back(order: list[_Row], pairs: list[tuple[Decimal, _Row]], out: Normalised) -> bool:
-    """Whether the rows of one day read backwards fit the printed balances too, with other signs."""
     back = order[::-1]
     if out.closings and back[-1].balance not in out.closings:
         return False
@@ -65,5 +59,4 @@ def _reads_back(order: list[_Row], pairs: list[tuple[Decimal, _Row]], out: Norma
 
 
 def _sign_clue(rows: list[_Row], out: Normalised) -> bool:
-    """Whether a file without negative amounts still writes its signs: in/out columns, a direction word, '+' or CR."""
     return out.info.sign_convention != "signed" or any(shows_credit_sign(r.raw.values.get("amount", "")) for r in rows)

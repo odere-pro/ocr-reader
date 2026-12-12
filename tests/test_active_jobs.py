@@ -1,5 +1,3 @@
-"""Jobs in progress, read from the event log."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta

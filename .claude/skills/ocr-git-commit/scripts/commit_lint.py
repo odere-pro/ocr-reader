@@ -1,17 +1,3 @@
-"""Lint the ocr-reader rules of commit messages that the kit lints do not hold.
-
-The kit `devkit_lints.commit_lint` checks the header, type, scope, subject words, blank line 2, trailers and PII.
-The kit `devkit_lints.ste_commit` checks the subject mood and full stop. This script adds: a lower-case subject,
-a body of `- item` lines with 40 words in all, no plan ids, and in a range the author and committer identity
-from `git config`. `make commit-lint` runs all three.
-
-Usage:
-  uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py --file tmp/commit-msg.txt
-  uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py --range main..HEAD
-
-Prints JSON `{"ok": bool, "problems": [{"commit", "code", "message", "fix"}]}`. Exit 0 ok, 1 problems, 2 bad usage.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -37,7 +23,6 @@ class Problem:
 
 
 def lint_message(text: str, commit: str = "message") -> list[Problem]:
-    """Every ocr-reader problem with one message, or none. A header the kit rejects is left to the kit."""
     lines = text.rstrip("\n").split("\n")
     out: list[Problem] = []
     match = HEADER.match(lines[0])
@@ -56,10 +41,9 @@ def lint_message(text: str, commit: str = "message") -> list[Problem]:
 
 
 def configured_identity(root: Path) -> str:
-    """`Name <email>` from the git config of `root`."""
     values = []
     for key in ("user.name", "user.email"):
-        value = subprocess.run(  # noqa: S603  # fixed argv, no shell
+        value = subprocess.run(  # noqa: S603
             ["git", "-C", str(root), "config", "--default", "", "--get", key],  # noqa: S607
             capture_output=True,
             text=True,
@@ -72,10 +56,9 @@ def configured_identity(root: Path) -> str:
 
 
 def lint_range(rev_range: str, root: Path) -> list[Problem]:
-    """Every problem in the commits of `rev_range`: messages, plus the author and committer identity."""
     expected = configured_identity(root)
     fmt = "%H%x1f%an <%ae>%x1f%cn <%ce>%x1f%B%x1e"
-    raw = subprocess.run(  # noqa: S603  # fixed argv, no shell
+    raw = subprocess.run(  # noqa: S603
         ["git", "-C", str(root), "log", "--no-merges", f"--format={fmt}", rev_range],  # noqa: S607
         capture_output=True,
         text=True,
@@ -92,7 +75,7 @@ def lint_range(rev_range: str, root: Path) -> list[Problem]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Lint the ocr-reader rules of commit messages.")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--file", type=Path, help="message file, or - for stdin")
     group.add_argument("--range", dest="rev_range", help="git revision range, as main..HEAD")

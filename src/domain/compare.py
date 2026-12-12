@@ -1,9 +1,3 @@
-"""Score an extracted CSV against a ground-truth CSV, cell by cell.
-
-Rows are aligned with difflib, so a dropped or extra row only costs that row instead of
-shifting every row after it.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -21,9 +15,7 @@ class CompareResult:
     actual_rows: int
     exact_rows: int = 0
     missing_rows: list[int] = field(default_factory=list)
-    """1-based rows of expected that the actual file lacks."""
     extra_rows: list[int] = field(default_factory=list)
-    """1-based rows of actual that expected lacks."""
     correct_cells: dict[str, int] = field(default_factory=dict)
     mismatches: list[str] = field(default_factory=list)
 

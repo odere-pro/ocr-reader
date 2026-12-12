@@ -1,5 +1,3 @@
-"""A model call already sent stops when its job is cancelled or late: the connection closes and the gate is free."""
-
 from __future__ import annotations
 
 import json
@@ -20,16 +18,12 @@ from application.ports import CancelToken, PageImage
 from domain.errors import JobCancelled, JobTimeout
 
 WAIT_S = 10.0
-"""Seconds to wait. The value is generous: only a hang reaches it."""
 READ_TIMEOUT_S = 60.0
 PAGE = PageImage(number=1, image_png=b"x" * 300_000)
 ANSWER = json.dumps({"message": {"content": "| a |"}, "done_reason": "stop"}).encode()
 
 
 class Server:
-    """A loopback server that reads a model call and answers after ``answer`` is set; ``hung_up`` is set by a client
-    that closes the connection first."""
-
     def __init__(self) -> None:
         self.sock = socket.create_server(("127.0.0.1", 0))
         self.url = f"http://127.0.0.1:{self.sock.getsockname()[1]}"
@@ -47,9 +41,6 @@ class Server:
             threading.Thread(target=self._talk, args=(conn,), daemon=True).start()
 
     def _talk(self, conn: socket.socket) -> None:
-        """The server first answers the request that asks where the model runs. That request comes
-        before each call.
-        """
         with conn:
             data = b""
             while b"\r\n\r\n" not in data:
@@ -107,7 +98,6 @@ def scope(token: CancelToken, late: threading.Event | None = None) -> JobScope:
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("shared", [False, True], ids=["own_client", "shared_client"])
 def test_a_cancel_closes_the_call_in_flight(server: Server, shared: bool):
-    """The server sees the closed call and can stop the model."""
     token, client = CancelToken(), new_http_client(server.url) if shared else None
     threading.Thread(target=lambda: server.received.wait(WAIT_S) and token.cancel(), daemon=True).start()
     start = time.monotonic()
@@ -137,7 +127,6 @@ def test_a_call_after_an_aborted_one_gets_its_own_answer(server: Server):
 
 @pytest.mark.req("REQ-22")
 def test_a_slow_answer_in_pieces_is_read_whole(server: Server):
-    """The delay of 0.8 seconds is longer than one poll."""
     whole = server.chunks[0]
     server.chunks = [whole[:30], whole[30:60], whole[60:]]
     threading.Timer(0.8, server.answer.set).start()

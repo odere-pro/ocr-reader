@@ -1,10 +1,3 @@
-"""FastAPI app factory. The lifespan owns the one service: built on startup, closed on shutdown.
-
-The server runs at most four service calls at once (parse, inspect, validate, rows). Health checks are exempt.
-The upload limit adds 16 KiB for form fields and boundaries. The server serves /docs itself
-(``adapters.api.swagger``), because the framework pages load scripts from another host.
-"""
-
 from __future__ import annotations
 
 import os
@@ -28,8 +21,6 @@ MULTIPART_SLACK = 16 * 1024
 
 
 class _BodyCounter:
-    """Counts received body bytes; once past ``limit`` it reports a disconnect and swallows the app's output."""
-
     def __init__(self, limit: int, receive: Receive, send: Send) -> None:
         self.limit, self._receive, self._send = limit, receive, send
         self.seen = 0
@@ -52,10 +43,6 @@ class _BodyCounter:
 
 
 class BodyLimitMiddleware:
-    """Pure ASGI: counts the body bytes of every POST as they arrive and answers 413 once past ``limit``.
-
-    The check is on received bytes, not on Content-Length, so a chunked body is cut off early too."""
-
     def __init__(self, app: ASGIApp, *, limit: int, detail: str) -> None:
         self.app = app
         self.limit = limit
@@ -89,15 +76,12 @@ LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 
 
 def host_name(header: str) -> str:
-    """Host header without its port (``[::1]:80`` -> ``[::1]``)."""
     if header.startswith("["):
         return header[: header.find("]") + 1].lower()
     return header.rsplit(":", 1)[0].lower()
 
 
 class HostGuardMiddleware:
-    """Reject requests whose Host header is not allowed (DNS rebinding): 421."""
-
     def __init__(self, app: ASGIApp, hosts: tuple[str, ...]) -> None:
         self.app = app
         self.hosts = frozenset(hosts)
@@ -120,13 +104,6 @@ def create_app(
     max_concurrent_jobs: int | None = None,
     allowed_hosts: tuple[str, ...] = LOOPBACK_HOSTS,
 ) -> FastAPI:
-    """``service_factory`` builds the service at startup (default: ``build_service(config)``).
-
-    ``max_upload_bytes`` defaults to the config's ``max_bytes``; bigger uploads get 413 ``file_too_large``.
-
-    ``max_concurrent_jobs`` (default: the config's, else 4) sizes the one thread limiter all service calls share.
-
-    ``allowed_hosts`` limits the Host header (DNS-rebinding guard); others get 421."""
     limit = max_upload_bytes or getattr(config, "max_bytes", None) or DEFAULT_MAX_UPLOAD
 
     jobs = max_concurrent_jobs or getattr(config, "max_concurrent_jobs", None) or DEFAULT_MAX_JOBS
@@ -164,10 +141,6 @@ def create_app(
 
 
 def app_from_env() -> FastAPI:
-    """Uvicorn factory: ``uvicorn --factory adapters.api.app:app_from_env``.
-
-    ``OCR_READER_CONFIG`` = path of a TOML config (default settings if unset). The process is the server's own, so the
-    offline guard is on unless the config sets ``offline_guard``."""
     from wiring import ReaderConfig
 
     path = os.environ.get("OCR_READER_CONFIG")

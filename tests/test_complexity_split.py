@@ -1,5 +1,3 @@
-"""Characterization tests for the helper extraction: behaviour of the split functions is unchanged."""
-
 from __future__ import annotations
 
 import asyncio

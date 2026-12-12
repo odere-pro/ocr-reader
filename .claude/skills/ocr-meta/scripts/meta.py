@@ -1,10 +1,3 @@
-"""Query development metadata: run store, system limits and golden cassettes.
-
-Usage: uv run python .claude/skills/ocr-meta/scripts/meta.py [--db PATH]
-       runs|errors|banks|models|sql|limits|cassettes ...
-Read-only: opens the run store read-only and never writes to ``out/``.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -32,7 +25,6 @@ def _cell(value: object) -> str:
 
 
 def render(cols: list[str], rows: list[tuple]) -> str:
-    """Markdown table; a note when there are no rows."""
     if not cols:
         return "(no columns)"
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join("---" for _ in cols) + "|"]
@@ -51,16 +43,15 @@ def _connect(db: Path) -> sqlite3.Connection:
 def cmd_runs(conn: sqlite3.Connection, n: int) -> str:
     kpi = summary(conn)
     out = ["## Summary", render(list(kpi), [tuple(kpi.values())]), "", f"## Last {n} runs"]
-    cols, rows = read_only_query(conn, f"SELECT {RUN_COLUMNS} FROM runs ORDER BY created DESC LIMIT {int(n)}")  # noqa: S608  # n is an int
+    cols, rows = read_only_query(conn, f"SELECT {RUN_COLUMNS} FROM runs ORDER BY created DESC LIMIT {int(n)}")  # noqa: S608
     return "\n".join([*out, render(cols, rows)])
 
 
 def cmd_view(conn: sqlite3.Connection, view: str) -> str:
-    return render(*read_only_query(conn, f"SELECT * FROM {view}"))  # noqa: S608  # fixed view names
+    return render(*read_only_query(conn, f"SELECT * FROM {view}"))  # noqa: S608
 
 
 def cmd_limits(topic: str | None) -> str:
-    """Rows of docs/limits.md (limits and access rules, each with its test), filtered by ``topic``."""
     rows = [
         f"{LIMITS.relative_to(ROOT)}:{i}: {line}"
         for i, line in enumerate(LIMITS.read_text().splitlines(), 1)
@@ -89,7 +80,7 @@ def cmd_cassettes() -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    p = argparse.ArgumentParser(description="Query the run store, system limits and golden cassettes.")
     p.add_argument("--db", type=Path, default=Path("out/ocr-reader.db"), help="run store (default out/ocr-reader.db)")
     sub = p.add_subparsers(dest="cmd", required=True)
     runs = sub.add_parser("runs", help="KPI summary and the last N runs")

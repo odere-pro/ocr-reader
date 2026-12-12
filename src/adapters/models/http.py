@@ -1,10 +1,3 @@
-"""Provider interface: anything that can turn (image, prompt) into text on localhost.
-
-``MIN_READ_TIMEOUT_S`` is the floor for a call clamped to a job deadline that is about to pass.
-``RETRY_BACKOFF_S`` gives two retries. ``NO_SUCH_CALL`` includes 404 for a model that the server does not
-have. ``truncated`` is true when the reply hit the maximum token limit.
-"""
-
 from __future__ import annotations
 
 import time
@@ -28,17 +21,13 @@ RETRY_STATUSES = frozenset({502, 503, 504})
 NO_SUCH_CALL = frozenset({404, 405, 501})
 
 
-class ProviderError(RuntimeError):
-    """Model call failed (server down, model missing, bad response)."""
+class ProviderError(RuntimeError): ...
 
 
-class ProviderTimeout(ProviderError):
-    """The server accepted the call but did not answer in time (busy or queued). Not the same as unreachable."""
+class ProviderTimeout(ProviderError): ...
 
 
 class ProviderAnswerError(ProviderError):
-    """The server answered, but not with what was asked for."""
-
     def __init__(self, message: str, status: int) -> None:
         super().__init__(message)
         self.status = status
@@ -66,7 +55,6 @@ class Provider(Protocol):
 
 
 def check_model_host(url: str, allowed_hosts: tuple[str, ...] = DEFAULT_ALLOWED_HOSTS) -> str:
-    """Return ``url`` if its host is loopback and in ``allowed_hosts``: the list narrows, it never widens."""
     host = (urlparse(url).hostname or "").lower()
     allowed = {h.strip("[]").lower() for h in allowed_hosts}
     if host not in allowed:
@@ -77,7 +65,6 @@ def check_model_host(url: str, allowed_hosts: tuple[str, ...] = DEFAULT_ALLOWED_
 def new_http_client(
     base_url: str, *, timeout: float = 120.0, transport: httpx.BaseTransport | None = None
 ) -> httpx.Client:
-    """The hardened client every provider uses: no env proxies, no redirects. Callers close it."""
     return httpx.Client(
         base_url=base_url.rstrip("/"),
         timeout=_timeout(timeout),
@@ -92,7 +79,6 @@ def _timeout(seconds: float) -> httpx.Timeout:
 
 
 def _check_injected_client(client: httpx.Client, base_url: str) -> None:
-    """An injected client must be as locked down as ``new_http_client``'s, or the host check proves nothing."""
     if str(client.base_url).rstrip("/") != base_url:
         raise ValueError(f"Injected client base_url {str(client.base_url)!r} does not match provider URL {base_url!r}")
     if client.follow_redirects is not False:
@@ -104,9 +90,6 @@ def _check_injected_client(client: httpx.Client, base_url: str) -> None:
 
 
 class HttpProvider:
-    """Shared HTTP plumbing. trust_env=False so HTTP(S)_PROXY can never route traffic off-box; redirects are never
-    followed so a local port cannot bounce a request to another host. Transient failures are retried twice."""
-
     name = "http"
 
     def __init__(
@@ -118,7 +101,6 @@ class HttpProvider:
         transport: httpx.BaseTransport | None = None,
         client: httpx.Client | None = None,
     ) -> None:
-        """``client`` shares a pool its owner closes; without one the provider creates and closes its own."""
         self.base_url = check_model_host(base_url, tuple(allowed_hosts)).rstrip("/")
         self._timeout_s = timeout
         self._owns_client = client is None
@@ -127,7 +109,6 @@ class HttpProvider:
         self._client = client or new_http_client(self.base_url, timeout=timeout, transport=transport)
 
     def _call_timeout(self) -> httpx.Timeout:
-        """The provider's own timeout, cut to what is left of the running job's deadline."""
         left = job_scope.remaining()
         if left is None:
             return _timeout(self._timeout_s)
@@ -168,9 +149,6 @@ class HttpProvider:
             raise ProviderAnswerError(message, response.status_code) from exc
 
     def runs_remotely(self, model: str) -> bool:
-        """Does the server hand ``model`` to another one? Any name can be a copy of a cloud model.
-
-        Only Ollama knows the question. It also serves the OpenAI API, so each provider asks."""
         try:
             shown: Any = self._request("POST", "/api/show", {"model": model})
         except ProviderAnswerError as exc:
@@ -182,7 +160,6 @@ class HttpProvider:
         return bool(shown.get("remote_host") or shown.get("remote_model"))
 
     def _require_local(self, model: str) -> None:
-        """Before every request with a document: a model can change under its name at any time."""
         if self.runs_remotely(require_local_model(model)):
             raise ConfigurationError(f"model {model!r} runs on another server: name a model that runs on this computer")
 
@@ -195,9 +172,6 @@ READY_PATHS: dict[str, tuple[str, ...]] = {"ollama": ("/api/version", "/api/ps")
 
 
 class ModelServerCheck:
-    """``ReadinessCheck``: the local model server answers its version and loaded-model endpoints within a short
-    timeout (no retries). Uses the service's hardened, loopback-only client; its owner closes it."""
-
     name = "model_server"
 
     def __init__(self, client: httpx.Client, provider: str, *, timeout_s: float = 2.0) -> None:

@@ -1,7 +1,3 @@
-"""The request pins sampling, so the penalties of a Modelfile (for example presence_penalty 1.5) never reach
-repeated ledger tokens. One model name can deliver two builds, and the benchmark rejected the second kind (see
-docs/models.md). A non-thinking model rejects the ``think`` flag, so the client retries once without it."""
-
 from __future__ import annotations
 
 import base64
@@ -79,7 +75,6 @@ class OllamaProvider(HttpProvider):
         )
 
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
-        """Text-only call whose output is constrained to ``schema`` (Ollama structured outputs)."""
         self._require_local(model)
         body: dict[str, Any] = {
             "model": model,
@@ -111,7 +106,6 @@ class OllamaProvider(HttpProvider):
         return [m["name"] for m in self._request("GET", "/api/tags").get("models", [])]
 
     def build(self, model: str) -> ModelBuild:
-        """What the model's name stands for on this server; empty fields when an older Ollama does not say."""
         try:
             data: Any = self._request("POST", "/api/show", {"model": model})
         except ProviderError:
@@ -131,7 +125,6 @@ class ModelBuild:
         return f"{self.format or '?'} {self.quantization or '?'}"
 
     def verdict(self, *, default_model: bool) -> Literal["ok", "rejected", "unmeasured", "unknown"]:
-        """Any model in the rejected build is named; a quantization is compared for the default model only."""
         if any(mark in str(self).lower() for mark in REJECTED_BUILDS):
             return "rejected"
         if not self.format or not self.quantization:
@@ -146,7 +139,6 @@ def _shown(value: Any) -> str:
 
 
 def _parse_json(text: str) -> dict[str, Any]:
-    """Model JSON, repaired when it is almost valid (cut off, a stray quote, trailing markdown)."""
     import json
     import re
 
@@ -164,8 +156,6 @@ def _parse_json(text: str) -> dict[str, Any]:
 
 
 def repair_json(text: str, max_trim: int = 200) -> Any:
-    """Close an object that was cut off or followed by junk: drop trailing characters until the prefix, plus the
-    closing quote and braces it needs, parses. Returns None when nothing close to valid JSON is there."""
     import json
 
     start = text.find("{")
@@ -183,7 +173,6 @@ def repair_json(text: str, max_trim: int = 200) -> Any:
 
 
 def _close_open(prefix: str) -> str:
-    """``prefix`` plus the closing quote and brackets it still needs."""
     depth: list[str] = []
     in_string = escaped = False
     for ch in prefix:
@@ -204,7 +193,6 @@ def _close_open(prefix: str) -> str:
 
 
 def _strip_junk(value: Any) -> Any:
-    """A string we had to close ourselves may end in leftovers like ``'}**``."""
     import re
 
     if isinstance(value, dict):

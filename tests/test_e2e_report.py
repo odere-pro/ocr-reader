@@ -1,5 +1,3 @@
-"""The model e2e harness reports crashed and failed runs as failed, one worker, no gate lowered."""
-
 from __future__ import annotations
 
 import importlib.util

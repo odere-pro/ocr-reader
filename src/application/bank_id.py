@@ -1,5 +1,3 @@
-"""Bank identification (Case F): the model names the issuing bank, code checks the answer against the text."""
-
 from __future__ import annotations
 
 import re
@@ -15,7 +13,6 @@ from domain.errors import ModelCallFailed, ModelUnavailable
 from domain.report import AgentAction, BankInfo
 
 MAX_HEADER_CHARS = 2500
-"""The preamble sent for bank identification is at most this long."""
 
 BANK_ID_SYSTEM = """You identify the issuing financial institution of a bank statement from its preamble/header metadata.
 
@@ -81,7 +78,6 @@ MAX_NAME_WORDS = 6
 
 
 def _clean_name(raw: object) -> str | None:
-    """A bank name, not a sentence: first line, at most a few words, and more than generic words."""
     if not isinstance(raw, str):
         return None
     name = raw.strip().splitlines()[0].strip() if raw.strip() else ""
@@ -93,7 +89,6 @@ def _clean_name(raw: object) -> str | None:
 
 
 def _registry_match(name: str, rules: list[BankRule]) -> BankRule | None:
-    """Model answers like "DNB Bank ASA" or "Svenska Handelsbanken" map to the registry entry."""
     n = _norm(name)
     for r in rules:
         keys = [_norm(r.name), *(_norm(a) for a in r.names)]
@@ -103,7 +98,6 @@ def _registry_match(name: str, rules: list[BankRule]) -> BankRule | None:
 
 
 def _grounded(name: str, rule: BankRule | None, text: str, detection: Detection) -> bool:
-    """Deterministic check: the bank must be named in the text, or the rules must have evidence for it."""
     flat = _norm(text)
     if rule is not None:
         if any(c[0] == rule.name for c in detection.candidates):
@@ -121,8 +115,6 @@ def identify_bank(
     log: list[dict[str, Any]] | None = None,
     on_call: OnCall | None = None,
 ) -> tuple[BankInfo | None, AgentAction]:
-    """Ask the model, then verify its answer against the text; one revision if it names an absent bank. Calls are
-    appended to ``log`` (the job's ``agent_calls``) when given."""
     known = ", ".join(sorted(r.name for r in rules))
     hints = "; ".join(f"{n} ({c:.2f}: {', '.join(e)})" for n, c, e in detection.candidates[:3]) or "none"
     base = BANK_ID_USER.format(

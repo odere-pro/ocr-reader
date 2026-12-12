@@ -1,5 +1,3 @@
-"""Server image entry points, run on the host: binds, probes, the content-free log and the dashboard pages."""
-
 from __future__ import annotations
 
 import asyncio
@@ -39,7 +37,6 @@ BROKEN = (
     f"2026-01-02;2026-01-02;{CANARY};-1,00;9,00\n2026-01-03;2026-01-03;{CANARY};-1,00;7777,00\n"
     "2026-01-04;2026-01-04;C;-1,00;7,00\n"
 ).encode()
-"""The balance chain breaks, so a gate detail quotes the row."""
 
 
 def config(tmp_path: Path) -> ReaderConfig:
@@ -232,7 +229,6 @@ def test_a_run_record_never_replaces_a_run(tmp_path: Path):
 
 @pytest.mark.req("REQ-20")
 def test_a_known_run_leaves_the_database_free_for_other_writers(tmp_path: Path):
-    """The second writer gets an OperationalError while the first holds a transaction open."""
     first, other = SqliteRunStore(tmp_path / "x.db"), SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
     first.add_run(meta)
@@ -245,7 +241,6 @@ def test_a_known_run_leaves_the_database_free_for_other_writers(tmp_path: Path):
 
 @pytest.mark.req("REQ-20")
 def test_a_run_that_fails_half_way_is_undone(tmp_path: Path):
-    """The page value has no SQLite type, so the second statement fails."""
     first, other = SqliteRunStore(tmp_path / "x.db"), SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
     page = {"page": object(), "method": "sheet"}
@@ -315,7 +310,6 @@ def request(port: int, path: str, host: str = "127.0.0.1") -> tuple[int, str]:
 @pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("state", ["missing", "garbage", "locked_out"])
 def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp_path: Path):
-    """In the state "missing", the test creates an empty file."""
     db = tmp_path / "x.db"
     if state == "garbage":
         db.write_bytes(b"not a database" * 100)
@@ -464,7 +458,6 @@ def free_ports(count: int) -> list[int]:
 
 
 async def _through_edge(edge_for: int, requests: int = 1) -> list[bytes]:
-    """The connection closes while bytes of ours stay unread."""
 
     async def echo(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         writer.write(b"got " + await reader.read())

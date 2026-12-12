@@ -1,5 +1,3 @@
-"""Readiness checks behind GET /health/ready (run DB write+read in WAL, local model server probe)."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -60,7 +58,6 @@ def test_service_with_passing_checks_is_ready_and_closed_service_is_not():
 
 @pytest.mark.req("REQ-16")
 def test_sqlite_check_writes_and_reads_in_wal(tmp_path):
-    """The check is repeatable."""
     db = tmp_path / "runs.db"
     check = SqliteReadinessCheck(db)
     assert check.name == "run_db"
@@ -130,7 +127,6 @@ def test_openai_check_lists_models():
 
 @pytest.mark.req("REQ-16")
 def test_wired_service_checks_run_db_and_model_server(tmp_path):
-    """Nothing listens on port 9."""
     cfg = ReaderConfig(
         out_dir=tmp_path, recipes_dir=tmp_path / "r", verify_model_server=False, base_url="http://127.0.0.1:9"
     )

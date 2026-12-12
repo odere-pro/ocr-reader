@@ -1,5 +1,3 @@
-"""Dates the balance chain cannot verify, and the period a statement prints. Pure."""
-
 from __future__ import annotations
 
 import re
@@ -21,7 +19,6 @@ _PERIOD_RE = re.compile(
 
 
 def statement_period(text: str) -> tuple[date, date] | None:
-    """The period printed in the statement header ("Period: 2026-09-28 – 2026-11-27"), if there is one."""  # noqa: RUF002  intentional: Unicode minus/dash/space variants are parsed on purpose
     m = _PERIOD_RE.search(text or "")
     if not m:
         return None
@@ -34,7 +31,6 @@ def statement_period(text: str) -> tuple[date, date] | None:
 
 
 def check_dates(rows: list[_Row], out: Normalised, period: tuple[date, date] | None) -> None:
-    """Flag dates the balance chain can't verify (rows are oldest first here). Flagged pages get re-read."""
     check = out.date_check
     check.checked = len(rows)
     if period:

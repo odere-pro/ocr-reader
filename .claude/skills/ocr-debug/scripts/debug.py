@@ -1,17 +1,3 @@
-"""Debug ocr-reader: one run, the event and server logs, jobs in progress, and ready-made questions about the logs.
-
-Usage (``--out`` and ``--db`` go before the subcommand):
-  uv run python .claude/skills/ocr-debug/scripts/debug.py [--out out] run [JOB_OR_RUN_ID]
-  ... diagnose [JOB_OR_RUN_ID]          why the newest failed or needs_review run went wrong, what to read next
-  ... logs [--level L] [--event E] [--run ID] [--job ID] [--trace ID] [--text T] [--since T] [--until T]
-           [-n 40] [--before ID] [--json]            pages of the run database, else of <out>/events.jsonl
-  ... logs --server api|mcp|dash [--previous] [-n 40]   the server log <out>/run/<server>.log, or the one before
-  ... progress [--json]                 jobs in progress and stalled ones
-  ... insights [NAME | --all] [--days 7] [--json]    ready-made questions; no name lists them
-
-Read-only: never writes, never calls a model. ``diagnose`` and ``insights`` print no file name and no event text.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -37,7 +23,6 @@ _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
 def printable(text: str) -> str:
-    """Drop control characters except tab and newline, so a file name or log line cannot drive the terminal."""
     return _CONTROL.sub("", text)
 
 
@@ -136,7 +121,6 @@ def print_events(events: list[dict[str, Any]], *, as_json: bool) -> None:
 
 
 def server_log(out: Path, server: str, n: int, *, previous: bool = False) -> int:
-    """When the server did not start again since, the log is still the last one."""
     log = out / "run" / (f"{server}.log.1" if previous else f"{server}.log")
     if previous and not log.is_file():
         log = log.with_suffix("")
@@ -148,7 +132,6 @@ def server_log(out: Path, server: str, n: int, *, previous: bool = False) -> int
 
 
 def in_file(ev: dict[str, Any], flt: EventFilter) -> bool:
-    """The same filter over a line of ``events.jsonl``, which has no level and may have no ids."""
     ids = {"run_id": flt.run, "job_id": flt.job, "trace_id": flt.trace}
     name, ts = str(ev.get("event", "")), str(ev.get("ts", ""))
     return (

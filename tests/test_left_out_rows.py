@@ -1,5 +1,3 @@
-"""Rows of the source that no transaction came from: money left out without proof must fail a gate, never end ok."""
-
 from typing import Any
 
 import pytest

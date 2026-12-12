@@ -1,13 +1,3 @@
-"""Production CLI over the library: parse (default), rebuild, recipes, doctor, dash.
-
-The library (``ocr_reader.parse_statement``) is the supported interface. This CLI always turns on the process-wide
-offline guard.
-
-The command line sets umask 0o077, so only this user reads the outputs. ``servers stop`` sends SIGTERM, and
-the process then stops like Ctrl+C. A rebuild keeps the raw files, so the next rebuild reads them again
-whatever the job status. Without a database, the pages say so. The Logs page shows what a click did.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -48,15 +38,19 @@ app.registered_commands += parsing.cli.registered_commands
 app.registered_commands += share.cli.registered_commands
 
 
-@app.command()
+@app.command(
+    help=(
+        "Rebuild a job's report offline from its saved model I/O: (hand-edited) debug/page-NNN.md for "
+        "the vision\n"
+        "model and debug/agent-NN.json for bank identification and recipe drafting. Nothing is learned."
+    )
+)
 def rebuild(
     job_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="A job folder, e.g. out/<job_id>.")],
     out: OutOpt = Path("out"),
     expected: Annotated[Path | None, typer.Option(help="Ground-truth CSV (standard schema) → accuracy.")] = None,
     config: ConfigOpt = None,
 ) -> None:
-    """Rebuild a job's report offline from its saved model I/O: (hand-edited) debug/page-NNN.md for the vision
-    model and debug/agent-NN.json for bank identification and recipe drafting. Nothing is learned."""
     from adapters.models.replay import ReplayLanguageModel, ReplayOCR
     from adapters.store.fs import RebuildStore
     from ocr_reader import ParseOptions, ParseRequest, build_service
@@ -88,7 +82,6 @@ def rebuild(
 
 
 def _print_build(client: Any, model: str) -> None:
-    """The build behind the model's name. Never a failed check: a custom model may be picked on purpose."""
     from application.settings import DEFAULT_MODEL
 
     build = client.build(model)
@@ -111,9 +104,10 @@ def _recipes_ok(cfg: Any) -> bool:
     return not broken
 
 
-@app.command()
+@app.command(
+    help=("Check the model server is local, reachable, and has the model; replay every recipe's regression sample.")
+)
 def doctor(config: ConfigOpt = None, m1: M1Opt = False) -> None:
-    """Check the model server is local, reachable, and has the model; replay every recipe's regression sample."""
     from adapters.models import DEFAULT_URLS, ProviderError, make_client
 
     cfg = _config(config, m1)
@@ -190,9 +184,10 @@ def _replay_all(store: Any, only: str | None = None) -> dict[str, list[str]]:
     return broken
 
 
-@recipes_app.command("list")
+@recipes_app.command(
+    "list", help="Every recipe: built-in ones shipped with the package and the ones learned on this machine."
+)
 def recipes_list(config: ConfigOpt = None) -> None:
-    """Every recipe: built-in ones shipped with the package and the ones learned on this machine."""
     table = RichTable("id", "origin", "bank", "kind", "columns", "sample rows", "location")
     for recipe, sample, where in _recipe_store(config).list():
         table.add_row(
@@ -207,11 +202,10 @@ def recipes_list(config: ConfigOpt = None) -> None:
     console.print(table)
 
 
-@recipes_app.command("show")
+@recipes_app.command("show", help="Print a recipe as TOML.")
 def recipes_show(
     recipe_id: Annotated[str, typer.Argument(help="Recipe id (see `recipes list`).")], config: ConfigOpt = None
 ) -> None:
-    """Print a recipe as TOML."""
     from adapters.recipes import dump_recipe
 
     found = _recipe_store(config).get(recipe_id)
@@ -222,11 +216,12 @@ def recipes_show(
     console.print(dump_recipe(found[0]), markup=False, highlight=False)
 
 
-@recipes_app.command("test")
+@recipes_app.command(
+    "test", help="Replay regression samples with no model: each recipe must reproduce its recorded rows exactly."
+)
 def recipes_test(
     recipe_id: Annotated[str | None, typer.Argument(help="One recipe; default all.")] = None, config: ConfigOpt = None
 ) -> None:
-    """Replay regression samples with no model: each recipe must reproduce its recorded rows exactly."""
     store = _recipe_store(config)
     broken = _replay_all(store, recipe_id)
     total = sum(1 for r, _, _ in store.list() if not recipe_id or r.id == recipe_id)
@@ -239,7 +234,6 @@ def recipes_test(
 
 
 def dash_context(config: Path | None) -> Any:
-    """What the host dashboard shows and may ask. The MCP Inspector is started by hand here: it runs commands as you."""
     from adapters.dashboard.context import DashboardContext
 
     file = config or (Path(named) if (named := os.environ.get("OCR_READER_CONFIG")) else None)
@@ -258,13 +252,12 @@ def dash_context(config: Path | None) -> Any:
     )
 
 
-@app.command()
+@app.command(help="Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL.")
 def dash(
     db: Annotated[Path, typer.Option(help="SQLite run store.")] = Path("out/ocr-reader.db"),
     port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = servers.DASH_PORT,
     config: ConfigOpt = None,
 ) -> None:
-    """Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL."""
     from adapters.dashboard import serve
     from adapters.telemetry.logs import EventLogHandler
     from adapters.telemetry.sqlite import SqliteRunStore
@@ -306,7 +299,6 @@ COMMANDS = {
 
 
 def main() -> None:
-    """``ocr-reader <file>`` is ``ocr-reader parse <file>``."""
     import sys
 
     args = sys.argv[1:]

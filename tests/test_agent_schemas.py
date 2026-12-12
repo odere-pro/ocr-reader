@@ -30,7 +30,6 @@ def test_bank_schema_objects_forbid_additional_properties() -> None:
 
 @pytest.mark.req("REQ-25")
 def test_recipe_schema_objects_forbid_additional_properties() -> None:
-    """The two objects are the root and `date_formats`."""
     objs = _objects(recipe_schema(3))
     assert len(objs) >= 2
     for path, obj in objs:

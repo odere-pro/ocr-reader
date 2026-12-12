@@ -1,5 +1,3 @@
-"""REST, MCP and CLI refuse the same bad currency and time limit before any work starts."""
-
 from __future__ import annotations
 
 import json

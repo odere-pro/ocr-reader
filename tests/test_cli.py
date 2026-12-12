@@ -1,5 +1,3 @@
-"""``inspect`` and ``validate`` CLI commands call the inbound ports (no model) and map typed errors to exits."""
-
 from __future__ import annotations
 
 import importlib
@@ -101,7 +99,6 @@ def test_parse_command_records_interface_cli(tmp_path: Path, monkeypatch):
 
 
 def capture_parse(monkeypatch) -> list:
-    """Requests the parse command sends to the service."""
     import ocr_reader
 
     from .test_use_case import service

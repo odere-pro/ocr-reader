@@ -1,5 +1,3 @@
-"""Inspect / validate_csv / get_run / get_job_rows, typed error mapping, interface + trace_id in metadata."""
-
 from __future__ import annotations
 
 import ast
@@ -83,7 +81,6 @@ def test_pipeline_stays_under_the_line_cap():
 
 @pytest.mark.req("REQ-13")
 def test_pipeline_has_no_broad_except_outside_its_boundaries():
-    """Only the job boundary in ``parse`` and the analytics sink may catch ``Exception``; the rest are typed."""
     modules = (PIPELINE, PIPELINE.with_name("stage_export.py"))
     broad: list[str] = []
     for fn in (node for path in modules for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))):
@@ -100,7 +97,6 @@ def test_pipeline_has_no_broad_except_outside_its_boundaries():
 
 @pytest.mark.req("REQ-13")
 def test_storage_failure_is_a_typed_storage_error():
-    """The in-memory result is kept."""
     from adapters.store.memory import MemoryArtifactStore
 
     class FullDisk(MemoryArtifactStore):
@@ -211,7 +207,6 @@ def test_get_job_rows_pages_the_stored_report():
 
 @pytest.mark.req("REQ-15")
 def test_get_run_uses_the_run_lookup_port():
-    """The first check has no run lookup wired."""
     svc, store, _ = service()
     r = svc.parse(req(*hb_csv()))
     assert svc.get_run(r.metadata.run_id) is None
@@ -248,7 +243,6 @@ def test_wired_service_reads_runs_back_from_sqlite(tmp_path):
 
 @pytest.mark.req("REQ-15")
 def test_interface_and_trace_id_reach_metadata_not_the_job_id():
-    """Caller context is not part of the idempotency key."""
     svc, store, _ = service()
     name, data = hb_csv()
     plain = svc.parse(req(name, data))

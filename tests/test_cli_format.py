@@ -1,5 +1,3 @@
-"""`parse --format`: clean JSON or CSV on stdout, spinner and notes on stderr, exit codes unchanged."""
-
 from __future__ import annotations
 
 import gc

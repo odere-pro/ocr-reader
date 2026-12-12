@@ -1,9 +1,3 @@
-"""Build step: make the Python runtime and the package folders small and quick to import.
-
-prune.py python HOME                                drop what never runs from a standalone CPython
-prune.py site FOLDER PYPROJECT [PACKAGE_DIR ...]    drop the named package folders, write the version, compile
-"""
-
 from __future__ import annotations
 
 import compileall
@@ -17,13 +11,8 @@ STDLIB_UNUSED = (
     *("test", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3", "pydoc_data", "site-packages"),
     *("turtle.py", "venv"),
 )
-"""Only what no library imports. The `pydoc` and `xmlrpc` modules stay, because defusedxml loads both."""
 PILLOW_UNUSED = ("PIL/_avif*.so", "PIL/_imagingft*.so", "pillow.libs/libavif*", "pillow.libs/libharfbuzz*",
                  "pillow.libs/libfreetype*")  # fmt: skip
-"""
-Codecs and text drawing of Pillow that no reader uses: AVIF, and fonts with the libraries only they
-link.
-"""
 DROP_DIRS = frozenset({"tests", "test", "__pycache__"})
 DROP_SUFFIXES = frozenset({".pyi", ".c", ".h", ".pxd", ".pyx", ".a"})
 DROP_NAMES = frozenset({"RECORD", "INSTALLER", "REQUESTED", "direct_url.json"})
@@ -34,7 +23,6 @@ def remove(path: Path) -> None:
 
 
 def compile_only(folder: Path) -> None:
-    """Every module as a ``.pyc`` beside where its source was: smaller, and one stat per import instead of three."""
     mode = py_compile.PycInvalidationMode.UNCHECKED_HASH
     if not compileall.compile_dir(
         folder, quiet=1, workers=0, legacy=True, stripdir=str(folder), invalidation_mode=mode
@@ -45,7 +33,6 @@ def compile_only(folder: Path) -> None:
 
 
 def prune_python(home: Path) -> None:
-    """It removes Tcl, Tk and a shared libpython, which the static binary does not load."""
     for path in home.iterdir():
         if path.name not in ("bin", "lib"):
             remove(path)
@@ -70,9 +57,6 @@ def prune_python(home: Path) -> None:
 
 
 def prune_site(site: Path, project: Path, unused: list[str]) -> None:
-    """A wrong name fails the build, and so does a pattern that matches nothing. The version comes from
-    the dist-info folder, which importlib.metadata reads.
-    """
     for name in unused:
         shutil.rmtree(site / name)
     for pattern in PILLOW_UNUSED:

@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Bank files with unreadable, ambiguous or repeated entries: none vanishes or is guessed, the file needs review."""
 
 from __future__ import annotations
 
@@ -25,7 +24,6 @@ def _ends_ok(name: str, data: bytes) -> bool:
 
 
 def _needs_review(name: str, data: bytes):
-    """The parsed result; whatever is wrong, the file never ends ``ok``."""
     result = _parse(name, data)
     assert result.metadata.status in {"needs_review", "failed"}, result.metadata.quality.gates
     return result
@@ -92,15 +90,11 @@ def test_mt940_unreadable_balance_needs_review(tag: str, value: str) -> None:
     ],
 )
 def test_mt940_ambiguous_message_needs_review(block: str) -> None:
-    """Closing currency. Two accounts in one message. Gap, no :20:. Two closings. A broken
-    tag. Balance moves without entries.
-    """
     assert not _ends_ok("a.sta", block.encode())
 
 
 @pytest.mark.req("REQ-03")
 def test_mt940_entries_are_found_whatever_wraps_them() -> None:
-    """Leading blanks, CR line ends, a tag on the {4: line, a trailer on the last line, entries before :20:."""
     plain = [r for t in mt940.read_mt940((MT_ONE + MT_TWO).encode()).tables for r in t.rows]
     for text in (
         (MT_ONE + MT_TWO).replace(":61:", "  :61:"),
@@ -294,7 +288,6 @@ def test_a_chain_against_the_dates_is_not_joined() -> None:
 
 @pytest.mark.req("REQ-11")
 def test_a_gap_hidden_by_a_statement_that_nets_to_zero_needs_review() -> None:
-    """The sums do not tell."""
     flat = _camt("100.00", [("5.00", "CRDT", "2024-01-01"), ("5.00", "DBIT", "2024-01-01")], "100.00")
     result = _needs_review("a.xml", camt_doc(flat, _one("500.00", "50.00", "CRDT", 2, "550.00")))
     assert _closing_gate(result).passed
@@ -327,7 +320,6 @@ FLAT = [("5.00", "CRDT", "2024-01-01"), ("5.00", "DBIT", "2024-01-01")]
     ],
 )
 def test_repeated_statements_need_review(name: str, data: bytes) -> None:
-    """No balances."""
     result = _needs_review(name, data)
     assert "statements_distinct" in _failed(result)
 

@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Storage failures: the host path stays in the event log and never reaches the result an interface returns."""
 
 from __future__ import annotations
 

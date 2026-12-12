@@ -1,5 +1,3 @@
-"""A model that runs on another server is refused: by its name, and by what the model server says about it."""
-
 from __future__ import annotations
 
 import json
@@ -103,8 +101,6 @@ def test_doctor_refuses_a_cloud_tag(tmp_path: Path):
 
 
 class Server:
-    """A fake model server; ``chats`` holds each request that carried a document."""
-
     def __init__(self, show: Show, models: tuple[str, ...] = ("alias:latest",)) -> None:
         self.show, self.models = show, models
         self.chats: list[httpx.Request] = []
@@ -244,7 +240,6 @@ def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
 
 @pytest.mark.req("REQ-23")
 def test_cli_parse_stops_on_a_model_that_runs_elsewhere(cli: Any, tmp_path: Path):
-    """A message, not a traceback."""
     file, server = tmp_path / "a.png", Server(says(REMOTE))
     file.write_bytes(_png())
     result = cli(server, "parse", str(file), "--out", str(tmp_path / "out"))

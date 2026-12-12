@@ -1,5 +1,3 @@
-"""Servers started from the environment run behind the offline guard unless the config turns it off."""
-
 from __future__ import annotations
 
 import asyncio
@@ -24,7 +22,6 @@ from wiring import ReaderConfig, build_service
 
 @pytest.fixture(autouse=True)
 def guard_off() -> Iterator[None]:
-    """Start unguarded and put the process-wide guard back as it was (CLI tests leave it on)."""
     before = network_guard_active()
     uninstall_network_guard()
     yield
@@ -40,7 +37,6 @@ def toml(tmp_path: Path, extra: str = "") -> Path:
 
 
 def run_api(app: Any) -> bool:
-    """Whether the guard is on while the app runs."""
     with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/health/live").status_code == 200
         return network_guard_active()
@@ -55,7 +51,6 @@ def run_mcp(server: Any) -> bool:
 
 
 def from_env(interface: str, path: Path, monkeypatch: pytest.MonkeyPatch) -> bool:
-    """The guard is lazy: building the server installs nothing."""
     if interface == "mcp":
         server = build_from_env(str(path), [])
         assert not network_guard_active()
@@ -84,7 +79,6 @@ def test_an_explicit_false_wins(interface: str, tmp_path: Path, monkeypatch: pyt
 @pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 def test_no_config_file_is_guarded_too(interface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """The default out_dir is relative."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("OCR_READER_CONFIG", raising=False)
     assert run_mcp(build_from_env(None, [])) if interface == "mcp" else run_api(app_from_env())

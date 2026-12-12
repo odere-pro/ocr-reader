@@ -1,13 +1,3 @@
-"""The switch of the Inspector container: two small files on a volume that only it and the dashboard have.
-
-The other side can run any command, so what it writes is not trusted: a plain, small, fresh file with a known word.
-
-A click is forgotten after ``PENDING_S``. A failure may come from the start before, so ``RETRY_S`` delays the
-retry. The service writes the status every second, and ``STATUS_MAX_AGE_S`` is its limit. The request file has
-mode 0600. A planted directory would refuse every click, so the switch removes it. ``os.replace`` replaces a
-planted link and never writes through it.
-"""
-
 from __future__ import annotations
 
 import json
@@ -26,7 +16,6 @@ STATUS_MAX_AGE_S = 10.0
 
 
 def _read_small(path: Path) -> str | None:
-    """The text of a small, fresh, plain file; None for anything else. Never follows a link, never waits for a pipe."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
@@ -44,8 +33,6 @@ def _read_small(path: Path) -> str | None:
 
 
 class FileSwitch:
-    """``InspectorSwitch``."""
-
     def __init__(self, folder: Path) -> None:
         self.request, self.status = folder / "inspector.json", folder / "status.json"
         self._asked: tuple[bool, float] | None = None
@@ -61,7 +48,6 @@ class FileSwitch:
         return self._pending(state) or state
 
     def _pending(self, state: str) -> str:
-        """What was asked a moment ago and is not done yet. Forgotten after a while: the service may have restarted."""
         if self._asked is None:
             return ""
         on, age = self._asked[0], time.monotonic() - self._asked[1]

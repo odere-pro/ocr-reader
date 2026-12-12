@@ -1,12 +1,3 @@
-"""Filesystem adapters: job folders + runs.jsonl (``ArtifactStore``).
-
-``_TEMP`` matches the names that ``_write`` gives its temp files. ``RUNS_FILE`` holds one line per run. A link
-that leads out of the root is refused. A link, or a file where the folder goes, blocks every later save. The
-walks do not enter linked folders. Dotfiles are a concurrent writer's temp files, because ``safe_name`` strips
-leading dots from artifacts. When no live run of the job can own a temp file, the cleanup runs against
-processes. A leftover that cannot go must not fail the new run.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -28,7 +19,6 @@ RUNS_FILE = "runs.jsonl"
 
 
 def safe_name(name: str) -> str:
-    """Keep only the final path component and harmless characters (no traversal via uploaded filenames)."""
     base = Path(name.replace("\\", "/")).name.strip(". ") or "file"
     return _SAFE.sub("_", base)[:150]
 
@@ -38,7 +28,6 @@ def _is_real_dir(path: Path) -> bool:
 
 
 def _private_dirs(path: Path, root: Path) -> None:
-    """Create ``path`` and make every directory from ``root`` down owner-only (mkdir's mode is umask-masked)."""
     path.mkdir(parents=True, exist_ok=True)
     root = root.resolve()
     for d in [path.resolve(), *path.resolve().parents]:
@@ -48,8 +37,6 @@ def _private_dirs(path: Path, root: Path) -> None:
 
 
 def _write(path: Path, data: bytes, root: Path | None = None) -> None:
-    """Write a temp file next to ``path`` (mode 0600), then rename it into place: readers and concurrent writers of
-    the same job never see a half-written file; the last complete write wins."""
     _private_dirs(path.parent, root or path.parent)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
@@ -67,7 +54,6 @@ class FsArtifactStore:
         self.root = Path(root)
 
     def _name(self, job_id: str, name: str) -> Path:
-        """Where an artifact goes. The last part is always a file name, so ``raw/..`` is not the folder itself."""
         *folders, last = name.split("/")
         parts = [safe_name(p) for p in folders if p not in ("", ".", "..")]
         return self.root.joinpath(safe_name(job_id), *parts, safe_name(last))
@@ -111,7 +97,6 @@ class FsArtifactStore:
 
     @contextmanager
     def lock(self, job_id: str) -> Iterator[None]:
-        """Hold the job's files against every other run of it. The lock file is in the root, so it is no artifact."""
         _private_dirs(self.root, self.root)
         with job_lock(self.root / f".{safe_name(job_id)}.lock") as against_processes:
             if against_processes:
@@ -135,9 +120,6 @@ class FsArtifactStore:
 
 
 class RebuildStore(FsArtifactStore):
-    """Never changes the files ``source``, the job folder being rebuilt, was read from: a rebuild with the same key
-    writes its outputs into that folder, and its ``debug/`` pages may be edited by hand."""
-
     INPUTS = ("raw", "debug")
 
     def __init__(self, root: Path | str, source: Path) -> None:

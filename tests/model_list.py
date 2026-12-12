@@ -1,5 +1,3 @@
-"""Loads docs/compliance/models.yaml and checks it against the code defaults, so a model name cannot drift."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -16,7 +14,6 @@ ROLES = set(get_args(ModelRole))
 
 
 def load(path: Path) -> dict:
-    """The parsed model list. Raises ValueError when it differs from the code defaults."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     models, routes, roles = data["models"], data["routes"], data["roles"]
     ids = {m["id"] for m in models.values()}

@@ -1,5 +1,3 @@
-"""The FastAPI adapter: endpoints, error to HTTP mapping, upload limit, lifespan, no paths in bodies."""
-
 from __future__ import annotations
 
 import ast
@@ -32,15 +30,12 @@ API = Path(__file__).parents[1] / "src" / "adapters" / "api"
 
 
 class LocalClient(TestClient):
-    """TestClient on a loopback Host (the API rejects ``testserver``)."""
-
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         kwargs.setdefault("base_url", "http://localhost")
         super().__init__(*args, **kwargs)
 
 
 def csv_file() -> tuple[str, bytes]:
-    """A six-row Handelsbanken-style export (decimal comma, running balance)."""
     balance, lines = Decimal("1000.00"), ["Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo;Meddelande"]
     for i in range(6):
         amount = Decimal("-12.50") if i % 2 else Decimal("100.00")
@@ -59,8 +54,6 @@ class RunsStub:
 
 
 class Probe(ParseStatementService):
-    """Real service that records what the API passed in, and can turn results into failed runs."""
-
     seen: list[ParseRequest]
     fail_with: str | None = None
     fail_message = "x"
@@ -81,7 +74,6 @@ class Probe(ParseStatementService):
 
 
 def as_service(svc: Probe) -> Service:
-    """``Service`` is a nominal class over the five ports; ``Probe`` implements all of them."""
     return cast(Service, svc)
 
 
@@ -166,7 +158,6 @@ def test_health_ready_is_503_listing_each_failing_check(bad):
 
 @pytest.mark.req("REQ-17")
 def test_lifespan_builds_one_service_and_closes_it():
-    """Nothing is built at import or create time."""
     built: list[Probe] = []
 
     def factory() -> Probe:
@@ -186,7 +177,6 @@ def test_lifespan_builds_one_service_and_closes_it():
 
 @pytest.mark.req("REQ-17")
 def test_inspect_returns_file_facts_without_paths(client):
-    """The service drops the directory parts of the client's file name."""
     name, data = csv_file()
     r = client.post("/v1/statements/inspect", **upload("../../etc/" + name, data, "text/csv"))
     assert r.status_code == 200
@@ -295,7 +285,6 @@ def test_failed_run_maps_status_and_returns_full_metadata(svc, code):
 
 @pytest.mark.req("REQ-17")
 def test_internal_errors_are_500_problems(svc):
-    """The problem body leaks no internals."""
 
     def boom(*a: Any, **k: Any):
         raise RuntimeError("secret /Users/me/x")
@@ -321,10 +310,6 @@ def test_upload_over_limit_is_413(svc):
 
 @pytest.mark.req("REQ-06")
 def test_chunked_upload_over_limit_stops_early_with_413(svc):
-    """No Content-Length: the app must stop reading soon after the limit, not spool the whole body.
-
-    The chunks offer 20 MiB in total.
-    """
     import asyncio
 
     limit, chunk, total_chunks = 1000, 64 * 1024, 320
@@ -333,7 +318,6 @@ def test_chunked_upload_over_limit_stops_early_with_413(svc):
     state: dict[str, Any] = {"reads": 0, "sent": []}
 
     async def receive() -> dict[str, Any]:
-        """`is_disconnected()` polls with a zero timeout, so this function never blocks."""
         i = state["reads"]
         state["reads"] += 1
         if i >= total_chunks:
@@ -394,7 +378,6 @@ def test_validate_json_and_raw_csv(client):
 
 @pytest.mark.req("REQ-17")
 def test_validate_reports_balance_breaks(client):
-    """The test breaks the balance chain in one row."""
     lines = standard_csv_text(client).splitlines()
     head = lines[0].split(",")
     i = head.index("balance")
@@ -583,7 +566,6 @@ def test_two_files_in_one_upload_are_rejected_with_4xx(client):
 
 @pytest.mark.req("REQ-22")
 def test_service_calls_share_one_capacity_limiter_and_health_stays_off_it(svc: Probe):
-    """The second parse waits for the single slot, while health answers meanwhile."""
     import threading
 
     first_in, release, second_in = threading.Event(), threading.Event(), threading.Event()

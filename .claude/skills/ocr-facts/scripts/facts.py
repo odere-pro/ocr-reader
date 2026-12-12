@@ -1,10 +1,3 @@
-"""Compact Markdown fact sheet of ocr-reader, built by importing and introspecting the code.
-
-Usage: uv run python .claude/skills/ocr-facts/scripts/facts.py [--section NAME ...] [--list] [--strict]
-
-Read-only: no files written, no network, no model calls. A failing section prints ``- error: ...`` and the run goes on.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -53,7 +46,6 @@ LIMITS = [
     ("model connect timeout s", "adapters.models.http", "CONNECT_TIMEOUT_S"),
     ("dashboard max rows", "adapters.dashboard.server", "MAX_ROWS"),
 ]
-"""Each row is (label, module, attribute). "Class.field" reads a pydantic field default."""
 
 
 def table(header: list[str], rows: list[list[object]]) -> list[str]:
@@ -145,7 +137,6 @@ def section_errors() -> list[str]:
 
 
 def _flatten_routes(routes: typing.Iterable[typing.Any], prefix: str, rows: list[list[object]]) -> None:
-    """FastAPI wraps an included router in one entry: walk into it, with the include prefix."""
     for route in routes:
         inner = getattr(route, "original_router", None)
         if inner is not None:
@@ -195,12 +186,10 @@ def section_readers() -> list[str]:
     import pkgutil
 
     from adapters import readers
-    from adapters.readers.detect import sniff
+    from adapters.readers.detect import FILE_TYPES
 
     names = sorted(m.name for m in pkgutil.iter_modules(readers.__path__))
-    doc = inspect.getdoc(sniff) or ""
-    found = re.search(r"file_type:\s*([\w, \n]+)", doc)
-    types = [t.strip() for t in (found.group(1) if found else "").replace("\n", " ").split(",") if t.strip()]
+    types = list(FILE_TYPES)
     return [
         f"- **reader modules:** {', '.join(f'`{n}`' for n in names)}",
         f"- **sniff() file types:** {', '.join(f'`{t}`' for t in types) or 'not found'}",
@@ -227,7 +216,6 @@ def section_limits() -> list[str]:
 
 
 def _first_recipe(following: list[str]) -> str | None:
-    """First recipe line of the target whose rule starts just above ``following``; None if it has no recipe."""
     for line in following:
         if line.startswith("\t") and line.strip():
             return line.strip()

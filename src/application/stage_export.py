@@ -1,5 +1,3 @@
-"""Export stage: writes a finished job's outputs to the artifact store and records the run."""
-
 from __future__ import annotations
 
 import json
@@ -20,7 +18,6 @@ if TYPE_CHECKING:
 
 class ExportStage(StageHost):
     def _export(self, job: _Job, report: StatementReport, csv_text: str) -> dict[str, str]:
-        """Name -> location of every stored artifact. A storage failure fails the job; its in-memory result stays."""
         lock = getattr(self.store, "lock", None)
         try:
             with job_scope.activate(self._scope(job)), lock(job.job_id) if lock is not None else nullcontext():
@@ -59,15 +56,12 @@ class ExportStage(StageHost):
         return out
 
     def _unverify(self, job: _Job) -> None:
-        """Before an earlier run's outputs are overwritten: its metadata must not vouch for a mix of two runs. The
-        marker is a plain save, so it also holds in stores without ``discard``."""
         if self.store.find_job(job.meta.idempotency_key) is None:
             return
         marker = {"status": "failed", "error_code": StorageFailed.code, "error": "outputs were not completely stored"}
         self.store.save_text(job.job_id, "metadata.json", job.meta.model_copy(update=marker).model_dump_json(indent=2))
 
     def _kept_files(self, job: _Job) -> tuple[dict[str, bytes], dict[str, str]]:
-        """The raw upload (none when nothing was loaded) and the debug files this run leaves in the job folder."""
         if not keeps_files(self.settings.keep_files, job.meta.status):
             return {}, {}
         raw = {f"raw/{job.filename}": job.data} if job.data else {}

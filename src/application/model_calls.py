@@ -1,6 +1,3 @@
-"""One record per model call: who was asked, how many tokens, how long, how it ended. Names and numbers only, never
-prompt or document text."""
-
 from __future__ import annotations
 
 import logging
@@ -17,22 +14,14 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger("ocr_reader")
 NOT_ASKED = frozenset({"model_unavailable", "untrusted_server", "configuration", "cancelled", "timeout"})
-"""The model was not reached, not trusted, not local, or the job ended first. The log holds these calls. The call count
-does not."""
 Role = ModelRole
 
 
 ModelCall = AuditEvent
-"""The record of one model call. ``AuditWriter`` hands it to the job."""
 OnCall = Callable[[ModelCall], object]
 
 
 class AuditWriter:
-    """Hands each audit record to the job. A failure to record never fails the model call.
-
-    A field that the record refuses, such as a model name with a space, gives a warning in the log and no record.
-    """
-
     def __init__(self, on_call: OnCall) -> None:
         self._on_call = on_call
 
@@ -44,8 +33,6 @@ class AuditWriter:
 
 
 class Usage:
-    """What the caller learns during the call."""
-
     def __init__(self, model: str) -> None:
         self.model = model
         self.tokens_in: int | None = None
@@ -57,7 +44,6 @@ class Usage:
 
 @contextmanager
 def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> Iterator[Usage]:
-    """Report the call made in this block, also when it fails."""
     usage, start, outcome = Usage(model), time.monotonic(), "ok"
     try:
         yield usage
@@ -82,8 +68,6 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
 
 
 class ModelCallCounter:
-    """Mixin for ``ParseStatementService``: every call goes to the job's totals and to the log."""
-
     if TYPE_CHECKING:
 
         def _emit(self, job: _Job, event: str, **fields: Any) -> None: ...

@@ -1,5 +1,3 @@
-"""The quality of a file with several accounts: one result out of theirs. Pure."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -9,19 +7,15 @@ from domain.gates import failures
 from domain.report import AccountQuality, BalanceCheck, DateCheck, Gate, Quality
 
 MAX_NAMED = 5
-"""A gate detail names at most this many accounts."""
 
 
 def _details(numbered: list[tuple[int, Gate]]) -> str:
-    """The details, each with the place of its account. A reader's warning in one may quote a bad line."""
     named = [f"account {i}: {g.detail}" if g.detail else f"account {i}" for i, g in numbered[:MAX_NAMED]]
     more = len(numbered) - len(named)
     return "; ".join(named + ([f"{more} more account(s)"] if more else []))
 
 
 def merge_gates(accounts: Sequence[Sequence[Gate]]) -> list[Gate]:
-    """Every gate of any account, in order: passed when it passed for every account that has it. One that is listed
-    only when it fails passes for the others."""
     found: dict[str, list[tuple[int, Gate]]] = {}
     for i, gates in enumerate(accounts, start=1):
         for g in gates:
@@ -41,7 +35,6 @@ def _listed(details: list[list[str]]) -> list[str]:
 
 
 def _merged_balance(checks: list[BalanceCheck]) -> BalanceCheck:
-    """Sums. No pass rate when one account has no chain: the others' says nothing about its rows."""
     links, breaks = sum(c.links for c in checks), sum(c.breaks for c in checks)
     is_whole = all(c.pass_rate is not None for c in checks)
     rate = (round(1 - breaks / links, 4) if links else 1.0) if is_whole else None
@@ -61,15 +54,12 @@ def _merged_dates(checks: list[DateCheck]) -> DateCheck:
 
 
 def _estimate(parts: list[Quality]) -> float | None:
-    """The mean over all rows, so a small account does not hide a large one."""
     sized = [(q.estimated_quality or 0.0, q.rows + q.parse_errors) for q in parts]
     total = sum(n for _, n in sized)
     return round(sum(e * n for e, n in sized) / total, 4) if total else min((e for e, _ in sized), default=None)
 
 
 def merge_quality(q: Quality, parts: list[Quality]) -> Quality:
-    """Fill ``q`` (a file) from the quality of each of its accounts. The entries of ``accounts`` hold no detail: some
-    quote the document, and the file's own gates have them already."""
     q.accounts = [
         AccountQuality(
             index=i,

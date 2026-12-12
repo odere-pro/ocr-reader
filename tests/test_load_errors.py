@@ -1,6 +1,3 @@
-"""Bad input never crashes ``parse``: an unreadable path and a bad ``pages`` value return a failed result with
-``invalid_request`` (rule 3)."""
-
 from __future__ import annotations
 
 import pytest

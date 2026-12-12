@@ -1,5 +1,3 @@
-"""The dashboard's log, run and progress pages: filters, paging, popup, colors and help texts."""
-
 from __future__ import annotations
 
 import html

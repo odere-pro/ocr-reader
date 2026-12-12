@@ -1,5 +1,3 @@
-"""Progress events: what a job tells while it runs, so a slow page is never silent."""
-
 from __future__ import annotations
 
 import pytest

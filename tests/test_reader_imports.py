@@ -1,7 +1,3 @@
-"""Importing the package (and ``ocr-reader --help``) loads no PDF, image or spreadsheet library; the
-readers import them inside the functions that need them. (defusedxml is light and loaded on purpose by the wiring and
-the CLI to harden stdlib XML parsing, so it is not on the list.)"""
-
 from __future__ import annotations
 
 import json
@@ -58,4 +54,3 @@ _PNG_TAIL = (
     "0000000d4948445200000001000000010802000000907753de0000000c49444154789c63606060000000040001f6"
     "1738550000000049454e44ae426082"
 )
-"""A 1x1 RGB PNG after its 8-byte signature."""

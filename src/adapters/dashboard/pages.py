@@ -1,9 +1,3 @@
-"""The pages: overview, runs, one run, logs, read-only SQL, metrics and health.
-
-A service that was not seen for ``STALE_S`` seconds counts as failed. On the host, the inspector is None when
-a server was started by hand, or is the container's.
-"""
-
 from __future__ import annotations
 
 import json

@@ -1,9 +1,3 @@
-"""Ports. Inbound: ``ParseStatement``, ``InspectStatement``, ``ValidateStatement``, ``GetRunMetadata``,
-``CheckReadiness``. Outbound: everything the use case needs from the outside world.
-
-The host app depends on ``ParseRequest``/``ParseResult`` (+ the report models in ``domain.report``) only.
-"""
-
 from __future__ import annotations
 
 import threading
@@ -78,8 +72,6 @@ class ParseResult:
 
 
 class CancelToken:
-    """Thread-safe: ``cancel()`` may be called from a disconnect callback or a timer thread."""
-
     def __init__(self) -> None:
         self._event = threading.Event()
 
@@ -102,9 +94,15 @@ class ParseStatement(Protocol):
 
 
 class InspectResult(BaseModel):
-    """What a file is, before any parsing: format, size, rule-detected bank and the transaction table's header."""
-
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "description": (
+                "What a file is, before any parsing: format, size, rule-detected bank and the transaction "
+                "table's header."
+            )
+        },
+    )
 
     filename: str
     file_type: str
@@ -125,16 +123,12 @@ class InspectResult(BaseModel):
 
 @runtime_checkable
 class InspectStatement(Protocol):
-    def inspect(self, data: bytes, filename: str) -> InspectResult:
-        """Read and classify a file with no model calls. Raises the reader's typed errors (empty, too large, ...)."""
-        ...
+    def inspect(self, data: bytes, filename: str) -> InspectResult: ...
 
 
 @runtime_checkable
 class ValidateStatement(Protocol):
-    def validate_csv(self, csv_text: str, *, default_currency: str | None = None) -> Quality:
-        """Deterministic normalisation + gates (balance chain, dates) over standard or bank-header CSV text."""
-        ...
+    def validate_csv(self, csv_text: str, *, default_currency: str | None = None) -> Quality: ...
 
 
 @dataclass
@@ -148,19 +142,14 @@ class PageSlice:
 
 @runtime_checkable
 class GetRunMetadata(Protocol):
-    def get_run(self, run_id: str) -> dict[str, Any] | None:
-        """Full run metadata (incl. ``agent_actions``) as JSON-able data, or None if unknown."""
-        ...
+    def get_run(self, run_id: str) -> dict[str, Any] | None: ...
 
-    def get_job_rows(self, job_id: str, *, offset: int = 0, limit: int = 100) -> PageSlice | None:
-        """A page of a stored job's transactions, or None if the job is unknown."""
+    def get_job_rows(self, job_id: str, *, offset: int = 0, limit: int = 100) -> PageSlice | None: ...
 
 
 @runtime_checkable
 class RecordRun(Protocol):
-    def record_run(self, meta: ProcessMetadata) -> bool:
-        """Record the metadata of a run that another process did. Return False when the run is known already."""
-        ...
+    def record_run(self, meta: ProcessMetadata) -> bool: ...
 
 
 class CheckResult(BaseModel):
@@ -171,8 +160,11 @@ class CheckResult(BaseModel):
 
 
 class Readiness(BaseModel):
-    """Per-check results of a readiness probe; ``ready`` only when every check passed."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Per-check results of a readiness probe; ``ready`` only when every check passed."
+        }
+    )
     ready: bool
     checks: list[CheckResult] = Field(default_factory=list)
 
@@ -183,22 +175,18 @@ class Readiness(BaseModel):
 
 @runtime_checkable
 class CheckReadiness(Protocol):
-    def ready(self) -> Readiness:
-        """Run every readiness check (run DB, model server) with short timeouts; never raises."""
-        ...
+    def ready(self) -> Readiness: ...
 
 
 @dataclass
 class PageImage:
     number: int
     image_png: bytes
-    """Empty until rendered. For PDF pages, DocumentReader.render_page renders it on demand."""
     text_layer: str = ""
     tables: list[SourceTable] = field(default_factory=list)
     capture: Literal["scan", "photo"] = "scan"
     quality: PageQuality = field(default_factory=PageQuality)
     tag: str = "page"
-    """Which rendering the model reads: page, retry or band-K. It names debug/<tag>-NNN.md and the replay."""
 
 
 @dataclass
@@ -215,16 +203,11 @@ class ReadResult:
 
 
 class DocumentReader(Protocol):
-    def read(self, data: bytes, filename: str, *, pages: str | None = None, preview: bool = False) -> ReadResult:
-        """Read the file. With preview=True, read light (under 25 ms): fast PDF text layers, no image decode."""
-        ...
+    def read(self, data: bytes, filename: str, *, pages: str | None = None, preview: bool = False) -> ReadResult: ...
 
-    def render_page(self, data: bytes, filename: str, page: int, *, dpi: int | None = None) -> PageImage | None:
-        """Render one page at the read resolution (dpi=None) or at dpi for an OCR retry. Return None if impossible."""
+    def render_page(self, data: bytes, filename: str, page: int, *, dpi: int | None = None) -> PageImage | None: ...
 
-    def render_bands(self, data: bytes, filename: str, page: int) -> list[PageImage]:
-        """Render overlapping horizontal bands, each enlarged to the pixel budget. Return [] if impossible."""
-        ...
+    def render_bands(self, data: bytes, filename: str, page: int) -> list[PageImage]: ...
 
 
 @dataclass
@@ -236,15 +219,10 @@ class OCRResult:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     prompt_hash: str | None = None
-    """First 16 characters of the sha256 of the prompt templates. None when the adapter has none, as in replay."""
 
 
 @dataclass(frozen=True)
 class RepairContext:
-    """A targeted re-read of a page that broke the balance chain: what the model should check.
-
-    The adapter must read the image only (never the text layer, which may be the very thing that is wrong)."""
-
     page: int
     expected_opening_balance: str | None = None
     break_details: tuple[str, ...] = ()
@@ -265,11 +243,9 @@ class ArtifactStore(Protocol):
 
     def save_text(self, job_id: str, name: str, text: str) -> str: ...
 
-    def load_text(self, job_id: str, name: str) -> tuple[str, str] | None:
-        """(text, location) of a stored artifact, or None. Optional: without it ``use_cache`` always parses."""
+    def load_text(self, job_id: str, name: str) -> tuple[str, str] | None: ...
 
-    def discard(self, job_id: str, folders: Sequence[str], *, keep: Collection[str]) -> None:
-        """Delete artifacts under ``folders`` not named in ``keep``. Optional: without it an earlier run's stay."""
+    def discard(self, job_id: str, folders: Sequence[str], *, keep: Collection[str]) -> None: ...
 
     def append_run(self, record: dict[str, Any]) -> None: ...
 
@@ -291,25 +267,17 @@ class BankRegistry(Protocol):
 
 
 class RunRecorder(Protocol):
-    """Analytics sink for finished runs (JSON-able dicts). Optional ``add_run(meta) -> bool``: False when known."""
-
     def record_run(self, meta: dict[str, Any]) -> None: ...
 
 
 class RunLookup(Protocol):
-    """Read side of the run store: one run's metadata by ``run_id``."""
-
     def get_run(self, run_id: str) -> dict[str, Any] | None: ...
 
 
 class ReadinessCheck(Protocol):
-    """One dependency the service needs to take work (run DB, model server)."""
-
     name: str
 
-    def check(self) -> str:
-        """A short detail when ready; raise when not. Must finish within a few seconds."""
-        ...
+    def check(self) -> str: ...
 
 
 class EventSink(Protocol):

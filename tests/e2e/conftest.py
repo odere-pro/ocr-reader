@@ -1,5 +1,3 @@
-"""Model e2e fixtures: run the real Ollama model once per session, one file at a time."""
-
 from __future__ import annotations
 
 import json
@@ -20,10 +18,8 @@ CORPUS = ROOT / "tests" / "corpus"
 REPORT = ROOT / "out" / "model-run.md"
 MODEL = "qwen3.5:latest"
 MAX_WORKERS = 1
-"""One Ollama: two processes would queue while the read clock runs."""
 MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".pdf"}
 MODEL_FREE = {"digital.pdf", "protected.pdf"}
-"""Text layer / no truth: no model call."""
 DEGRADED = {
     "scan_100dpi.pdf",
     "scan_multi.tiff",
@@ -37,10 +33,6 @@ DEGRADED = {
     "scan_lowcontrast.pdf",
     "mixed_digital_scan.pdf",
 }
-"""Files below LOW_DPI_FLOOR (120 dpi, domain/input_quality.py) or damaged on purpose.
-
-A 100 dpi scan and an 800 px photo (about 68 dpi) belong here. Another list shares this one.
-"""
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -56,7 +48,6 @@ def model_files() -> list[Path]:
 
 
 def ollama_problem() -> str | None:
-    """Why the suite cannot run, or None when Ollama is up with the model. Only a truly missing Ollama/model skips."""
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3) as r:
             names = {m["name"] for m in json.load(r).get("models", [])}
@@ -66,9 +57,6 @@ def ollama_problem() -> str | None:
 
 
 def run_one(path: Path, record: bool) -> dict[str, Any]:
-    """A cassette is recorded from a verified run's debug files. No metadata: the CLI
-    crashed before writing a job.
-    """
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         config = out / "config.toml"
@@ -79,7 +67,7 @@ def run_one(path: Path, record: bool) -> dict[str, Any]:
             "--expected", f"{path}.truth.csv", "--no-agents", "--no-learn",
             "--config", str(config),
         ]  # fmt: skip
-        proc = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT)  # noqa: S603  # fixed argv, no shell
+        proc = subprocess.run(argv, capture_output=True, text=True, cwd=ROOT)  # noqa: S603
         seconds = time.monotonic() - t0
         metas = sorted(out.glob("*/metadata.json"))
         meta = json.loads(metas[-1].read_text()) if metas else {}
@@ -111,7 +99,6 @@ def silent_error(r: dict[str, Any]) -> bool:
 
 
 def run_failed(r: dict[str, Any]) -> bool:
-    """A run that produced no verified reading: loud, but still fails both tests."""
     return r["status"] in ("failed", "error")
 
 

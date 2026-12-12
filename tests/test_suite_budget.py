@@ -1,5 +1,3 @@
-"""Speed budget for the default suite. The suite is `-m "not model"` under `pytest -n auto`."""
-
 from __future__ import annotations
 
 import re
@@ -10,9 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 BUDGET_SECONDS = 60
-"""Wall time of `make test` on the dev MacBook; measured about 13 s."""
 SLOW_TEST_SECONDS = 1.0
-"""A default-suite test above this is shrunk or marked `slow`."""
 
 
 @pytest.mark.req("REQ-27")
@@ -24,7 +20,6 @@ def test_default_suite_is_filtered_and_parallel_tooling_is_installed() -> None:
 
 @pytest.mark.req("REQ-27")
 def test_make_targets_run_pytest_in_parallel() -> None:
-    """One stack. Nothing beside a clock."""
     make = (ROOT / "Makefile").read_text()
     runs = [line for line in make.splitlines() if re.search(r"uv run pytest\b", line) and "-m model" not in line]
     assert runs
@@ -80,7 +75,6 @@ def test_model_target_runs_in_one_process() -> None:
 
 @pytest.mark.req("REQ-27")
 def test_make_test_times_the_suite_and_enforces_the_budget() -> None:
-    """A timed target inside qa would make qa flaky."""
     make = (ROOT / "Makefile").read_text()
     assert re.search(rf"^TEST_BUDGET \?= {BUDGET_SECONDS}$", make, re.M)
     body = make.split("\ntest:\n", 1)[1].split("\n\n", 1)[0]

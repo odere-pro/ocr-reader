@@ -1,5 +1,3 @@
-"""Hexagon rules: the core (domain, application) never depends on adapters or infrastructure."""
-
 from __future__ import annotations
 
 import ast
@@ -18,7 +16,6 @@ FORBIDDEN = {
 }
 NO_IO_CALLS = {"open", "print", "input"}
 INTERFACES = ("cli", "api", "mcp", "worker")
-"""The driving adapters: each is independent of the others."""
 
 
 def imports(path: Path) -> list[str]:
@@ -73,7 +70,6 @@ def _function_import_lines(path: Path) -> set[int]:
 
 
 def _imported_modules(node: ast.Import | ast.ImportFrom, path: Path) -> list[str]:
-    """Absolute dotted names an import statement can reach (relative imports resolved against the file)."""
     if isinstance(node, ast.Import):
         return [a.name for a in node.names]
     base = node.module or ""
@@ -102,11 +98,6 @@ def _cross_interface(path: Path, own: str, only_top_level: bool) -> list[str]:
 
 @pytest.mark.req("REQ-28")
 def test_interface_adapters_do_not_import_each_other():
-    """cli, api, mcp and worker are independent: no import among them at module level.
-
-    Imports inside function bodies are exempt here on purpose (serve-mcp lazily imports the MCP adapter so the
-    mcp extra stays optional); the lazy-import test below pins exactly which ones are allowed.
-    """
     bad = []
     for own in INTERFACES:
         for f in (PKG / "adapters" / own).rglob("*.py"):
@@ -116,7 +107,6 @@ def test_interface_adapters_do_not_import_each_other():
 
 @pytest.mark.req("REQ-28")
 def test_only_cli_may_import_other_interfaces_and_only_lazily():
-    """api, mcp and worker never import a sibling at all (lazy or not); cli may, inside function bodies only."""
     bad = []
     for own in ("api", "mcp", "worker"):
         for f in (PKG / "adapters" / own).rglob("*.py"):

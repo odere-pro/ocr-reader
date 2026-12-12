@@ -1,5 +1,3 @@
-"""Swagger UI comes from the package: no other host, and exactly the files that were reviewed."""
-
 from __future__ import annotations
 
 import hashlib

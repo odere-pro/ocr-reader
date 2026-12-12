@@ -1,8 +1,3 @@
-"""Stage 3 of ``ParseStatement``: bank, recipe (stored, alias or model-drafted), gates, break repair, learning.
-
-Mixed into ``ParseStatementService`` by ``pipeline``; what it needs from there is declared in ``stage_host``.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
@@ -35,7 +30,6 @@ if TYPE_CHECKING:
     from domain.recipe import FileKind
 
 MAPPING_GATES = {"rows_found", "no_parse_errors"}
-"""A failure of these gates says the recipe is wrong and a new draft helps. Other gates say the reading is wrong."""
 
 
 class TransformStage(StageHost):
@@ -69,7 +63,6 @@ class TransformStage(StageHost):
         return "pdf" if page.method == "text" else "image"
 
     def _primary(self, job: _Job, tables: list[SourceTable]) -> list[SourceTable]:
-        """The transaction table layout: the header shared by the most data rows."""
         groups: dict[str, list[SourceTable]] = {}
         for t in tables:
             if any(looks_like_data(r) for r in t.rows[:10]):
@@ -93,7 +86,6 @@ class TransformStage(StageHost):
         return gates + refused_gates(run.refused_patterns)
 
     def _source_lines(self, job: _Job, run: RecipeRun) -> int | None:
-        """Independent row count: transaction-looking lines in the PDF text layer, when every row came from it."""
         pages = {r.page for r in run.applied.rows}
         text_pages = [p for p in job.pages if p.number in pages and p.method == "text"]
         if not text_pages or len(text_pages) != len(pages) or any(p.number not in job.images for p in text_pages):
@@ -136,7 +128,6 @@ class TransformStage(StageHost):
     def _alias(
         self, job: _Job, tables: list[SourceTable], primary: list[SourceTable], kind: FileKind, bank: BankInfo, ctx: Any
     ) -> Attempt | None:
-        """The recipe built from known column names, run and gated; None when the header has unknown names."""
         alias = alias_mapping(primary[0].header)
         if alias is None:
             return None
@@ -167,8 +158,7 @@ class TransformStage(StageHost):
         ctx: dict[str, Any],
         first_errors: list[str] | None = None,
     ) -> Attempt | None:
-        """The model drafts a recipe; code runs it and the gates judge it; failures go back, ≤ max revisions."""
-        assert self.llm is not None  # noqa: S101  # type narrowing; checked by the caller
+        assert self.llm is not None  # noqa: S101
         rows, info = [r for t in primary for r in t.rows][:12], job.meta.input
         rule, errors, previous, best = self.banks.get(bank.name) if bank.name else None, first_errors, None, None
         draft = DraftInput(
@@ -208,8 +198,6 @@ class TransformStage(StageHost):
     def _reread_failing_pages(
         self, job: _Job, attempt: Attempt, bank: BankInfo, head: str, ctx: dict[str, Any]
     ) -> Attempt:
-        """Pages whose rows break the balance chain or the date check are read once more by the model, told what
-        broke there. A re-read is kept only if that page's problems strictly drop (and nothing gets worse overall)."""
         pages = sorted(p for p in attempt.run.normalised.break_pages if p in job.images and p not in job.retried)
         if not pages or not self.settings.ocr_retries or self.ocr is None:
             return attempt
@@ -254,7 +242,6 @@ class TransformStage(StageHost):
         return attempt
 
     def _learn(self, job: _Job, attempt: Attempt) -> None:
-        """A recipe that passed every gate (built from aliases or drafted) is saved with a regression sample."""
         info = job.meta.recipe
         info.id = attempt.recipe.id
         mapping = attempt.run.mapping
@@ -280,8 +267,6 @@ class TransformStage(StageHost):
     def _detect_bank(
         self, job: _Job, text: str, primary: list[SourceTable], kind: FileKind, stored: Recipe | None
     ) -> tuple[BankInfo, Any, dict[str, Any], Attempt | None]:
-        """Rules, then a known format's recorded bank if printed here. The model only when a new format's alias recipe
-        fails a gate: an unknown bank is never saved, so a clean alias parse never asks it (rule 1)."""
         rules, tables = self.banks.rules(), [t for p in job.pages for t in p.tables]
         is_bank_file = job.meta.input.file_type in BANK_FILE_KINDS
         codes = statement_codes(job.pages) if is_bank_file else None
@@ -303,7 +288,7 @@ class TransformStage(StageHost):
         return bank, account, self._context(job, bank, account), early
 
     def _ask_bank(self, job: _Job, text: str, detection: Any, rules: Any, bank: BankInfo) -> BankInfo:
-        assert self.llm is not None  # noqa: S101  # type narrowing; _may_draft checked it
+        assert self.llm is not None  # noqa: S101
         info, action = identify_bank(self.llm, job.model, text, detection, rules, job.agent_calls, self._called(job))
         job.meta.agent_actions.append(action)
         return info if info is not None and info.name and info.confidence >= bank.confidence else bank

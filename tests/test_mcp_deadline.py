@@ -1,5 +1,3 @@
-"""An MCP parse without ``timeout_s`` has a time limit of its own; it is no option, so the job id stays the same."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -54,7 +52,6 @@ def test_an_explicit_timeout_wins(tmp_path: Path, timeout_s: float):
 
 @pytest.mark.req("REQ-18")
 def test_a_parse_past_the_default_limit_ends_as_a_timeout(tmp_path: Path):
-    """Per look at the clock."""
     server, _, _, path = _served(tmp_path, FakeClock(step=DEFAULT_TIMEOUT_S / 5))
     error = error_of(call(server, "parse_statement", file_path=path))
     assert error["code"] == "timeout"

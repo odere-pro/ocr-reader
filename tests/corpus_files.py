@@ -1,5 +1,3 @@
-"""The committed synthetic corpus in tests/corpus: every file has ``<name>.truth.csv`` beside it."""
-
 from __future__ import annotations
 
 import csv

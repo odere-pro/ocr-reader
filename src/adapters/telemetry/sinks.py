@@ -1,12 +1,3 @@
-"""``EventSink`` adapters. Events carry ids, stages, timings and counts — never document contents.
-
-The logger is silent unless the host configures logging, because this is a library. Events that end in
-``.failed``, ``.error`` or ``.aborted`` log as errors. Keys whose values are raw document text (payee,
-counterparty) are hashed and never logged as is. Keys that are identifiers or digests stay as they are,
-because a long run of digits in a run id is not an account number. A value that already starts with
-``sha256:`` was hashed upstream, so the hash is idempotent. Telemetry must never break a job.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -35,7 +26,6 @@ def _is_id_key(key: str) -> bool:
 
 
 def redact_value(key: str, value: Any) -> Any:
-    """Hash raw payee/counterparty text; mask IBANs, card and account numbers in any other string. Recursive."""
     if isinstance(value, dict):
         return {k: redact_value(str(k), v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
@@ -54,7 +44,6 @@ def redact_fields(fields: dict[str, Any]) -> dict[str, Any]:
 
 
 def with_correlation(fields: dict[str, Any]) -> dict[str, Any]:
-    """Every line carries ``run_id`` and ``trace_id`` (``None`` when the caller has none)."""
     return {"run_id": None, "trace_id": None, **fields}
 
 
@@ -75,7 +64,6 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_json_logging(path: Path | str | None = None, level: int = logging.INFO, *, redact: bool = True) -> None:
-    """Opt-in JSON-lines logging for the ``ocr_reader`` logger (file or stdout). The host app may do its own."""
     handler: logging.Handler
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -88,8 +76,6 @@ def configure_json_logging(path: Path | str | None = None, level: int = logging.
 
 
 class LoggingEventSink:
-    """Events → stdlib logging (so they follow the host app's logging setup)."""
-
     def emit(self, event: str, **fields: Any) -> None:
         level = logging.ERROR if event.endswith(ERROR_SUFFIXES) else logging.INFO
         logger.log(level, event, extra={"fields": redact_fields(fields)})
@@ -126,8 +112,6 @@ class MultiEventSink:
 
 
 class RecordingEventSink:
-    """Keeps events in memory (tests)."""
-
     def __init__(self) -> None:
         self.events: list[tuple[str, dict[str, Any]]] = []
 

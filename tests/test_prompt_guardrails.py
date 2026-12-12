@@ -1,6 +1,4 @@
 # pii-scan: synthetic
-"""Bank-statement prompts, untrusted-data fences, garbage text layers, targeted break
-repair, PII masking before the text model, and [UNCLEAR] cells."""
 
 from __future__ import annotations
 
@@ -28,7 +26,6 @@ CLEAN_LAYER = "Kontoutdrag\n" + "2026-09-28 RÄNTA TESTLÅN -21 304,16 95 695,84
 
 @pytest.mark.req("REQ-25")
 def test_vision_prompts_are_for_bank_statements_not_annual_reports():
-    """The repair prompt never trusts the text layer."""
     for text in (prompts.VISION_SCAN_SYSTEM, prompts.VISION_PHOTO_SYSTEM, prompts.VISION_DIGITAL_HYBRID_SYSTEM,
                  prompts.VISION_BALANCE_REPAIR_SYSTEM):  # fmt: skip
         assert "bank statement" in text
@@ -45,7 +42,6 @@ def test_vision_prompts_are_for_bank_statements_not_annual_reports():
 
 @pytest.mark.req("REQ-05")
 def test_prompt_routing_scan_photo_digital_repair():
-    """The short text has fewer than 100 characters."""
     p = prompts.get_profile("qwen3.5:latest")
     assert p.messages(None) == (prompts.VISION_SCAN_SYSTEM, prompts.VISION_SCAN_USER)
     assert p.messages(None, capture="photo") == (prompts.VISION_PHOTO_SYSTEM, prompts.VISION_PHOTO_USER)
@@ -141,7 +137,6 @@ def test_bank_prompt_masks_personal_numbers_but_keeps_the_iban_bank_code():
 
 @pytest.mark.req("REQ-25")
 def test_mask_sample_cell():
-    """A bare card number is not an amount."""
     mask = agents._mask_sample_cell
     assert mask("2026-09-28") == "2026-09-28"
     assert mask("-1 234,50") == "-1 234,50"
@@ -161,7 +156,6 @@ def test_mask_sample_cell():
 
 @pytest.mark.req("REQ-25")
 def test_recipe_prompt_is_fenced_masked_and_capped():
-    """The text above the table stays as masked context."""
     header = ["Datum", "Text", "Belopp", "Saldo"]
     rows = [
         ["2026-09-28", "Lön 1212121212 " + "y" * 100, "-1 234,50", "95 695,84"],
@@ -241,7 +235,6 @@ def _garbage_reader(svc):  # type: ignore[no-untyped-def]
 
 @pytest.mark.req("REQ-25")
 def test_garbage_text_layer_is_not_sent_and_not_cross_checked():
-    """The token counts come from the read and the ocr_cross_read."""
     ocr = RecordingOCR([GOOD_MD])
     svc, _, _ = service(ocr)
     _garbage_reader(svc)
@@ -257,7 +250,6 @@ def test_garbage_text_layer_is_not_sent_and_not_cross_checked():
 
 @pytest.mark.req("REQ-05")
 def test_digital_page_with_garbage_text_layer_is_read_by_the_model():
-    """The model reads from the image alone, so the page is also cross-read."""
     ocr = RecordingOCR([GOOD_MD])
     svc, _, _ = service(ocr)
     _garbage_reader(svc)
@@ -311,19 +303,16 @@ def test_repair_context_has_expected_opening_and_this_pages_breaks():
 
 @pytest.mark.req("REQ-25")
 def test_page_problems_count_only_that_page():
-    """The four problems are two balance breaks, one flagged date and one parse error."""
     n = _normalised()
     assert page_problems(n, 2) == 2 + 1 + 1
     assert page_problems(n, 1) == 1
 
 
 WRONG2_MD = GOOD_MD.replace("-109,00", "-191,00")
-"""A different misreading that still gives one break."""
 
 
 @pytest.mark.req("REQ-05")
 def test_repair_reread_gets_context_and_ignores_text_layer():
-    """The second entry is the ocr_cross_read second reading."""
     ocr = RecordingOCR([WRONG_MD, GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -350,9 +339,6 @@ def test_text_page_repair_gets_context():
 
 @pytest.mark.req("REQ-05")
 def test_repair_is_kept_only_if_the_page_strictly_improves():
-    """The three calls are: read, ocr_cross_read second reading, repair. The equally broken re-read is
-    not kept.
-    """
     ocr = RecordingOCR([WRONG_MD, WRONG2_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -395,9 +381,6 @@ def test_unverified_sign_is_a_quality_warning():
 
 @pytest.mark.req("REQ-25")
 def test_scan_prompt_demands_letter_for_letter_names_without_corpus_words():
-    """The date, reference and amount rules stay; the name rule only adds. The prompt must not leak
-    test words.
-    """
     text = prompts.VISION_SCAN_SYSTEM
     assert "LETTER-FOR-LETTER" in text
     assert "å ä ö é" in text

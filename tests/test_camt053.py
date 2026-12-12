@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""CAMT.053 reader: sniffing, signed amounts (credit / debit / reversal), golden CSV. Fixture is built here."""
 
 from __future__ import annotations
 

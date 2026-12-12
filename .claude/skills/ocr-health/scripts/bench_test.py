@@ -1,5 +1,3 @@
-"""bench.py: times model-free fixtures and fails a file whose median is over budget."""
-
 from __future__ import annotations
 
 import importlib.util

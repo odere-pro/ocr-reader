@@ -1,5 +1,3 @@
-"""A job's deadline and cancel reach its model calls: the gate wait, the send, its retries and its read timeout."""
-
 from __future__ import annotations
 
 import threading
@@ -23,7 +21,6 @@ from .test_use_case import GOOD_MD, RAGGED_MD, WRONG_MD, FakeOCR, req, scan_pdf,
 URL = "http://127.0.0.1:11434"
 PAGE = PageImage(number=1, image_png=b"x")
 WAIT_S = 10.0
-"""Seconds to wait. The value is generous: only a hang reaches it."""
 
 
 @dataclass
@@ -36,8 +33,6 @@ class Clock:
 
 @dataclass
 class Job:
-    """A scope whose job can be cancelled, or run past ``deadline`` on ``clock``."""
-
     deadline: float | None = None
     clock: Clock = field(default_factory=Clock)
     token: CancelToken = field(default_factory=CancelToken)
@@ -57,8 +52,6 @@ class Job:
 
 @dataclass
 class Vision:
-    """Fake provider: ``act`` runs inside each call; its result is the markdown."""
-
     act: Callable[[int], str] = lambda n: GOOD_MD
     calls: int = 0
     name: str = "fake"
@@ -102,7 +95,6 @@ def ollama(handler: Callable[[httpx.Request], httpx.Response], timeout: float = 
 
 @pytest.fixture
 def busy_gate() -> Iterator[Callable[[], None]]:
-    """The one slot is held by another job until the returned function is called."""
     held, release = threading.Event(), threading.Event()
 
     def hold() -> None:
@@ -137,7 +129,6 @@ def run_call(job: Job | None, provider: Vision, out: list[Any]) -> threading.Thr
 
 @pytest.mark.req("REQ-22")
 def test_a_job_cancelled_while_it_queues_leaves_the_gate_without_a_call(busy_gate):
-    """The waiter queues behind the other job, which still holds the slot."""
     job, provider, out = Job(), Vision(), []
     waiter = run_call(job, provider, out)
     waiter.join(0.1)
@@ -160,7 +151,6 @@ def test_a_job_past_its_deadline_while_it_queues_times_out(busy_gate):
 
 @pytest.mark.req("REQ-22")
 def test_a_cancelled_waiter_takes_no_slot_and_no_wakeup_from_the_next_one(busy_gate):
-    """The first waiter has no job scope, so it waits as long as it takes."""
     job, other, out, result = Job(), Vision(), [], []
     cancelled = run_call(job, Vision(), out)
     waiting = run_call(None, other, result)
@@ -189,9 +179,6 @@ def test_a_cancelled_job_does_not_start_a_call_on_a_free_gate():
 
 @pytest.mark.req("REQ-22")
 def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
-    """The provider's own limit can be shorter than the time left. With nothing left, the timeout is a
-    small positive floor. Without a deadline or a job, the timeout stays as set.
-    """
     seen: list[dict[str, float]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -293,9 +280,6 @@ def parse_with(act: Callable[[int], str], clock: Clock, token: CancelToken | Non
     ("markdown", "last"), [(GOOD_MD, 1), (GOOD_MD, 2), (RAGGED_MD, 2), (RAGGED_MD, 3), (WRONG_MD, 3)]
 )
 def test_the_clamped_timeout_ends_the_job_as_timeout_not_as_a_failed_page(markdown, last):
-    """Call 1 reads the page. The later calls are: the zoomed band; the re-read of a ragged table and
-    the band; the band and the repair.
-    """
     clock = Clock()
 
     def act(n: int) -> str:
@@ -334,7 +318,6 @@ _UNKNOWN = (
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("call", [1, 2])
 def test_the_text_model_tasks_do_not_swallow_the_jobs_timeout(call):
-    """The call numbers are bank identification, then recipe drafting."""
     clock = Clock()
 
     def late(n: int) -> str:
@@ -379,7 +362,6 @@ def test_parse_sets_the_scope_for_its_stages_and_clears_it():
 
 @pytest.mark.req("REQ-22")
 def test_the_scope_is_cleared_when_parse_raises():
-    """An image with no model wired raises a ConfigurationError."""
     svc, _, _ = service(None)
     with pytest.raises(ConfigurationError):
         svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60))
@@ -390,7 +372,6 @@ def test_the_scope_is_cleared_when_parse_raises():
 
 @pytest.mark.req("REQ-22")
 def test_a_nested_scope_restores_the_outer_one():
-    """With no scope, check() never raises."""
     with job_scope.activate(Job(deadline=10).scope()):
         with job_scope.activate(Job(deadline=3).scope()):
             assert job_scope.remaining() == 3

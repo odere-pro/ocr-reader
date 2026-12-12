@@ -1,5 +1,3 @@
-"""Stdio worker: frames, parity with the library, a silent stdout and stderr, and an end to every job."""
-
 from __future__ import annotations
 
 import io
@@ -231,9 +229,6 @@ def test_a_library_that_prints_cannot_break_a_frame():
 
 @pytest.mark.req("REQ-19")
 def test_native_code_that_never_returns_is_ended():
-    """The call sorted() over a big int range holds the interpreter lock, so no Python signal handler
-    would run.
-    """
     code = (
         "import adapters.worker.serve as s, ctypes, signal\n"
         "s.KILL_GRACE_S = 0.2\n"

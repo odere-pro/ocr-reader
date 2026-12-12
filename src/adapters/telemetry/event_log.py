@@ -1,12 +1,3 @@
-"""Filtered pages of the ``events`` table, newest first. Used by the dashboard and the debug skill.
-
-A page is cut by event id, not by a row count, so events that arrive meanwhile never move it.
-
-Fields are stored as ASCII JSON, so the text search looks for the text as JSON writes it. The character ``~``
-sorts after every time that starts with ``until``. When fewer than a page are newer, the first page shows them
-all.
-"""
-
 from __future__ import annotations
 
 import json
@@ -24,8 +15,6 @@ _DAYS = ("since", "until")
 
 @dataclass(frozen=True)
 class EventFilter:
-    """Empty fields filter nothing. ``event`` may end in ``*``; ``until`` includes the day or minute it names."""
-
     level: str = ""
     event: str = ""
     run: str = ""
@@ -41,7 +30,6 @@ class EventFilter:
 
     @classmethod
     def of(cls, given: Mapping[str, str | None]) -> tuple[EventFilter, list[str]]:
-        """The filter of raw text values, and a note for each value that was ignored."""
         values, notes = clean(given, cls.names())
         if values.get("level") and values["level"] not in LEVELS:
             notes.append(f"level: not one of {', '.join(LEVELS)}")
@@ -80,7 +68,6 @@ class EventPage:
 
 
 def clean(given: Mapping[str, str | None], names: tuple[str, ...]) -> tuple[dict[str, str], list[str]]:
-    """The named values, trimmed and cut, with days checked, and a note for each value that was ignored."""
     values, notes = {}, []
     for name in names:
         value = (given.get(name) or "").strip()[:MAX_FILTER_CHARS]
@@ -123,7 +110,6 @@ def event_page(
     after: int | None = None,
     size: int = DEFAULT_PAGE_SIZE,
 ) -> EventPage:
-    """The newest ``size`` events, those just before id ``before``, or those just after id ``after``."""
     if after is not None:
         rows = _select(conn, flt, "id > ?", after, "ASC", size + 1)
         if len(rows) > size:

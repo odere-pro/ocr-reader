@@ -1,10 +1,3 @@
-"""Golden snapshots: ``parsed.csv`` and ``report.json`` (plus the normalised ``metadata.json``) for every corpus file.
-
-Model-path files replay offline from ``tests/cassettes/<file>/debug`` (recorded with
-``make test-model ARGS=--record-cassettes``); the default suite never calls a model. Run ids, timestamps, timings and
-absolute paths are normalised away. ``UPDATE_GOLDEN=1 pytest tests/test_golden.py`` refreshes ``tests/golden/``.
-"""
-
 from __future__ import annotations
 
 import difflib
@@ -49,7 +42,6 @@ def render(path: Path, job_dir: Path) -> str:
 
 
 def parse(name: str, tmp: Path) -> dict[str, str]:
-    """Without a cassette, a model call fails loudly."""
     path = CORPUS / name
     cassette = CASSETTES / name
     truth = Path(f"{path}.truth.csv")

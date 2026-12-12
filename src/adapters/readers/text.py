@@ -1,12 +1,3 @@
-"""CSV / TXT → grid: encoding detection, delimiter detection, fixed-width fallback.
-
-Latin text has few bytes at or above 0x80 (accented letters). CJK and Cyrillic multi-byte text has many. The
-cp1251 decode covers Cyrillic exports and is undefined only at byte 0x98. The latin-1 decode never fails,
-because every byte maps. Column gaps come from the data lines, which carry a date, because free-text preamble
-lines would hide the gaps. A gap is never a leading or trailing margin. Left text that runs on stays together.
-In the other case, the right text starts inside the valley.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -30,7 +21,6 @@ def _decode_bom(data: bytes) -> tuple[str, str] | None:
 
 
 def _cp1252(data: bytes) -> str | None:
-    """cp1252 text, or None when it does not decode or holds C1 control characters (the wrong code page)."""
     try:
         text = data.decode("cp1252")
     except UnicodeDecodeError:
@@ -67,7 +57,6 @@ def _field_counts(lines: list[str], delimiter: str) -> Counter[int]:
 
 
 def _is_decimal_comma(lines: list[str]) -> bool:
-    """Most unquoted commas sit between digits as '…9,99': they are decimal marks, not separators."""
     unquoted = [re.sub(r'"[^"]*"', "", ln) for ln in lines]
     total = sum(ln.count(",") for ln in unquoted)
     decimal = sum(len(re.findall(r"\d,\d{2}(?!\d)", ln)) for ln in unquoted)
@@ -75,7 +64,6 @@ def _is_decimal_comma(lines: list[str]) -> bool:
 
 
 def detect_delimiter(text: str) -> str | None:
-    """The delimiter whose most common field count (≥ 2) covers the most lines."""
     lines = [ln for ln in text.splitlines()[:200] if ln.strip()]
     best: tuple[int, str] | None = None
     for d in DELIMITERS:
@@ -93,7 +81,6 @@ def read_delimited(text: str, delimiter: str) -> list[list[str]]:
 
 
 def read_fixed_width(text: str) -> list[list[str]]:
-    """Columns = runs of ≥ 2 spaces that are blank on ≥ 80 % of the dated lines (single spaces never split)."""
     lines = [ln.rstrip() for ln in text.expandtabs(8).splitlines()]
     body = [ln for ln in lines if ln.strip()]
     if not body:
@@ -126,8 +113,6 @@ def read_fixed_width(text: str) -> list[list[str]]:
 
 
 def _split_line(line: str, cuts: list[tuple[int, int]]) -> list[str]:
-    """Cut one line at the shared valleys; a minority line whose text overruns a valley keeps that text whole
-    (text running on from the left cell stays in it, text starting inside the valley moves to the right cell)."""
     cells, start = [], 0
     for a, b in cuts:
         left_end, right_start = a, b

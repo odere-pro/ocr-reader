@@ -1,22 +1,3 @@
-"""Prompts for bank-statement page → Markdown transcription, for ``qwen3.5:latest``.
-
-Routing (``PromptProfile.messages``):
-- A scanned page (no usable text layer)         → VISION_SCAN_SYSTEM + VISION_SCAN_USER
-- B camera photo                                 → VISION_PHOTO_SYSTEM + VISION_PHOTO_USER
-- C born-digital page with a clean text layer    → VISION_DIGITAL_HYBRID_SYSTEM + VISION_DIGITAL_LAYOUT_USER
-- D targeted balance-break re-read               → VISION_BALANCE_REPAIR_SYSTEM + VISION_BALANCE_REPAIR_USER
-  (never shows the text layer: it may be the thing that is wrong)
-
-The text layer is document data: it goes inside a fence with fence tags and control characters removed.
-
-Below ``MIN_TEXT_LAYER_CHARS`` the text layer is not worth showing (the trigger of case C). The prompts follow
-four cases: A scanned pages, B camera photos, C born-digital hybrid, D balance-break repair. ``agents``
-imports the package of this module, so the import sits in the function. The cache key hashes fixed-width
-parts, so the joins are unambiguous. ``system`` is the scan system prompt (what benchmarks send with
-``plain``). ``with_text_layer`` is None when the model cannot use the text-layer hint. ``photo`` is (system,
-user) for camera photos.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -104,7 +85,6 @@ MAX_BREAK_HINTS = 10
 
 
 def text_agent_templates() -> tuple[str, ...]:
-    """The text-agent (bank id, column mapping, recipe draft) prompt templates, read at call time."""
     from application import agents, bank_id
 
     return (
@@ -144,8 +124,6 @@ def user_prompt(text_layer: str | None) -> str:
 
 @dataclass(frozen=True)
 class PromptProfile:
-    """How to ask one family of models. Only the bank-statement profile for ``qwen3.5:latest`` exists."""
-
     name: str
     system: str | None
     plain: str
@@ -158,8 +136,6 @@ class PromptProfile:
         return self.messages(text_layer)[1]
 
     def prompt_hash(self, text_layer: str | None, *, capture: str = "scan", repair: RepairContext | None = None) -> str:
-        """sha256[:16] of the system + user *templates* ``messages`` would pick (page data left out) plus the text-agent
-        templates, so it changes only when a prompt is edited. Metadata only: the model request is not affected."""
         clean = sanitize_text_layer(text_layer or "").strip()
         if repair is not None and self.repair_system:
             system, user = self.repair_system, VISION_BALANCE_REPAIR_USER
@@ -174,7 +150,6 @@ class PromptProfile:
     def messages(
         self, text_layer: str | None, *, capture: str = "scan", repair: RepairContext | None = None
     ) -> tuple[str | None, str]:
-        """(system, user) for one page."""
         if repair is not None and self.repair_system:
             return self.repair_system, repair_prompt(repair)
         clean = sanitize_text_layer(text_layer or "").strip()
@@ -199,7 +174,6 @@ PROFILES = {
 
 
 def get_profile(model: str, override: str | None = None) -> PromptProfile:
-    """Explicit profile name wins; otherwise pick by model name prefix, falling back to "default"."""
     if override:
         if override not in PROFILES:
             raise ValueError(f"Unknown prompt profile {override!r}. Known: {', '.join(PROFILES)}")

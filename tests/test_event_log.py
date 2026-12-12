@@ -1,5 +1,3 @@
-"""Pages and filters of the event log."""
-
 from __future__ import annotations
 
 import sqlite3

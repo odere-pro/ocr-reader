@@ -1,5 +1,3 @@
-"""Providers accept an injected httpx.Client; only a client a provider created is closed by it."""
-
 from __future__ import annotations
 
 from typing import Any, cast
@@ -19,9 +17,6 @@ def _ollama(client: httpx.Client, timeout: float = 30.0) -> OllamaProvider:
 
 @pytest.mark.req("REQ-23")
 def test_injected_client_is_used_and_not_closed_by_provider():
-    """Swapped after the provider's checks ran. Per-request timeout from the provider, not
-    the client default.
-    """
     seen: list[float | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

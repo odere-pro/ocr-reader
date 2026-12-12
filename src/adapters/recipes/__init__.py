@@ -1,13 +1,3 @@
-"""``RecipeStore`` adapters: built-in recipes shipped with the package + learned recipes on disk / in memory.
-
-Layout on disk (one folder per recipe):
-    <root>/<recipe id>/recipe.toml
-    <root>/<recipe id>/sample.json      regression sample: source rows + expected common-schema rows
-
-Only a process that saves recipes needs ``tomli_w``. The most specific recipe comes first: recipes that
-require phrases beat recipes that do not. A learned recipe wins over a built-in one.
-"""
-
 from __future__ import annotations
 
 import os
@@ -38,7 +28,6 @@ def _write_private(path: Path, text: str) -> None:
 
 
 def _load_sample(file) -> RecipeSample | None:  # type: ignore[no-untyped-def]
-    """A corrupt sample counts as missing: ``recipes test`` fails that recipe, every other one still loads."""
     try:
         return RecipeSample.model_validate_json(file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -46,8 +35,6 @@ def _load_sample(file) -> RecipeSample | None:  # type: ignore[no-untyped-def]
 
 
 class _ReadOnlyFolder:
-    """Recipes in a folder tree (package resources or a path)."""
-
     def __init__(self, root) -> None:  # type: ignore[no-untyped-def]
         self.root = root
 
@@ -61,7 +48,7 @@ class _ReadOnlyFolder:
                 continue
             try:
                 recipe = load_recipe(toml_file.read_text(encoding="utf-8"))
-            except Exception:  # noqa: S112  # a broken recipe file is skipped, never half-applied
+            except Exception:  # noqa: S112
                 continue
             sample_file = folder.joinpath("sample.json")
             out.append((recipe, _load_sample(sample_file) if sample_file.is_file() else None))
@@ -74,13 +61,10 @@ def builtin_folder() -> _ReadOnlyFolder:
 
 @cache
 def _builtin_items() -> tuple[tuple[Recipe, RecipeSample | None], ...]:
-    """The shipped recipes, read once: package files do not change while a process runs."""
     return tuple(builtin_folder().items())
 
 
 class FsRecipeStore:
-    """Learned recipes in ``root`` (owner-only files), plus the built-ins. A learned recipe with the same id wins."""
-
     def __init__(self, root: Path | str, *, include_builtin: bool = True) -> None:
         self.root = Path(root).expanduser()
         self.include_builtin = include_builtin

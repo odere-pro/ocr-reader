@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""CAMT.053 / OFX / MT940 files go through the real pipeline to a report; no model is ever called."""
 
 from __future__ import annotations
 
@@ -17,8 +16,6 @@ from .test_use_case import req, service
 
 
 class ForbiddenModel:
-    """Stands in for both the OCR and the LLM port; any call is a test failure."""
-
     def transcribe(self, page: PageImage, **_: Any) -> Any:
         raise AssertionError("model must not be called for a structured bank file")
 
@@ -89,7 +86,6 @@ def test_mt940_stated_closing_balance_passes_gate() -> None:
     ],
 )
 def test_bank_file_recipe_kind_is_the_file_type(name: str, data: bytes, kind: str) -> None:
-    """MT940 pages are method="text"; the recipe kind must still be the file type, never "pdf"."""
     meta = _parse(name, data).metadata
     assert meta.recipe.id is not None
     assert f"-{kind}-" in meta.recipe.id

@@ -1,5 +1,3 @@
-"""PDF pages are rasterised only when the model must read them, and dropped once the page is done."""
-
 from __future__ import annotations
 
 import pytest
@@ -70,7 +68,6 @@ def test_digital_pdf_with_good_tables_is_never_rasterised():
 
 @pytest.mark.req("REQ-05")
 def test_scanned_pdf_is_rendered_on_demand_and_dropped_after():
-    """Read, zoomed reading (1 band), balance repair."""
     ocr = FakeOCR([WRONG_MD, GOOD_MD])
     svc, reader = spy_service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))

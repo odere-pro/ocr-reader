@@ -1,12 +1,3 @@
-"""``python -m adapters.container api | mcp | dash | edge | health [service]``.
-
-Only here a server binds every interface: inside a container that is the one way to reach a published port, and the
-port is published on the host's loopback. It refuses to run anywhere else.
-
-A broken database shows in the check itself. The text of an exception can name paths or content, so the log
-keeps only its class.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -80,8 +71,6 @@ def watch(
     pause: Callable[[float], object] = time.sleep,
     rounds: int | None = None,
 ) -> None:
-    """Check the service, note the result where the dashboard shows it, and end the process once it stays broken:
-    Docker restarts a container that exits, never one that is only unhealthy."""
     failed, last_prune, done = 0, 0.0, 0
     while rounds is None or done < rounds:
         pause(CHECK_EVERY_S)
@@ -146,7 +135,6 @@ def _service_file() -> Path:
 
 
 def _running_service() -> str:
-    """The service this container was started as: one image runs any of them, so its health check asks."""
     try:
         return _service_file().read_text()
     except OSError:

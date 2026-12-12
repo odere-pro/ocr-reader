@@ -1,13 +1,3 @@
-"""One holder per lock file, across threads and processes: an OS lock the kernel drops when the holder dies.
-
-Lock order: taken only to store a finished job, after its last model call, so never together with the model gate.
-
-``POLL_S`` is how often a waiter looks at its job's deadline and cancel. Where the file system has no locks,
-one process lock serves every job of the process. The lock file stays without locks, because nobody can tell
-whether another process holds it. A held lock removes its file, so a waiter that opened this file sees it is
-gone and opens the next one.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -30,8 +20,7 @@ _process_lock = threading.Lock()
 
 
 def _flock(fd: int) -> bool | None:
-    """True: locked. False: another holder has it. None: this file system has no locks."""
-    assert fcntl is not None  # noqa: S101  # type narrowing; checked by the caller
+    assert fcntl is not None  # noqa: S101
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
@@ -42,7 +31,6 @@ def _flock(fd: int) -> bool | None:
 
 
 def _is_current(fd: int, path: Path) -> bool:
-    """False when the holder before us removed the file we had opened."""
     try:
         return os.path.samestat(os.fstat(fd), os.lstat(path))
     except OSError:
@@ -50,7 +38,6 @@ def _is_current(fd: int, path: Path) -> bool:
 
 
 def _take(path: Path) -> int | None:
-    """The open, locked file; None where the file system has no locks. A waiter asks its job's scope."""
     while True:
         fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         locked = _flock(fd)
@@ -70,7 +57,6 @@ def _remove(path: Path) -> None:
 
 @contextmanager
 def job_lock(path: Path) -> Iterator[bool]:
-    """Hold the lock at ``path``. Yields whether it holds against other processes too, not only other threads."""
     fd = _take(path) if fcntl is not None else None
     if fd is not None:
         try:

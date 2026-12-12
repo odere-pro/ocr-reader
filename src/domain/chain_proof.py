@@ -1,9 +1,3 @@
-"""Which money cells of a repaired page the balance chain proves although the PDF text layer prints another number.
-
-A cell is proven only as the single unknown of its links: every other cell of those links stands on that row's own
-line of a text layer, and the page's rows match its transaction lines one to one (no row lost, merged or invented).
-"""
-
 from __future__ import annotations
 
 import itertools
@@ -23,25 +17,20 @@ from domain.table_checks import Cell, has_unknown_number, number_digits, text_nu
 MONEY = ("amount", "debit", "credit", "balance")
 DATES = ("booking_date", "value_date")
 CODE_READ = frozenset({"text", "sheet"})
-"""The cells of these methods are the source's own characters."""
 
 RowKey = tuple[int | None, int | None]
 Doubt = tuple[int, str]
-"""Transaction index and the money field that the row's own line does not print."""
 
 
 class _Line(NamedTuple):
     own: str
-    """The transaction line."""
     block: str
-    """The transaction line with the wrapped lines below it."""
 
 
 class _Number(NamedTuple):
     digits: str
     negative: bool
     loose: bool
-    """True when the first digit group may belong to another column, as in 77 900,00."""
 
 
 _MONEY_RE = re.compile(
@@ -49,7 +38,6 @@ _MONEY_RE = re.compile(
     r"(?P<tail>[−–—-](?!\w)|\))?(?:\s?(?P<mark>CR|DR|D|C|KREDIT|DEBET)\b)?",  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
     re.IGNORECASE,
 )
-"""Two decimals. A sign counts only where it touches the digits or sits beside a debit or credit mark."""
 _MINUS = frozenset("−–—-")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 _LONE_SIGN = re.compile(r"^\s*(?:[+−–—-](?:\s|$)|\))|(?:^|\s)[+(−–—-]\s*$")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 
@@ -64,7 +52,6 @@ def _number(m: re.Match[str]) -> _Number | None:
 
 
 def _numbers(text: str) -> list[_Number] | None:
-    """The money numbers of one line or cell, in order; None when a sign may belong to more than one of them."""
     out: list[_Number] = []
     end = 0
     for m in _MONEY_RE.finditer(text):
@@ -87,8 +74,6 @@ def _lines(text: str) -> list[_Line]:
 
 
 def _without_dates(raw: RawRow, line: str) -> str | None:
-    """The line with the row's date cells blanked; None unless they stand on it, whole and in column order (their
-    digits may come from another date)."""
     pos = 0
     for f, value in raw.values.items():
         if f not in DATES or not value:
@@ -102,7 +87,6 @@ def _without_dates(raw: RawRow, line: str) -> str | None:
 
 
 def _anchored(raw: RawRow, targets: Sequence[str]) -> set[str]:
-    """Money cells right of another money number with only money columns between: a loose first group is theirs."""
     out: set[str] = set()
     after_money = False
     for f in targets:
@@ -116,8 +100,6 @@ def _anchored(raw: RawRow, targets: Sequence[str]) -> set[str]:
 
 
 def _unprinted(raw: RawRow, line: _Line, targets: Sequence[str]) -> set[str]:
-    """The money cells not confirmed by the numbers of the row's own line: cells and numbers are paired one to one in
-    column order, sign included. Every money cell when the pairs do not come out even or another cell's differs."""
     cells = [(f, number) for f in raw.values if f not in DATES for number in _numbers(raw.values[f]) or [None]]
     cells = [(f, number) for f, number in cells if number is not None or (f in MONEY and raw.values[f])]
     printed = _numbers(_without_dates(raw, line.own) or "")
@@ -142,7 +124,6 @@ def _others_printed(raw: RawRow, line: _Line) -> bool:
 
 
 def _page_lines(n: Normalised, raws: Mapping[RowKey, RawRow], page: int, text: str) -> dict[RowKey, _Line]:
-    """Each row's own line, in printed order; empty when the counts or any number other than money differ."""
     keys = sorted((page, t.source_row or 0) for t in n.transactions if t.source_page == page)
     lines = _lines(text)
     if len(keys) != len(lines) or any(k not in raws for k in keys):
@@ -158,7 +139,6 @@ def _doubts(
     pages: list[DocPage],
     texts: Mapping[int, str],
 ) -> list[set[Doubt]]:
-    """Per transaction, its money cells that no text layer line confirms."""
     by_code = {p.number for p in pages if p.method in CODE_READ}
     lines: dict[RowKey, _Line] = {}
     for page in {t.source_page or 0 for t in n.transactions} - by_code:
@@ -176,8 +156,6 @@ def _doubts(
 
 
 def _printed_apart(value: Decimal | None, label: re.Pattern[str], texts: Mapping[int, str], which: int) -> bool:
-    """``value`` is the first number behind ``label`` on a text-layer line that is no transaction. ``which``: a page
-    may carry a balance forward under the same label, so the opening one is the first (0), the closing the last (-1)."""
     if value is None:
         return False
     apart = [x for page in sorted(texts) for x in texts[page].splitlines() if not count_transaction_lines(x)]
@@ -187,8 +165,6 @@ def _printed_apart(value: Decimal | None, label: re.Pattern[str], texts: Mapping
 
 
 def _order_known(n: Normalised, texts: Mapping[int, str]) -> bool:
-    """The rows run forward in time by more than the chain itself: a chain read backwards can hold too, with other
-    amounts. Rows of one day need a printed opening or closing balance at the right end."""
     tx = n.transactions
     if any(a.booking_date > b.booking_date for a, b in itertools.pairwise(tx)):
         return False
@@ -199,7 +175,6 @@ def _order_known(n: Normalised, texts: Mapping[int, str]) -> bool:
 
 
 def _link_doubts(n: Normalised, doubts: list[set[Doubt]], i: int, texts: Mapping[int, str]) -> set[Doubt] | None:
-    """The unconfirmed cells of the link into row ``i``; None when that link is not verified."""
     if n.transactions[i].balance_verified is not True:
         return None
     if i == 0:
@@ -223,8 +198,6 @@ def _is_proven(n: Normalised, doubts: list[set[Doubt]], cell: Doubt, texts: Mapp
 def proven_cells(
     run: RecipeRun, recipe: Recipe, pages: list[DocPage], texts: Mapping[int, str], page: int
 ) -> frozenset[Cell]:
-    """The cells of ``page`` the chain proves against its text layer. All or nothing: one unconfirmed money cell that
-    is not proven, and the page gets none."""
     n = run.normalised
     doc = next((p for p in pages if p.number == page), None)
     mapped = [(t, m) for t in (doc.tables if doc else []) if (m := to_mapping(recipe, t.header)) is not None]

@@ -1,5 +1,3 @@
-"""Unit tests for style_lint.py and docs_check.py. Offline, on temp Markdown files."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -40,7 +38,6 @@ def _words(n: int) -> str:
 
 @pytest.mark.req("REQ-31")
 def test_long_sentence_is_left_to_the_kit_lint(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """S1 moved to the kit: the local lint is silent, and `lint_style` reports ST-01 for the same sentence."""
     from devkit_lints import lint_style
 
     _, findings = _lint(tmp_path, "a.md", f"{_words(30)}.\n")
@@ -162,7 +159,6 @@ def _check(tmp_path: Path, text: str) -> list[str]:
 def test_links_fences_and_generic_commands_are_left_to_the_kit_lint(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """D1, D2 and the make, module and extra checks moved to the kit: `lint_links` reports each one."""
     from devkit_lints import lint_links
 
     (tmp_path / "Makefile").write_text("test:\n\ttrue\n", encoding="utf-8")

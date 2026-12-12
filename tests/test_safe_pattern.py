@@ -1,5 +1,3 @@
-"""Skip patterns come from a model that saw untrusted text: none may stall the process."""
-
 from __future__ import annotations
 
 import itertools
@@ -59,10 +57,6 @@ ATTACKS = [
     r"^(Total|Sum)\s+.*\s+\d+$",
     r"^(?!\d{4})",
 ]
-r"""Zero-width body: the engine loops the minimum count. ASCII \W takes the letters
-and digits of other scripts. The body never fits, but every try of it backtracks.
-Three runs share the spaces: over a million ways, 0.02 s on an idle M1.
-"""
 LEGITIMATE = [
     r"^\s*(ing|utg)ående\s+saldo",
     r"^\s*\d{1,4}\s*$",
@@ -88,7 +82,6 @@ LEGITIMATE = [
     r"\s*(saldo|balance)\s*$",
     r"balance\s*(brought|carried)\s*(forward|down)",
 ]
-"""A checker that assumed every run could take the whole text would refuse these patterns."""
 SLOWEST_ACCEPTED = [
     r"(\w{0,200}[ab]{2})??X",
     r"([^b])+\W.{0,3}\S?",
@@ -104,9 +97,7 @@ SLOWEST_ACCEPTED = [
     r".*(total|summa|saldo).*",
     r"\s*(saldo|balance)\s*$",
 ]
-"""The slowest patterns that fuzzing found and that stay within the budget. A child process times them together."""
 MAX_SEARCH_SECONDS = 0.25
-"""About 0.008 s on an idle M1."""
 _TIMER = """
 import re, sys, time
 worst = 0.0
@@ -124,9 +115,8 @@ print(worst)
 
 
 def _slowest_search(patterns: list[str]) -> float:
-    """Seconds of the slowest search, in a child: an exploding pattern hits the hard timeout, not this process."""
     cmd = [sys.executable, "-W", "ignore", "-c", _TIMER, *patterns]
-    run = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True)  # noqa: S603  # fixed argv
+    run = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True)  # noqa: S603
     return float(run.stdout)
 
 
@@ -219,11 +209,7 @@ def _random_pattern(rng: random.Random, atoms: list[str], groups: list[str], dep
     ("atoms", "groups"), [(_ATOMS, ["("]), (_ATOMS + _UNICODE_ATOMS, _GROUPS)], ids=["ascii", "unicode-and-flags"]
 )
 def test_random_accepted_patterns_run_fast(atoms, groups):
-    """Deterministic seed, so a failure repeats.
-
-    Odd but valid syntax warns.
-    """
-    rng, accepted = random.Random(7), []  # noqa: S311  # test data, not security
+    rng, accepted = random.Random(7), []  # noqa: S311
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         while len(accepted) < 400:
@@ -246,7 +232,6 @@ def test_matching_reads_only_the_capped_text():
 
 @pytest.mark.req("REQ-22")
 def test_the_caller_can_stop_a_long_run_between_rows():
-    """No clock in the domain: the pattern loop asks its caller before every row."""
 
     class Stopped(Exception):
         pass
@@ -266,7 +251,6 @@ def test_the_caller_can_stop_a_long_run_between_rows():
 
 @pytest.mark.req("REQ-22")
 def test_a_job_time_limit_ends_the_pattern_loop():
-    """One second per look at the clock. Stopped inside the loop, not after the 500 rows."""
     ticks = itertools.count()
     recipes = MemoryRecipeStore()
     recipes.save(_recipe("summa"), None)

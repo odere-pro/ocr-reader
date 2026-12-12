@@ -1,8 +1,3 @@
-"""Read-only MCP resources: banks, recipes, recent runs and run/job metadata. Each returns a JSON string.
-
-The ``public_error`` import is for the tools. Without a runs table, the resource reports no runs.
-"""
-
 from __future__ import annotations
 
 import functools
@@ -38,7 +33,6 @@ def not_found(message: str) -> str:
 
 
 def guarded(fn: Callable[..., str]) -> Callable[..., str]:
-    """An unexpected failure becomes a plain error body: the server would send the exception's text, host path too."""
 
     @functools.wraps(fn)
     def wrapper(*args: Any, **kwargs: Any) -> str:
@@ -67,12 +61,10 @@ def banks_json(banks: BankRegistry) -> str:
 
 
 def _label(text: str) -> str:
-    """Column labels and bank names may come from a document: cleaned and masked like prompt text, then capped."""
     return mask_numbers(fence_text(text, "untrusted_label"))[:MAX_LABEL_CHARS]
 
 
 def recipes_json(recipes: RecipeStore) -> str:
-    """Id, origin, bank, kind and columns. Samples, descriptions, phrases and folders stay on the server."""
     found = recipes.list()
     rows = [
         {
@@ -88,8 +80,6 @@ def recipes_json(recipes: RecipeStore) -> str:
 
 
 class RunDb:
-    """Read-only view of the SQLite run store (a short connection per call); every method copes with a missing DB."""
-
     def __init__(self, path: Path | None) -> None:
         self.path = path
 

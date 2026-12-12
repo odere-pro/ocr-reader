@@ -1,10 +1,3 @@
-"""Swagger UI, shipped with the package so ``/docs`` loads nothing from another host.
-
-Source: npm ``swagger-ui-dist`` 5.35.0, Apache-2.0 (``LICENSE``, ``NOTICE``). ``tests/test_swagger.py`` pins the hashes.
-
-Swagger UI draws dark text. ``LIGHT`` forces a white page, because the browser page is black in dark mode.
-"""
-
 from __future__ import annotations
 
 from importlib import resources

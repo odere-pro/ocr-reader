@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Run store, metric views, logs and the dashboard."""
 
 from __future__ import annotations
 
@@ -27,7 +26,6 @@ from .corpus_files import corpus_file, truth
 
 @pytest.fixture
 def seeded(tmp_path):
-    """Three runs: straight-through CSV, fictional-bank CSV (not STP), and a failure."""
     db = tmp_path / "runs.db"
     runs = SqliteRunStore(db)
     svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
@@ -97,7 +95,7 @@ def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
     assert "3 row(s)" in ok
     assert "Only SELECT" in d.sql("DELETE FROM runs").decode()
     assert (
-        "not authorized" in d.sql(f"WITH x AS (SELECT 1) SELECT * FROM x; ATTACH '{tmp_path}/o.db' AS o").decode()  # noqa: S608  # test input, not a real query
+        "not authorized" in d.sql(f"WITH x AS (SELECT 1) SELECT * FROM x; ATTACH '{tmp_path}/o.db' AS o").decode()  # noqa: S608
         or "one statement" in d.sql(f"SELECT 1; ATTACH '{tmp_path}/o.db' AS o").decode()
     )
     assert "<script>" not in d.sql("SELECT '<script>alert(1)</script>' AS x").decode()
@@ -106,7 +104,7 @@ def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
 @pytest.mark.req("REQ-26")
 def test_dashboard_server_loopback_only(seeded):
     with pytest.raises(ValueError, match="only binds to loopback"):
-        serve(seeded, host="0.0.0.0", port=0)  # noqa: S104  # the test asserts this host is refused
+        serve(seeded, host="0.0.0.0", port=0)  # noqa: S104
     server = serve(seeded, port=0)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -203,7 +201,6 @@ def test_old_database_is_upgraded_in_place(tmp_path):
 
 @pytest.mark.req("REQ-24")
 def test_kpis_split_data_verified_and_bank_known(seeded):
-    """Both CSVs verified, the empty file not."""
     with open_read_only(seeded) as c:
         k = summary(c)
     assert k["data_verified_rate"] == pytest.approx(2 / 3, abs=1e-3)
@@ -212,7 +209,6 @@ def test_kpis_split_data_verified_and_bank_known(seeded):
 
 @pytest.mark.req("REQ-24")
 def test_connection_pragmas(tmp_path):
-    """NORMAL."""
     store = SqliteRunStore(tmp_path / "p.db")
     try:
         pragma = lambda n: store._conn.execute(f"PRAGMA {n}").fetchone()[0]  # noqa: E731
@@ -370,7 +366,6 @@ def test_json_logging_goes_to_stdout(capsys):
 
 
 def _lock_db(path):
-    """A second connection holding the write lock, as a stuck dashboard/exporter would."""
     other = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
     other.execute("BEGIN IMMEDIATE")
     return other
@@ -378,7 +373,6 @@ def _lock_db(path):
 
 @pytest.mark.req("REQ-24")
 def test_async_store_emit_does_not_block_on_locked_db_and_flushes_on_close(tmp_path):
-    """Sync writes would wait out busy_timeout (5 s) on the first event."""
     import time
 
     from adapters.telemetry.sqlite import AsyncRunStore
@@ -416,7 +410,6 @@ def test_async_store_drops_and_counts_on_overflow(tmp_path):
 
 @pytest.mark.req("REQ-24")
 def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
-    """After close: dropped silently, never raises."""
     from adapters.telemetry.sqlite import AsyncRunStore
 
     db = tmp_path / "rr.db"
@@ -435,7 +428,6 @@ def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
 
 @pytest.mark.req("REQ-24")
 def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
-    """No sleep: the async writer must not leave a gap."""
     import time
 
     from ocr_reader import ReaderConfig
@@ -444,7 +436,6 @@ def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
     real = SqliteRunStore.record_run
 
     def slow(self, meta):
-        """A busy disk: the writer lags behind parse."""
         time.sleep(0.005)  # lint-tests: ok a slow disk is the condition under test
         real(self, meta)
 

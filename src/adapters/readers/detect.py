@@ -1,11 +1,3 @@
-"""Decide the file type from its bytes (magic numbers first, the extension only as a tie-breaker).
-
-``MAX_UNZIPPED`` and ``MAX_ZIP_RATIO`` (uncompressed over compressed) guard against zip bombs in xlsx and ods.
-The sniff routes bank formats by content and never by extension. None of them needs the model. Some banks
-export an HTML table with the name ``.xls``. An encrypted entry, exotic compression or a damaged member makes
-the archive unreadable.
-"""
-
 from __future__ import annotations
 
 import io
@@ -28,12 +20,13 @@ IMAGE_MAGIC = {
     b"GIF8": "image/gif",
     b"BM": "image/bmp",
 }
+FILE_TYPES = (
+    "pdf", "image", "xlsx", "xlsb", "xls", "ods", "spreadsheetml", "html", "csv", "txt", "camt053", "ofx", "mt940",
+)  # fmt: skip
 HEIF_BRANDS = {b"heic", b"heix", b"hevc", b"heif", b"mif1", b"msf1"}
 
 
 def sniff(data: bytes, filename: str) -> tuple[str, str | None]:
-    """Return (file_type, mime). file_type: pdf, image, xlsx, xlsb, xls, ods, spreadsheetml, html, csv, txt,
-    camt053, ofx, mt940."""
     found = _sniff_magic(data)
     if found is not None:
         return found
@@ -43,7 +36,6 @@ def sniff(data: bytes, filename: str) -> tuple[str, str | None]:
 
 
 def _sniff_magic(data: bytes) -> tuple[str, str] | None:
-    """Binary containers recognised by their leading bytes; None when none matches."""
     head = data[:16]
     if head.startswith(b"%PDF"):
         return "pdf", "application/pdf"

@@ -19,7 +19,7 @@ def test_loopback_hosts(host):
 
 
 @pytest.mark.req("REQ-23")
-@pytest.mark.parametrize("host", ["example.com", "10.0.0.5", "0.0.0.0", "192.168.1.2", "8.8.8.8", "", None])  # noqa: S104  # hosts that must be refused
+@pytest.mark.parametrize("host", ["example.com", "10.0.0.5", "0.0.0.0", "192.168.1.2", "8.8.8.8", "", None])  # noqa: S104
 def test_non_loopback_hosts(host):
     assert not is_loopback_host(host)
 
@@ -140,7 +140,6 @@ def test_allowed_model_servers(command, ok):
 
 @pytest.mark.req("REQ-23")
 def test_server_guard_checks_before_calls_and_caches(monkeypatch):
-    """Cache expired: the port changed hands (e.g. Ollama quit, a tunnel took over)."""
     from adapters.models import local
     from domain.errors import UntrustedServer
 
@@ -223,7 +222,6 @@ def test_every_concurrent_guard_check_refuses_a_known_bad_owner(monkeypatch):
 
 @pytest.mark.req("REQ-23")
 def test_a_guard_check_waits_for_a_stuck_lookup_at_most_the_lookup_timeout(monkeypatch):
-    """Does its own lookup; it never skips the check."""
     import threading
 
     from adapters.models import local
@@ -293,7 +291,6 @@ def test_a_known_port_owner_logs_no_warning(monkeypatch, caplog):
 
 @pytest.mark.req("REQ-23")
 def test_real_port_owner_is_local_or_unknown():
-    """Raises if anything but a model server holds the port."""
     from security import check_model_server
 
     owner = check_model_server("http://127.0.0.1:11434")
@@ -361,8 +358,8 @@ def test_build_service_defuses_stdlib_xml():
     build_service(ocr=object(), llm=object())
     for payload in (bomb, external):
         with pytest.raises(DefusedXmlException):
-            stdlib_et.fromstring(payload)  # noqa: S314  # asserting the stdlib parser is defused
-    assert stdlib_et.fromstring("<a>ok</a>").text == "ok"  # noqa: S314  # trusted literal
+            stdlib_et.fromstring(payload)  # noqa: S314
+    assert stdlib_et.fromstring("<a>ok</a>").text == "ok"  # noqa: S314
 
 
 @pytest.mark.req("REQ-12")
@@ -394,7 +391,6 @@ _FILLERS = [0x3164, 0x115F, 0x1160, 0xFFA0, 0x34F, 0x301, 0x20DD, 0x17B4, 0x2800
 @pytest.mark.parametrize("lead", _INVISIBLE + _FILLERS)
 @pytest.mark.parametrize("start", ["=", "+", "-", "@", chr(0xFF1D), chr(0xFF0B), chr(0xFF0D), chr(0xFF20), chr(0xFE66)])
 def test_csv_safe_text_sees_through_invisible_and_fullwidth_starts(lead, start):
-    """Only the quote is added."""
     from domain.export import _safe_text
 
     for value in (f"{start}1+1", f"{chr(lead)}{start}1+1", f"{chr(lead)} {chr(lead)}{start}1+1"):

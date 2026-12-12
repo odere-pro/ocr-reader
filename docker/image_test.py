@@ -1,7 +1,3 @@
-"""The built images: size, hardening, isolation, health and no document content anywhere. Needs Docker: make image-test.
-
-Outside ``make check``, which must pass without Docker."""
-
 from __future__ import annotations
 
 import io
@@ -26,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "tests" / "corpus"
 PYTHON = "/opt/python/bin/python3.12"
 BASE = int(os.environ.get("OCR_READER_TEST_PORTS", "10000"))
-"""Another port base and tag let two checkouts run this file at the same time."""
 PORTS = {"api": str(BASE + 8000), "mcp": str(BASE + 8090), "dash": str(BASE + 8770)}
 INSPECTOR_PORT = str(BASE + 6274)
 TAG = os.environ.get("OCR_READER_TAG", "latest")
@@ -38,7 +33,6 @@ CANARY = "KANARIEFAGEL9876543210"
 CSV = f"Date;Description;Amount;Balance\n2026-01-02;{CANARY};-1,00;9,00\n2026-01-03;TWO;-1,00;777,00\n".encode()
 MAX_WORKER_MB, MAX_SERVER_MB, MAX_INSPECTOR_MB = 135, 180, 320
 MAX_READY_S, MAX_WARM_CSV_MS, MAX_WORKER_MEMORY_MB = 20.0, 250.0, 300.0
-"""Room for a loaded machine."""
 PROBE = (
     "import socket\n"
     "for host, port in (('1.1.1.1', 443), ('8.8.8.8', 53), ('host.docker.internal', 11434), ('192.168.65.254', 80)):\n"
@@ -209,7 +203,6 @@ def test_a_warm_parse_is_fast_and_memory_stays_bounded(worker: Worker):
 
 @pytest.mark.req("REQ-19")
 def test_the_socket_worker_serves_one_connection_and_comes_back_clean():
-    """A client without a network, with the volume read-only, as another user of group 65532."""
     client = (
         "import json, socket, struct, sys, time\n"
         "def ask(tries=200):\n"
@@ -287,7 +280,6 @@ def test_the_worker_says_nothing_about_a_document():
 
 @pytest.mark.req("REQ-22")
 def test_a_stuck_parser_is_killed_in_the_container():
-    """SIGALRM, seen through init."""
     code = (
         "import ctypes, adapters.worker.serve as s\ns.KILL_GRACE_S = 0.2\n"
         "s._parse = lambda *a: ctypes.PyDLL(None).sleep(120)\nraise SystemExit(s.main())\n"
@@ -397,7 +389,6 @@ def test_a_server_container_is_closed(stack: None, service: str):
 
 
 def inspector(path: str = "/", **headers: str) -> tuple[int, str]:
-    """(status, body); status 0 when nothing answers."""
     request = urllib.request.Request(f"http://127.0.0.1:{INSPECTOR_PORT}{path}", headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=10) as reply:
@@ -435,7 +426,6 @@ REACH = (
 
 
 def turn_on() -> str:
-    """The token of its page. The page itself is asked: what the dashboard shows may be a moment old."""
     for _ in range(80):
         if "It is off." in http("dash", "/inspector")[1].decode():
             click("/inspector/on")

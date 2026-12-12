@@ -1,5 +1,3 @@
-"""meta.py: subcommands print Markdown tables; read_only_query refuses writes."""
-
 from __future__ import annotations
 
 import importlib.util

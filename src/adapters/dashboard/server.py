@@ -1,17 +1,3 @@
-"""Local dashboard over the SQLite run store: KPIs, trend, runs, errors, logs, per-run details, read-only SQL.
-
-Standard library only, server-rendered HTML, bound to 127.0.0.1, read-only database connection for every page.
-A POST does one of the actions in ``actions.py``, for a page of this server only. One of them writes: a cancel.
-
-    uv run ocr-reader dash --db out/ocr-reader.db
-
-The header ``Referrer-Policy: no-referrer`` would make a form send ``Origin: null``, so the server uses
-``same-origin``. The redirect target is a fixed address, never one of the request. ``Message`` has ``get()``,
-which the action check uses. A client that sends nothing must not hold a thread, so the handler times out
-after 15 seconds. The handler keeps the terminal quiet. With no volume, every page says so. The server creates
-the schema so the page renders empty.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -55,7 +41,6 @@ class Reply:
 
 
 def host_allowed(header: str | None) -> bool:
-    """True when the Host header names loopback (any port): the DNS-rebinding guard."""
     if not header:
         return False
     name = header[: header.find("]") + 1] if header.startswith("[") else header.rsplit(":", 1)[0]
@@ -84,7 +69,6 @@ def _routes(dash: Dashboard, query: dict[str, list[str]]) -> dict[str, tuple[Cal
 
 
 def _answer(dash: Dashboard, target: str) -> tuple[int, bytes, str] | None:
-    """(status, body, type) of a path; None when there is no such page. A database that cannot be read is a 503."""
     url = urlparse(target)
     found = _routes(dash, parse_qs(url.query)).get(url.path)
     if found is None and url.path.startswith("/run/"):

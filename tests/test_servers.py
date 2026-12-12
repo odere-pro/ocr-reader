@@ -1,5 +1,3 @@
-"""`ocr-reader servers`: background start, graceful stop (SIGTERM, then SIGKILL), pid files and status."""
-
 from __future__ import annotations
 
 import inspect
@@ -39,8 +37,6 @@ STUBBORN = "signal.SIG_IGN"
 
 @dataclass(frozen=True)
 class Script(Server):
-    """A stand-in server: a tiny Python program instead of ``ocr-reader``."""
-
     code: str = ""
 
     def argv(self, out: Path) -> list[str]:
@@ -64,7 +60,6 @@ def mode(path: Path) -> int:
 
 @pytest.mark.req("REQ-21")
 def test_start_writes_private_pid_and_log_and_stop_is_graceful(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """A second start is a no-op."""
     srv = http_server("fake")
     assert start_one(srv, tmp_path, timeout=10)
     pid_file = tmp_path / "run" / "fake.pid"
@@ -104,7 +99,6 @@ def test_a_server_that_exits_at_once_reports_its_log(tmp_path: Path, capsys: pyt
 
 @pytest.mark.req("REQ-21")
 def test_a_taken_port_is_refused_and_its_holder_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """The holder is no ocr-reader, so the test never stops it."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         sock.listen()
@@ -139,10 +133,6 @@ def test_dash_stops_gracefully_on_sigterm(tmp_path: Path, capsys: pytest.Capture
 
 @pytest.mark.req("REQ-21")
 def test_no_default_port_belongs_to_budget_buddy():
-    """A page Budget Buddy saved in the browser answers for its ports, whatever server runs there.
-
-    Host and container dashboards run side by side.
-    """
     ports = {
         "dash command": inspect.signature(dash).parameters["port"].default,
         "dash server": inspect.signature(serve_dashboard).parameters["port"].default,
@@ -165,7 +155,6 @@ def test_servers_bind_loopback_only():
 
 @pytest.mark.req("REQ-21")
 def test_cli_status_and_unknown_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """This computer may serve on the real ports, so the test replaces them."""
     off = {name: Script(name, free_port(), (), "") for name in ("api", "mcp", "dash")}
     monkeypatch.setattr(servers, "SERVERS", off)
     runner = CliRunner()
@@ -200,7 +189,6 @@ def wait_closed(port: int) -> None:
 def test_restart_starts_a_server_that_ended_by_itself_and_keeps_its_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    """A look at the state changes nothing."""
     srv = http_server("api")
     monkeypatch.setattr(servers, "SERVERS", {"api": srv})
     assert start_one(srv, tmp_path, timeout=10)
@@ -254,7 +242,6 @@ def test_a_server_of_another_folder_is_named_and_taken_over_only_when_asked(
 
 @pytest.mark.req("REQ-21")
 def test_another_holder_is_never_signalled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """By now the port is held by something else."""
     sent: list[int] = []
     monkeypatch.setattr(port_owner.os, "kill", lambda pid, sig: sent.append(pid))
     other = Owner(OTHER, os.getpid())
@@ -271,7 +258,7 @@ def test_a_server_that_does_not_stop_is_not_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
     srv = http_server("api", STUBBORN)
-    proc = subprocess.Popen([sys.executable, "-c", srv.code])  # noqa: S603  # fixed test program
+    proc = subprocess.Popen([sys.executable, "-c", srv.code])  # noqa: S603
     try:
         assert wait_until(lambda: servers._port_open(srv.port), 10)
         monkeypatch.setattr(port_owner, "_is_server", lambda command, name: True)
@@ -303,7 +290,6 @@ def test_only_the_same_ocr_reader_server_counts_as_one(command: str, name: str, 
 
 @pytest.mark.req("REQ-21")
 def test_a_container_is_named_with_both_commands(monkeypatch: pytest.MonkeyPatch):
-    """The container is not ours, or Docker does not answer."""
     answers = {"lsof": "p1\n", "ps": "/Applications/Docker.app/x/com.docker.backend services", "docker": "o-edge-1\n"}
     monkeypatch.setattr(port_owner, "_run", lambda *argv: answers[argv[0]])
     owner = port_owner.owner_of("api", 8000)

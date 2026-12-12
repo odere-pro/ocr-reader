@@ -1,5 +1,3 @@
-"""Module size: the kit lint `lint_size` holds 350 lines and complexity 10, from `[lints]` in devkit.toml."""
-
 import tomllib
 from pathlib import Path
 

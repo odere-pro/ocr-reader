@@ -1,6 +1,3 @@
-"""Characterization tests for branches of detect_bank, normalise, find_table, parse_amount and alias mapping that
-other tests leave out. They pin current behaviour so the helpers extracted for the complexity limit change nothing."""
-
 from datetime import date
 from decimal import Decimal
 
@@ -35,10 +32,6 @@ RULES = TomlBankRegistry().rules()
     ],
 )
 def test_parse_amount_branches(raw, decimal, expected):
-    """Three or more groups must all hold three digits. Thousands groups only are valid. A decimal mark
-    twice after dropping thousands marks gives None. An amount must start with a digit. Three digits
-    after the other mark mean thousands.
-    """
     assert parse_amount(raw, decimal) == expected
 
 
@@ -141,7 +134,6 @@ def test_find_table_alias_header_beats_higher_base_score_and_pads_rows():
 
 @pytest.mark.req("REQ-08")
 def test_alias_mapping_lone_value_date_becomes_booking_date_and_typos_match():
-    """The last check has no date column, so no mapping results."""
     m = alias_mapping(["Transaktlonsdatum", "Beskrivning", "Belopp (SEK)", "Kategori", ""])
     assert m is not None
     assert m.targets == ["booking_date", "description", "amount", "extra", "ignore"]

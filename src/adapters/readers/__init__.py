@@ -1,14 +1,3 @@
-"""``DocumentReader`` adapter: any supported file → ``ReadResult`` (tables ready, or page images for OCR).
-
-``to_png`` is re-exported: the PNG-only decode. ``RETRY_MAX_SIDE`` is the longest side of the sharper-retry
-bitmap. A corrupt file surfaces as a library-specific error. A corrupt or unsupported file gives no zoomed
-reading, and the gate reports it. It also gives no bitmap, and the caller reports no image to read. The retry
-limit is at least ``max_side`` and at most ``RETRY_MAX_SIDE``, and ``fit`` then applies the pixel budget. A
-page that is its own pixels goes up to the limit. The digital read makes no bitmaps. A page is rendered only
-if the model must read it (``render_page``). Layout extraction is an optimisation, so OCR still covers the
-page when it fails.
-"""
-
 from __future__ import annotations
 
 import io
@@ -73,15 +62,11 @@ class FileReader:
         max_pages: int = MAX_PDF_PAGES,
         max_pixels: int | None = None,
     ) -> None:
-        """``max_pixels``: the model pixel budget capping every bitmap (``pixel_budget(num_ctx)``; None: the
-        8192-token default)."""
         self.dpi, self.max_side, self.min_text_chars, self.max_bytes = dpi, max_side, min_text_chars, max_bytes
         self.max_pages = max_pages
         self.max_pixels = max_pixels or pixel_budget(8192)
 
     def read(self, data: bytes, filename: str, *, pages: str | None = None, preview: bool = False) -> ReadResult:
-        """``preview=True`` is the light read for ``inspect``: PDF text and words come from pdfium (no pdfplumber) and
-        photos are only opened to count frames (no decode, ``image_png`` stays empty). Other formats read in full."""
         if not data:
             raise EmptyFile(f"{filename} is empty")
         if len(data) > self.max_bytes:
@@ -115,8 +100,6 @@ class FileReader:
             self._read_text(data, result)
 
     def render_page(self, data: bytes, filename: str, page: int, *, dpi: int | None = None) -> PageImage | None:
-        """Render one PDF page (or decode one image frame); ``dpi=None`` is the normal read resolution, a number is
-        a sharper retry. Other formats have no bitmap: None."""
         if not data.startswith(b"%PDF"):
             return self._decode_image_page(data, filename, page, sharp_dpi=dpi)
         from adapters.readers.pdf import iter_pages
@@ -134,8 +117,6 @@ class FileReader:
         return PageImage(p.number, p.image_png, p.text, quality=quality)
 
     def render_bands(self, data: bytes, filename: str, page: int) -> list[PageImage]:
-        """The zoomed reading of a page (``images.zoom_bands``), from the scan or photo frame at its own resolution,
-        levelled; tagged ``band-0``, ``band-1``. [] for a page or format without a bitmap."""
         try:
             if data.startswith(b"%PDF"):
                 from adapters.readers.pdf import zoom_source
@@ -155,7 +136,6 @@ class FileReader:
         return [PageImage(page, png, tag=f"band-{k}") for k, png in enumerate(bands)]
 
     def _decode_image_page(self, data: bytes, filename: str, page: int, *, sharp_dpi: int | None) -> PageImage | None:
-        """A photo/scan frame again, at ``sharp_dpi`` on A4 (None: the normal read). See ``_image_sizes``."""
         try:
             file_type, _ = sniff(data, filename)
             if file_type != "image":
@@ -171,11 +151,6 @@ class FileReader:
         return _frame_page(page, frames[page - 1])
 
     def _image_sizes(self, side: int, dpi: int | None) -> tuple[int, int | None] | None:
-        """(max side, upscale side) to decode a frame whose long side is ``side`` at ``dpi``; None when that bitmap
-        would be the normal read's. A low-resolution frame (upscaled by the normal read) at or below its own dpi: the
-        frame as it is, not upscaled (the second reading of ``ocr_cross_read``). A sharper retry may use up to
-        ``max(max_side, dpi * 12)`` px (the PDF rule): a large frame keeps more of its own pixels, a frame that fits
-        the normal read is upscaled (Lanczos) to ``dpi`` on A4, beyond the normal read's ``max_side``."""
         if dpi is None:
             return self.max_side, None
         if side / A4_LONG_IN < LOW_DPI and dpi <= side / A4_LONG_IN:
@@ -189,7 +164,6 @@ class FileReader:
         return (limit, upscale) if upscale > self.max_side else None
 
     def _read_image(self, data: bytes, pages: str | None, preview: bool, result: ReadResult) -> None:
-        """``max_pages`` caps the frames (before any decode) and ``pages`` picks the frames to decode."""
         from adapters.readers.pdf import page_numbers
 
         total = _frame_count(data)
@@ -233,7 +207,6 @@ class FileReader:
                         result.warnings.append(f"page {img.number}: text-layer table extraction failed ({exc})")
 
     def _peek_pdf(self, data: bytes, pages: str | None, result: ReadResult) -> None:
-        """Light PDF read: every page's text layer and tables from pdfium's character boxes (no pdfplumber)."""
         from adapters.readers.pdf import classify, peek_pages
         from adapters.readers.pdf_layout import tables_from_words
 
@@ -264,7 +237,6 @@ class FileReader:
         result.pages = 1
 
     def _read_bank_format(self, data: bytes, file_type: str, result: ReadResult) -> None:
-        """CAMT.053 / OFX / MT940: parsed straight to tables, no model involved."""
         if file_type == "mt940":
             from adapters.readers.mt940 import read_mt940
 
@@ -300,7 +272,6 @@ def _frame_page(number: int, frame: Frame) -> PageImage:
 
 
 def _frame_count(data: bytes) -> int:
-    """Frames in an image file, read from its header only (no pixel decode)."""
     from PIL import Image
 
     register_heif()
@@ -310,7 +281,6 @@ def _frame_count(data: bytes) -> int:
 
 
 def _frame_side(data: bytes, page: int) -> int:
-    """Longest side in pixels of image frame ``page`` (1-based); 0 when there is no such frame."""
     from PIL import Image
 
     register_heif()

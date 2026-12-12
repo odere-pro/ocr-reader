@@ -1,5 +1,3 @@
-"""Money of the source that no transaction came from: undated rows and tables no column mapping fits. Pure."""
-
 from __future__ import annotations
 
 import itertools
@@ -34,11 +32,8 @@ class UndatedRow:
 
 @dataclass(frozen=True)
 class PendingRow:
-    """A row that is not booked yet: a value date, an amount and a text, but no booking date."""
-
     page: int
     at: int
-    """Booked rows read before it."""
     amount: Decimal
     balance: Decimal | None
 
@@ -47,11 +42,9 @@ class PendingRow:
 class UnmappedTable:
     where: str
     same_width: bool
-    """True when it has as many columns as the transaction table. It may be a page with a misread header."""
 
 
 def undated_row(r: RawRow, amount: Decimal | None, *, is_pending: bool = False) -> UndatedRow | None:
-    """The row as left out when it holds an amount under no date and no total label; a word as the date is a label."""
     if not amount or any(ch.isalpha() for ch in r.values.get("booking_date", "")) or _TOTAL_RE.search(r.text):
         return None
     text = any(ch.isalpha() for ch in r.text)
@@ -59,7 +52,6 @@ def undated_row(r: RawRow, amount: Decimal | None, *, is_pending: bool = False) 
 
 
 def unmapped_table(t: SourceTable, columns: int) -> UnmappedTable | None:
-    """The table as left out when some row holds a date and a number."""
     if not any(looks_like_data(row) for row in [t.header, *t.rows]):
         return None
     return UnmappedTable(f"page {t.page} table {t.index}", len(t.header) == columns)
@@ -70,9 +62,6 @@ def _listed(places: list[str], what: str) -> list[str]:
 
 
 def pending_proven(n: Normalised, model_pages: AbstractSet[int]) -> bool:
-    """Whether every pending row continues the proven booked chain: all stand at the newest end of the source, each
-    balance follows from the one before it, and code read their pages. Their dates decide nothing: a pending purchase
-    may be older than a booked instant transfer."""
     newest, pending = n.transactions[-1], n.pending
     is_descending = n.info.source_order == "descending"
     end = 0 if is_descending else len(n.transactions)
@@ -87,9 +76,6 @@ def pending_proven(n: Normalised, model_pages: AbstractSet[int]) -> bool:
 def left_out_gates(
     n: Normalised, *, sum_proven: bool, chain_proven: bool, model_pages: AbstractSet[int] = frozenset()
 ) -> list[Gate]:
-    """A failed gate when money was left out and no balance proves it is not part of the statement. A printed opening
-    and closing prove all rows. A balance chain proves only what is neither a row nor a page at its end, and pending
-    rows that continue it."""
     if sum_proven or not n.transactions:
         return []
     total = sum((t.amount for t in n.transactions), Decimal(0))

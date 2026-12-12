@@ -1,10 +1,3 @@
-"""``ValidateStatement``: deterministic checks over CSV text, no model calls.
-
-Accepts the standard schema (``booking_date,amount,...``) or a bank export header with known column names, runs the
-fixed normalisation (dates, amounts, signs, order) and the gates (rows, parse errors, balance chain, dates). Rows of
-several accounts are checked per account.
-"""
-
 from __future__ import annotations
 
 from application.account_quality import merge_quality
@@ -20,7 +13,6 @@ from domain.report import Gate, Quality
 
 
 def apply_quality(q: Quality, run: RecipeRun, gates: list[Gate]) -> Quality:
-    """Fill ``q`` from a recipe run and its gates (shared by ``parse`` and ``validate_csv``)."""
     n = run.normalised
     q.rows = len(n.transactions)
     q.parse_errors = len(n.parse_errors)
@@ -41,7 +33,6 @@ def apply_quality(q: Quality, run: RecipeRun, gates: list[Gate]) -> Quality:
 
 
 def accuracy_into(q: Quality, csv_text: str, expected_csv_text: str) -> None:
-    """Cell accuracy of ``csv_text`` against a ground-truth CSV (benchmarks, ``expected_csv_text`` option)."""
     result = compare_text(csv_text, expected_csv_text)
     q.accuracy = round(result.cell_accuracy, 6)
     q.accuracy_details = {

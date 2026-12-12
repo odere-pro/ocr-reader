@@ -1,11 +1,3 @@
-"""Cancel requests in the run database: the API or the dashboard asks, and the process of the job looks.
-
-A request names a run id and nothing else. It is kept for a day, longer than any job is looked at.
-
-``POLL_S`` is how often a running job looks for a cancel. The code opens and closes each transaction itself. A
-run that is not running most likely has no process, and nobody else would end it.
-"""
-
 from __future__ import annotations
 
 import sqlite3
@@ -26,8 +18,6 @@ KEEP_REQUESTS = timedelta(hours=24)
 
 
 class SqliteRunCancels:
-    """``RunCancels``. ``flush`` drains an async writer first, so a job that just started is known."""
-
     def __init__(
         self,
         path: Path,
@@ -76,7 +66,6 @@ class SqliteRunCancels:
             return run_id in self._known
 
     def _read(self) -> frozenset[str]:
-        """A database that cannot be read stops no job: what was known before stays known."""
         if not self.path.is_file():
             return frozenset()
         try:

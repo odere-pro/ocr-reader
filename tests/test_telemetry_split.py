@@ -1,5 +1,3 @@
-"""Telemetry/sqlite.py is split (line caps) and every old name still imports from it."""
-
 import ast
 from pathlib import Path
 

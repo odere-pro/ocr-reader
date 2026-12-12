@@ -1,9 +1,3 @@
-"""Bounded-time check for regular expressions written by a model that saw untrusted text. Pure.
-
-CPython's ``re`` backtracks and holds the GIL, so one bad pattern stalls the process. The parse tree is walked with
-every path a failing match could retry, as if each part matched any text; a pattern over the step budget is refused.
-"""
-
 from __future__ import annotations
 
 import re
@@ -12,14 +6,10 @@ from importlib import import_module
 from typing import Any
 
 MAX_MATCH_CHARS = 200
-"""Callers must cut the searched text to this length. Every bound below depends on it."""
 STEP_BUDGET = 500_000
-"""About 200,000 backtracking choices, counting the work that each one costs."""
 _MAX_RANGE = 256
-"""A wider range such as [a-z] is taken to match any kind of character."""
 
 _SPACE, _DIGIT, _LETTER, _OTHER = 1, 2, 4, 8
-"""Kinds of character. re.I never maps one kind to another."""
 _ANY = _SPACE | _DIGIT | _LETTER | _OTHER
 _CATEGORY_KINDS = {
     "CATEGORY_SPACE": _SPACE,
@@ -27,22 +17,15 @@ _CATEGORY_KINDS = {
     "CATEGORY_WORD": _DIGIT | _LETTER,
     "CATEGORY_NOT_WORD": _SPACE | _OTHER,
 }
-"""The other negated categories fall back to _ANY, which is safe."""
 
 _REPEATS = ("MAX_REPEAT", "MIN_REPEAT")
 _FLAGS = re.IGNORECASE | re.DOTALL | re.UNICODE
-r"""The kinds above hold for str patterns under re.I. The flag (?a) would make \W match letters. The flag (?m) gives ^
-many places."""
 
 _Node = tuple[Any, Any]
 _Paths = list[int]
-"""Entry p counts the paths of a failing search that reach text position p. Runs share the same 200 characters, so a
-later run has fewer lengths left. Where the end of a part is unknown, the first possible place stands in for it. The
-cost of what follows is linear in the paths and never grows with the position, so that is the worst case."""
 
 
-class UnsafePatternError(ValueError):
-    """The pattern could backtrack too much, or uses a construct whose cost is not bounded here."""
+class UnsafePatternError(ValueError): ...
 
 
 def _kind(code: int) -> int:
@@ -73,8 +56,6 @@ def _class_kinds(items: list[_Node]) -> int:
 
 
 def _first(nodes: Sequence[_Node]) -> tuple[int, int]:
-    """(kinds the first consumed character can be, steps to see that it is none of them); _ANY when nothing need be
-    consumed. Optional repeats add their own kinds and the next part decides."""
     kinds, steps = 0, 0
     for node in nodes:
         opcode, av = str(node[0]), node[1]
@@ -150,7 +131,6 @@ def _sequence(nodes: Sequence[_Node], paths: _Paths) -> tuple[_Paths, int]:
 
 
 def _one_length_fits(node: _Node, rest: Sequence[_Node]) -> bool:
-    """A run such as ``\\d+`` whose next part cannot start with the run's own characters has one length that fits."""
     if str(node[0]) not in _REPEATS or len(node[1][2]) != 1:
         return False
     one = node[1][2][0]
@@ -215,7 +195,6 @@ def _always_matches(node: _Node) -> bool:
 
 
 def _search_steps(tree: Any) -> int:
-    """Steps of ``search()`` in the worst case: the pattern tried at every position it can start from."""
     if tree.state.flags & ~_FLAGS:
         raise UnsafePatternError("an inline flag other than i, s or u")
     nodes = list(tree)
@@ -226,7 +205,6 @@ def _search_steps(tree: Any) -> int:
 
 
 def check_pattern(pattern: str) -> None:
-    """Raise when ``search()`` with ``re.I`` over MAX_MATCH_CHARS characters could take too long, or on bad syntax."""
     try:
         parser: Any = import_module("re._parser")
         steps = _search_steps(parser.parse(pattern, re.IGNORECASE))

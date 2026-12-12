@@ -1,10 +1,3 @@
-"""``share-runs`` and ``parse --share-run``: send run metadata to the server of this computer (``POST /v1/runs``), so
-one dashboard shows the runs of the containers and of the host.
-
-Opt-in. What another process on that port could read is names, counts, codes and times: the same fields a container
-may store (``adapters.telemetry.private``), and no hash of the file.
-"""
-
 from __future__ import annotations
 
 import http.client
@@ -35,8 +28,7 @@ ShareOpt = Annotated[
 ]
 
 
-class NotShared(Exception):
-    """The run is only not shown; its result is not touched."""
+class NotShared(Exception): ...
 
 
 def shareable(meta: dict[str, Any]) -> dict[str, Any]:
@@ -47,7 +39,6 @@ def shareable(meta: dict[str, Any]) -> dict[str, Any]:
 
 
 def send(meta: dict[str, Any]) -> bool:
-    """False when the server knows the run. A fixed loopback address, no proxy and no redirect."""
     port = os.environ.get("OCR_READER_API_PORT", DEFAULT_PORT)
     if not (port.isascii() and port.isdecimal() and 0 < int(port) < 65536):
         raise NotShared("OCR_READER_API_PORT is no port number")
@@ -66,7 +57,6 @@ def send(meta: dict[str, Any]) -> bool:
 
 
 def share(meta: dict[str, Any]) -> None:
-    """After a parse: a run that cannot be shared is a note, never a failed file."""
     try:
         send(meta)
     except NotShared as exc:
@@ -74,7 +64,6 @@ def share(meta: dict[str, Any]) -> None:
 
 
 def _runs(log: Path) -> tuple[list[dict[str, Any]], int]:
-    """The runs of a ``runs.jsonl``, and how many of its lines hold none."""
     runs: list[dict[str, Any]] = []
     broken = 0
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -89,9 +78,11 @@ def _runs(log: Path) -> tuple[list[dict[str, Any]], int]:
     return runs, broken
 
 
-@cli.command("share-runs")
+@cli.command(
+    "share-runs",
+    help=("Show the earlier runs of this folder on the container dashboard. Exit 1 when one was not shared."),
+)
 def share_runs(out: OutOpt = Path("out")) -> None:
-    """Show the earlier runs of this folder on the container dashboard. Exit 1 when one was not shared."""
     log = out / "runs.jsonl"
     if not log.is_file():
         err_console.print(Text(f"no run log: {log}"))

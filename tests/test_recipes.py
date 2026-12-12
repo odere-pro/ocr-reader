@@ -1,5 +1,3 @@
-"""Recipes (engine, store, regression replay) and gates. No model server needed."""
-
 from __future__ import annotations
 
 import csv
@@ -92,7 +90,6 @@ def test_apply_recipe_maps_and_normalises():
 
 @pytest.mark.req("REQ-07")
 def test_recipe_header_match_tolerates_a_near_miss_but_not_a_different_table():
-    """OCR typo."""
     mapping = to_mapping(recipe(), ["Datum", "Text", "Belop", "Saldo"])
     assert mapping is not None
     assert mapping.targets[2] == "amount"
@@ -250,7 +247,6 @@ def test_wrong_date_fails_the_dates_gate():
 
 @pytest.mark.req("REQ-07")
 def test_fs_store_is_private_and_learned_recipe_overrides_builtin(tmp_path):
-    """A broken file is skipped, never half-applied."""
     builtin_id, builtin_sample = next((r.id, s) for r, s in builtin_folder().items())
     store = FsRecipeStore(tmp_path / "recipes")
     assert _got(store, builtin_id)[2] == "builtin"
@@ -360,7 +356,6 @@ def _de_amount(value: str) -> str:
 
 
 def german_csv() -> bytes:
-    """The corpus Handelsbanken rows as a German bank export: preamble, dd.mm.yyyy, 1.234,56."""
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";", lineterminator="\n")
     w.writerows(
@@ -389,7 +384,6 @@ def german_csv() -> bytes:
 
 @pytest.mark.req("REQ-07")
 def test_held_out_format_drafts_once_then_runs_without_a_model():
-    """First sight of the format: the bank is found by rule, one recipe draft."""
     llm = FakeLLM([GERMAN_RECIPE])
     svc = _builtin_service(llm)
     first = svc.parse(ParseRequest(data=german_csv(), filename="umsaetze.csv"))

@@ -1,5 +1,3 @@
-"""``checked_options``: interface arguments become ``ParseOptions``; bad values are refused before a run starts."""
-
 from __future__ import annotations
 
 from typing import Any

@@ -1,5 +1,3 @@
-"""``ParseOptions`` from an interface's arguments: None keeps the default, a bad value is an ``InvalidRequest``."""
-
 from __future__ import annotations
 
 import math

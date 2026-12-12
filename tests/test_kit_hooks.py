@@ -1,5 +1,3 @@
-"""Agent hooks: the kit `house-rules` plugin runs the ruff fix and the Stop check, and no local copy is left."""
-
 import json
 import tomllib
 from pathlib import Path

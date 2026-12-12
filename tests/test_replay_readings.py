@@ -1,5 +1,3 @@
-"""Replay serves each vision call the reading saved for its (page, rendering tag), including a disagreeing one."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

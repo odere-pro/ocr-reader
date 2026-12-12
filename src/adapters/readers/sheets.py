@@ -1,9 +1,3 @@
-"""Spreadsheets (xlsx/xlsm, xlsb, xls, ods) via python-calamine → grids of strings.
-No formulas evaluated, no macros run.
-
-The amount conversion drops binary float tails such as 199.90000000000003. Calamine sniffs the format itself.
-"""
-
 from __future__ import annotations
 
 import io

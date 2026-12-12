@@ -1,5 +1,3 @@
-"""No host path leaves the MCP server: artifact names only, and no path inside a failed run's message or metadata."""
-
 from __future__ import annotations
 
 import json
@@ -53,8 +51,6 @@ def test_parse_returns_artifact_names_and_no_host_path(svc: Probe, root: Path, u
 
 
 class BrokenStore(FsArtifactStore):
-    """A disk that refuses writes, with the path in the error as the OS reports it."""
-
     refuse = "parsed.csv"
 
     def save_bytes(self, job_id: str, name: str, data: bytes) -> str:
@@ -103,7 +99,6 @@ def test_metadata_resources_name_no_host_path(svc: Probe, root: Path, monkeypatc
 def test_a_resource_that_cannot_be_read_names_no_host_path(
     svc: Probe, root: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, uri: str
 ):
-    """The detail stays in the local log."""
 
     def denied(*args: object, **kwargs: object) -> Any:
         raise PermissionError(13, "Permission denied", "/Users/someone/private")

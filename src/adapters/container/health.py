@@ -1,8 +1,3 @@
-"""One probe per service, asked over loopback inside its own container. Standard library only: it runs every 30 s.
-
-The edge checks its own ports only. A server that is down is the health of that server.
-"""
-
 from __future__ import annotations
 
 import http.client
@@ -25,7 +20,6 @@ _INITIALIZE = {
 
 
 def _ask(port: int, method: str, path: str, body: str | None = None, session: str = "") -> tuple[int, str]:
-    """(status, MCP session id) of one request."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=TIMEOUT_S)
     headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
     try:
@@ -37,7 +31,6 @@ def _ask(port: int, method: str, path: str, body: str | None = None, session: st
 
 
 def _mcp(port: int) -> bool:
-    """A handshake, and the end of its session: one is opened every 30 s for as long as the server runs."""
     status, session = _ask(port, "POST", "/mcp", json.dumps(_INITIALIZE))
     return status == 200 and _ask(port, "DELETE", "/mcp", session=session)[0] == 200
 
@@ -53,7 +46,6 @@ def _worker() -> bool:
 
 
 def healthy(service: str) -> bool:
-    """False for any failure, a refused connection included."""
     try:
         if service == "worker":
             return _worker()

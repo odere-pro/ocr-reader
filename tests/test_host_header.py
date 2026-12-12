@@ -1,5 +1,3 @@
-"""Host header guard: API and dashboard accept loopback names only (DNS rebinding)."""
-
 from __future__ import annotations
 
 import http.client

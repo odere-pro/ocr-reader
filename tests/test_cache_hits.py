@@ -1,5 +1,3 @@
-"""What counts as a cache hit: a verified stored run of this exact key with every requested output present."""
-
 from __future__ import annotations
 
 import pytest
@@ -74,8 +72,6 @@ def test_same_bytes_under_another_filename_are_a_miss():
 
 
 class _Torn(MemoryArtifactStore):
-    """Fails the writes named in ``broken``; ``discard`` can be missing, as the port allows."""
-
     broken: tuple[str, ...] = ()
 
     def save_bytes(self, job_id, name, data):
@@ -129,9 +125,6 @@ def test_a_rerun_that_writes_while_the_cache_reads_is_a_miss():
         raced = False
 
         def load_text(self, job_id, name):
-            """It simulates another process that writes a new report and metadata first; the csv
-            follows later.
-            """
             if name == "report.json" and not self.raced:
                 self.raced = True
                 _edit_meta(self, job_id, '"run_id": "', '"run_id": "x')

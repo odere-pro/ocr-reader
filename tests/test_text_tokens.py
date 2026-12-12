@@ -1,5 +1,3 @@
-"""Text-model token usage is read per call inside the gate and summed into ``models.tokens_in/out``."""
-
 from __future__ import annotations
 
 import threading
@@ -12,8 +10,6 @@ from .test_use_case import GOOD_RECIPE, odd_csv, req, service
 
 
 class UsageProvider:
-    """Like the real providers: usage of the latest call sits on the shared object."""
-
     def __init__(self, answer, usage=(11, 7)) -> None:
         self.answer, self.usage = answer, usage
         self.last_usage = (0, 0)

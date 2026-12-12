@@ -1,5 +1,3 @@
-"""The audit record of a model call holds names, numbers and codes, never free text."""
-
 from __future__ import annotations
 
 import pytest

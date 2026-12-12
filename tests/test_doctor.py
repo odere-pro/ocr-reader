@@ -1,5 +1,3 @@
-"""``doctor`` reports the build behind the model's name; the build alone never fails the check."""
-
 from __future__ import annotations
 
 import json

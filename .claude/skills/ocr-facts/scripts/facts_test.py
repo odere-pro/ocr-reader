@@ -13,7 +13,7 @@ SECTIONS = [
 
 
 def run_facts(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # noqa: S603  # our own script, fixed interpreter
+    return subprocess.run(  # noqa: S603
         [sys.executable, str(SCRIPT), *args], capture_output=True, text=True, cwd=ROOT, timeout=30, check=False
     )
 

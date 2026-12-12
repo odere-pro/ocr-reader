@@ -1,5 +1,3 @@
-"""A stored error names no host path; the local event log keeps the full text."""
-
 from __future__ import annotations
 
 from pathlib import Path

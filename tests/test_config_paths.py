@@ -1,5 +1,3 @@
-"""``ReaderConfig`` paths: ``~`` expands everywhere; only the cached default service makes them absolute."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -56,7 +54,6 @@ def test_an_unknown_user_is_a_config_error():
 
 @pytest.mark.req("REQ-32")
 def test_default_service_pins_relative_paths_to_the_folder_of_the_call(tmp_path, monkeypatch):
-    """The same folder spelled differently is the same service."""
     built: list[Any] = []
     real_build = ocr_reader.build_service
 

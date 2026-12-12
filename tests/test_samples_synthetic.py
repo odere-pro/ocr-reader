@@ -1,7 +1,3 @@
-"""Proof that ``samples/`` holds invented data only: each file is the output of a seeded generator, or reads as it.
-
-The generator is standard library code that reads nothing. A file that held anything else would not match."""
-
 from __future__ import annotations
 
 import csv
@@ -27,7 +23,6 @@ DIGITAL = ("branded_portrait", "classic", "compact_landscape", "landscape_panel"
 SCANS = ("landscape_panel", "sections")
 SCAN_SEED, SCAN_DPI, BLOCK = 7, 150, 8
 MAX_BLOCK = 20.0
-"""Grey levels of 255. JPEG noise stays below this value."""
 
 
 def _generator() -> ModuleType:
@@ -123,11 +118,7 @@ def page_images(path: Path, scale: float) -> list[Image.Image]:
 
 
 def as_scans(pages: list[Image.Image]) -> list[Image.Image]:
-    """The same slight tilt, grey cast and speckle the committed scans were made with; the seed is part of it.
-
-    The grey value is drawn first, as in the script that made the scans.
-    """
-    rng, out = random.Random(SCAN_SEED), []  # noqa: S311  # test data, not security
+    rng, out = random.Random(SCAN_SEED), []  # noqa: S311
     for page in pages:
         img = page.rotate(rng.uniform(-0.8, 0.8), expand=False, fillcolor=255, resample=Image.Resampling.BICUBIC)
         img = img.filter(ImageFilter.GaussianBlur(0.4)).point(lambda v: int(v * 0.93 + 8))
@@ -140,13 +131,11 @@ def as_scans(pages: list[Image.Image]) -> list[Image.Image]:
 
 
 def worst_block(a: Image.Image, b: Image.Image) -> float:
-    """The largest mean difference of any small block, in grey levels: one other digit makes one block differ a lot."""
     diff = ImageChops.difference(a, b)
     return diff.resize((a.width // BLOCK, a.height // BLOCK), Image.Resampling.BOX).getextrema()[1]  # type: ignore[return-value]
 
 
 def embedded(path: Path) -> list[Image.Image]:
-    """The pictures inside a scan, not drawn again at another size."""
     with pdfplumber.open(path) as pdf:
         streams = [page.images[0]["stream"] for page in pdf.pages]
         return [Image.open(io.BytesIO(s.get_rawdata())).convert("L") for s in streams]
@@ -156,7 +145,6 @@ def embedded(path: Path) -> list[Image.Image]:
 @pytest.mark.parametrize("folder", ["bench", "statements"])
 @pytest.mark.parametrize("variant", SCANS)
 def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
-    """The measure tells other rows apart."""
     expected = as_scans(page_images(SAMPLES / folder / f"{variant}.pdf", SCAN_DPI / 72))
     scans = embedded(SAMPLES / folder / f"{variant}_scan.pdf")
     assert [s.size for s in scans] == [e.size for e in expected]
@@ -166,8 +154,6 @@ def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
 
 @pytest.mark.req("REQ-29")
 def test_the_photo_is_a_picture_of_the_first_rows():
-    """The same page as ``bench/classic.pdf``, turned and blurred, up to the last of its 20 rows. Above them only the
-    period and the page number differ, because the photographed statement is shorter."""
     pdf = pdfium.PdfDocument((SAMPLES / "bench" / "classic.pdf").read_bytes())
     page = pdf[0].render(scale=2).to_pil().convert("RGB")
     pdf.close()

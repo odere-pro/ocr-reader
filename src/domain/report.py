@@ -1,16 +1,10 @@
-"""The port: the common bank-statement report and the process metadata.
-
-This is the contract the host app codes against. Every model is pydantic v2, JSON-serialisable (decimals as
-strings, dates as ISO), and versioned through ``SCHEMA_VERSION``. A future HTTP/MCP adapter only serialises these.
-"""
-
 from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from domain.run_info import VLM_METHODS as VLM_METHODS
 from domain.run_info import EnvironmentInfo as EnvironmentInfo
@@ -42,7 +36,6 @@ CSV_COLUMNS = (
     "extra",
     "bank_reference",
 )
-"""Order of the standard CSV columns."""
 
 CURRENCY_PATTERN = r"^[A-Z]{3}$"
 
@@ -108,8 +101,9 @@ class AccountInfo(_Model):
 
 
 class AccountStatement(_Model):
-    """One account in one currency: what the report says of its rows."""
-
+    model_config = ConfigDict(
+        json_schema_extra={"description": "One account in one currency: what the report says of its rows."}
+    )
     account: AccountInfo = Field(default_factory=AccountInfo)
     currency: str | None = Field(default=None, pattern=CURRENCY_PATTERN)
     period_start: date | None = None
@@ -121,8 +115,14 @@ class AccountStatement(_Model):
 
 
 class StatementReport(_Model):
-    """With several ``accounts``, ``account`` is empty, the balances are null and ``currency`` is the common one."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "With several ``accounts``, ``account`` is empty, the balances are null and ``currency`` is "
+                "the common one."
+            )
+        }
+    )
     schema_version: str = SCHEMA_VERSION
     bank: BankInfo = Field(default_factory=BankInfo)
     account: AccountInfo = Field(default_factory=AccountInfo)
@@ -148,8 +148,11 @@ class StatementReport(_Model):
 
 
 class RecipeInfo(_Model):
-    """Which recipe turned the source table into the common schema, and where it came from."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Which recipe turned the source table into the common schema, and where it came from."
+        }
+    )
     id: str | None = None
     origin: str | None = Field(default=None, description="builtin | alias | model | manual")
     method: Literal["recipe", "alias", "model", "none"] = Field(
@@ -179,8 +182,11 @@ class BalanceCheck(_Model):
 
 
 class DateCheck(_Model):
-    """Dates the balance chain can't verify: order, value-date gap, statement period."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Dates the balance chain can't verify: order, value-date gap, statement period."
+        }
+    )
     checked: int = 0
     flagged: int = 0
     period_start: date | None = None
@@ -196,8 +202,14 @@ class Gate(_Model):
 
 
 class AccountQuality(_Model):
-    """The gates of one account of a file with several: names, counts and results. Details: the file's own gates."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "The gates of one account of a file with several: names, counts and results. Details: the "
+                "file's own gates."
+            )
+        }
+    )
     index: int = Field(ge=0, description="Index into the report's ``accounts``. The file's gate details count from 1.")
     status: Literal["ok", "needs_review"]
     data_verified: bool = False
@@ -281,7 +293,6 @@ class ProcessMetadata(_Model):
 
 
 def report_json_schema() -> dict[str, Any]:
-    """JSON Schema of the report port, for adapters and host-app contract tests."""
     return StatementReport.model_json_schema()
 
 

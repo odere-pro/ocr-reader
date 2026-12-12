@@ -1,5 +1,3 @@
-"""One refused skip pattern leaves a drafted recipe usable but never clean; a stored recipe is still refused whole."""
-
 from __future__ import annotations
 
 import csv
@@ -53,7 +51,6 @@ def test_a_stored_recipe_with_a_refused_pattern_is_refused_whole():
 
 @pytest.mark.req("REQ-07")
 def test_a_result_without_a_refused_pattern_needs_review_and_is_not_learned():
-    """Every balance proves here, and still: rows the model wanted skipped may be in the result."""
     recipes = MemoryRecipeStore()
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE | {"skip_patterns": [UNSAFE]}]), recipes=recipes)
     result = svc.parse(req("odd.csv", odd_csv(preamble=HANDELSBANKEN)))

@@ -1,5 +1,3 @@
-"""Serialise a ``StatementReport`` to CSV: the standard schema, a wide variant, and bank export dialects. Pure."""
-
 from __future__ import annotations
 
 import csv
@@ -19,13 +17,10 @@ def _dec(value: Decimal | None, mark: str = ".") -> str:
 
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 _INVISIBLE = ("Cc", "Cf", "Mn", "Me")
-"""Control and format characters, such as U+200B and a BOM, and marks that need a letter before them."""
 _FILLERS = tuple(map(chr, (0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0)))
-"""Letters and a symbol that show nothing."""
 
 
 def _first_visible(value: str) -> str:
-    """The first character that shows, in its plain form (a fullwidth "=" counts as "="); "" when there is none."""
     for ch in value:
         if not ch.isspace() and ch not in _FILLERS and unicodedata.category(ch) not in _INVISIBLE:
             return unicodedata.normalize("NFKC", ch)[:1]
@@ -33,26 +28,16 @@ def _first_visible(value: str) -> str:
 
 
 def _runs_as_formula(text: str) -> bool:
-    """True when a spreadsheet runs ``text`` as a formula.
-
-    Spreadsheets skip leading whitespace and invisible characters, so " =1+1" also runs as a formula.
-    """
     return bool(text) and (text[0] in _FORMULA_PREFIXES or _first_visible(text) in _FORMULA_PREFIXES)
 
 
 def _safe_text(value: str) -> str:
-    """Neutralise spreadsheet formula injection (CWE-1236) in a text cell; non-strings pass through.
-
-    A leading run of "'" is skipped: one more "'" is added only when the rest runs as a formula.
-    That keeps the quote reversible by `plain_text`.
-    """
     if not isinstance(value, str) or not value:
         return value
     return f"'{value}" if _runs_as_formula(value.lstrip("'")) else value
 
 
 def plain_text(cell: str) -> str:
-    """Undo `_safe_text`: drop one leading "'" only when `_safe_text` of the rest gives the cell back."""
     if isinstance(cell, str) and cell.startswith("'") and _safe_text(cell[1:]) == cell:
         return cell[1:]
     return cell
@@ -94,11 +79,6 @@ HOST_COLUMNS = (*CSV_COLUMNS, "bank_key", "description_raw", "account_number", "
 
 
 def host_csv(report: StatementReport, source_file: str = "") -> str:
-    """Standard columns plus the fields a host app needs to keep its ids.
-
-    Added: bank key, raw description, account number, raw cells. The account number is for the host only:
-    the public `standard_csv` never holds it.
-    """
     buf = io.StringIO()
     fieldnames: list[str] = list(HOST_COLUMNS)
     writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
@@ -114,7 +94,6 @@ def host_csv(report: StatementReport, source_file: str = "") -> str:
 
 
 def wide_csv(report: StatementReport, source_file: str = "") -> str:
-    """Standard columns minus ``extra``, plus one ``extra.<name>`` column per extra field."""
     extra_names = sorted({k for t in report.transactions for k in t.extra})
     columns = [c for c in CSV_COLUMNS if c != "extra"] + [f"extra.{n}" for n in extra_names]
     buf = io.StringIO()
@@ -133,7 +112,6 @@ class Dialect:
     delimiter: str
     decimal: str
     columns: tuple[tuple[str, str], ...]
-    """Output header and standard field."""
 
 
 DIALECTS = {
@@ -154,13 +132,10 @@ DIALECTS = {
 
 
 def dialect_files(dialect: str, accounts: int) -> dict[str, int | None]:
-    """File stem -> account index. A bank's own layout has no account column, so each of several accounts gets a file
-    (counted from 1); None is the whole report."""
     return {f"{dialect}-{i + 1}": i for i in range(accounts)} if accounts > 1 else {dialect: None}
 
 
 def dialect_csv(report: StatementReport, dialect: str | Dialect, account: int | None = None) -> str:
-    """``account``: only the rows of that account index."""
     d = DIALECTS[dialect] if isinstance(dialect, str) else dialect
     buf = io.StringIO()
     writer = csv.writer(buf, delimiter=d.delimiter, lineterminator="\n")

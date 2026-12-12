@@ -1,5 +1,3 @@
-"""docker/run-worker-logged.py: the worker's bytes unchanged, its metadata to the local server, never a failed file."""
-
 from __future__ import annotations
 
 import http.server
@@ -27,7 +25,6 @@ def _frame(body: dict) -> bytes:
 
 @pytest.fixture
 def script(tmp_path: Path) -> Path:
-    """A copy of the script beside a stand-in worker that echoes its arguments' count and one reply per frame."""
     copy = tmp_path / "run-worker-logged.py"
     copy.write_bytes((DOCKER / copy.name).read_bytes())
     worker = tmp_path / "run-worker.sh"
@@ -64,7 +61,6 @@ def _run(script: Path, port: int) -> subprocess.CompletedProcess[bytes]:
 
 @pytest.mark.req("REQ-24")
 def test_bytes_and_exit_code_go_through_and_only_the_metadata_is_sent(script: Path, posted) -> None:
-    """A refused run stops nothing."""
     port, bodies = posted
     done = _run(script, port)
 

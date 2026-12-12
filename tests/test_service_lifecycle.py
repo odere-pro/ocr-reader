@@ -1,5 +1,3 @@
-"""Service lifecycle (close, context manager, cached default), one shared HTTP pool, use_cache, atomic writes."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -22,9 +20,6 @@ from .test_use_case import hb_csv, req, service
 
 
 def _cfg(tmp_path: Path, **kw: Any) -> ReaderConfig:
-    """With provider "openai", version() makes no HTTP call, so building and parsing CSV needs no model
-    server.
-    """
     base = {"provider": "openai", "out_dir": tmp_path / "out", "recipes_dir": tmp_path / "recipes",
             "verify_model_server": False}  # fmt: skip
     return ReaderConfig(**(base | kw))
@@ -40,7 +35,6 @@ def _db_closed(conn: sqlite3.Connection) -> bool:
 
 @pytest.mark.req("REQ-15")
 def test_close_releases_http_pool_and_run_store(tmp_path):
-    """A second close is idempotent."""
     svc = build_service(_cfg(tmp_path))
     vision, runs = cast(Any, svc.ocr).provider, cast(Any, svc.recorder)
     svc.close()
@@ -61,7 +55,6 @@ def test_service_is_a_context_manager(tmp_path):
 
 @pytest.mark.req("REQ-15")
 def test_close_leaves_injected_adapters_alone(tmp_path):
-    """build_service wired nothing here, so nothing needs closing and no error occurs."""
     svc, store, _ = service()
     svc.close()
     assert store.runs == []
@@ -69,7 +62,6 @@ def test_close_leaves_injected_adapters_alone(tmp_path):
 
 @pytest.mark.req("REQ-15")
 def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
-    """The two models have different request options (max_tokens) but share one connection pool."""
     cfg = _cfg(tmp_path, model_timeout_s=120.0, text_timeout_s=45.0)
     seen: list[float | None] = []
 
@@ -94,10 +86,6 @@ def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
 
 @pytest.mark.req("REQ-15")
 def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_path, monkeypatch):
-    """The test patches only the name of ocr_reader for atexit. Patching atexit.register itself also
-    catches registrations by other libraries in the same worker, which made the len(hooks) == 1
-    check flaky.
-    """
     built: list[Any] = []
     hooks: list[Any] = []
     real_build = ocr_reader.build_service
@@ -136,7 +124,6 @@ def test_parse_statement_records_interface_library(tmp_path):
 
 @pytest.mark.req("REQ-15")
 def test_use_cache_returns_stored_report_without_a_new_run():
-    """The run id comes from the stored metadata.json, not from a new run."""
     svc, store, events = service()
     first = svc.parse(req(*hb_csv()))
     runs = len(store.runs)
@@ -188,7 +175,6 @@ def test_stores_load_text():
 
 @pytest.mark.req("REQ-15")
 def test_fs_store_writes_via_temp_file_and_replace(tmp_path, monkeypatch):
-    """The layout is the one that `cli rebuild` and ReplayOCR read. No temp file stays."""
     calls: list[tuple[str, str]] = []
     real_replace = fs_module.os.replace
 

@@ -1,5 +1,3 @@
-"""Default wiring: config → adapters → ``ParseStatementService``. The composition root of the hexagon."""
-
 from __future__ import annotations
 
 import platform
@@ -60,7 +58,6 @@ class ReaderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: Literal["ollama", "openai", "none"] = "ollama"
-    """With none, there is no model and scans fail."""
     base_url: str | None = None
     model: LocalModelName = Field(
         default=DEFAULT_MODEL, description="One local model for images and text (docs/adr/0001)."
@@ -120,15 +117,12 @@ class ReaderConfig(BaseModel):
 
     @classmethod
     def m1_32gb(cls, **overrides: Any) -> ReaderConfig:
-        """MacBook Pro M1 32 GB: qwen3.5:latest at an 8k context (5.8 GB), short keep-alive."""
         base = {"num_ctx": 8192, "keep_alive": "5m"}
         return cls(**(base | overrides))
 
 
 @dataclass
 class _Models:
-    """The model adapters of one service, and what to close and check with them."""
-
     ocr: Any = None
     llm: Any = None
     provider: Any = None
@@ -138,7 +132,6 @@ class _Models:
 
 
 def _models(cfg: ReaderConfig, ocr: Any, llm: Any) -> _Models:
-    """``ocr`` and ``llm`` as given, and clients of the local model server for what is missing."""
     if cfg.provider == "none":
         return _Models(ocr or NoModelOCR(), llm)
     from adapters.models import DEFAULT_URLS, make_client
@@ -221,7 +214,6 @@ def build_service(
     ocr: Any = None,
     llm: Any = None,
 ) -> ParseStatementService:
-    """Wire the default adapters; pass any port implementation to replace one (tests, host-app storage, …)."""
     cfg = config or ReaderConfig()
     _harden(cfg)
     models = _models(cfg, ocr, llm)
@@ -264,8 +256,6 @@ def build_service(
 
 
 def build_worker_service(config: ReaderConfig | None = None) -> ParseStatementService:
-    """The service of the stdio worker: no model, no run database, no event log, built-in recipes, and nothing kept
-    after a job."""
     cfg = (config or ReaderConfig()).model_copy(
         update={"provider": "none", "offline_guard": True, "learn_recipes": False, "keep_files": "never"}
     )

@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""ParseStatement use case with fake ports: every path, no model server needed."""
 
 from __future__ import annotations
 
@@ -45,8 +44,6 @@ WRONG_MD = GOOD_MD.replace("-109,00", "-190,00")
 
 @dataclass
 class FakeOCR:
-    """Returns scripted markdown per call; an exception in the script is raised."""
-
     script: list[Any]
     calls: list[tuple[int, str, int]] = field(default_factory=list)
 
@@ -105,7 +102,6 @@ def hb_csv() -> tuple[str, bytes]:
 
 
 def sv(amount: str) -> str:
-    """Swedish decimal comma, as in the Handelsbanken export."""
     return amount.replace(".", ",")
 
 
@@ -181,7 +177,6 @@ def test_accuracy_against_ground_truth(tmp_path):
 
 @pytest.mark.req("REQ-13")
 def test_options_take_no_file_path_for_ground_truth(tmp_path):
-    """Callers can never make the core read a file."""
     assert "expected_csv" not in ParseOptions.model_fields
     with pytest.raises(ValidationError):
         ParseOptions(expected_csv=tmp_path / "x.csv")  # type: ignore
@@ -235,10 +230,6 @@ def test_text_page_with_balance_break_is_reread_by_vision_model():
 
 @pytest.mark.req("REQ-05")
 def test_pdf_ocr_with_text_layer_and_rule_bank_detection():
-    """Unknown column names in the PDF: no text-layer table, so the vision model reads it
-    (text layer as a hint). The known export header is already strong evidence → rules
-    accept, no model call needed.
-    """
     ocr = FakeOCR([GOOD_MD])
     llm = FakeLLM([{"bank": "Handelsbanken", "country": "SE", "confidence": 0.9, "evidence": ["header"]}])
     svc, store, _ = service(ocr, llm, settings=EngineSettings(model="vis", keep_files="always"))
@@ -259,7 +250,6 @@ def test_pdf_ocr_with_text_layer_and_rule_bank_detection():
 
 @pytest.mark.req("REQ-09")
 def test_unknown_bank_goes_to_model():
-    """Not in registry → discounted."""
     md = GOOD_MD.replace("# Kontoutdrag", "# Fiktivbanken AB\nKontoutdrag").replace("Reskontradatum", "Datum")
     ocr = FakeOCR([md])
     llm = FakeLLM([{"bank": "Fiktivbanken", "country": "SE", "confidence": 0.7, "evidence": ["name in header"]}])
@@ -287,7 +277,6 @@ def test_ocr_retry_on_ragged_table():
 
 @pytest.mark.req("REQ-05")
 def test_image_page_failing_checks_is_reread_like_a_pdf_page():
-    """A photo larger than max_side has a sharper bitmap, so the page is re-read."""
     ocr = FakeOCR([RAGGED_MD, GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("p.png", _png((2500, 200))))
@@ -403,7 +392,6 @@ INVALID_RECIPE = GOOD_RECIPE | {"targets": ["booking_date", "booking_date", "amo
 
 @pytest.mark.req("REQ-07")
 def test_drafted_recipe_is_revised_saved_then_reused_without_the_model():
-    """Bank printed in the preamble: no bank call."""
     llm = FakeLLM([INVALID_RECIPE, SWAPPED_RECIPE, GOOD_RECIPE])
     pre = ("Svenska Handelsbanken AB (publ)", "Kontoutdrag", "BIC HANDSESS")
     recipes = MemoryRecipeStore()
@@ -481,7 +469,6 @@ def test_stored_recipe_wins_over_aliases_and_learning_can_be_off():
 
 @pytest.mark.req("REQ-07")
 def test_unknown_bank_recipe_is_never_learned():
-    """No bank printed anywhere → slug "any"."""
     recipes = MemoryRecipeStore()
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE]), recipes=recipes)
     r = svc.parse(req("odd.csv", odd_csv()))
@@ -493,7 +480,6 @@ def test_unknown_bank_recipe_is_never_learned():
 
 @pytest.mark.req("REQ-07")
 def test_known_columns_unknown_bank_never_ask_the_model_on_later_files():
-    """Rule 1: no recipe is saved for an unknown bank, so a clean alias parse must not ask the model per file."""
     bank_answer = {"bank": "Fiktivbanken", "country": "SE", "confidence": 0.7, "evidence": ["name in header"]}
     llm = FakeLLM([bank_answer])
     rows = [["Fiktivbanken AB"], ["Kontoutdrag"], ["Datum", "Text", "Belopp", "Saldo"]]
@@ -516,7 +502,6 @@ def test_known_columns_unknown_bank_never_ask_the_model_on_later_files():
 
 @pytest.mark.req("REQ-07")
 def test_drafted_recipe_without_balance_column_is_not_learned():
-    """With no balance chain nothing checks the model's mapping, so a wrong mapping would be cached."""
     llm = FakeLLM([GOOD_RECIPE | {"targets": ["booking_date", "description", "amount"]}])
     pre = ("Svenska Handelsbanken AB (publ)", "Kontoutdrag", "BIC HANDSESS")
     rows = (
@@ -551,9 +536,6 @@ def test_recipe_from_fewer_than_three_rows_is_not_learned():
 
 @pytest.mark.req("REQ-09")
 def test_bank_detection_reads_page_one_header_only():
-    """Port fake (ReplayOCR) instead of patching detect_bank: a bank named only on page 2
-    must not be detected. Page-1 header is what detection reads.
-    """
     page2 = GOOD_MD.replace("# Kontoutdrag", "# Nordea Bank Abp\nKontoutdrag")
     svc, _, _ = service(ReplayOCR({1: GOOD_MD, 2: page2}))
     bank = svc.parse(req("two.tiff", two_page_tiff())).metadata.bank
@@ -649,16 +631,10 @@ _STATEMENT_PDFS = {
 
 
 def statement_pdf(md: str = GOOD_MD, header: tuple[str, ...] | None = None) -> bytes:
-    """A digital PDF laid out in real columns, holding the rows of ``md`` (text layer = ground truth).
-
-    Loads one of the committed files in ``tests/pdf/``: the default, ``md=WRONG_MD`` and the custom-header variant.
-    """
     return (Path(__file__).parent / "pdf" / _STATEMENT_PDFS[(md, header)]).read_bytes()
 
 
 def scan_pdf() -> bytes:
-    """An image-only PDF (no text layer): read by the model, and re-renderable at a higher DPI. Scanned at 200 dpi, so
-    it is not low-resolution input (``input_quality``)."""
     from PIL import Image
 
     buf = io.BytesIO()
@@ -806,7 +782,6 @@ def test_wrong_ocr_date_on_scanned_pdf_is_reread():
 
 @pytest.mark.req("REQ-09")
 def test_data_verified_and_bank_known_are_separate():
-    """Correct data, fictional bank."""
     svc, _, _ = service()
     name, data = corpus_file("usbank_mdy.csv")
     q = svc.parse(req(name, data)).metadata.quality

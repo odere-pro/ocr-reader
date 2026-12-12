@@ -1,5 +1,3 @@
-"""Number and date parsing must round-trip every way banks print them (edge-case tables)."""
-
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -83,7 +81,6 @@ UNAMBIGUOUS = ["%Y-%m-%d", "%y-%m-%d", "%d.%m.%Y", "%Y%m%d", "%d %b %Y", "%Y/%m/
     ],
 )
 def test_date_column_round_trip(start, offsets, fmt):
-    """Leap day inside."""
     dates = [start + timedelta(days=o) for o in offsets]
     column = [d.strftime(fmt) for d in dates]
     chosen = infer_date_format(column)

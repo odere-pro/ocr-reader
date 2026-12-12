@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""``share-runs`` and ``parse --share-run``: host runs on the container dashboard, without any document content."""
 
 from __future__ import annotations
 
@@ -66,7 +65,6 @@ def test_parse_sends_nothing_unless_asked(api: Api, tmp_path: Path):
 @pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("how", ["option", "environment"])
 def test_parse_shares_its_run_without_content(how: str, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """What the endpoint demands. A hash still names its file."""
     if how == "environment":
         monkeypatch.setenv("OCR_READER_SHARE_RUN", "1")
     code, _ = parse(tmp_path, *(["--share-run"] if how == "option" else []))

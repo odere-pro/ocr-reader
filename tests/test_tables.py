@@ -73,7 +73,6 @@ def test_grounding_markup_removed():
 
 @pytest.mark.req("REQ-05")
 def test_prompt_profiles():
-    """OCR-specialist prompts are gone (docs/adr/0001)."""
     from adapters.models.prompts import get_profile
 
     assert get_profile("qwen3.5:latest").name == "default"

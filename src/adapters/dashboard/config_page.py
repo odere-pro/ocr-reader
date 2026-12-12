@@ -1,8 +1,3 @@
-"""The settings the dashboard read at its start. Shown only: they are changed in the config file.
-
-A new setting is named in ``GROUPS`` or in ``HIDDEN``.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -39,7 +34,6 @@ INSPECTOR = '<p><a href="/inspector">Turn the MCP Inspector on or off</a></p>'
 
 
 def _address(url: str) -> str:
-    """Host and port only: never a password or a query."""
     try:
         parts = urlsplit(url)
         host = f"[{parts.hostname}]" if parts.hostname and ":" in parts.hostname else parts.hostname

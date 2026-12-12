@@ -1,13 +1,3 @@
-"""FastMCP server: tools and resources over the inbound ports.
-
-``uv run mcp dev src/adapters/mcp/server.py`` opens the MCP Inspector on the module-level ``mcp`` object.
-The service is built when the server starts (lifespan) from ``OCR_READER_CONFIG`` (TOML, default settings if unset);
-``OCR_READER_MCP_ROOTS`` (``os.pathsep``-separated folders) are the ``allowed_roots`` for ``file_path`` inputs. With no
-roots, only ``content_base64`` is accepted.
-
-``mcp dev`` finds the server object under the name ``server`` or ``mcp``.
-"""
-
 from __future__ import annotations
 
 import os

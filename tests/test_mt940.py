@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""MT940 reader: zero-LLM parse of :60F: / :61: / :86: / :62F: blocks into a SourceTable."""
 
 from __future__ import annotations
 
@@ -41,7 +40,6 @@ GOLDEN = (
 
 
 def _entries(table):
-    """Transaction rows only: the printed opening / closing balance lines carry no date."""
     return [r for r in table.rows if r[0]]
 
 
@@ -54,7 +52,6 @@ def _table(data: bytes):
 
 @pytest.mark.req("REQ-03")
 def test_sniff_true_and_false():
-    """No balance / entry tags. Not at line start."""
     assert sniff(MT940.encode())
     assert sniff(b"\xef\xbb\xbf" + MT940.encode())
     assert sniff(b"\n:20:X\n:25:Y\n:60F:C240101EUR1,00\n:61:2401021231D1,00NTRF\n")
@@ -66,7 +63,6 @@ def test_sniff_true_and_false():
 
 @pytest.mark.req("REQ-03")
 def test_read_debit_credit_reversal_and_multiline_86():
-    """D, C, RD (credit back), RC (debit back). Multi-line :86: joined."""
     page, table = _table(MT940.encode())
     assert table.header == ["Date", "Value date", "Description", "Amount", "Balance", "Reference", "Bank reference"]
     amounts = [r[3] for r in _entries(table)]

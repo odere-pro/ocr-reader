@@ -1,5 +1,3 @@
-"""``prompt_hash``, ``pages_vlm`` and ``execution_path`` in the report metadata."""
-
 from __future__ import annotations
 
 from dataclasses import replace
@@ -26,13 +24,11 @@ def _page(**kw) -> PageImage:
 
 
 def _hash(**kw) -> str | None:
-    """Partial fake provider."""
     ocr = LocalVisionOCR(_Provider())  # type: ignore
     return ocr.transcribe(_page(**kw.pop("page", {})), model="qwen3.5:latest", **kw).prompt_hash
 
 
 def _ext(method: str) -> PageExtraction:
-    """Tests pass odd methods."""
     return PageExtraction(page=1, method=method)  # type: ignore
 
 
@@ -151,7 +147,6 @@ def test_distinct_page_hashes_combine_order_independently():
 
 @pytest.mark.req("REQ-24")
 def test_hash_selection_matches_the_request_selection():
-    """prompt_hash hashes the system template that ``messages`` sends, for every route."""
     prof, text = prompts.PROFILES["default"], prompts.text_agent_templates()
     routes = [
         ({}, prompts.VISION_SCAN_SYSTEM, prof.plain),

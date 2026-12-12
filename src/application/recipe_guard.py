@@ -1,5 +1,3 @@
-"""Deterministic checks on a model-drafted recipe against the sample table it was drafted from."""
-
 from __future__ import annotations
 
 from domain.document import SourceTable
@@ -7,13 +5,10 @@ from domain.recipe import Recipe, to_mapping
 from domain.values import parse_amount
 
 NEEDS_CONTENT = ("booking_date", "debit", "credit")
-"""Fields that a column with no content in the sample cannot feed."""
 NUMERIC = ("amount", "debit", "credit")
 
 
 def guard_recipe(recipe: Recipe | None, tables: list[SourceTable]) -> tuple[Recipe | None, list[str]]:
-    """Return the recipe with constant `extra` columns (the same label in every row, e.g. a button) downgraded to
-    `ignore`, plus problems for booking_date/debit/credit mapped to an empty column."""
     if recipe is None:
         return None, []
     date_sources = {c.source for c in recipe.columns if c.field == "booking_date"}

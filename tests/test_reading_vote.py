@@ -1,7 +1,3 @@
-"""Per-cell vote over a page's readings. The reported text cell is the strict majority of the full-page
-reading, the zoomed bands, an unkept retry and, only while a cell is tied, the native bitmap (below 160 dpi) and one
-rescaled reading. A vote never clears a page: ``ocr_cross_read`` fails on every cell the readings disagreed on."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -55,7 +51,6 @@ def test_two_readings_that_disagree_tie_and_keep_the_page():
 
 @pytest.mark.req("REQ-05")
 def test_the_strict_majority_is_reported_and_the_disagreement_kept():
-    """The printed name is fictional: no brand spelling is preferred."""
     v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD), "native": t(CIRKLE_MD)})
     assert not v.tied
     assert text_of_row_3(v.tables) == "CIRKLE K 4711"
@@ -66,7 +61,6 @@ def test_the_strict_majority_is_reported_and_the_disagreement_kept():
 
 @pytest.mark.req("REQ-05")
 def test_a_plurality_is_not_a_majority():
-    """The winner has 2 of 4 readings."""
     v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD), "native": t(OTHER_MD), "retry": t(CIRKLE_MD)})
     assert v.tied
     assert text_of_row_3(v.tables) == "CIRCLE K 4711"
@@ -80,7 +74,6 @@ def test_whitespace_alone_is_agreement():
 
 @pytest.mark.req("REQ-05")
 def test_money_and_the_booking_date_are_never_voted():
-    """They align the rows (the balance chain checks the money); a misread amount still aligns on date and balance."""
     other = GOOD_MD.replace("-109,00", "-190,00")
     v = vote(t(GOOD_MD), {"zoom": t(other), "native": t(other)})
     assert v.disagreements == []
@@ -104,7 +97,6 @@ def test_a_reading_without_the_row_abstains():
 
 @pytest.mark.req("REQ-05")
 def test_rows_of_two_bands_count_as_one_reading_and_summary_lines_are_not_voted():
-    """The second band has no printed header."""
     head, rows = CIRKLE_MD.split("|---:|\n", 1)
     lines = rows.splitlines(keepends=True)
     top = head + "|---:|\n" + "".join(lines[:2])
@@ -133,8 +125,6 @@ class Reader:
 
 
 class Host(ZoomRead):
-    """The stage mixin alone: scripted readings by rendering tag."""
-
     def __init__(self, script: dict[str, Any]) -> None:
         self.script, self.tags = script, []
         self.reader = Reader()  # type: ignore[assignment]
@@ -173,7 +163,6 @@ def test_readings_that_agree_cost_no_extra_call():
 
 @pytest.mark.req("REQ-05")
 def test_below_160_dpi_a_tie_is_broken_by_the_native_reading():
-    """The native reading uses its own resolution and is not upscaled."""
     host, j = Host({"band-0": CIRKLE_MD, "native": CIRKLE_MD}), job()
     voted = host._zoom_read(j, page(150), t(CIRCLE_MD))
     assert host.tags == ["band-0", "native"]
@@ -187,7 +176,6 @@ def test_below_160_dpi_a_tie_is_broken_by_the_native_reading():
 
 @pytest.mark.req("REQ-05")
 def test_a_tie_left_by_the_native_reading_gets_one_rescaled_reading():
-    """The renders go first at the native dpi, then at retry_dpi."""
     host, j = Host({"band-0": CIRKLE_MD, "native": WITHOUT_ROW_3, "retry": CIRKLE_MD}), job()
     voted = host._zoom_read(j, page(150), t(CIRCLE_MD))
     assert host.tags == ["band-0", "native", "retry"]
@@ -197,7 +185,6 @@ def test_a_tie_left_by_the_native_reading_gets_one_rescaled_reading():
 
 @pytest.mark.req("REQ-05")
 def test_from_160_dpi_the_tie_break_is_the_rescaled_reading_only():
-    """With three different values the vote is still a tie, so the page's value stays."""
     host, j = Host({"band-0": CIRKLE_MD, "retry": OTHER_MD}), job()
     voted = host._zoom_read(j, page(300, upscaled_to=0), t(CIRCLE_MD))
     assert host.tags == ["band-0", "retry"]
@@ -207,7 +194,6 @@ def test_from_160_dpi_the_tie_break_is_the_rescaled_reading_only():
 
 @pytest.mark.req("REQ-05")
 def test_a_page_read_once_is_left_as_it_is():
-    """The zoom skip keeps its saving: a 68 dpi photo is not zoomed, and with one reading there is nothing to vote."""
     host, j = Host({}), job()
     assert host._zoom_read(j, page(68), t(CIRCLE_MD)) == t(CIRCLE_MD)
     assert host.tags == []
@@ -215,7 +201,6 @@ def test_a_page_read_once_is_left_as_it_is():
 
 @pytest.mark.req("REQ-05")
 def test_an_unkept_retry_votes_and_a_kept_one_does_not():
-    """The page was retried, so no second rescaled reading follows."""
     host, j = Host({"native": CIRKLE_MD}), job(**{"debug/retry-001.md": CIRKLE_MD})
     voted = host._zoom_read(j, page(68), t(CIRCLE_MD))
     assert host.tags == ["native"]
@@ -227,7 +212,6 @@ def test_an_unkept_retry_votes_and_a_kept_one_does_not():
 
 @pytest.mark.req("REQ-05")
 def test_a_failed_tie_break_keeps_the_page_value():
-    """The debug record stays, because the gate fails."""
     host, j = Host({"band-0": CIRKLE_MD, "native": ModelCallFailed("timed out"), "retry": ModelCallFailed("x")}), job()
     voted = host._zoom_read(j, page(150), t(CIRCLE_MD))
     assert text_of_row_3(voted) == "CIRCLE K 4711"

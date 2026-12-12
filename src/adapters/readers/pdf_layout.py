@@ -1,15 +1,3 @@
-"""Deterministic table extraction from a digital PDF's text layer, using word positions (no model).
-
-Lines are rebuilt from word y-positions; cells from horizontal gaps; columns from the header row found by the
-standard aliases. Cells are assigned to the header column they overlap most, which handles right-aligned amounts.
-
-A column gap is wider than a space or a thousands separator and narrower than a column gap. An amount can
-continue after a space, as in ``-21 304,16``. The body is the following lines until a vertical gap much larger
-than the usual line spacing (footer, notes). Free-text lines after the last transaction are footer or info
-text, not table rows. The layout keeps closing-balance lines. Rotated text (watermarks, stamps) would
-interleave with the table lines, so only upright characters stay.
-"""
-
 from __future__ import annotations
 
 import re
@@ -25,7 +13,6 @@ _CURRENCY_SUFFIX = re.compile(r"(sek|eur|usd|nok|dkk|gbp|chf|pln|kr)$")
 
 
 def _known(text: str) -> bool:
-    """A standard header name, also with a currency suffix: "Saldo (SEK)", "Amount EUR"."""
     n = norm_header(text)
     return n in KNOWN_HEADERS or _CURRENCY_SUFFIX.sub("", n) in KNOWN_HEADERS
 
@@ -76,7 +63,6 @@ def _lines(words: list[dict[str, Any]]) -> list[Line]:
 
 
 def _split_header(cells: list[Cell]) -> list[Cell]:
-    """Header columns can sit closer than the cell gap ("Saldo  Meddelande"): split where both parts are known."""
     out: list[Cell] = []
     for cell in cells:
         words = cell.words or [(cell.text, cell.x0, cell.x1)]
@@ -97,8 +83,6 @@ def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
 
 
 def _columns(header: list[Cell], data: list[Line]) -> list[tuple[float, float]]:
-    """Column extents: header cell widened by overlapping amount cells (right-aligned amounts stick out left).
-    Only amounts widen a column, so long free-text lines can't swallow their neighbours."""
     spans = [[c.x0, c.x1] for c in header]
     for line in data:
         for cell in line.cells:
@@ -112,7 +96,6 @@ def _columns(header: list[Cell], data: list[Line]) -> list[tuple[float, float]]:
 
 
 def _split_at_columns(cell: Cell, header: list[Cell]) -> list[Cell]:
-    """Split a data cell where a header column starts between two of its words (tight column gaps)."""
     words = cell.words or [(cell.text, cell.x0, cell.x1)]
     if len(words) < 2:
         return [cell]
@@ -179,7 +162,6 @@ def tables_from_words(words: list[dict[str, Any]], page: int) -> list[SourceTabl
 
 
 def _horizontal(char: dict[str, Any]) -> bool:
-    """Unrotated, unskewed glyph (pdfplumber's "upright" is also true for e.g. 30° watermarks)."""
     matrix = char.get("matrix") or (1, 0, 0, 1)
     return abs(matrix[1]) < 0.01 and abs(matrix[2]) < 0.01
 

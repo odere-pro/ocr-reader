@@ -1,8 +1,3 @@
-"""``FsArtifactStore`` for a small tmpfs: only the newest jobs stay, and no run log is kept beside the database.
-
-The delete ignores a missing file: it is the first job, or another thread removed it.
-"""
-
 from __future__ import annotations
 
 import contextlib

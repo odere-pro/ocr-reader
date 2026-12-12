@@ -1,5 +1,3 @@
-"""Cancel of a running job from outside its process: through the API and through the dashboard."""
-
 from __future__ import annotations
 
 import http.client
@@ -35,12 +33,9 @@ from .test_api import LocalClient
 from .test_use_case import GOOD_MD, scan_pdf
 
 WAIT_S = 10.0
-"""Seconds to wait. The value is generous: only a hang reaches it."""
 
 
 class SlowOCR:
-    """A model that answers only when its job is stopped, as a sent call does: it looks at the job while it waits."""
-
     def __init__(self) -> None:
         self.started = threading.Event()
 
@@ -90,8 +85,6 @@ def wait_for(check: Callable[[], object]) -> None:
 
 
 class Running:
-    """One parse in a thread of its own."""
-
     def __init__(self, config: ReaderConfig, ocr: SlowOCR) -> None:
         self.service = build_service(config, ocr=ocr)
         self.results: list[ParseResult] = []
@@ -133,7 +126,6 @@ def test_a_running_job_stops_when_another_process_asks(running: Running):
 
 @pytest.mark.req("REQ-22")
 def test_the_service_lists_and_cancels_its_running_jobs(running: Running):
-    """The job already ended, so the cancel returns false."""
     service = running.service
     assert isinstance(service, CancelRuns)
     (job,) = service.active_runs()
@@ -162,7 +154,6 @@ def test_a_closed_service_cancels_nothing(config: ReaderConfig):
 
 @pytest.mark.req("REQ-22")
 def test_only_a_job_in_progress_can_be_cancelled(db: Path):
-    """A second click changes nothing."""
     cancels = SqliteRunCancels(db)
     assert not cancels.request("unknown")
     start(db)
@@ -176,7 +167,6 @@ def test_only_a_job_in_progress_can_be_cancelled(db: Path):
 
 @pytest.mark.req("REQ-22")
 def test_a_stalled_job_leaves_the_list_at_once(db: Path):
-    """The request stays stored, because its process may live after all."""
     start(db, seconds_ago=STALLED_S + 60)
     assert SqliteRunCancels(db).request("r1")
     assert jobs(db) == []

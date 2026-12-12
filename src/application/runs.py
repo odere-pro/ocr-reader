@@ -1,5 +1,3 @@
-"""Read side of stored jobs: the idempotency cache and paginated rows (``GetRunMetadata.get_job_rows``)."""
-
 from __future__ import annotations
 
 import contextlib
@@ -14,13 +12,10 @@ from domain.report import SCHEMA_VERSION, ProcessMetadata, StatementReport
 JOB_ID = re.compile(r"^[0-9a-f]{16}$")
 MAX_PAGE_ROWS = 1000
 STORE_ERRORS = (OSError, ValueError, OcrReaderError)
-"""What an ArtifactStore raises when it cannot load or save: OSError for the disk, ValueError for a bad path or JSON."""
 NOT_IN_KEY = {"expected_csv_text", "use_cache"}
-"""Options that change how a job runs, not what it produces. The idempotency key leaves them out."""
 
 
 def idempotency_key(data: bytes, opts: ParseOptions, *, tool_version: str, model: str) -> str:
-    """sha256 over the input, the output-shaping options, the tool and schema version and the model."""
     options = opts.model_dump_json(exclude=NOT_IN_KEY)
     parts = (data, *(text.encode() for text in (options, tool_version, model, SCHEMA_VERSION)))
     digest = hashlib.sha256()
@@ -31,7 +26,6 @@ def idempotency_key(data: bytes, opts: ParseOptions, *, tool_version: str, model
 
 
 def job_rows(store: ArtifactStore, job_id: str, offset: int, limit: int) -> PageSlice | None:
-    """A page of the transactions in a stored job's report.json; None when the job is unknown."""
     if not JOB_ID.match(job_id):
         raise InvalidRequest("job_id must be 16 lowercase hex characters")
     if offset < 0 or not 1 <= limit <= MAX_PAGE_ROWS:
@@ -49,7 +43,6 @@ def job_rows(store: ArtifactStore, job_id: str, offset: int, limit: int) -> Page
 
 
 def output_files(opts: ParseOptions, accounts: int) -> dict[str, str]:
-    """Artifact name -> file name of every output a run with these options must have stored."""
     files = {"metadata": "metadata.json", "report": "report.json", "csv": "parsed.csv"}
     if opts.wide:
         files["wide_csv"] = "parsed_wide.csv"
@@ -65,8 +58,6 @@ def cached_result(
     progress: ProgressFn | None,
     trace_id: str | None = None,
 ) -> ParseResult | None:
-    """The stored result of an earlier verified run with this idempotency key and every requested output. Another
-    ``filename`` is a miss: the stored CSV and metadata name the file they were read from."""
     load = getattr(store, "load_text", None)
     if load is None or not opts.use_cache or opts.expected_csv_text is not None:
         return None

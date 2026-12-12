@@ -1,5 +1,3 @@
-"""``keep_files``: which runs leave the raw upload and the debug files in the job folder."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -196,7 +194,6 @@ def _cli(*args: str):
 
 
 def _rebuild(job: Path, out: Path, cfg: Path, exit_code: int = 0) -> str:
-    """Rebuild with the default ``keep_files``: the lines of ``cfg`` only keep the test off the home directory."""
     cfg.write_text(f'recipes_dir = "{cfg.parent / "recipes"}"\nrecord_runs = false\n')
     result = _cli("rebuild", str(job), "--out", str(out), "-c", str(cfg))
     assert result.exit_code == exit_code, result.output
@@ -229,7 +226,6 @@ def test_rebuild_into_its_own_job_folder_keeps_the_raw_file(tmp_path):
     ids=["ok", "needs_review", "failed"],
 )
 def test_rebuild_leaves_the_files_it_reads_as_they_are(tmp_path, md, exit_code):
-    """Its options are its own."""
     out, cfg = tmp_path / "out", tmp_path / "c.toml"
     first = _run(out, "always", GOOD_MD)
     _rebuild(out / first.job_id, out, cfg)

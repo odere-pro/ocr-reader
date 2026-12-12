@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Bank files with several statements: accounts are never mixed, one account's continuous statements join up."""
 
 from __future__ import annotations
 
@@ -19,7 +18,6 @@ IBAN_A, IBAN_B = "SE4550000000058398257466", "SE3550000000054910000003"
 def _camt(
     opening: str, amounts: list[tuple[str, str, str]], closing: str, *, iban: str | None = IBAN_A, ccy: str = "SEK"
 ) -> str:
-    """One statement body; ``amounts`` are (amount, CRDT/DBIT, date)."""
     acct = f"<Acct><Id><IBAN>{iban}</IBAN></Id></Acct>" if iban else ""
     body = "".join(_ntry(a, cd, day, day, f"T{a}") for a, cd, day in amounts)
     return (acct + _bal("OPBD", opening, "CRDT") + body + _bal("CLBD", closing, "CRDT")).replace("SEK", ccy)
@@ -30,7 +28,6 @@ TWO = _camt("130.00", [("30.00", "DBIT", "2024-03-03"), ("5.00", "CRDT", "2024-0
 
 
 def _mt(ref: str, account: str, opening: str, entry: str, closing: str, ccy: str = "EUR") -> str:
-    """``opening`` / ``closing`` as C/D + yymmdd + amount."""
     bal = [f"{b[:7]}{ccy}{b[7:]}" for b in (opening, closing)]
     return f":20:{ref}\n:25:{account}\n:60F:{bal[0]}\n:61:{entry}NTRF\n:86:{ref}\n:62F:{bal[1]}\n"
 
@@ -40,7 +37,6 @@ MT_TWO = _mt("B", "ACC", "D24010215,00", "240103C20,00", "C2401035,00")
 
 
 def _ofx(*blocks: tuple[str, str, str, str]) -> bytes:
-    """(statement tag, account, currency, amount) per block; SGML with unclosed leaves."""
     out = ["OFXHEADER:100\nDATA:OFXSGML\n\n<OFX>"]
     for i, (tag, account, currency, amount) in enumerate(blocks, start=1):
         cur = f"<CURDEF>{currency}\n" if currency else ""
@@ -151,7 +147,6 @@ def test_gap_between_statements_still_fails(order: int) -> None:
 
 @pytest.mark.req("REQ-11")
 def test_errors_that_cancel_out_across_statements_still_fail() -> None:
-    """Continuous balances, but each statement misses its own closing by the opposite amount."""
     one = ONE.replace('<Amt Ccy="SEK">50.00', '<Amt Ccy="SEK">55.00')
     two = TWO.replace('<Amt Ccy="SEK">30.00', '<Amt Ccy="SEK">35.00')
     result = _parse("cancel.xml", camt_doc(one, two))
@@ -198,7 +193,6 @@ def test_ofx_currency_does_not_leak_into_the_next_statement() -> None:
 
 @pytest.mark.req("REQ-11")
 def test_ofx_ledger_balance_is_never_a_verified_closing() -> None:
-    """LEDGERBAL is the balance at download time with no opening beside it: it proves nothing about the rows."""
     result = _parse("a.ofx", _ofx(("STMTRS", "1", "SEK", "-1.00")))
     assert result.report.closing_balance is None
     assert not _closing_gate(result).applicable
@@ -206,7 +200,6 @@ def test_ofx_ledger_balance_is_never_a_verified_closing() -> None:
 
 @pytest.mark.req("REQ-03")
 def test_only_statements_with_rows_or_the_header_page_count() -> None:
-    """Statement B has no rows, and a PDF names nothing."""
     a, b = DocPage(1, "text", account="A"), DocPage(2, "text", account="B")
     assert multi_account_gates([a, b]) == []
     assert multi_account_gates([DocPage(1, "sheet"), b]) == []

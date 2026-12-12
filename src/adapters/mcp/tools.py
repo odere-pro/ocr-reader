@@ -1,14 +1,3 @@
-"""The four tools over the inbound ports. Every call returns a ``CallToolResult``: structured data on
-success; on failure ``isError`` with ``{code, message, hint, retryable}`` taken from ``domain.errors.ERROR_SPECS``.
-Previews and pages are bounded so a 3,000-row statement never floods the calling agent's context window.
-
-``STORE_PAGE`` is the number of rows per read of the stored report while filtering. A parse without
-``timeout_s`` gets ``DEFAULT_TIMEOUT_S``: room for a long scan, and an end for a file that never finishes. An
-unexpected error carries no internals in its message. The tool refuses a payload before decoding it. A
-cancelled MCP call tells the job to stop at its next checkpoint. anyio copies the context into the thread. The
-result lists artifact names only, because the store's locations are host paths.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -51,8 +40,7 @@ DEFAULT_TIMEOUT_S = 3600
 log = logging.getLogger("ocr_reader.mcp")
 
 
-class Service(ParseStatement, InspectStatement, ValidateStatement, GetRunMetadata):
-    """What the tools need from the one service: the four inbound ports."""
+class Service(ParseStatement, InspectStatement, ValidateStatement, GetRunMetadata): ...
 
 
 def ok(data: dict[str, Any]) -> CallToolResult:
@@ -70,15 +58,11 @@ def error_result(payload: dict[str, Any]) -> CallToolResult:
 
 
 class NotFound(OcrReaderError):
-    """A stored job or run is unknown (not in ``ERROR_SPECS``: it has no CLI exit code or retry advice)."""
-
     def to_dict(self) -> dict[str, object]:
         return {"code": "not_found", "message": str(self), "hint": NOT_FOUND_HINT, "retryable": False}
 
 
 def guarded(fn: Callable[..., Any]) -> Callable[..., Any]:
-    """Run a tool body: typed errors become error results with their spec hint; anything else is logged and
-    reported as ``internal`` without details."""
 
     @functools.wraps(fn)
     async def wrapper(*args: Any, **kwargs: Any) -> CallToolResult:
@@ -96,8 +80,6 @@ def guarded(fn: Callable[..., Any]) -> Callable[..., Any]:
 
 
 class ToolFailure(Exception):
-    """A failure that already is a payload (a failed run carries its run_id)."""
-
     def __init__(self, payload: dict[str, Any]) -> None:
         super().__init__(payload.get("message", ""))
         self.payload = payload
@@ -134,7 +116,6 @@ class Toolkit:
         self.service, self.sandbox, self.max_bytes, self.limiter = service, sandbox, max_bytes, limiter
 
     def load(self, file_path: str | None, content_base64: str | None, filename: str | None) -> tuple[bytes, str]:
-        """The file's bytes and name from exactly one of a sandboxed path or base64 content."""
         if (file_path is None) == (content_base64 is None):
             raise InvalidRequest("give exactly one of file_path and content_base64")
         if file_path is not None:
@@ -247,7 +228,6 @@ class Toolkit:
 
 
 def summary(result: ParseResult, preview_rows: int) -> dict[str, Any]:
-    """Run facts, totals and at most ``preview_rows`` transactions."""
     meta, report = result.metadata, result.report
     shown = report.transactions[:preview_rows]
     return {

@@ -1,5 +1,3 @@
-"""map.py: the module tree by package, layer filter and symbol search."""
-
 from __future__ import annotations
 
 import importlib.util

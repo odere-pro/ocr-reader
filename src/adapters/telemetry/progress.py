@@ -1,10 +1,3 @@
-"""Jobs in progress, read from their events: which stage, which page, and when they were last heard of.
-
-``STALLED_S`` is the model's read timeout (600 s) and a margin. ``SAVING`` is the stage between the last stage
-and the end. ``reading`` is a further reading of the page: retry, band-1, and so on. A reset can come between
-the two queries, so the result can be empty.
-"""
-
 from __future__ import annotations
 
 import json
@@ -46,7 +39,6 @@ class ActiveJob:
 
     @property
     def fraction(self) -> float | None:
-        """Pages read of all pages. None outside ``extract``: nothing there can be counted."""
         if self.stage != "extract" or not self.pages_total or self.pages_done is None:
             return None
         return min(1.0, self.pages_done / self.pages_total)
@@ -58,7 +50,6 @@ class ActiveJob:
 def active_jobs(
     conn: sqlite3.Connection, now: datetime | None = None, *, stalled_s: float = STALLED_S
 ) -> list[ActiveJob]:
-    """Jobs that started and did not end, newest first."""
     now = now or datetime.now(UTC)
     ids = [r[0] for r in conn.execute(f"{UNFINISHED} ORDER BY s.id DESC LIMIT {MAX_JOBS}", oldest(now))]
     asked = cancel_ids(conn)
@@ -71,21 +62,18 @@ def active_jobs(
 
 
 def cancel_ids(conn: sqlite3.Connection) -> frozenset[str]:
-    """The runs that were asked to stop. None in a database of an older version."""
     if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cancel_requests'").fetchone():
         return frozenset()
     return frozenset(r[0] for r in conn.execute("SELECT run_id FROM cancel_requests"))
 
 
 def running_ids(conn: sqlite3.Connection, now: datetime) -> list[str]:
-    """The runs of all jobs that are in progress and not stalled."""
     heard = (now - timedelta(seconds=STALLED_S)).astimezone(UTC).isoformat(timespec="milliseconds")
     sql = UNFINISHED + HEARD
     return [r[0] for r in conn.execute(sql, oldest(now) | {"heard": heard})]
 
 
 def oldest(now: datetime) -> dict[str, str]:
-    """A job that started before this is not looked at any more."""
     return {"oldest": (now - FORGET_AFTER).astimezone(UTC).isoformat(timespec="milliseconds")}
 
 

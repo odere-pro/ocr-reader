@@ -1,5 +1,3 @@
-"""Unsigned export without opening balance leaves row 1 sign unverified; not straight through."""
-
 import pytest
 
 from domain import gates
@@ -121,7 +119,6 @@ def test_separate_in_and_out_columns_verify_a_rising_balance():
 
 @pytest.mark.req("REQ-08")
 def test_equal_amounts_on_one_day_need_an_opening_balance():
-    """The order is credits oldest first, or debits newest first."""
     rows = [["2026-10-01", x, "100,00", b] for x, b in (("A", "700,00"), ("B", "800,00"), ("C", "900,00"))]
     assert _norm(rows).unverified_signs == 1
     n = _norm([["", "Ingående saldo", "", "600,00"], *rows])

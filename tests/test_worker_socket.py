@@ -1,5 +1,3 @@
-"""The worker on a Unix socket: one connection, the same frames, then the end of the process."""
-
 from __future__ import annotations
 
 import json
@@ -25,7 +23,6 @@ WAIT_S = 60.0
 
 @pytest.fixture
 def path() -> Iterator[Path]:
-    """A socket path has about 100 characters at most, so the folder sits in /tmp."""
     with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         yield Path(folder) / "r.sock"
 
@@ -73,7 +70,6 @@ def ask(client: socket.socket, data: bytes = b"", **header: Any) -> dict[str, An
 
 @pytest.mark.req("REQ-19")
 def test_one_connection_is_served_and_then_the_process_ends(path: Path):
-    """A second host is refused at once."""
     worker = start("--listen", str(path))
 
     with connect(path) as client:

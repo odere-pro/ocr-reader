@@ -1,5 +1,3 @@
-"""One row without a negative amount: its sign needs an opening balance or a written sign."""
-
 from decimal import Decimal
 
 import pytest

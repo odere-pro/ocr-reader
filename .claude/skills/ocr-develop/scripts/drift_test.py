@@ -1,5 +1,3 @@
-"""drift.py: every check passes on this repo, and each check fails when its expectation is broken."""
-
 from __future__ import annotations
 
 import importlib.util

@@ -1,6 +1,3 @@
-"""``inspect`` uses a light read (no pdfplumber, no image decode) and stays within its 25 ms budget, while
-giving the same answer as inspecting the full read; alias matching is exact-first with a bounded typo check."""
-
 from __future__ import annotations
 
 import os
@@ -35,8 +32,6 @@ TIMED = [
 
 
 class FullRead:
-    """The reader as ``parse`` uses it: the full read, whatever ``inspect`` asks for."""
-
     def __init__(self) -> None:
         self.reader = FileReader()
 
@@ -101,12 +96,6 @@ def test_preview_read_of_a_broken_image_is_still_unsupported():
 @pytest.mark.skipif(bool(os.environ.get("OCR_READER_SKIP_TIMING")), reason="timing checks disabled")
 @pytest.mark.parametrize("name", TIMED)
 def test_inspect_stays_within_its_time_budget(name: str):
-    """Median of 7 runs after one warm-up (imports). The alias caches are emptied before each run, as for a new
-    file. Under coverage tracing the pure-Python parts run slower, so the bound is doubled there.
-    Achieved on the dev machine: 1-7 ms for CSV/TXT/XLSX, 7-11 ms for 2-3 page digital PDFs, < 1 ms photos.
-
-    A first call warms the imports.
-    """
     from domain import mapping
 
     banks, reader = TomlBankRegistry(), FileReader()

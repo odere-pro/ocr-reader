@@ -1,6 +1,3 @@
-"""Map source table columns onto standard fields. Pure: aliases and rules only; the model proposal comes in
-through the same ``ColumnMapping`` type from the application layer."""
-
 from __future__ import annotations
 
 import hashlib
@@ -10,7 +7,7 @@ from dataclasses import dataclass, field
 from functools import cache, lru_cache
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from domain.document import SourceTable
 from domain.values import parse_date
@@ -78,23 +75,18 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "Archive reference",
     ),
 }  # fmt: skip
-"""Header aliases per field in sv, no, da, de, fi, en, es, fr, nl, pl and uk. The order of FIELDS decides who wins an
-exact tie."""
 DEBIT_MARKERS = ("d", "dr", "debet", "debit", "ut", "out", "s", "soll", "-")
 
 
 def norm_header(text: str) -> str:
-    """Lowercase letters and digits of any script (Cyrillic, Polish, Spanish and French accents are kept)."""
     return re.sub(r"[\W_]", "", unicodedata.normalize("NFC", text).lower())
 
 
 def _tokens(text: str) -> str:
-    """Word tokens joined by "_" and padded, so containment can be tested on token boundaries."""
     return "_" + "_".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", text).lower())) + "_"
 
 
 def edit_distance(a: str, b: str) -> int:
-    """Levenshtein distance (short header strings only)."""
     prev = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
         cur = [i]
@@ -105,7 +97,6 @@ def edit_distance(a: str, b: str) -> int:
 
 
 def within_edit_distance(a: str, b: str, k: int) -> bool:
-    """``edit_distance(a, b) <= k``, computed only in the diagonal band of width ``k`` and stopped early."""
     if abs(len(a) - len(b)) > k:
         return False
     if len(a) > len(b):
@@ -126,13 +117,17 @@ def within_edit_distance(a: str, b: str, k: int) -> bool:
 
 
 def header_signature(header: list[str]) -> str:
-    """Stable id of a table layout, used to key learned profiles."""
     return hashlib.sha256("|".join(norm_header(h) for h in header).encode()).hexdigest()[:16]
 
 
 class ColumnMapping(BaseModel):
-    """Target for each source column, by position, plus format hints. Also the model's output contract."""
-
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Target for each source column, by position, plus format hints. Also the model's output contract."
+            )
+        }
+    )
     header: list[str]
     targets: list[str] = Field(description="Same length as header: a standard field, 'extra' or 'ignore'.")
     date_formats: dict[str, str] = Field(default_factory=dict, description="Field → strptime pattern hint.")
@@ -150,7 +145,6 @@ class ColumnMapping(BaseModel):
         return "debit_credit"
 
     def problems(self) -> list[str]:
-        """Why this mapping can't produce transactions (empty list = usable)."""
         out = []
         if len(self.targets) != len(self.header):
             out.append(f"targets has {len(self.targets)} entries for {len(self.header)} columns")
@@ -175,14 +169,12 @@ class ColumnMapping(BaseModel):
 
 @cache
 def _alias_keys(tokens: bool) -> dict[str, tuple[str, ...]]:
-    """Normalised alias names per field, built once."""
     form = _tokens if tokens else norm_header
     return {f: tuple(form(a) for a in ALIASES[f]) for f in FIELDS}
 
 
 @cache
 def _typo_index() -> dict[int, list[tuple[str, frozenset[str], int]]]:
-    """Alias names long enough for the typo rule, by length: (name, its letters, allowed distance)."""
     out: dict[int, list[tuple[str, frozenset[str], int]]] = {}
     for key in dict.fromkeys(k for keys in _alias_keys(False).values() for k in keys):
         if len(key) >= 5:
@@ -192,8 +184,6 @@ def _typo_index() -> dict[int, list[tuple[str, frozenset[str], int]]]:
 
 @lru_cache(maxsize=8192)
 def _typo_keys(h: str) -> frozenset[str]:
-    """Alias names within OCR-typo distance of ``h`` ("Reskontratum", "Transaktlonsdatum"). A name with more than
-    ``k`` letters missing from ``h`` is skipped before the edit distance is computed."""
     if len(h) < 5:
         return frozenset()
     letters = frozenset(h)
@@ -208,13 +198,11 @@ def _typo_keys(h: str) -> frozenset[str]:
 
 @cache
 def _token_keys() -> tuple[frozenset[str], int]:
-    """Token-form alias names used for containment ("Belopp (SEK)"), and the most tokens any of them has."""
     keys = frozenset(k for ks in _alias_keys(True).values() for k in ks if len(k) >= 6)
     return keys, max(k.count("_") - 1 for k in keys)
 
 
 def _contained_keys(tokens: str) -> set[str]:
-    """Token-form names that occur in ``tokens`` on word boundaries: runs of whole tokens looked up by name."""
     keys, longest = _token_keys()
     words = tokens.strip("_").split("_")
     runs = ("_" + "_".join(words[i:j]) + "_" for i in range(len(words)) for j in range(i + 1, i + longest + 1))
@@ -224,7 +212,6 @@ def _contained_keys(tokens: str) -> set[str]:
 def _match(
     normed: list[str], targets: list[str | None], taken: set[str], hits: list[set[str] | frozenset[str]], tokens: bool
 ) -> None:
-    """Fields in order, each alias name in order, first free column whose ``hits`` contain that name."""
     cells: dict[str, list[int]] = {}
     for i, names in enumerate(hits):
         if normed[i] and targets[i] is None:
@@ -256,14 +243,11 @@ def _alias_targets(header: tuple[str, ...]) -> tuple[str, ...] | None:
 
 
 def alias_mapping(header: list[str]) -> ColumnMapping | None:
-    """Map by known header names. Exact matches win over near-misses, then substring matches, across all fields.
-    Results are cached per header; each call returns a fresh ``ColumnMapping``."""
     targets = _alias_targets(tuple(header))
     return None if targets is None else ColumnMapping(header=list(header), targets=list(targets), method="alias")
 
 
 def retype_currency_dates(mapping: ColumnMapping, rows: list[list[str]]) -> ColumnMapping:
-    """A "Valuta" column is a currency at one bank and the value date at another: its cells decide."""
     i = mapping.index("currency")
     if i is None or "value_date" in mapping.targets:
         return mapping
@@ -276,16 +260,12 @@ def retype_currency_dates(mapping: ColumnMapping, rows: list[list[str]]) -> Colu
 
 @dataclass
 class RawRow:
-    """One source row with mapped string values; typed later by ``normalise``."""
-
     values: dict[str, str]
     extra: dict[str, str]
     page: int
     row: int
     text: str = ""
-    """The whole row joined, for summary-line labels."""
     cells: tuple[str, ...] = ()
-    """The row as read, one cell per column of the header."""
 
 
 @dataclass
@@ -298,7 +278,6 @@ class Applied:
 def apply_mapping(
     tables: list[SourceTable], mapping: ColumnMapping, applied: Applied | None = None, *, join_wrapped: bool = True
 ) -> Applied:
-    """Turn tables that share this layout into RawRows. Wrapped text lines are merged into the row above."""
     out = applied or Applied()
     head_norm = [norm_header(h) for h in mapping.header]
     key_fields = {"booking_date", "value_date", "amount", "debit", "credit", "balance"}

@@ -1,5 +1,3 @@
-"""Bank file amounts keep their own decimals: none is cut off, and three are never read as a thousands group."""
-
 from __future__ import annotations
 
 from decimal import Decimal

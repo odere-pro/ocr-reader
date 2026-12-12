@@ -1,18 +1,3 @@
-"""Read PDF pages: render to PNG and pull the embedded text layer. pdfium and pdfplumber load on first use.
-
-``PdfPage.number`` is 1-based. ``text`` is the text layer, empty for scanned pages. ``image_png`` is empty
-when rendering was skipped (``render=False``). ``scan_dpi`` is the resolution of the page's scan image, and
-None means not a scan or not rendered. ``sharpness`` is the blur score of the scan as rendered
-(``images.sharpness``). ``upscaled_to`` is the long side after a Lanczos upscale of a low-resolution scan.
-``skew_deg`` is the tilt removed from a scan before the upscale (0 means level, or not a scan). ``contrast``
-is the paper minus ink grey level of the scan as rendered (``images.contrast``). The best image is a pdfium
-``PdfImage``, typed as the ``PdfObject`` base. Page sizes are in PDF points (1/72 inch). A page without a scan
-image renders at ``ZOOM_SOURCE_DPI`` for its zoomed reading. The light read (inspect) returns upright text,
-one line per text row, and pdfplumber-style word boxes (text, x0, x1, top, bottom). ``X_TOLERANCE`` and
-``Y_TOLERANCE`` match what ``page_tables`` asks pdfplumber for words. Rotated or skewed text (watermarks,
-stamps) is dropped.
-"""
-
 from __future__ import annotations
 
 import io
@@ -70,7 +55,6 @@ def page_count(path: Path | bytes) -> int:
 
 
 def parse_page_range(spec: str | None, total: int) -> list[int]:
-    """Parse "1-3,5,8-" into sorted 1-based page numbers."""
     if not spec or not spec.strip():
         return list(range(1, total + 1))
     pages: set[int] = set()
@@ -91,7 +75,6 @@ def parse_page_range(spec: str | None, total: int) -> list[int]:
 
 
 def page_numbers(spec: str | None, total: int) -> list[int]:
-    """``parse_page_range`` for callers of the ports: a bad or out-of-range ``pages`` is an ``invalid_request``."""
     try:
         return parse_page_range(spec, total)
     except ValueError as exc:
@@ -99,13 +82,10 @@ def page_numbers(spec: str | None, total: int) -> list[int]:
 
 
 def classify(text: str, min_chars: int) -> PageKind:
-    """A page with a real text layer is 'digital'; otherwise it is an image ('scanned')."""
     return "digital" if sum(ch.isalnum() for ch in text) >= min_chars else "scanned"
 
 
 def _scan_image(page: pdfium.PdfPage) -> tuple[Any, float] | None:
-    """The page's scan: its largest image object if it covers at least half the page, with its resolution in DPI
-    (the lower of the two axes). None for a page without one."""
     import pypdfium2.raw as raw
 
     width, height = page.get_size()
@@ -124,8 +104,6 @@ def _scan_image(page: pdfium.PdfPage) -> tuple[Any, float] | None:
 
 
 def _scale(page: pdfium.PdfPage, dpi: int, max_side: int, max_pixels: int | None) -> float:
-    """Render scale (pixels per point) of the normal read: ``dpi``, long side at most ``max_side`` and the model pixel
-    budget, whatever dpi/max_side say."""
     from adapters.readers.images import side_for_pixels
 
     width, height = page.get_size()
@@ -136,10 +114,6 @@ def _scale(page: pdfium.PdfPage, dpi: int, max_side: int, max_pixels: int | None
 
 
 def _render_png(page: pdfium.PdfPage, dpi: int, max_side: int, max_pixels: int | None = None) -> dict[str, Any]:
-    """Render at ``dpi`` (long side ≤ ``max_side``). A scan below ``LOW_DPI`` is rendered at its own resolution and
-    enlarged with Lanczos instead of pdfium's interpolation. Returns ``Page`` fields: the PNG, the scan's DPI,
-    sharpness and contrast (None for a page that is not a scan), the upscaled long side (0 = not upscaled) and the
-    tilt removed before the upscale in degrees (scans only)."""
     from PIL import Image
 
     from adapters.readers.images import contrast, deskew, sharpness
@@ -169,8 +143,6 @@ ZOOM_SOURCE_DPI = 300
 
 
 def zoom_source(data: bytes, number: int, *, dpi: int, max_side: int, max_pixels: int | None) -> tuple[Any, int]:
-    """Page ``number`` levelled at its scan's own resolution (``ZOOM_SOURCE_DPI`` for a page without a scan image),
-    and the long side of its normal read (``_render_png`` with ``dpi``, ``max_side``, ``max_pixels``)."""
     from adapters.readers.images import deskew
 
     pdf = _pdfium(data)
@@ -194,7 +166,6 @@ def zoom_source(data: bytes, number: int, *, dpi: int, max_side: int, max_pixels
 
 
 def upright_text(plumber_page) -> str:  # type: ignore[no-untyped-def]
-    """Text layer without rotated glyphs (watermarks, stamps), which would otherwise interleave with table lines."""
     from adapters.readers.pdf_layout import _horizontal
 
     upright = plumber_page.filter(lambda o: o.get("object_type") != "char" or _horizontal(o))
@@ -212,7 +183,6 @@ def iter_pages(
     render: bool = True,
     max_pixels: int | None = None,
 ) -> Iterator[Page]:
-    """Yield each page's text layer and kind; with ``render=False`` no bitmap is made (``image_png`` stays empty)."""
     pdf = _pdfium(path)
     try:
         with _plumber(path) as plumber:
@@ -244,8 +214,6 @@ class PeekPage:
 
 
 def _upright_chars(page: pdfium.PdfPage) -> list[tuple[str, float, float, float, float]]:
-    """(char, x0, x1, top, bottom) of the unrotated glyphs, real spaces as " " (pdfium's generated ones are left
-    out); top/bottom measured from the page top."""
     import ctypes
 
     import pypdfium2.raw as raw
@@ -272,8 +240,6 @@ def _upright_chars(page: pdfium.PdfPage) -> list[tuple[str, float, float, float,
 
 
 def _words(chars: list[tuple[str, float, float, float, float]]) -> list[list[dict[str, Any]]]:
-    """Group glyphs into rows (by top) and words (split at spaces and horizontal gaps), like pdfplumber's
-    ``extract_words``."""
     rows: list[list[tuple[str, float, float, float, float]]] = []
     for c in sorted(chars, key=lambda c: c[3]):
         if rows and c[3] - rows[-1][-1][3] <= Y_TOLERANCE:
@@ -299,8 +265,6 @@ def _words(chars: list[tuple[str, float, float, float, float]]) -> list[list[dic
 
 
 def peek_pages(data: bytes, pages: str | None = None) -> tuple[int, list[PeekPage]]:
-    """Page count and, for each selected page, its upright text and word boxes, all from pdfium (fast, no
-    pdfplumber, no rendering). Used by ``inspect``; ``parse`` keeps the pdfplumber read."""
     pdf = _pdfium(data)
     try:
         total = len(pdf)

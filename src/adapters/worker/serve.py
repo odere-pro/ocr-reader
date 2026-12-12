@@ -1,9 +1,3 @@
-"""The worker loop: read a frame, parse it, write one frame. Stdout carries frames and nothing else.
-
-``KILL_GRACE_S`` comes on top of the job's own limit, for code that never checks it. The job boundary: one bad
-file never ends the worker. A return code of 0 means the host went away.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -47,7 +41,6 @@ def _limit(request: Request) -> float:
 
 @contextlib.contextmanager
 def _killed_after(seconds: float):  # type: ignore[no-untyped-def]
-    """The default SIGALRM action ends the process, also inside native code that holds the interpreter lock."""
     signal.signal(signal.SIGALRM, signal.SIG_DFL)
     signal.setitimer(signal.ITIMER_REAL, seconds)
     try:
@@ -61,7 +54,6 @@ def _head(request: Request) -> dict[str, Any]:
 
 
 def _error(request: Request, exc: BaseException) -> dict[str, Any]:
-    """A typed error keeps its code. The text of any other one can quote the document, so only its class is told."""
     typed = classify(exc)
     known = isinstance(exc, OcrReaderError)
     body = typed.to_dict() if known else {**typed.to_dict(), "message": type(exc).__name__}
@@ -113,7 +105,6 @@ def answer(service: Parser, request: Request, data: bytes) -> dict[str, Any]:
 
 
 def serve(service: Parser, source: BinaryIO, sink: BinaryIO, *, max_bytes: int, max_jobs: int = MAX_JOBS) -> int:
-    """Answer frames until the source ends or ``max_jobs`` files are parsed."""
     jobs = 0
     while jobs < max_jobs:
         frame = read_request(source, max_bytes)
@@ -126,8 +117,6 @@ def serve(service: Parser, source: BinaryIO, sink: BinaryIO, *, max_bytes: int, 
 
 
 def _private_streams() -> tuple[BinaryIO, BinaryIO, Callable[[str], None]]:
-    """(source, sink, say). Descriptors 1 and 2 then lead nowhere, so a library that prints cannot break a frame or
-    write document text to a log; only ``say`` reaches the real stderr, with fixed words."""
     source = os.fdopen(os.dup(0), "rb")
     sink = os.fdopen(os.dup(1), "wb")
     err = os.dup(2)
@@ -151,7 +140,6 @@ def _heartbeat(path: Path) -> None:
 
 
 def _socket_path(argv: Sequence[str]) -> Path | None:
-    """The path of ``--listen PATH``; None for frames on stdin and stdout."""
     if not argv:
         return None
     if len(argv) != 2 or argv[0] != "--listen" or not Path(argv[1]).is_absolute():

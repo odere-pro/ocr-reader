@@ -1,5 +1,3 @@
-"""debug.py: one run's summary and events, the event log filter and server log tail, on a temp out folder."""
-
 from __future__ import annotations
 
 import importlib.util

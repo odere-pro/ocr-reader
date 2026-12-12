@@ -1,5 +1,3 @@
-"""The metrics of the overview: what each is, its kind (north star, input, counter) and its help text."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

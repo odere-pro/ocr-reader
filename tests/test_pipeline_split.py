@@ -1,5 +1,3 @@
-"""The ParseStatement use case is split into a pipeline and three stage modules, each small enough to read."""
-
 from __future__ import annotations
 
 import importlib

@@ -1,5 +1,3 @@
-"""The step bound is checked against a backtracking matcher that counts every step it takes on short texts."""
-
 from __future__ import annotations
 
 import random
@@ -16,15 +14,12 @@ from domain import safe_pattern
 from .test_safe_pattern import _random_pattern
 
 CHARS = 12
-"""The text is cut for this test, so an exhaustive backtracking run stays short."""
 ATOMS = ["a", ".", r"\w", r"\s", r"\W", "[ab]", "[^b]", r"\d", "$", "^", r"\b", "", "X", "1", " ", "-"]
 ALPHABETS = ["a", "ab", "a ", "a1", "1-", "ab1 -X\n", "a\n"]
 _WORD = re.compile(r"\w")
 
 
 class _Matcher:
-    """Greedy, depth-first, no shortcuts: what ``re`` does, without its optimisations."""
-
     def __init__(self, text: str) -> None:
         self.text, self.steps = text, 0
 
@@ -95,11 +90,10 @@ class _Matcher:
 
 @pytest.mark.req("REQ-25")
 def test_no_search_takes_more_steps_than_its_bound(monkeypatch):
-    """Odd but valid syntax raises a warning."""
     monkeypatch.setattr(safe_pattern, "MAX_MATCH_CHARS", CHARS)
     monkeypatch.setattr(safe_pattern, "STEP_BUDGET", 5_000)
     parser: Any = import_module("re._parser")
-    rng, checked = random.Random(11), 0  # noqa: S311  # test data, not security
+    rng, checked = random.Random(11), 0  # noqa: S311
     while checked < 1_500:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")

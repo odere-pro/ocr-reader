@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Per-row provenance in the report, and masked model I/O saved on failed runs for offline replay."""
 
 from __future__ import annotations
 
@@ -53,7 +52,6 @@ def test_rows_carry_method_ocr():
 
 @pytest.mark.req("REQ-33")
 def test_rows_a_model_read_are_labelled_ai():
-    """A row read by the vision model carries ``source="ai"`` in the report (AI Act Art 50)."""
     r = service(FakeOCR([GOOD_MD]))[0].parse(req("p.png", _png()))
     assert r.report.transactions
     assert {t.source for t in r.report.transactions} == {"ai"}
@@ -105,7 +103,6 @@ def test_successful_run_debug_is_not_masked(tmp_path):
 
 @pytest.mark.req("REQ-05")
 def test_reread_page_rows_are_stamped_with_the_model_method():
-    """Text page, re-read by the vision model."""
     from .test_use_case import WRONG_MD, statement_pdf
 
     svc = service(FakeOCR([GOOD_MD]))[0]
@@ -232,7 +229,6 @@ class _FailingCsvStore(FsArtifactStore):
 
 @pytest.mark.req("REQ-24")
 def test_a_job_that_misses_its_debug_write_does_not_leak_prompts_into_the_next_job(tmp_path):
-    """Same thread, another service; known header, so no model call of its own."""
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE]))
     svc.store = _FailingCsvStore(tmp_path / "one")
     first = svc.parse(req("odd.csv", odd_csv(preamble=PREAMBLE)))

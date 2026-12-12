@@ -1,11 +1,3 @@
-"""The model drafts recipes (Cases G, H, I); bank identification lives in ``bank_id``, prompt hygiene in ``untrusted``.
-
-Each call is bounded (one attempt + at most ``max_recipe_revisions`` revisions, default 2), JSON-schema constrained,
-validated by deterministic code, and recorded as an ``AgentAction``. Document text is data in the prompt; model output
-is never executed or trusted beyond the validated fields. The names that used to live here are re-exported so
-``application.agents`` stays the one import path.
-"""
-
 from __future__ import annotations
 
 import json
@@ -138,7 +130,6 @@ def _cell_type(cell: str) -> str:
 
 
 def _column_types(header: list[str], rows: list[list[str]]) -> list[str]:
-    """Per column: the most common non-empty value type in the sample (EMPTY when every cell is empty)."""
     out = []
     for i in range(len(header)):
         kinds = [_cell_type(r[i]) for r in rows if i < len(r)]
@@ -158,9 +149,6 @@ def mapping_prompt(
     sheet: str | None = None,
     preamble: str = "",
 ) -> str:
-    """The per-format user prompt (Case G: CSV/TXT and model-read tables, H: spreadsheets, I: HTML exports).
-    Sample cells are masked (IBANs, ids) and capped; headers and cells are fenced as untrusted data. The text above
-    the table (it may name the bank or the date format) goes in the same fence, masked and capped."""
     sample_rows = [[mask_sample_cell(c) for c in r] for r in rows[:SAMPLE_ROWS]]
     sample: dict[str, Any] = {
         "column_count": len(header),
@@ -220,8 +208,6 @@ def recipe_schema(n_columns: int) -> dict[str, Any]:
 
 @dataclass
 class DraftInput:
-    """What one drafting call is shown: the table sample, the text above it, and (on a revision) what failed."""
-
     kind: str
     header: list[str]
     rows: list[list[str]]
@@ -242,9 +228,6 @@ def draft_recipe(
     log: list[dict[str, Any]] | None = None,
     on_call: OnCall | None = None,
 ) -> tuple[Recipe | None, AgentAction, dict[str, Any] | None]:
-    """One drafting call. Returns the recipe (validated against the recipe schema), the action, and the raw answer
-    (fed back on the next revision). The caller runs the recipe and the gates; errors come back here. The call is
-    appended to ``log`` (the job's ``agent_calls``) when given."""
     kind, header, errors = draft.kind, draft.header, draft.errors
     prompt = mapping_prompt(
         kind,

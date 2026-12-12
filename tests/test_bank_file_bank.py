@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""Bank files: the bank and the account come from the statements' own facts, never from a counterparty's."""
 
 from __future__ import annotations
 
@@ -174,7 +173,6 @@ SEB_ROW = ("STMTRS", "1111222", "SEK", "-1.00")
 
 
 def _signed_on(org: str, *blocks: tuple[str, str, str, str], xml: bool = False) -> bytes:
-    """An OFX file whose sign-on block names its issuer; leaf tags are unclosed in SGML."""
     close = "</ORG>" if xml else "\n"
     head = f"<OFX><SIGNONMSGSRSV1><SONRS><FI><ORG>{org}{close}<FID>1</FI></SONRS></SIGNONMSGSRSV1>"
     data = _ofx(*(blocks or (SEB_ROW,))).replace(b"<OFX>", head.encode(), 1)
@@ -303,7 +301,6 @@ def test_a_file_of_one_account_names_it(name: str, data: bytes, expected: tuple)
     ids=["camt053", "mt940", "mt940_iban", "ofx"],
 )
 def test_ids_are_the_same_in_a_file_of_one_account_and_of_several(name: str, parts: list[bytes], whole: bytes) -> None:
-    """The fixture numbers names and days by place."""
 
     def key(t) -> tuple:
         return (t.account_index, t.amount, t.transaction_id)

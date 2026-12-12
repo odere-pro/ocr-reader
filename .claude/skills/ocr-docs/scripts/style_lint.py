@@ -1,12 +1,3 @@
-"""Lint Markdown files against the mechanical style rules S2, S4, S5, S8, ADR and SKILL.
-
-The kit lint `devkit_lints.lint_style` checks S1 as ST-01 (25 words).
-
-Usage: uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE...
-       [--rules S2,S4,S5,S8,ADR,SKILL] [--allow TERM ...]
-The rules are defined in `docs/STYLE.md`.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -47,10 +38,6 @@ DIRECTIVE_RE = re.compile(r"<!--\s*style-lint:\s*off\s+([^>]*?)\s*-->", re.IGNOR
 
 @dataclass
 class Line:
-    """Field `text` holds the raw line with HTML comments removed; inside code blocks it stays raw.
-    Field `kind` is one of blank, meta, comment, code, heading, table, quote, list, cont or prose.
-    """
-
     no: int
     raw: str
     text: str
@@ -59,7 +46,6 @@ class Line:
 
 
 def strip_comments(raw: str, in_comment: bool) -> tuple[str, bool]:
-    """Remove HTML comment text from one line. Return the rest and the carried state."""
     out: list[str] = []
     pos = 0
     while pos < len(raw):
@@ -79,8 +65,6 @@ def strip_comments(raw: str, in_comment: bool) -> tuple[str, bool]:
 
 
 class Scanner:
-    """Classify Markdown lines one at a time."""
-
     def __init__(self) -> None:
         self.in_front_matter = False
         self.fence = ""
@@ -143,7 +127,6 @@ def scan(lines: list[str]) -> list[Line]:
 
 
 def disabled_rules(lines: list[str]) -> set[str]:
-    """Read off directives from real HTML comments only, never from fences or code spans."""
     off: set[str] = set()
     for line in scan(lines):
         if line.kind in ("code", "meta"):
@@ -187,7 +170,6 @@ def s4_applies(rel: str) -> bool:
 
 
 def front_matter_size(lines: list[Line]) -> int:
-    """Lines of the leading YAML frontmatter with both fences, else 0. Machine data, so S4 and S5 skip it."""
     return next((i for i, line in enumerate(lines) if line.kind != "meta"), len(lines))
 
 
@@ -251,7 +233,6 @@ ADR_BANNED = (
 
 
 def check_adr(path: str, rel: str, lines: list[Line]) -> list[str]:
-    """Nygard headings only, and no project specifics, so a refactor never makes a decision record stale."""
     if not ADR_FILE_RE.search(rel):
         return []
     out = []
@@ -268,7 +249,6 @@ def check_adr(path: str, rel: str, lines: list[Line]) -> list[str]:
 
 SKILL_FILE_RE = re.compile(r"/skills/([^/]+)/SKILL\.md$")
 SKILL_BANNED = {"disable-model-invocation": "true", "user-invocable": "false"}
-"""Both keys must stay on, so the skill loads in both ways."""
 
 
 def front_matter(raw_lines: list[str]) -> dict[str, str]:
@@ -285,7 +265,6 @@ def front_matter(raw_lines: list[str]) -> dict[str, str]:
 
 
 def check_skill(path: str, rel: str, raw_lines: list[str]) -> list[str]:
-    """A skill is started by Claude from its description and by a person as /name, so neither switch is off."""
     match = SKILL_FILE_RE.search(rel)
     if not match:
         return []

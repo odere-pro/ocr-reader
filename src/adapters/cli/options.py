@@ -1,8 +1,3 @@
-"""Options and config loading shared by the CLI command modules.
-
-Spinner and notes go to stderr, so stdout stays clean for pipes.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -23,7 +18,6 @@ M1Opt = Annotated[bool, typer.Option("--m1-32gb", help="Defaults for a MacBook P
 
 
 def read_truth(path: Path | None) -> str | None:
-    """Ground-truth CSV text for ``ParseOptions`` (the core never reads files itself)."""
     return path.read_text(encoding="utf-8-sig") if path is not None and path.exists() else None
 
 

@@ -1,5 +1,4 @@
 # pii-scan: synthetic
-"""One ``model.call`` record per call of the model: who was asked, how many tokens, how long, how it ended."""
 
 from __future__ import annotations
 
@@ -148,8 +147,6 @@ def test_a_log_that_cannot_be_written_changes_no_answer(failing: bool):
 @pytest.mark.req("REQ-24")
 def test_a_refused_server_does_not_report_the_tokens_of_the_call_before():
     class Refuses:
-        """A fake server that refuses each call."""
-
         calls = 0
 
         def check(self) -> None:

@@ -1,5 +1,3 @@
-"""One recipe run of a file and its gates. A file with several accounts has one per account in ``accounts``."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -11,11 +9,9 @@ from domain.recipe import Recipe, RecipeRun
 from domain.report import Gate
 
 UNCLEAR_FIELDS = ("booking_date", "value_date", "amount", "debit", "credit", "balance")
-"""A cell with [UNCLEAR] in one of these fields fails the parse. The parse never guesses or skips it."""
 
 
 def flag_unclear(run: RecipeRun) -> None:
-    """A cell the model marked [UNCLEAR] in a date or money column is a parse error (never a skipped line)."""
     n = run.normalised
     rows_in_error = {e.split(":", 1)[0] for e in n.parse_errors}
     for r in run.applied.rows:
@@ -40,7 +36,6 @@ class Attempt:
     run: RecipeRun
     gates: list[Gate]
     accounts: list[AccountRun] = field(default_factory=list)
-    """Empty for a file of one account."""
 
     @property
     def failed(self) -> list[str]:
@@ -48,10 +43,8 @@ class Attempt:
 
     @property
     def recipe_failed(self) -> list[str]:
-        """Failures a better recipe could fix (not page-reading problems)."""
         return failures([g for g in self.gates if g.name not in READING_GATES])
 
     @property
     def runs(self) -> list[RecipeRun]:
-        """The runs the report is made of."""
         return [a.run for a in self.accounts] or [self.run]

@@ -1,5 +1,3 @@
-"""Model adapters: HTTP clients for local model servers + ``VisionOCR`` / ``LanguageModel`` ports."""
-
 from __future__ import annotations
 
 from typing import Literal
@@ -37,7 +35,6 @@ def make_client(
     allowed_hosts: tuple[str, ...] = DEFAULT_ALLOWED_HOSTS,
     client: httpx.Client | None = None,
 ) -> Provider:
-    """HTTP client for a model server on this machine (loopback is enforced by the client)."""
     url = base_url or DEFAULT_URLS[provider]
     if provider == "ollama":
         return OllamaProvider(url, timeout=timeout, temperature=temperature, num_ctx=num_ctx, max_tokens=max_tokens,

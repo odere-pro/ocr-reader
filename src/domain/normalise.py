@@ -1,5 +1,3 @@
-"""Typed transactions from mapped raw rows: dates, amounts, signs, currency, order, ids. Pure and deterministic."""
-
 from __future__ import annotations
 
 import hashlib
@@ -35,7 +33,6 @@ _CLOSING_RE = re.compile(r"(?i)utgående saldo|closing balance|end(ing)? balance
 _DATEISH_RE = re.compile(r"\d{1,4}[-./ ]\d{1,2}|\d{8}|\d{1,2} [^\W\d_]{3,}")
 
 AccountId = str | Mapping[int, str] | None
-"""The account in the ids: one, or one per page."""
 
 
 @dataclass
@@ -46,26 +43,18 @@ class Normalised:
     date_check: DateCheck = field(default_factory=DateCheck)
     parse_errors: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
-    """Summary and section lines, which have no date."""
     undated: list[UndatedRow] = field(default_factory=list)
-    """Skipped lines with an amount and no known label."""
     pending: list[PendingRow] = field(default_factory=list)
-    """Skipped lines that are not booked yet."""
     unmapped: list[UnmappedTable] = field(default_factory=list)
-    """Tables with dated rows that the recipe cannot map."""
     break_pages: set[int] = field(default_factory=set)
-    """Pages that hold a row where the balance chain breaks."""
     opening_balance: Decimal | None = None
     closing_balance: Decimal | None = None
     printed_opening: Decimal | None = None
-    """Read from an opening-balance line, not derived."""
     printed_closing: Decimal | None = None
     opening_lines: set[tuple[int, Decimal]] = field(default_factory=set)
-    """Every opening line read, as rows read before it and balance. Pages repeat carried balances."""
     closing_lines: set[tuple[int, Decimal]] = field(default_factory=set)
     currency: str | None = None
     unverified_signs: int = 0
-    """Rows whose sign is a guess: an unsigned export where no opening balance explains row 1."""
 
     @property
     def openings(self) -> set[Decimal]:
@@ -90,11 +79,6 @@ _MONEY_FIELDS = ("amount", "debit", "credit", "balance")
 
 
 def _transaction_id(key: str, n: int) -> str:
-    """The first 16 hex characters of sha256 over the account, booking date, amount, description and ``n``.
-
-    ``n`` counts equal keys in this statement (1, 2, ...). The id is stable for the same statement. A partial export
-    that drops an earlier duplicate renumbers the later ones. The balance is not part of the id.
-    """
     return hashlib.sha256(f"{key}|{n}".encode()).hexdigest()[:16]
 
 
@@ -142,8 +126,6 @@ def normalise(
 
 @dataclass
 class _Formats:
-    """Per-statement parsing choices: date format per date field, decimal mark, debit markers, sign convention."""
-
     dates: dict[str, str | None]
     decimal: str
     debit_markers: set[str]
@@ -151,8 +133,6 @@ class _Formats:
 
 
 def _typed_row(r: RawRow, fmt: _Formats, out: Normalised, at: int) -> _Row | None:
-    """The typed row, or None for a summary line or a row that fails to parse (recorded on ``out``). ``at`` rows were
-    read before it."""
     v = r.values
     where = f"page {r.page} row {r.row}"
     booking_raw = v.get("booking_date", "").strip()
@@ -184,7 +164,6 @@ def _typed_row(r: RawRow, fmt: _Formats, out: Normalised, at: int) -> _Row | Non
 def _set_currency(
     typed: list[_Row], out: Normalised, embedded: str | None, default: str | None, header: str | None
 ) -> None:
-    """Currency: column → amounts → money column headers ("Saldo SEK") → caller default (statement / bank registry)."""
     if any(t.currency for t in typed):
         out.info.currency_source = "column"
     elif embedded:
@@ -232,7 +211,6 @@ def _add_transactions(typed: list[_Row], out: Normalised, account: AccountId) ->
 
 
 def _derive_balances(out: Normalised) -> None:
-    """Opening and closing balance from the first and last transaction, when no balance line printed them."""
     if out.transactions and out.opening_balance is None:
         first = out.transactions[0]
         if first.balance is not None:
@@ -286,7 +264,6 @@ def _summary_line(out: Normalised, r: RawRow, fmt: _Formats, at: int) -> None:
 
 
 def _links(rows: list[_Row], ascending: bool) -> list[int]:
-    """Indexes i (1..n-1) where the balance chain breaks, for the given order."""
     breaks = []
     for i in range(1, len(rows)):
         prev, cur = (rows[i - 1], rows[i]) if ascending else (rows[i], rows[i - 1])
@@ -296,8 +273,6 @@ def _links(rows: list[_Row], ascending: bool) -> list[int]:
 
 
 def _order(rows: list[_Row], out: Normalised) -> None:
-    """Oldest first. With balances the chain decides the source order, then the dates, then the places of the balance
-    lines; without balances the dates do."""
     info, check = out.info, out.balance_check
     has_balance = sum(r.balance is not None for r in rows) >= 2
     if has_balance:

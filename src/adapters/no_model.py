@@ -1,5 +1,3 @@
-"""``VisionOCR`` of a process without a model server: a page only a model can read fails with a stable code."""
-
 from __future__ import annotations
 
 from application.ports import OCRResult, PageImage, RepairContext

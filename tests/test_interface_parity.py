@@ -1,5 +1,3 @@
-"""CLI, HTTP API and MCP return the same normalised transactions and report for the same CSV fixture."""
-
 from __future__ import annotations
 
 import asyncio
@@ -37,16 +35,12 @@ SUMMARY = (
 
 
 class LocalClient(TestClient):
-    """TestClient on a loopback Host (the API rejects ``testserver``)."""
-
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         kwargs.setdefault("base_url", "http://localhost")
         super().__init__(*args, **kwargs)
 
 
 class Outputs(NamedTuple):
-    """Field `summary` holds what the MCP parse_statement tool exposes of the report."""
-
     report: dict[str, Any]
     transactions: list[dict[str, Any]]
     csv: str
@@ -54,7 +48,6 @@ class Outputs(NamedTuple):
 
 
 def normalise(value: Any) -> Any:
-    """Drop run-specific fields (ids, trace, interface, timings, paths) at any depth."""
     if isinstance(value, dict):
         return {k: normalise(v) for k, v in value.items() if k not in RUN_SPECIFIC}
     if isinstance(value, list):
@@ -63,7 +56,6 @@ def normalise(value: Any) -> Any:
 
 
 def service() -> Any:
-    """The test_api probe service (its run lookup stub is typed looser than the inbound-port union)."""
     return make_service(RunsStub())
 
 
@@ -150,7 +142,6 @@ def test_csv_is_identical_between_cli_and_api(results: dict[str, Outputs]):
 
 @pytest.mark.req("REQ-15")
 def test_library_service_equals_the_api(results: dict[str, Outputs]):
-    """The service called directly (what the library wraps) gives the report that POST /v1/statements/parse returns."""
     name, data = csv_file()
     direct = service().parse(ParseRequest(data=data, filename=name))
     assert direct.metadata.status != "failed", direct.metadata.error
@@ -161,7 +152,6 @@ def test_library_service_equals_the_api(results: dict[str, Outputs]):
 
 @pytest.mark.req("REQ-15")
 def test_library_entry_point_equals_the_api(results: dict[str, Outputs], tmp_path: Path):
-    """ocr_reader.parse_statement (the public library function) gives the report and CSV the API returns."""
     name, data = csv_file()
     config = ReaderConfig(out_dir=tmp_path / "out", recipes_dir=tmp_path / "recipes", verify_model_server=False)
     result = parse_statement(data, filename=name, config=config)
@@ -188,7 +178,6 @@ AMBIGUOUS = b"date,description,amount\n03/04/2026,Coffee,-12.50\n03/05/2026,Sala
 
 @pytest.mark.req("REQ-15")
 def test_date_order_and_currency_options_read_the_same_everywhere(tmp_path: Path):
-    """No bank, no currency and ambiguous dates: only the options decide, and they decide alike in CLI, API and MCP."""
     options = {"day_first": False, "default_currency": "NOK", "timeout_s": 60, "use_cache": False}
     cli = via_cli(tmp_path, "x.csv", AMBIGUOUS, "--month-first", "--currency", "NOK", "--timeout", "60")
     api = via_api("x.csv", AMBIGUOUS, **options, use_agents=False)
@@ -201,10 +190,6 @@ def test_date_order_and_currency_options_read_the_same_everywhere(tmp_path: Path
 
 @pytest.mark.req("REQ-06")
 def test_zip_bomb_fails_through_the_real_parse_path():
-    """A tiny xlsx-shaped zip that inflates past the ratio cap is refused before any sheet is read.
-
-    The code reports unsupported_file (UnsupportedFile in readers/detect.py), not file_too_large.
-    """
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("xl/workbook.xml", b"\0" * (5 * 1024 * 1024))

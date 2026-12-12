@@ -1,9 +1,3 @@
-"""ISO 20022 CAMT.053 bank-to-customer statement → grid. Deterministic: no model call.
-
-ISO 20022 amounts are never negative: the sign is ``CdtDbtInd``. Entries that are pending, ``INFO`` or
-``FUTR`` are not booked, so they are not in the balances either.
-"""
-
 from __future__ import annotations
 
 import re
@@ -35,7 +29,6 @@ _AMOUNT_RE = re.compile(r"[0-9]{1,18}(?:\.[0-9]{0,8})?")
 
 
 def sniff_head(data: bytes, size: int = 2048) -> bytes:
-    """First ``size`` bytes as lower-case UTF-8: UTF-16 (BOM-marked) decoded, BOM and leading whitespace stripped."""
     if data.startswith(_UTF16_BOMS):
         data = data[: 2 * size + 2].decode("utf-16", errors="ignore").encode("utf-8", errors="ignore")
     elif data.startswith(_UTF8_BOM):
@@ -44,7 +37,6 @@ def sniff_head(data: bytes, size: int = 2048) -> bytes:
 
 
 def sniff(data: bytes) -> bool:
-    """True when the first 2 KiB (after BOM and whitespace) hold a ``<Document>`` in a camt.05x namespace."""
     head = sniff_head(data)
     return b"<document" in head and _MARKER in head
 
@@ -99,7 +91,6 @@ _NOT_BOOKED = (_PENDING, "INFO", "FUTR")
 
 
 def _signed(node: Element) -> str:
-    """Amount of ``node`` signed by its own ``CdtDbtInd`` only; unreadable without a plain amount and CRDT or DBIT."""
     amount, direction = _text(node, "Amt").removeprefix("+"), _text(node, "CdtDbtInd").upper()
     if direction not in ("CRDT", "DBIT") or not _AMOUNT_RE.fullmatch(amount):
         return unreadable(f"{amount} {direction}")
@@ -111,8 +102,6 @@ def _value(text: str) -> Decimal | str:
 
 
 def _balance(stmt: Element, codes: tuple[str, ...]) -> str | None:
-    """Signed amount of the ``<Bal>`` whose type code is in ``codes``, in the order of ``codes``. Two different ones
-    of one code are as unreadable as a broken one: both must fail, not count as "no balance printed"."""
     bals = [b for b in stmt if _local(b.tag) == "Bal"]
     for code in codes:
         texts = [_signed(b) for b in bals if _text(b, "Tp", "CdOrPrtry", "Cd").upper() == code]
@@ -126,12 +115,10 @@ def _balance_row(label: str, value: str) -> list[str]:
 
 
 def _status(ntry: Element) -> str:
-    """``Sts``: text up to version 7, then ``Sts/Cd``. An entry of a statement without one is booked."""
     return (_text(ntry, "Sts", "Cd") or _text(ntry, "Sts", "Prtry") or _text(ntry, "Sts")).upper() or "BOOK"
 
 
 def _entry_row(ntry: Element, status: str) -> list[str]:
-    """The entry's row. What cannot be read stays as text the gates refuse: an entry is never left out or guessed."""
     amt = _child(ntry, "Amt")
     currency = amt.get("Ccy", "") if amt is not None else ""
     return [
@@ -147,8 +134,6 @@ def _entry_row(ntry: Element, status: str) -> list[str]:
 
 
 def _statement_grid(stmt: Element, entries: list[list[str]]) -> list[list[str]]:
-    """Header + opening balance row + entry rows + closing balance row. Empty when there is no booked entry and the
-    balance did not move; a balance that moved has entries this file does not show."""
     opening, closing = _balance(stmt, _OPENING_CODES), _balance(stmt, _CLOSING_CODES)
     if not entries and (opening is None or closing is None or _value(opening) == _value(closing)):
         return []
@@ -184,20 +169,17 @@ def _account(stmt: Element) -> str | None:
 
 
 def _servicer(stmt: Element) -> str | None:
-    """The BIC of the bank that keeps the account; the agents of an entry are not read."""
     bank = ("Acct", "Svcr", "FinInstnId")
     return bic_code(_text(stmt, *bank, "BICFI") or _text(stmt, *bank, "BIC"))
 
 
 def _currencies(stmt: Element, grid: list[list[str]]) -> list[set[str]]:
-    """The codes of ``Acct/Ccy``, of its balances and of its entries."""
     balances = {a.get("Ccy", "") for b in stmt if _local(b.tag) == "Bal" if (a := _child(b, "Amt")) is not None}
     entries = {row[HEADER.index("Currency")] for row in grid[1:]}
     return [{c.upper() for c in codes if c} for codes in ({_text(stmt, "Acct", "Ccy")}, balances, entries)]
 
 
 def _currency(codes: list[set[str]]) -> str | None:
-    """``Acct/Ccy``, else the one currency its balances are in, else the one its entries are in."""
     for known in codes:
         if known:
             return next(iter(known)) if len(known) == 1 else None
@@ -205,11 +187,6 @@ def _currency(codes: list[set[str]]) -> str | None:
 
 
 def read_statements(data: bytes) -> list[BankStatement]:
-    """One statement per ``<Stmt>`` (also ``<Rpt>``, ``<Ntfctn>``), so accounts are never merged. Empty ones drop out,
-    unless they have a warning. Entries that are not booked (``Sts``) are left out with a warning.
-
-    Debit or credit comes from ``CdtDbtInd`` only: ISO 20022 gives the direction of a reversal entry there, so
-    ``RvslInd`` never flips the sign. Opening (OPBD, else PRCD) and closing (CLBD) balances frame the entry rows."""
     from defusedxml import ElementTree as SafeET
     from defusedxml.common import DefusedXmlException
 
@@ -222,14 +199,10 @@ def read_statements(data: bytes) -> list[BankStatement]:
 
 
 def read_camt053_statements(data: bytes) -> list[list[list[str]]]:
-    """The grids of ``read_statements``."""
     return [s.grid for s in read_statements(data) if s.grid]
 
 
 def read_camt053(data: bytes) -> list[list[str]]:
-    """Single grid: the header, then the rows of every statement. Balance rows appear only for one statement.
-
-    Callers that must keep accounts apart use ``read_camt053_statements``."""
     grids = read_camt053_statements(data)
     if len(grids) == 1:
         return grids[0]

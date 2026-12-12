@@ -1,5 +1,3 @@
-"""The model list in docs/compliance/models.yaml matches the code: one local model on loopback."""
-
 from __future__ import annotations
 
 from pathlib import Path

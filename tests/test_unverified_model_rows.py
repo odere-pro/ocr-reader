@@ -1,7 +1,3 @@
-"""Rows the model read (``ocr``, ``ocr+text_layer`` pages) need a math check that verifies their amounts: a
-passing balance chain or a passing opening + sum = closing. Without one they are ``needs_review`` with a reason, never a
-silent ``ok`` (ADR 0001). Sheet, text-layer and bank-file rows are unchanged."""
-
 from __future__ import annotations
 
 import pytest
@@ -76,7 +72,6 @@ def test_model_rows_whose_opening_and_closing_disagree_need_review():
 
 @pytest.mark.req("REQ-11")
 def test_a_sharp_scan_without_balances_needs_review():
-    """Sharp, high resolution: no input_quality hit."""
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
     assert _gate(r, "input_quality").applicable is False
@@ -90,7 +85,6 @@ def _pages(*methods: str) -> list[DocPage]:
 
 @pytest.mark.req("REQ-11")
 def test_text_layer_rows_without_balances_are_unchanged():
-    """A digital PDF's text layer is read by code, not by the model: no balance column still passes."""
     n = Normalised()
     gate = model_rows_gate(n, {1, 2}, _pages("text", "text"))
     assert (gate.passed, gate.applicable) == (True, False)

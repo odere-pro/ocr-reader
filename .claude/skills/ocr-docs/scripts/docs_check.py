@@ -1,12 +1,3 @@
-"""Check the ocr-reader facts in Markdown docs: CLI commands and repo paths.
-
-Usage: uv run python .claude/skills/ocr-docs/scripts/docs_check.py FILE...
-Checks: D3 `uv run ocr-reader` commands and `uv run mcp dev` paths in shell blocks, D4 repo paths and
-`git show` spans in inline code. The kit lint `devkit_lints.lint_links` checks links (D1), fences (D2), and
-make targets, Python modules and extras (D3). Its D4 counts an API route or a container path as a repo path,
-so `devkit.toml` turns it off and this script keeps D4.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -124,7 +115,6 @@ def git_has(sha: str, rel: str) -> bool:
 
 
 def span_path(span: str) -> str | None:
-    """Return the repo path inside an inline code span, or None when it is not one."""
     candidate = re.split(r"::|#", span, maxsplit=1)[0]
     candidate = re.sub(r":\d+(?:-\d+)?$", "", candidate)
     if not PATH_SPAN_RE.match(candidate) or "NNNN" in candidate:

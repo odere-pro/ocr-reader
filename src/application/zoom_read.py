@@ -1,19 +1,3 @@
-"""``ocr_cross_read``'s second reading: a page the model read from its image alone is read again in
-zoomed bands, about twice the glyph size of the first reading.
-
-Mixed into ``ExtractStage``. Measured on the real model: the native bitmap of a 150 dpi page misreads ("CIRCLE" for
-"CIRKLE") where the upscaled first reading is right, and a second reading at the same scale shares the first's
-misreads ("ÄNGSTRÖM" for "ÅNGSTRÖM"). A reading that sees more of each glyph is the independent check.
-
-It is made only where it can decide the status (``input_quality.zoom_skip_reason``). A page whose input
-fails ``input_quality`` anyway (below 120 dpi, blurred, faint) is not zoomed: one model call per band saved.
-
-The page's text cells are then voted over its readings (``reading_vote``): the full-page reading, the
-zoomed bands and a retry that was not kept. Only while a cell is tied is one more reading made: the native bitmap
-(below ``LOW_DPI``, when the first reading was upscaled), then one rescaled reading at ``retry_dpi``. A page whose
-readings agree costs no extra call. Every disagreement is kept (``debug/vote-NNN.md``) and fails ``ocr_cross_read``.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -41,10 +25,6 @@ class ZoomRead(StageHost):
         ) -> tuple[OCRResult, list[SourceTable], list[str]]: ...
 
     def _zoom_read(self, job: _Job, image: PageImage, tables: Sequence[SourceTable] = ()) -> list[SourceTable]:
-        """Read the page's zoomed bands (``DocumentReader.render_bands``) and keep them in the job
-        (``debug/band-K-NNN.md``) for the gate: all bands, or none when one read fails. Not made (no model call)
-        when the page's input fails ``input_quality`` anyway. Returns ``tables`` (the page's reading) with its text
-        cells voted over its readings."""
         self._check(job)
         skip = zoom_skip_reason(image.quality)
         if skip is None:
@@ -100,8 +80,6 @@ class ZoomRead(StageHost):
         return result.tables
 
     def _tie_breaks(self, image: PageImage, *, retried: bool) -> list[Literal["native", "retry"]]:
-        """Readings that may break a tie, in order: the native bitmap of an upscaled page below ``LOW_DPI``, then
-        one rescaled reading at ``retry_dpi`` (none when the page was already retried: that reading is voting)."""
         q = image.quality
         out: list[Literal["native", "retry"]] = []
         if q.dpi is not None and q.dpi < LOW_DPI and q.upscaled_to:
@@ -111,7 +89,6 @@ class ZoomRead(StageHost):
         return out
 
     def _extra_read(self, job: _Job, image: PageImage, tag: Literal["native", "retry"]) -> str | None:
-        """One more reading of the page (``debug/<tag>-NNN.md``): its native bitmap or its ``retry_dpi`` rendering."""
         self._check(job)
         q, n = image.quality, image.number
         dpi = int(q.dpi) if tag == "native" and q.dpi is not None else self.settings.retry_dpi

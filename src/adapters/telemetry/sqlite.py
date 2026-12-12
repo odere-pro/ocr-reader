@@ -1,13 +1,3 @@
-"""Local SQLite run store: one row per run, per-page rows, structured events, and metric views.
-
-Plain SQL on purpose, so any SQLite client (sqlite3, DBeaver, Datasette, the built-in dashboard) can query it.
-Schema, the async writer and read helpers live in sibling modules; their names are re-exported here.
-
-``MAX_ADDED_RUNS`` is the number of runs that other processes may add to the database. A write commits on
-every return and rolls back on an error, so no lock is left behind. The class has two parts: the event sink
-and the run recorder.
-"""
-
 from __future__ import annotations
 
 import json
@@ -32,7 +22,6 @@ MAX_ADDED_RUNS = 10_000
 
 
 def _first(meta: dict[str, Any], *paths: tuple[str, ...]) -> Any:
-    """First non-None value at any key path in ``meta``; None when absent (fields may not exist yet)."""
     for path in paths:
         cur: Any = meta
         for key in path:
@@ -47,8 +36,6 @@ def open_read_only(path: Path | str) -> sqlite3.Connection:
 
 
 class SqliteRunStore:
-    """``EventSink`` + ``RunRecorder``. Thread-safe for one process; WAL lets the dashboard read concurrently."""
-
     def __init__(self, path: Path | str, *, redact: bool = True) -> None:
         self.redact = redact
         self.path = Path(path)
@@ -62,7 +49,6 @@ class SqliteRunStore:
         self.path.chmod(0o600)
 
     def _migrate(self) -> None:
-        """Older databases: add new run columns, and drop views so the current definitions are recreated."""
         migrate(self._conn)
 
     def _clean(self, fields: dict[str, Any]) -> dict[str, Any]:
@@ -85,7 +71,6 @@ class SqliteRunStore:
             self._conn.commit()
 
     def add_run(self, meta: dict[str, Any]) -> bool:
-        """Store a run another process did. False when it is known: an insert, so two callers cannot both win."""
         try:
             with self._lock:
                 count = self._conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
@@ -158,7 +143,7 @@ class SqliteRunStore:
         marks = ", ".join("?" * len(row))
         with self._lock, self._conn:
             added = self._conn.execute(
-                f"INSERT OR {on_conflict} INTO runs ({cols}) VALUES ({marks})",  # noqa: S608  # column names are fixed keys; values are bound
+                f"INSERT OR {on_conflict} INTO runs ({cols}) VALUES ({marks})",  # noqa: S608
                 tuple(row.values()),
             ).rowcount
             if not added:
@@ -190,7 +175,6 @@ class SqliteRunStore:
             self._conn.commit()
 
     def prune(self, days: int) -> None:
-        """Delete runs, their pages and events older than ``days``."""
         limit = (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="milliseconds")
         with self._lock:
             self._conn.execute(
