@@ -42,6 +42,7 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 only-include = ["src"]
 sources = ["src"]
+exclude = ["src/adapters/*/tests"]
 
 [dependency-groups]
 image-worker = [
@@ -91,15 +92,16 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "securit
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]
 "tests/**" = ["S101", "S105", "S106"]
+"src/adapters/*/tests/**" = ["S101", "S105", "S106"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
 "src/adapters/dashboard/markup.py" = ["RUF001"]
 "tests/test_domain.py" = ["RUF001"]
-"tests/test_recipes.py" = ["RUF001"]
+"src/adapters/recipes/tests/test_recipes.py" = ["RUF001"]
 ".claude/skills/**/*_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", ".claude/skills"]
+testpaths = ["tests", "src", ".claude/skills"]
 python_files = ["test_*.py", "*_test.py"]
 pythonpath = ["."]
 addopts = '-m "not model"'
@@ -112,6 +114,7 @@ markers = [
 
 [tool.coverage.run]
 source = ["src"]
+omit = ["src/adapters/*/tests/*"]
 branch = true
 
 [tool.coverage.report]

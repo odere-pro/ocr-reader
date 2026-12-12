@@ -259,7 +259,7 @@ def section_modules() -> list[str]:
 
 
 def section_tests() -> list[str]:
-    files = sorted((ROOT / "tests").rglob("test_*.py"))
+    files = sorted([*(ROOT / "tests").rglob("test_*.py"), *(ROOT / "src").glob("adapters/*/tests/test_*.py")])
     count = 0
     for f in files:
         tree = ast.parse(f.read_text(encoding="utf-8"))

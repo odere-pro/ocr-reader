@@ -5,7 +5,7 @@ Synthetic PDFs, generated once and committed. Tests load them.
 ## Get started
 
 ```bash
-uv run pytest -q tests/test_pdf.py
+uv run pytest -q src/adapters/readers/tests/test_pdf.py
 ```
 
 ## Files

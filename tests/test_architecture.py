@@ -96,11 +96,15 @@ def _cross_interface(path: Path, own: str, only_top_level: bool) -> list[str]:
     return bad
 
 
+def _production(folder: Path) -> list[Path]:
+    return [f for f in folder.rglob("*.py") if "tests" not in f.relative_to(folder).parts]
+
+
 @pytest.mark.req("REQ-28")
 def test_interface_adapters_do_not_import_each_other():
     bad = []
     for own in INTERFACES:
-        for f in (PKG / "adapters" / own).rglob("*.py"):
+        for f in _production(PKG / "adapters" / own):
             bad += _cross_interface(f, own, only_top_level=True)
     assert bad == []
 
@@ -109,6 +113,6 @@ def test_interface_adapters_do_not_import_each_other():
 def test_only_cli_may_import_other_interfaces_and_only_lazily():
     bad = []
     for own in ("api", "mcp", "worker"):
-        for f in (PKG / "adapters" / own).rglob("*.py"):
+        for f in _production(PKG / "adapters" / own):
             bad += _cross_interface(f, own, only_top_level=False)
     assert bad == []

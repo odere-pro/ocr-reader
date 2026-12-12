@@ -6,6 +6,8 @@ import pytest
 
 from adapters.banks.toml_registry import TomlBankRegistry
 from adapters.readers import FileReader
+from adapters.readers.tests.test_bank_file_statements import IBAN_A, IBAN_B, MT_ONE, MT_TWO, ONE, TWO, _gate, _ofx
+from adapters.readers.tests.test_camt053 import _doc as camt_doc
 from application.inspect import inspect_document
 from domain.account_split import only_account
 from domain.document import DocPage, SourceTable
@@ -13,8 +15,6 @@ from domain.report import AccountInfo
 
 from .test_account_split import B_ONE, _is_merged, _sek
 from .test_bank_file_report import _parse
-from .test_bank_file_statements import IBAN_A, IBAN_B, MT_ONE, MT_TWO, ONE, TWO, _gate, _ofx
-from .test_camt053 import _doc as camt_doc
 
 BARE = "<IBAN>" + IBAN_A + "</IBAN>"
 NUMBER = "<Othr><Id>1234567</Id></Othr>"
@@ -250,7 +250,7 @@ def test_a_doubtful_file_still_fails_multi_account_with_its_bank() -> None:
 
 @pytest.mark.req("REQ-09")
 def test_no_recipe_is_learned_from_a_bank_file() -> None:
-    from .test_bank_file_statements import _camt
+    from adapters.readers.tests.test_bank_file_statements import _camt
 
     rows = [("5.00", "CRDT", f"2024-03-0{d}") for d in range(1, 5)]
     assert not _parse("a.xml", camt_doc(_camt("10.00", rows, "30.00"))).metadata.recipe.saved

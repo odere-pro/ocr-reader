@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("fastapi")
 
 from adapters.api.app import create_app
+from adapters.api.tests.test_api import LocalClient, csv_file
 from adapters.telemetry import reset as reset_module
 from adapters.telemetry.progress import active_jobs
 from adapters.telemetry.reset import SqliteLogResetter
@@ -16,8 +17,6 @@ from adapters.telemetry.sqlite import SqliteRunStore, open_read_only
 from application.log_reset import LogReset, ResetLogs
 from domain.errors import StorageFailed
 from wiring import ReaderConfig, build_service, build_worker_service
-
-from .test_api import LocalClient, csv_file
 
 CANARY = "CANARY-TEXT-9321"
 

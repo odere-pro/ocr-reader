@@ -2,6 +2,8 @@ from decimal import Decimal
 
 import pytest
 
+from adapters.readers.tests.test_camt053 import _bal, _doc, _ntry
+from adapters.readers.tests.test_ofx import build_sgml
 from application.stage_extract import repair_context
 from domain import export
 from domain.document import SourceTable
@@ -12,8 +14,6 @@ from domain.report import StatementReport
 from domain.values import MAX_AMOUNT_DIGITS, money, parse_amount
 
 from .test_bank_file_report import _parse
-from .test_camt053 import _bal, _doc, _ntry
-from .test_ofx import build_sgml
 
 HEADER = ["Date", "Text", "Amount", "Balance"]
 ROWS = [["2026-10-01", "A", "-1.005", "98.995"], ["2026-10-02", "B", "12.5", "111.495"],

@@ -1,0 +1,33 @@
+---
+description: "Models: the one local model client, its prompts, its gate and the cassette replay for tests."
+tags: [agents, models]
+timestamp: 2026-12-12T12:00:00Z
+---
+
+# models
+
+**Bottom line:** the model client. It sends a call only to a local host. It sends one call at a time, with a pinned model and a fixed prompt.
+
+## Why
+
+The model runs on the same laptop. One gate keeps the M1 budget, and the host list keeps the data local ([ADR 0004](../../../docs/adr/0004-local-only-security.md)).
+
+## How
+
+| File | What it holds |
+|---|---|
+| `http.py` | The `httpx` client, the host list, timeouts and retries |
+| `local.py` | `_ModelGate` and the server check |
+| `ollama.py, openai_compat.py` | The two providers |
+| `prompts.py` | The prompts of each page kind |
+| `abortable.py` | A transport that stops on cancel or deadline |
+| `check.py` | `check_model` for `ocr-reader doctor` |
+| `replay.py` | Cassette record and replay for tests |
+
+- **Client:** keep `trust_env=False` and `follow_redirects=False` on the `httpx.Client` (`http.py`).
+- **Gate:** gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/job_scope.py`).
+- **Prompts:** keep separate prompts for `VISION_SCAN`, `PHOTO`, `DIGITAL_HYBRID` and `BALANCE_REPAIR` (`prompts.py`).
+- **Hosts:** a model URL must be on `allowed_model_hosts`: `127.0.0.1`, `::1` or `localhost`.
+- **Run:** `uv run pytest src/adapters/models`: runs the tests of this folder.
+- **Tests:** `src/adapters/models/tests/`. Tests of several features sit in `tests/`.
+- **Open items:** [TODO.md](TODO.md).

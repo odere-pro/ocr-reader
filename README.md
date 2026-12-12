@@ -152,6 +152,7 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 | [docs/STYLE.md](docs/STYLE.md) | Writing rules for every Markdown file |
 | [samples/README.md](samples/README.md) | Synthetic sample files and ground truth |
 | [AGENTS.md](AGENTS.md) | Rules and commands for coding agents |
+| [src/AGENTS.md](src/AGENTS.md) | Map of the feature folders, each with its `AGENTS.md` and `TODO.md` |
 | [llms.txt](llms.txt) | Index of these docs for other agents, in the llms.txt format |
 
 ## Development

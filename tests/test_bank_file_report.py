@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
+from adapters.readers.tests.test_camt053 import build_camt053
+from adapters.readers.tests.test_mt940 import MT940
+from adapters.readers.tests.test_ofx import build_sgml
 from application.ports import PageImage
 from domain.report import ProcessMetadata
 
-from .test_camt053 import build_camt053
-from .test_mt940 import MT940
-from .test_ofx import build_sgml
 from .test_use_case import req, service
 
 

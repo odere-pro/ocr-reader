@@ -9,6 +9,19 @@ from decimal import Decimal
 import pytest
 
 from adapters.readers import FileReader
+from adapters.readers.tests.test_bank_file_statements import (
+    IBAN_A,
+    IBAN_B,
+    MT_ONE,
+    MT_TWO,
+    ONE,
+    TWO,
+    _camt,
+    _gate,
+    _mt,
+    _ofx,
+)
+from adapters.readers.tests.test_camt053 import _doc as camt_doc
 from adapters.telemetry.private import without_content
 from domain.account_split import MAX_ACCOUNTS, account_groups, repeated_accounts
 from domain.document import DocPage, SourceTable
@@ -16,8 +29,6 @@ from domain.mapping import RawRow
 from domain.report import SCHEMA_VERSION, AccountInfo
 
 from .test_bank_file_report import ForbiddenModel, _parse
-from .test_bank_file_statements import IBAN_A, IBAN_B, MT_ONE, MT_TWO, ONE, TWO, _camt, _gate, _mt, _ofx
-from .test_camt053 import _doc as camt_doc
 from .test_use_case import req, service
 
 B_ONE = ONE.replace(IBAN_A, IBAN_B)

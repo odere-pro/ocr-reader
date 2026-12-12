@@ -10,11 +10,10 @@ pytest.importorskip("fastapi")
 pytest.importorskip("mcp")
 
 from adapters.api.app import create_app
+from adapters.api.tests import test_api as api
+from adapters.cli.tests import test_cli as cli
 from adapters.mcp.server import create_server
-
-from . import test_api as api
-from . import test_cli as cli
-from . import test_mcp as mcp
+from adapters.mcp.tests import test_mcp as mcp
 
 BAD_CURRENCIES = ["sek", "kronor", "SE", "=A1"]
 

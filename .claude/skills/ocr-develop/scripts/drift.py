@@ -69,8 +69,12 @@ def check_model_free_readers() -> Result:
     return not bad, "; ".join(bad) or f"{', '.join(MODEL_FREE_READERS)} import no model client"
 
 
+def source_files() -> list[Path]:
+    return [p for p in SRC.rglob("*.py") if "tests" not in p.relative_to(SRC).parts]
+
+
 def check_module_size() -> Result:
-    sizes = [(len(p.read_text(encoding="utf-8").splitlines()), p) for p in SRC.rglob("*.py")]
+    sizes = [(len(p.read_text(encoding="utf-8").splitlines()), p) for p in source_files()]
     over = [f"{p.relative_to(ROOT)}={n}" for n, p in sorted(sizes, reverse=True) if n > MAX_MODULE_LINES]
     largest = max(sizes)
     ok_detail = f"largest {largest[1].relative_to(ROOT)}={largest[0]} (max {MAX_MODULE_LINES})"
@@ -88,7 +92,7 @@ def check_schema_version() -> Result:
 
 def check_composition_root() -> Result:
     hits = []
-    for path in SRC.rglob("*.py"):
+    for path in source_files():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "ParseStatementService":
                 hits.append(path.relative_to(ROOT).as_posix())

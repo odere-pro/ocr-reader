@@ -15,6 +15,7 @@ import pytest
 pytest.importorskip("fastapi")
 
 from adapters.api.app import create_app
+from adapters.api.tests.test_api import LocalClient
 from adapters.dashboard import serve
 from adapters.dashboard.actions import Actions
 from adapters.dashboard.context import DashboardContext
@@ -29,7 +30,6 @@ from domain.errors import ConfigurationError, StorageFailed
 from tests.waiting import wait_until
 from wiring import ReaderConfig, build_service, build_worker_service
 
-from .test_api import LocalClient
 from .test_use_case import GOOD_MD, scan_pdf
 
 WAIT_S = 10.0

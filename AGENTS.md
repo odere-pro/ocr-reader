@@ -6,7 +6,7 @@
 ## Core Architecture
 - **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`.
 - **Composition root:** only `wiring.py` builds `ParseStatementService`.
-- **Scoped rules:** read the `AGENTS.md` in `domain/`, `application/`, `adapters/` and `tests/` before you edit there.
+- **Feature folders:** each adapter folder holds its code, `AGENTS.md`, `TODO.md` and `tests/` ([ADR 0013](docs/adr/0013-feature-folders.md)). [src/AGENTS.md](src/AGENTS.md) has the map. Read the `AGENTS.md` and `TODO.md` of a folder before you edit there.
 - **Docs:** the map is in the root [README.md](README.md#documentation-map); decisions in `docs/adr/` ([0002](docs/adr/0002-ports-and-adapters.md), [0003](docs/adr/0003-deterministic-first.md), [0004](docs/adr/0004-local-only-security.md), [0007](docs/adr/0007-quality-limits-as-tests.md), [0009](docs/adr/0009-agent-context-and-docs.md)).
 
 ## Non-Negotiable Rules
@@ -25,7 +25,7 @@
 - `make test-fast`: no coverage, stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
 - `make lint`: `ruff check`, `ruff format --check` and `pyright`.
 - `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
-- `make check`: `make test` then `make lint`. `make ci`: lint, typecheck, test; stops at first failure.
+- `make check`: `make test`, `make lint`, then `make lint-structure` (the feature folder check). `make ci`: lint, typecheck, test; stops at first failure.
 - `make start`, `make stop`, `make restart`, `make status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
 - `make test-model`: real-model tests, opt-in.

@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import pytest
 
+from adapters.readers.tests.test_low_resolution import NO_BALANCE_MD
 from domain.document import DocPage
 from domain.gates import MODEL_ROWS, READING_GATES, model_rows_gate
 from domain.normalise import Normalised
 from domain.report import BalanceCheck
 
 from .corpus_files import corpus_file
-from .test_low_resolution import NO_BALANCE_MD
 from .test_use_case import GOOD_MD, FakeOCR, hb_csv, req, scan_pdf, service
 
 _HEAD = "| Reskontradatum | Transaktionsdatum | Text | Belopp |\n|---|---|---|---:|\n"

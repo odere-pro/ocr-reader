@@ -1,8 +1,19 @@
-# AGENTS.md: Application Layer (`src/application`)
+---
+description: "Application layer: the use cases, the pipeline stages and the ports."
+tags: [agents, application]
+timestamp: 2026-12-12T12:00:00Z
+---
 
-Use cases and ports. Rules in [ADR 0002](../../docs/adr/0002-ports-and-adapters.md), [ADR 0003](../../docs/adr/0003-deterministic-first.md) and [ADR 0006](../../docs/adr/0006-one-service-three-interfaces.md).
+# application
 
-## Rules
+**Bottom line:** the application layer runs one parse through the pipeline stages. It depends only on `domain/` and the Protocols in `ports.py`.
+
+## Why
+
+The use cases stay the same for each interface and each adapter ([ADR 0002](../../docs/adr/0002-ports-and-adapters.md), [ADR 0003](../../docs/adr/0003-deterministic-first.md), [ADR 0006](../../docs/adr/0006-one-service-three-interfaces.md)).
+
+## How
+
 - **No adapter imports:** depend only on `domain/` and the Protocols in `ports.py`.
 - **Bytes and text, not paths:** use cases never read paths from untrusted options. Pass `expected_csv_text: str`, never a `Path`.
 - **Split pipeline:** keep `pipeline.py` (`ParseStatementService`), `stage_extract.py`, `stage_transform.py` and `stage_export.py` separate. Do not grow one orchestrator.

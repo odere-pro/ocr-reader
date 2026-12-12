@@ -3,7 +3,7 @@ import pytest
 from domain.markdown_tables import find_tables
 from domain.table_checks import text_numbers, validate_page
 
-from .conftest import EXPECTED_MD
+from .fakes import EXPECTED_MD
 
 TEXT = """Consolidated income statement
 EUR thousands

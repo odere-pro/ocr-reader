@@ -1,8 +1,19 @@
-# AGENTS.md: Domain Layer (`src/domain`)
+---
+description: "Domain layer: pure rules and models of a statement, with no I/O and Decimal money."
+tags: [agents, domain]
+timestamp: 2026-12-12T12:00:00Z
+---
 
-Pure rules and models. Enforced by `tests/test_architecture.py` ([ADR 0002](../../docs/adr/0002-ports-and-adapters.md)).
+# domain
 
-## Rules
+**Bottom line:** the domain layer holds the pure rules and models. It does no I/O and imports no other layer.
+
+## Why
+
+Pure rules are testable without files, models or a network. `tests/test_architecture.py` holds the import rules ([ADR 0002](../../docs/adr/0002-ports-and-adapters.md)).
+
+## How
+
 - **Pure Python and Pydantic only:** never import `application`, `adapters`, `wiring`, `httpx`, `pypdfium2`, `pdfplumber`, `openpyxl`, `sqlite3`, `fastapi`, `mcp`, `uvicorn` or `python_calamine`.
 - **No I/O:** never call `open`, `print` or `input`, and never use `.read_text`, `.write_text`, `.read_bytes` or `.write_bytes`.
 - **Decimal money:** use `Decimal` for amounts and balances, never `float`. Money keeps at least two decimals and is never rounded.

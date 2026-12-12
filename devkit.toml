@@ -35,6 +35,11 @@ models_loader = "model_list:load"
 loader_paths = ["src", "tests"]
 eval_dir = "eval"
 
+[structure]
+roots = ["src/adapters"]
+fixed = ["src", "src/domain", "src/application"]
+tests = "folder"
+
 [imports]
 http_client_exempt_paths = ["src/wiring.py", "src/adapters/container/run.py", "src/adapters/models/check.py"]
 

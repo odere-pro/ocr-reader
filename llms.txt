@@ -34,9 +34,22 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 
 ## Code rules by layer
 
+- [src/AGENTS.md](src/AGENTS.md): map of the feature folders and the import rules
 - [src/domain/AGENTS.md](src/domain/AGENTS.md): pure rules and models, no outside imports
 - [src/application/AGENTS.md](src/application/AGENTS.md): use cases and ports
-- [src/adapters/AGENTS.md](src/adapters/AGENTS.md): files, models, protocols and storage
+- [src/adapters/AGENTS.md](src/adapters/AGENTS.md): the feature root and the rules across features
+- [src/adapters/readers/AGENTS.md](src/adapters/readers/AGENTS.md): sniff bytes and read each format inside the input limits
+- [src/adapters/models/AGENTS.md](src/adapters/models/AGENTS.md): the local model client, its gate and its prompts
+- [src/adapters/banks/AGENTS.md](src/adapters/banks/AGENTS.md): the bank registry
+- [src/adapters/recipes/AGENTS.md](src/adapters/recipes/AGENTS.md): the recipe files and the built-in recipes
+- [src/adapters/store/AGENTS.md](src/adapters/store/AGENTS.md): job folders and atomic artifact writes
+- [src/adapters/telemetry/AGENTS.md](src/adapters/telemetry/AGENTS.md): the run database, events and log redaction
+- [src/adapters/dashboard/AGENTS.md](src/adapters/dashboard/AGENTS.md): the loopback dashboard over the run database
+- [src/adapters/cli/AGENTS.md](src/adapters/cli/AGENTS.md): the ocr-reader command and its servers
+- [src/adapters/api/AGENTS.md](src/adapters/api/AGENTS.md): the local HTTP API and its limits
+- [src/adapters/mcp/AGENTS.md](src/adapters/mcp/AGENTS.md): the MCP tools, resources and path sandbox
+- [src/adapters/worker/AGENTS.md](src/adapters/worker/AGENTS.md): the framed stdio and socket worker
+- [src/adapters/container/AGENTS.md](src/adapters/container/AGENTS.md): the container start of all servers
 - [tests/AGENTS.md](tests/AGENTS.md): offline tests, fakes over mocks, quality gates
 
 ## Decisions
@@ -62,3 +75,4 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/adr/0010-out-of-process-reader.md](docs/adr/0010-out-of-process-reader.md): out-of-process reader for host apps
 - [docs/adr/0011-per-account-results.md](docs/adr/0011-per-account-results.md): per-account results in one report
 - [docs/adr/0012-dashboard-actions-and-inspector.md](docs/adr/0012-dashboard-actions-and-inspector.md): guarded dashboard actions and a contained inspector
+- [docs/adr/0013-feature-folders.md](docs/adr/0013-feature-folders.md): one folder per adapter feature with its docs and tests

@@ -11,6 +11,7 @@ import pytest
 from adapters.dashboard import Dashboard
 from adapters.dashboard.log_pages import model_calls
 from adapters.models.local import LocalLanguageModel
+from adapters.models.tests.test_text_tokens import UsageProvider
 from adapters.telemetry.insights import BY_NAME, run_insight
 from adapters.telemetry.private import ContentFreeRunStore
 from adapters.telemetry.reset import SqliteLogResetter
@@ -20,7 +21,6 @@ from application.ports import OCRResult
 from domain.errors import ModelCallFailed, ModelUnavailable, UntrustedServer
 
 from .corpus_files import corpus_file
-from .test_text_tokens import UsageProvider
 from .test_use_case import GOOD_MD, GOOD_RECIPE, FakeLLM, FakeOCR, odd_csv, req, service
 
 KEYS = {"role", "model", "page", "tokens_in", "tokens_out", "seconds", "outcome"}
