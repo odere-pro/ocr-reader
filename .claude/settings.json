@@ -30,11 +30,6 @@
       "Bash(git log:*)",
       "Bash(git show:*)"
     ],
-    "ask": [
-      "Bash(make test-model:*)",
-      "Bash(make golden-refresh)",
-      "Bash(make qa-baseline:*)"
-    ],
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
@@ -46,6 +41,11 @@
       "Edit(/out/**/raw/**)",
       "Edit(~/.ocr-reader/**)",
       "Edit(~/Git/.env)"
+    ],
+    "ask": [
+      "Bash(make test-model:*)",
+      "Bash(make golden-refresh)",
+      "Bash(make qa-baseline:*)"
     ]
   },
   "hooks": {
@@ -79,5 +79,23 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "pii-guard@agentic-dev-kit": true,
+    "reg-check@agentic-dev-kit": true,
+    "house-rules@agentic-dev-kit": true,
+    "work-log@agentic-dev-kit": true,
+    "gateway-guard@agentic-dev-kit": true,
+    "eval-kit@agentic-dev-kit": true,
+    "team-build@agentic-dev-kit": true
+  },
+  "extraKnownMarketplaces": {
+    "agentic-dev-kit": {
+      "source": {
+        "source": "github",
+        "repo": "odere-pro/agentic-dev-kit",
+        "ref": "v0.3.0"
+      }
+    }
   }
 }

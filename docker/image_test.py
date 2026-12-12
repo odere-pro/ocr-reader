@@ -173,6 +173,13 @@ def test_the_worker_is_ready_soon_and_reads_every_digital_kind(worker: Worker):
         assert (name, reply["metadata"]["status"]) == (name, "ok")
 
 
+def test_the_worker_image_answers_a_csv_reply(worker: Worker):
+    reply = worker.ask((CORPUS / "hb_export.csv").read_bytes(), filename="hb_export.csv", options={"reply": "csv"})
+
+    assert "csv" in reply
+    assert "report" not in reply
+
+
 @pytest.mark.parametrize(
     ("name", "code"),
     [("scan_150dpi.png", "model_unavailable"), ("scan_150dpi.webp", "model_unavailable"),

@@ -39,6 +39,16 @@ drop zone -> BB source port -> ocr-reader adapter -> docker/run-worker.sh -> rep
 | pending rows | `pending_rows`, of the file or per entry of `accounts` |
 | layout | `bank.key` and `file_type`, so no text of the file |
 
+- **CSV reply:** BB sets the option `reply` to `csv` and reads `csv`, `metadata`, `source_columns` and `pending_rows`. The default reply stays `report`. An older image refuses the option. See [container.md](container.md#worker-protocol).
+- **CSV field map:** the columns below come from the CSV reply. Undo the quote on each text cell first.
+
+| BB | CSV column |
+|---|---|
+| bank key | `bank_key` |
+| description in the id | `description_raw` |
+| account number, before aliasing | `account_number` |
+| raw cells | `raw`: a JSON list with one cell per `source_columns` entry |
+
 - **Permanent ids:** BB hashes bank, date, description, amount, balance and reference. An id never changes.
 - **Plain SEB CSV:** `Datum;Valuta;Text;Belopp;Saldo` names no bank, so `bank.key` is null. BB knows only SEB uses it and maps that exact `source_columns` to `SEB`. A column only one bank prints names it too.
 - **Occurrence:** BB numbers rows with equal ids itself, in file order. It restores that order from `source_page` and `source_row`.

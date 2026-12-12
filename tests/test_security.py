@@ -379,3 +379,51 @@ def test_csv_safe_text_sees_through_invisible_and_fullwidth_starts(lead, start):
     plain = f"{chr(lead)}kaffe{start}"
     assert _safe_text(plain) == plain
     assert _safe_text(chr(lead)) == chr(lead)
+
+
+_QUOTE_CASES = ["'", "''=1", "'+1", "'abc", "'=1", "=1", "''", "'a=b", "' =1"]
+
+
+def _round_trip_values():
+    cases = ["\n=1+1", "  =HYPERLINK(1)", " \t@SUM(1)", "\n  -2+3", "+cmd", "a=b", "  plain text", "|cmd", ""]
+    cases += _QUOTE_CASES
+    for lead in _INVISIBLE + _FILLERS:
+        for start in ["=", "+", "-", "@", chr(0xFF1D), chr(0xFF0B), chr(0xFF0D), chr(0xFF20), chr(0xFE66)]:
+            cases += [f"{start}1+1", f"{chr(lead)}{start}1+1", f"{chr(lead)}kaffe{start}", chr(lead)]
+    return cases
+
+
+@pytest.mark.parametrize("value", _round_trip_values())
+def test_csv_plain_text_undoes_safe_text(value):
+    from domain.export import _safe_text, plain_text
+
+    assert plain_text(_safe_text(value)) == value
+
+
+def test_csv_safe_text_keeps_a_leading_quote_apart_from_the_bare_formula():
+    from domain.export import _safe_text
+
+    assert _safe_text("'=1") != _safe_text("=1")
+    assert _safe_text("=1") == "'=1"
+    assert _safe_text("'=1") == "''=1"
+
+
+@pytest.mark.parametrize("value", ["'", "'abc", "''x", "'a=b", "' b", "'|cmd"])
+def test_csv_safe_text_leaves_a_quote_run_without_formula_sign(value):
+    from domain.export import _safe_text
+
+    assert _safe_text(value) == value
+
+
+@pytest.mark.parametrize("cell", ["abc", "=1", "", "'", "'abc", "'a=b", "''x"])
+def test_csv_plain_text_leaves_a_cell_it_did_not_quote(cell):
+    from domain.export import plain_text
+
+    assert plain_text(cell) == cell
+
+
+def test_csv_plain_text_passes_non_strings():
+    from domain.export import plain_text
+
+    assert plain_text(None) is None  # pyright: ignore[reportArgumentType]
+    assert plain_text(5) == 5  # pyright: ignore[reportArgumentType]

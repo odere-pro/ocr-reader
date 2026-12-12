@@ -19,7 +19,9 @@ from adapters.worker import serve as serve_module
 from adapters.worker.frames import MAX_HEADER_BYTES, FrameError, read_request, write_response
 from adapters.worker.serve import EXIT_BAD_FRAME, answer, serve
 from application.ports import ParseOptions, ParseRequest
+from domain import report as domain_report
 from domain.errors import ConfigurationError
+from domain.export import host_csv
 from domain.report import SCHEMA_VERSION
 from wiring import ReaderConfig, build_service, build_worker_service
 
@@ -253,3 +255,67 @@ def test_a_job_limit_is_capped():
     request, _ = read_request(io.BytesIO(frame(CSV, options={"timeout_s": 10**6})), 10**6) or pytest.fail("no frame")
 
     assert serve_module._limit(request) == serve_module.MAX_TIMEOUT_S
+
+
+# --------------------------------------------------------------------------- reply: "csv"
+
+
+def reply_for(data: bytes, name: str, **options: Any) -> dict[str, Any]:
+    sink = io.BytesIO()
+    serve(build_worker_service(), io.BytesIO(frame(data, filename=name, options=options)), sink, max_bytes=10**8)
+    [reply] = replies(sink.getvalue())
+    return reply
+
+
+def metadata_free(reply: dict[str, Any]) -> tuple[Any, ...]:
+    return reply["metadata"]["status"], reply["metadata"]["quality"]
+
+
+def test_a_csv_reply_has_the_csv_and_the_host_fields_and_no_report():
+    reply = reply_for(CSV, "a.csv", reply="csv")
+
+    assert {"report", "csv", "metadata", "source_columns", "pending_rows"} & reply.keys() == {
+        "csv",
+        "metadata",
+        "source_columns",
+        "pending_rows",
+    }
+    assert reply["ok"]
+
+
+def test_a_csv_reply_is_the_host_csv_of_the_default_report_and_keeps_its_other_fields():
+    default = reply_for(CSV, "a.csv")
+    reply = reply_for(CSV, "a.csv", reply="csv")
+
+    assert reply["csv"] == host_csv(domain_report.StatementReport.model_validate(default["report"]), "a.csv")
+    assert reply["source_columns"] == default["report"]["source_columns"]
+    assert reply["pending_rows"] == default["report"]["pending_rows"]
+    assert metadata_free(reply) == metadata_free(default)
+    assert "location" not in reply["metadata"]["recipe"]
+
+
+@pytest.mark.parametrize("options", [{}, {"reply": "report"}], ids=["no_reply", "report_reply"])
+def test_the_default_reply_keeps_its_keys(options: dict[str, Any]):
+    reply = reply_for(CSV, "a.csv", **options)
+
+    assert set(reply) == {"protocol", "id", "schema_version", "ok", "report", "metadata", "csv"}
+
+
+@pytest.mark.parametrize("value", ["KANARIE-REPLY", "", 3, None])
+def test_another_reply_is_an_invalid_request_that_is_not_quoted(value: object):
+    with pytest.raises(FrameError) as caught:
+        read_request(io.BytesIO(frame(options={"reply": value})), max_bytes=10)
+
+    assert "KANARIE" not in str(caught.value)
+
+
+def test_an_unknown_option_is_still_refused_next_to_reply():
+    with pytest.raises(FrameError):
+        read_request(io.BytesIO(frame(options={"reply": "csv", "force_ocr": True})), max_bytes=10)
+
+
+def test_a_csv_reply_over_the_cap_is_refused(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("adapters.worker.frames.MAX_RESPONSE_BYTES", 10)
+
+    with pytest.raises(FrameError):
+        reply_for(CSV, "a.csv", reply="csv")

@@ -31,14 +31,27 @@ def _first_visible(value: str) -> str:
     return ""
 
 
+def _runs_as_formula(text: str) -> bool:
+    # Spreadsheets skip leading whitespace and invisible characters, so " =1+1" still runs as a formula.
+    return bool(text) and (text[0] in _FORMULA_PREFIXES or _first_visible(text) in _FORMULA_PREFIXES)
+
+
 def _safe_text(value: str) -> str:
-    """Neutralise spreadsheet formula injection (CWE-1236) in a text cell; non-strings pass through."""
+    """Neutralise spreadsheet formula injection (CWE-1236) in a text cell; non-strings pass through.
+
+    A leading run of "'" is skipped: one more "'" is added only when the rest runs as a formula.
+    That keeps the quote reversible by `plain_text`.
+    """
     if not isinstance(value, str) or not value:
         return value
-    # Spreadsheets skip leading whitespace and invisible characters, so " =1+1" still runs as a formula.
-    if value[0] in _FORMULA_PREFIXES or _first_visible(value) in _FORMULA_PREFIXES:
-        return f"'{value}"
-    return value
+    return f"'{value}" if _runs_as_formula(value.lstrip("'")) else value
+
+
+def plain_text(cell: str) -> str:
+    """Undo `_safe_text`: drop one leading "'" only when `_safe_text` of the rest gives the cell back."""
+    if isinstance(cell, str) and cell.startswith("'") and _safe_text(cell[1:]) == cell:
+        return cell[1:]
+    return cell
 
 
 def _standard_row(t: Transaction, report: StatementReport, source_file: str) -> dict[str, str]:
@@ -70,6 +83,29 @@ def standard_csv(report: StatementReport, source_file: str = "") -> str:
     writer.writeheader()
     for t in report.transactions:
         writer.writerow(_standard_row(t, report, source_file))
+    return buf.getvalue()
+
+
+HOST_COLUMNS = (*CSV_COLUMNS, "bank_key", "description_raw", "account_number", "raw")
+
+
+def host_csv(report: StatementReport, source_file: str = "") -> str:
+    """Standard columns plus the fields a host app needs to keep its ids.
+
+    Added: bank key, raw description, account number, raw cells. The account number is for the host only:
+    the public `standard_csv` never holds it.
+    """
+    buf = io.StringIO()
+    fieldnames: list[str] = list(HOST_COLUMNS)
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
+    writer.writeheader()
+    for t in report.transactions:
+        row = _standard_row(t, report, source_file)
+        row["bank_key"] = _safe_text(report.bank.key or "")
+        row["description_raw"] = _safe_text(t.description_raw)
+        row["account_number"] = _safe_text(report.account_of(t).number or "")
+        row["raw"] = _safe_text(json.dumps(t.raw, ensure_ascii=False))
+        writer.writerow(row)
     return buf.getvalue()
 
 
