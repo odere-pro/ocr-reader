@@ -1,0 +1,14 @@
+schema: regulation-profile
+version: 1
+app: ocr-reader
+fields:
+  personal_data: {value: true, evidence: "docs/architecture.md:108"}
+  health_data: {value: false, evidence: "README.md:3"}
+  sweden: {value: true, evidence: "docs/budget-buddy.md:31"}
+  medical_purpose: {value: false, evidence: "README.md:3"}
+  uses_model: {value: true, evidence: "README.md:41"}
+  model_route: {value: local_only, evidence: "docs/security.md:14"}
+  user_type: {value: staff, evidence: "README.md:35"}
+  inside_ehr: {value: false, evidence: "README.md:3"}
+  essential_supplier: {value: false, evidence: "README.md:29"}
+  incident_signal: {value: false, evidence: "README.md:36"}

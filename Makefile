@@ -1,4 +1,4 @@
-.PHONY: test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
 TEST_BUDGET ?= 60
@@ -61,6 +61,15 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run pyright
+
+# agentic-dev-kit checks (devkit.toml): test rules, no code comments, writing style, PII scan, regulations.
+# Every check runs and prints its last line, or its last 20 lines on a failure. The target fails if one failed.
+KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_privacy.scan devkit_regcheck
+kit-lint:
+	@fail=0; for m in $(KIT_CHECKS); do \
+	  args=""; [ $$m = devkit_regcheck ] && args="--app ocr-reader"; \
+	  out=$$(uv run python -m $$m $$args 2>&1) && printf '%s\n' "$$out" | tail -1 || { printf '%s\n' "$$out" | tail -20; fail=1; }; \
+	done; exit $$fail
 
 check: test lint
 

@@ -7,6 +7,15 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "agentic-dev-kit"
+version = "0.3.0"
+source = { git = "https://github.com/odere-pro/agentic-dev-kit?tag=v0.3.0#a612fd7cef40395b582a8988a24bcc8b4156ffff" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[[package]]
 name = "annotated-doc"
 version = "0.0.7"
 source = { registry = "https://pypi.org/simple" }
@@ -769,6 +778,7 @@ mcp = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "agentic-dev-kit" },
     { name = "fastapi" },
     { name = "mcp", extra = ["cli"] },
     { name = "pyright" },
@@ -776,6 +786,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
     { name = "python-multipart" },
+    { name = "pyyaml" },
     { name = "ruff" },
 ]
 image-server = [
@@ -821,6 +832,7 @@ provides-extras = ["heic", "api", "mcp"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "agentic-dev-kit", git = "https://github.com/odere-pro/agentic-dev-kit?tag=v0.3.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.6.0,<2" },
     { name = "pyright", specifier = ">=1.1.414" },
@@ -828,6 +840,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },
     { name = "python-multipart", specifier = ">=0.0.20" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "ruff", specifier = ">=0.17.6" },
 ]
 image-server = [

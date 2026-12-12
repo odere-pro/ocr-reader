@@ -1,0 +1,13 @@
+regulations:
+- id: gdpr
+  level: direct
+  why: the app handles personal data (names, IBANs, transactions on bank statements)
+  met_by: []
+- id: ai-act
+  level: direct
+  why: a local model output reaches people (scanned rows, drafted recipes)
+  met_by: []
+- id: owasp-llm
+  level: direct
+  why: the local model reads untrusted document text
+  met_by: []

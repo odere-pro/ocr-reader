@@ -61,6 +61,7 @@ image-server = [
     "uvicorn>=0.34.0",
 ]
 dev = [
+    "agentic-dev-kit",
     "fastapi>=0.115.0",
     "mcp[cli]>=1.6.0,<2",
     "pyright>=1.1.414",
@@ -68,8 +69,12 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
     "python-multipart>=0.0.20",
+    "pyyaml>=6.0",
     "ruff>=0.17.6",
 ]
+
+[tool.uv.sources]
+agentic-dev-kit = { git = "https://github.com/odere-pro/agentic-dev-kit", tag = "v0.3.0" }
 
 [tool.ruff]
 line-length = 120
