@@ -62,7 +62,6 @@ def test_timing_tests_run_alone_and_still_gate() -> None:
         ("tests/test_limits.py", "test_cli_help_starts_within_budget"),
         ("tests/test_limits.py", "test_structured_file_parses_with_no_model_within_budget"),
         (".claude/skills/ocr-health/scripts/bench_test.py", "test_corpus_parses_within_budget"),
-        (".claude/hooks/post_edit_ruff_test.py", "test_answers_a_five_megabyte_write_within_a_second"),
     ],
 )
 def test_each_budget_test_is_marked_timing(path: str, test: str) -> None:

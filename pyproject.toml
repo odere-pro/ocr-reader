@@ -102,13 +102,9 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "securit
 "tests/test_recipes.py" = ["RUF001"]
 ".claude/skills/**/*_test.py" = ["S101"]  # skill script tests live beside their script
 # Hook scripts guard the Python version before they import; their specs use unittest asserts and run tools.
-".claude/hooks/post_edit_ruff.py" = ["E402", "UP036"]
-".claude/hooks/stop_check.py" = ["E402", "UP036"]
-".claude/hooks/*_test.py" = ["S101", "S603", "S607", "PT009"]
-".claude/hooks/testing/*.py" = ["S101", "S603", "S607", "PT009"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", ".claude/skills", ".claude/hooks"]
+testpaths = ["tests", ".claude/skills"]
 python_files = ["test_*.py", "*_test.py"]
 pythonpath = ["."]
 addopts = '-m "not model"'
@@ -129,7 +125,6 @@ skip_covered = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise NotImplementedError"]
 
 [tool.pyright]
-include = ["src", "tests", "docker", ".claude/skills", ".claude/hooks"]
-extraPaths = [".claude/hooks"]
+include = ["src", "tests", "docker", ".claude/skills"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"

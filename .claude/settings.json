@@ -48,38 +48,6 @@
       "Bash(make qa-baseline:*)"
     ]
   },
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/post_edit_ruff.py"
-            ],
-            "timeout": 10,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop_check.py"
-            ],
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  },
   "enabledPlugins": {
     "pii-guard@agentic-dev-kit": true,
     "reg-check@agentic-dev-kit": true,

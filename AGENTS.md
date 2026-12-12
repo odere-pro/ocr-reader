@@ -14,7 +14,7 @@
 2. **Local only:** model URLs stay on `allowed_model_hosts` (`127.0.0.1`, `::1`, `localhost`). Never log raw document text or PII.
 3. **No crash on bad documents:** a bad file returns a `ParseResult` with `status="failed"` and a stable `error_code`. Only misconfiguration raises `ConfigurationError`.
 4. **M1 budget:** keep `num_ctx = 8192`, one `model = "qwen3.5:latest"`, and `max_concurrent_model_calls = 1` (the `_ModelGate`).
-5. **Simplicity:** modules stay at 350 lines or fewer and complexity at 10 or less (`tests/test_size_limits.py`, ruff `C901`).
+5. **Simplicity:** modules stay at 350 lines or fewer and complexity at 10 or less (kit `lint_size` in `tests/test_size_limits.py`; ruff `C901`).
 6. **Writing style:** every Markdown file follows S1-S8 in `docs/STYLE.md`. Write and lint it with the `ocr-docs` skill.
 7. **Limits as tests:** put a measured limit or access rule in `docs/limits.md` with the test that holds it. Never write history notes.
 
@@ -24,7 +24,7 @@
 - `make test`: one parallel pytest run, the `timing` tests alone (`make test-timing`). Then two coverage gates: core (`domain`, `application`) at 90%, adapters (`adapters`, `security.py`, `wiring.py`, `ocr_reader.py`) at 92%.
 - `make test-fast`: no coverage, stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
 - `make lint`: `ruff check`, `ruff format --check` and `pyright`.
-- `make typecheck`: `pyright` over `src`, `tests`, `docker`, `.claude/skills` and `.claude/hooks`.
+- `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
 - `make check`: `make test` then `make lint`. `make ci`: lint, typecheck, test; stops at first failure.
 - `make start`, `make stop`, `make restart`, `make status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
@@ -37,4 +37,4 @@
 | `ocr-run`, `ocr-debug` | Start, check and stop servers; read scan logs, ask them questions, follow and debug a parse. |
 | `ocr-verify`, `ocr-health`, `ocr-docs` | Checks before done; stability and speed budgets; write and lint Markdown. |
 | `ocr-meta`, `ocr-git-commit` | Query run stats, `docs/limits.md` rows and cassettes; lint commit messages and history. |
-| hooks, `architecture-reviewer` | `.claude/hooks/` runs `ruff` after each edit and a stop check; the read-only agent in `.claude/agents/` reviews layer and ADR drift. |
+| hooks, `architecture-reviewer` | The kit `house-rules` hooks run `ruff` after each edit and a stop check (`[hooks]` in `devkit.toml`); the read-only agent in `.claude/agents/` reviews layer and ADR drift. |

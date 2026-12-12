@@ -14,6 +14,10 @@ scope_required = true
 subject_words = 20
 forbid_trailers = ["*"]
 
+[hooks]
+python_fix = true
+stop_check = true
+
 [regcheck]
 regulations = "docs/compliance/regulations.yaml"
 profile = "docs/compliance/regulation-profile.yaml"

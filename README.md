@@ -160,7 +160,7 @@ make format      # ruff format and safe lint fixes
 make test        # parallel suite, timing tests, two coverage gates, 60 s budget; no model server
 make test-fast   # no coverage, stops at first failure, skips slow, timing and model tests
 make lint        # ruff check, ruff format --check and pyright
-make typecheck   # pyright over src, tests, docker, .claude/skills and .claude/hooks
+make typecheck   # pyright over src, tests, docker and .claude/skills
 make check       # test + lint
 make ci          # lint, typecheck, test; stops at first failure
 make start       # api, mcp and dash in the background; make stop ends them
