@@ -59,7 +59,7 @@ def test_same_version_and_model_is_a_cache_hit():
     assert "job.cached" in events.names()
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-24")
 def test_missing_trace_id_is_generated_on_every_event():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     result = _svc(store, events, model="m").parse(_req())
@@ -68,7 +68,7 @@ def test_missing_trace_id_is_generated_on_every_event():
     assert {f["trace_id"] for _, f in events.events} == {result.metadata.trace_id}
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-24")
 def test_caller_trace_id_is_kept():
     store, events = MemoryArtifactStore(), RecordingEventSink()
     result = _svc(store, events, model="m").parse(_req("abc123"))

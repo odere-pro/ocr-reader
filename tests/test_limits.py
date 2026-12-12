@@ -104,21 +104,21 @@ def test_m1_budget_defaults() -> None:
     assert cfg.model_timeout_s >= 2 * 300  # docs/limits.md: an M1 needs up to 300 s for a page, more under load
 
 
-@pytest.mark.req("REQ-27")
+@pytest.mark.req("REQ-28")
 def test_complexity_limit_is_enforced_by_ruff() -> None:
     lint = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["ruff"]["lint"]
     assert "C901" in lint["select"]
     assert lint["mccabe"]["max-complexity"] == 10
 
 
-@pytest.mark.req("REQ-27")
+@pytest.mark.req("REQ-06")
 def test_input_quality_floors() -> None:
     assert input_quality.LOW_DPI_FLOOR == 120
     assert input_quality.MIN_SHARPNESS == 0.3
     assert input_quality.MIN_CONTRAST == 140
 
 
-@pytest.mark.req("REQ-27")
+@pytest.mark.req("REQ-23")
 def test_default_model_hosts_are_loopback_only() -> None:
     hosts = ReaderConfig().allowed_model_hosts
     assert set(hosts) == {"127.0.0.1", "::1", "localhost"}

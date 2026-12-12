@@ -35,7 +35,7 @@ def test_storage_failure_names_only_the_exception_type(error):
     assert HOST_PATH in detail["error"]
 
 
-@pytest.mark.req("REQ-13")
+@pytest.mark.req("REQ-24")
 def test_unreadable_cache_is_logged_without_document_text():
     svc, store, events = service()
     r = svc.parse(req(*hb_csv()))
@@ -45,7 +45,7 @@ def test_unreadable_cache_is_logged_without_document_text():
     assert logged["error"] == "ValidationError"
 
 
-@pytest.mark.req("REQ-13")
+@pytest.mark.req("REQ-24")
 def test_unreadable_stored_report_names_only_the_exception_type():
     svc, store, _ = service()
     r = svc.parse(req(*hb_csv()))

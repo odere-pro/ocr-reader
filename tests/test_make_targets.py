@@ -87,7 +87,7 @@ def test_every_skill_with_tests_has_a_test_skills_command() -> None:
         assert f"make test-skills SKILL={skill}" in readme, f"{skill}/README.md has no test command"
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-21")
 @pytest.mark.parametrize("target", ["start", "stop", "restart", "status"])
 def test_server_targets_call_the_servers_command(target: str) -> None:
     result = _make_n(target, "SERVERS=api dash")
@@ -96,7 +96,7 @@ def test_server_targets_call_the_servers_command(target: str) -> None:
     assert "api dash" in result.stdout
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-21")
 def test_stop_passes_the_grace_period_and_clean_stops_first() -> None:
     assert "--grace 3" in _make_n("stop", "GRACE=3").stdout
     clean = _make_n("clean").stdout.splitlines()

@@ -313,7 +313,7 @@ def test_parse_tool_never_controls_learning(server):
     assert "learn_recipes" not in params
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-13")
 def test_failed_run_becomes_tool_error_with_spec_hint(server, svc: Probe, root: Path):
     svc.fail_with = "model_unavailable"
     err = error_of(call(server, "parse_statement", file_path=str(root / csv_name(root))))
@@ -331,14 +331,14 @@ def test_typed_errors_carry_code_and_hint(server):
     assert err["hint"] == ERROR_SPECS["empty_file"].hint
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-06")
 def test_oversized_base64_is_refused_before_decoding(svc: Probe):
     srv = create_server(as_service(svc), allowed_roots=[], max_bytes=100)
     big = base64.b64encode(b"a" * 500).decode()
     assert error_of(call(srv, "inspect_statement", content_base64=big, filename="a.csv"))["code"] == "file_too_large"
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-06")
 def test_oversized_file_is_refused(svc: Probe, root: Path):
     srv = create_server(as_service(svc), allowed_roots=[root], max_bytes=100)
     assert error_of(call(srv, "inspect_statement", file_path=str(root / csv_name(root))))["code"] == "file_too_large"
@@ -524,7 +524,7 @@ def test_serve_mcp_refuses_non_loopback_host(tmp_path: Path):
     assert res.exit_code != 0
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-17")
 def test_serve_api_launches_uvicorn_factory(monkeypatch: pytest.MonkeyPatch):
     pytest.importorskip("uvicorn")
     import uvicorn
@@ -551,7 +551,7 @@ def test_serve_commands_explain_missing_extra(monkeypatch: pytest.MonkeyPatch, c
 # ------------------------------------------------------------------ architecture
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-28")
 def test_mcp_adapter_does_not_import_other_driving_adapters():
     bad: list[str] = []
     for path in MCP_DIR.glob("*.py"):
@@ -564,7 +564,7 @@ def test_mcp_adapter_does_not_import_other_driving_adapters():
     assert all(len(p.read_text().splitlines()) <= 350 for p in MCP_DIR.glob("*.py"))
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-22")
 def test_cancelled_mcp_call_cancels_a_running_job(svc: Probe, root: Path, server: Any):
     import threading
 
@@ -621,7 +621,7 @@ def test_no_recipe_folder_path_in_mcp_outputs(tmp_path: Path, root: Path):
         assert '"location"' not in text
 
 
-@pytest.mark.req("REQ-18")
+@pytest.mark.req("REQ-22")
 def test_tool_calls_share_one_capacity_limiter(svc: Probe):
     import threading
 

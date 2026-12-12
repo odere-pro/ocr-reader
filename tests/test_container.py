@@ -64,7 +64,7 @@ def database_bytes(tmp_path: Path) -> bytes:
 # --------------------------------------------------------------------------- content-free log
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("data", [BROKEN, b"%PDF-1.7 " + CANARY.encode()], ids=["needs_review", "failed"])
 def test_no_document_content_reaches_the_database(data: bytes, tmp_path: Path):
     with client(tmp_path) as c:
@@ -80,7 +80,7 @@ def test_no_document_content_reaches_the_database(data: bytes, tmp_path: Path):
         assert db.execute("SELECT COUNT(*) FROM runs").fetchone() == (1,)
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 def test_review_reasons_are_gate_names_only(tmp_path: Path):
     with build_service(config(tmp_path)) as service:
         result = service.parse(
@@ -94,7 +94,7 @@ def test_review_reasons_are_gate_names_only(tmp_path: Path):
     assert not any("detail" in g for g in meta["quality"]["gates"])
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 def test_a_new_metadata_field_stays_out_until_it_is_named():
     assert "surprise" not in without_content({"surprise": CANARY, "quality": {"surprise": CANARY}})["quality"]
 
@@ -126,7 +126,7 @@ def record(name: str, msg: object, args: tuple = (), exc: BaseException | None =
     return logging.LogRecord(name, logging.WARNING, "x.py", 1, msg, args, info)  # type: ignore[arg-type]
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize(
     ("rec", "expected"),
     [
@@ -144,7 +144,7 @@ def test_a_log_line_never_holds_its_arguments(rec: logging.LogRecord, expected: 
     assert safe_message(rec) == expected
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-26")
 def test_server_logs_show_on_the_dashboard_with_a_level_filter(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     handler = EventLogHandler(store)
@@ -179,7 +179,7 @@ def worker_metadata() -> ProcessMetadata:
     )
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-26")
 def test_a_worker_run_shows_on_the_dashboard_once(tmp_path: Path):
     body = worker_metadata().model_dump_json()
     with client(tmp_path) as c:
@@ -192,7 +192,7 @@ def test_a_worker_run_shows_on_the_dashboard_once(tmp_path: Path):
     assert CANARY.encode() not in database_bytes(tmp_path)
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize(
     "change", [{"interface": "api"}, {"surprise": 1}, {"run_id": None}], ids=["other", "unknown_field", "no_id"]
 )
@@ -202,7 +202,7 @@ def test_other_run_records_are_refused(change: dict, tmp_path: Path):
         assert c.post("/v1/runs", json=body).status_code == 400
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 def test_a_host_run_is_taken_and_stripped(tmp_path: Path):
     meta = worker_metadata().model_copy(update={"interface": "cli"})
     meta.input.filename = f"{CANARY}.csv"
@@ -213,7 +213,7 @@ def test_a_host_run_is_taken_and_stripped(tmp_path: Path):
     assert CANARY.encode() not in database_bytes(tmp_path)
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 def test_a_run_record_cannot_smuggle_document_text(tmp_path: Path):
     meta = worker_metadata()
     meta.bank.name = f"Anna {CANARY}"
@@ -276,7 +276,7 @@ def test_an_oversized_run_record_is_refused(tmp_path: Path):
         assert c.post("/v1/runs", content=b" " * (1024 * 1024 + 1)).status_code == 413
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-26")
 def test_script_in_a_run_record_is_escaped(tmp_path: Path):
     evil = "<script>alert(1)</script>"
     meta = worker_metadata()
@@ -302,7 +302,7 @@ def test_the_api_is_ready_without_a_model_server(tmp_path: Path):
     assert [check["name"] for check in ready.json()["checks"]] == ["run_db"]
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-13")
 def test_a_scan_is_model_unavailable(tmp_path: Path):
     scan = (ROOT / "tests" / "corpus" / "scan_150dpi.png").read_bytes()
     with client(tmp_path) as c:
@@ -321,7 +321,7 @@ def request(port: int, path: str, host: str = "127.0.0.1") -> tuple[int, str]:
         conn.close()
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("state", ["missing", "garbage", "locked_out"])
 def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp_path: Path):
     db = tmp_path / "x.db"
@@ -344,7 +344,7 @@ def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp
         server.server_close()
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-26")
 def test_a_service_not_seen_lately_is_shown_as_failed(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     store.service_seen("api", ok=True)

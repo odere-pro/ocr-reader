@@ -45,7 +45,7 @@ def _is_merged(result) -> bool:
     )
 
 
-@pytest.mark.req("REQ-10")
+@pytest.mark.req("REQ-12")
 def test_schema_version_is_three() -> None:
     assert SCHEMA_VERSION == "3.0"
 
@@ -83,7 +83,7 @@ def test_an_ordinary_file_has_one_entry_equal_to_the_report(name: str, data: byt
     assert {t.account_index for t in result.report.transactions} == {0}
 
 
-@pytest.mark.req("REQ-10")
+@pytest.mark.req("REQ-13")
 def test_a_failed_file_has_no_account() -> None:
     assert _parse("x.sta", b":20:A\n:25:ACC\n").report.accounts == []
 
@@ -127,7 +127,7 @@ def test_interleaved_statements_newest_first_join() -> None:
 # ------------------------------------------------------------------ gates per account
 
 
-@pytest.mark.req("REQ-10")
+@pytest.mark.req("REQ-11")
 def test_gates_are_judged_per_account() -> None:
     result = _parse("two.xml", camt_doc(TWO, B_BROKEN))
     quality = result.metadata.quality
@@ -244,7 +244,7 @@ def test_a_statement_without_a_currency_keeps_its_id_when_it_joins_an_account() 
     assert len(ids(blocks)) == 3
 
 
-@pytest.mark.req("REQ-10")
+@pytest.mark.req("REQ-24")
 def test_the_quality_of_an_account_quotes_no_document_text() -> None:
     bad = MT_TWO.replace("ACC", "OTHER").replace(":61:240103", f":61:{IBAN_B}").replace(":86:B", f":86:B\n:61{IBAN_B}")
     quality = _parse("a.sta", (MT_ONE + bad).encode()).metadata.quality
@@ -428,7 +428,7 @@ def test_stored_rows_keep_their_account_index() -> None:
     assert [t.account_index for t in page.items] == [0, 0, 1, 1]
 
 
-@pytest.mark.req("REQ-10")
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("second", [TWO.replace(IBAN_A, IBAN_B), B_BROKEN])
 def test_no_account_number_is_in_a_run_record(second: str) -> None:
     meta = _parse("two.xml", camt_doc(ONE, second)).metadata

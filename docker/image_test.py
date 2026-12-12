@@ -177,7 +177,7 @@ def test_the_worker_is_ready_soon_and_reads_every_digital_kind(worker: Worker):
         assert (name, reply["metadata"]["status"]) == (name, "ok")
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-19")
 def test_the_worker_image_answers_a_csv_reply(worker: Worker):
     reply = worker.ask((CORPUS / "hb_export.csv").read_bytes(), filename="hb_export.csv", options={"reply": "csv"})
 
@@ -185,7 +185,7 @@ def test_the_worker_image_answers_a_csv_reply(worker: Worker):
     assert "report" not in reply
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-13")
 @pytest.mark.parametrize(
     ("name", "code"),
     [("scan_150dpi.png", "model_unavailable"), ("scan_150dpi.webp", "model_unavailable"),
@@ -195,7 +195,7 @@ def test_what_the_worker_cannot_read_has_its_code(worker: Worker, name: str, cod
     assert worker.ask((CORPUS / name).read_bytes(), filename=name)["metadata"]["error_code"] == code
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-27")
 def test_a_warm_parse_is_fast_and_memory_stays_bounded(worker: Worker):
     data = (CORPUS / "hb_export.csv").read_bytes()
     times = []
@@ -210,7 +210,7 @@ def test_a_warm_parse_is_fast_and_memory_stays_bounded(worker: Worker):
     assert float(used) < MAX_WORKER_MEMORY_MB
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-19")
 def test_the_socket_worker_serves_one_connection_and_comes_back_clean():
     """A client without a network, with the volume read-only, as another user of group 65532."""
     client = (
@@ -258,7 +258,7 @@ def test_the_worker_container_is_closed(worker: Worker):
     assert docker("exec", "ocr-worker-test", PYTHON, "-S", "-m", "adapters.container", "health", "worker") == ""
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize(
     "code",
     ["open('/app/x', 'w')", "open('/x', 'w')", "import os; os.setuid(0)", "import socket; socket.create_connection(('1.1.1.1', 443), 3)"],
@@ -270,7 +270,7 @@ def test_code_inside_the_worker_cannot_leave_it(worker: Worker, code: str):
     assert "Error" in docker("exec", "ocr-worker-test", PYTHON, "-c", code, check=False)
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-14")
 def test_nothing_of_a_job_stays_in_the_worker(worker: Worker):
     worker.ask(CSV, filename=f"{CANARY}.csv")
     code = "import os; print([os.path.join(d, n) for d, _, f in os.walk('/tmp') for n in f])"
@@ -278,7 +278,7 @@ def test_nothing_of_a_job_stays_in_the_worker(worker: Worker):
     assert docker("exec", "ocr-worker-test", PYTHON, "-c", code).strip() == "['/tmp/alive']"
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 def test_the_worker_says_nothing_about_a_document():
     w = Worker()
     w.ask(CSV, filename=f"{CANARY}.csv")
@@ -288,7 +288,7 @@ def test_the_worker_says_nothing_about_a_document():
     assert (code, err) == (0, "ocr-reader worker: ready\n")
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-22")
 def test_a_stuck_parser_is_killed_in_the_container():
     code = (
         "import ctypes, adapters.worker.serve as s\ns.KILL_GRACE_S = 0.2\n"
@@ -319,7 +319,7 @@ def test_every_service_is_healthy_and_answers_on_loopback(stack: None):
     assert http("api", "/health/ready")[0] == http("dash", "/")[0] == http("dash", "/health")[0] == 200
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-17")
 def test_swagger_is_served_whole_from_the_container(stack: None):
     status, page = http("api", "/docs")
 
@@ -344,7 +344,7 @@ INITIALIZE = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
     "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}}  # fmt: skip
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-18")
 def test_mcp_lists_its_tools(stack: None):
     _, session, _ = mcp(INITIALIZE)
     mcp({"jsonrpc": "2.0", "method": "notifications/initialized"}, session)
@@ -354,7 +354,7 @@ def test_mcp_lists_its_tools(stack: None):
     assert names == {"inspect_statement", "parse_statement", "get_statement_transactions", "validate_statement_csv"}
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-18")
 def test_mcp_over_stdio_is_not_lost(stack: None):
     code = (
         "from adapters.container.run import container_config as c\nfrom adapters.mcp.core import run_server, server_for\n"
@@ -374,7 +374,7 @@ def test_another_host_name_is_refused(stack: None, service: str):
     assert mcp(INITIALIZE, host="evil.example")[0] == 421
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("service", ["api", "mcp", "dash"])
 def test_a_server_reaches_nothing_outside_or_beside_it(stack: None, service: str):
     others = [s for s in PORTS if s != service]
@@ -525,7 +525,7 @@ def test_a_restart_gives_a_new_token_and_keeps_it_off_when_it_was_turned_off(sta
     turn_on()
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-18")
 def test_mcp_answers_the_inspector_and_no_other_name(stack: None):
     assert mcp(INITIALIZE, host="mcp:8090")[0] == 200
     assert mcp(INITIALIZE, host="mcp:8091")[0] == mcp(INITIALIZE, host="mcp.evil.example:8090")[0] == 421
@@ -547,7 +547,7 @@ def test_parse_dashboard_logs_and_worker_runs_work_together(stack: None):
     assert "log.uvicorn" in http("dash", "/logs")[1].decode()
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-24")
 def test_no_document_content_is_kept_or_logged(stack: None):
     upload(CSV, f"{CANARY}.csv")
     upload(b"%PDF-1.7 " + CANARY.encode(), "b.pdf")
@@ -582,7 +582,7 @@ def http_ready() -> bool:
         return False
 
 
-@pytest.mark.req("REQ-20")
+@pytest.mark.req("REQ-21")
 def test_a_lost_database_makes_the_servers_unhealthy(stack: None):
     code = "import os, pathlib; [p.unlink() for p in pathlib.Path('/data').iterdir()]; os.mkdir('/data/ocr-reader.db')"
     compose("exec", "-T", "dash", PYTHON, "-c", code)

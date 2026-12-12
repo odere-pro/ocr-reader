@@ -82,7 +82,7 @@ def test_read_matches_golden_csv() -> None:
     assert buf.getvalue() == GOLDEN
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-25")
 def test_rejects_malformed_and_hostile_xml() -> None:
     with pytest.raises(ValueError, match=r"not a readable CAMT\.053"):
         camt053.read_camt053(b"<Document><Ntry>")
@@ -153,7 +153,7 @@ def test_overdrawn_balance_is_negative_and_prcd_is_opening_fallback() -> None:
     assert grid[-1][6] == "-30.00"
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 def test_statements_are_split_per_stmt() -> None:
     one = _bal("OPBD", "0.00", "CRDT") + _ntry("1.00", "CRDT", "2024-03-01", "2024-03-01", "A1")
     two = _bal("OPBD", "9.00", "CRDT") + _ntry("2.00", "DBIT", "2024-03-02", "2024-03-02", "B1")
@@ -165,7 +165,7 @@ def test_statements_are_split_per_stmt() -> None:
     assert [r[2] for r in flat[1:]] == ["A1", "B1"]
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 def test_reader_gives_one_page_per_statement_with_balances() -> None:
     from adapters.readers import FileReader
 

@@ -74,7 +74,7 @@ def run_with_ocr(name: str, ocr: FakeOCR):
     return svc.parse(req(name, (CORPUS / name).read_bytes()))
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize("name", MODEL_FREE)
 def test_model_free_file_matches_truth_exactly(name: str) -> None:
     svc, _, _ = service()
@@ -93,7 +93,7 @@ def test_routed_by_content_not_extension(name: str, kind: str) -> None:
     assert kind in (result.mime, result.file_type)
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_ole2_xls_is_real_binary_read_by_calamine() -> None:
     data = (CORPUS / "statement_ole2.xls").read_bytes()
     assert data.startswith(b"\xd0\xcf\x11\xe0")
@@ -102,7 +102,7 @@ def test_ole2_xls_is_real_binary_read_by_calamine() -> None:
     assert len(result.document.tables[0].rows) == len(truth("statement_ole2.xls"))
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize("name", ["hb_export_utf16le.csv", "hb_export_utf16be.csv"])
 def test_utf16_csv_is_decoded_with_bom(name: str) -> None:
     result = read(name)
@@ -113,7 +113,7 @@ def test_utf16_csv_is_decoded_with_bom(name: str) -> None:
     assert result.document.tables[0].header[0] == "Reskontradatum"
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-05")
 def test_multi_page_tiff_gives_one_page_per_frame() -> None:
     result = read("scan_multi.tiff")
     assert result.pages == 2
@@ -121,7 +121,7 @@ def test_multi_page_tiff_gives_one_page_per_frame() -> None:
     assert all(i.image_png.startswith(b"\x89PNG") for i in result.images)
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", list(IMAGES))
 def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
     rows = truth(name)
@@ -135,7 +135,7 @@ def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
     ]
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", SCANNED_PDFS)
 def test_scanned_pdf_has_no_text_layer_and_goes_to_ocr(name: str) -> None:
     result = read(name)
@@ -146,7 +146,7 @@ def test_scanned_pdf_has_no_text_layer_and_goes_to_ocr(name: str) -> None:
     assert [c[0] for c in ocr.calls] == ([1] if name in NOT_ZOOMED else [1, 1])
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-05")
 def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -> None:
     name = "mixed_digital_scan.pdf"
     result = read(name)
@@ -164,7 +164,7 @@ def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -
     ]
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-13")
 def test_encrypted_pdf_gives_typed_error_that_maps_to_422() -> None:
     data = (CORPUS / "protected.pdf").read_bytes()
     with pytest.raises(EncryptedFile) as caught:
@@ -179,7 +179,7 @@ def test_encrypted_pdf_gives_typed_error_that_maps_to_422() -> None:
     assert result.metadata.error_code == "encrypted_file"
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_multi_frame_tiff_honours_max_pages_and_pages():
     data = (CORPUS / "scan_multi.tiff").read_bytes()
     with pytest.raises(FileTooLarge, match="frames"):

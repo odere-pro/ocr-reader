@@ -32,7 +32,7 @@ def test_crashed_run_is_failed_with_stderr_and_still_fails_tests():
     assert conf.report_flag(r) == "failed: uv: build failed"
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-30")
 def test_ok_wrong_row_stays_silent_error():
     r = {**run("ok"), "rows_exact": 4}
     assert not conf.run_failed(r)

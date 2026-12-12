@@ -169,7 +169,7 @@ def test_library_entry_point_equals_the_api(results: dict[str, Outputs], tmp_pat
     assert result.csv == results["api"].csv
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-10")
 def test_a_file_with_two_accounts_reads_the_same_everywhere(tmp_path: Path):
     data = camt_doc(ONE, TWO.replace(IBAN_A, IBAN_B))
     cli, api, mcp = via_cli(tmp_path, "t.xml", data), via_api("t.xml", data), via_mcp("t.xml", data)
@@ -197,7 +197,7 @@ def test_date_order_and_currency_options_read_the_same_everywhere(tmp_path: Path
     assert normalise(mcp.transactions) == normalise(cli.transactions)
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-06")
 def test_zip_bomb_fails_through_the_real_parse_path():
     """A tiny xlsx-shaped zip that inflates past the ratio cap is refused before any sheet is read."""
     buf = io.BytesIO()
@@ -212,7 +212,7 @@ def test_zip_bomb_fails_through_the_real_parse_path():
     assert "zip bomb" in (result.metadata.error or "")
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-18")
 def test_mcp_refuses_a_path_outside_the_allowed_roots(tmp_path: Path):
     server = create_server(service(), allowed_roots=[tmp_path])
 

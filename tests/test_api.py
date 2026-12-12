@@ -316,7 +316,7 @@ def test_internal_errors_are_500_problems(svc):
 # ------------------------------------------------------------------ upload size limit
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-06")
 def test_upload_over_limit_is_413(svc):
     with LocalClient(create_app(service_factory=lambda: as_service(svc), max_upload_bytes=1000)) as c:
         r = c.post("/v1/statements/parse", **upload("big.csv", b"a,b\n" + b"1,2\n" * 1000))
@@ -327,7 +327,7 @@ def test_upload_over_limit_is_413(svc):
     assert svc.seen == []
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-06")
 def test_chunked_upload_over_limit_stops_early_with_413(svc):
     """No Content-Length: the app must stop reading soon after the limit, not spool the whole body."""
     import asyncio
@@ -370,7 +370,7 @@ def test_chunked_upload_over_limit_stops_early_with_413(svc):
     assert state["reads"] < 5, f"read {state['reads']} chunks of {total_chunks}"
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-06")
 def test_validate_body_over_limit_is_413(svc):
     with LocalClient(create_app(service_factory=lambda: as_service(svc), max_upload_bytes=100)) as c:
         r = c.post("/v1/statements/validate", content=b"x" * 500, headers={"Content-Type": "text/csv"})
@@ -475,7 +475,7 @@ def test_run_metadata_lookup(svc):
 # ------------------------------------------------------------------ structure
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-28")
 def test_api_adapter_is_independent_and_small():
     bad = []
     for f in API.glob("*.py"):
@@ -523,7 +523,7 @@ def test_no_recipe_folder_path_in_parse_failed_run_or_runs_bodies(tmp_path):
 # ------------------------------------------------------------------ Cancel on disconnect, one file
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-22")
 def test_disconnect_cancels_a_running_job(svc: Probe):
     import asyncio
     import threading
@@ -593,7 +593,7 @@ def test_two_files_in_one_upload_are_rejected_with_4xx(client):
     assert 400 <= r.status_code < 500
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-22")
 def test_service_calls_share_one_capacity_limiter_and_health_stays_off_it(svc: Probe):
     import threading
 

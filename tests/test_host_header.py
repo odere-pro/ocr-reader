@@ -37,7 +37,7 @@ def test_host_allowed_rules() -> None:
     assert not any(host_allowed(h) for h in (None, "", "evil.example", "127.0.0.1.evil.example:80"))
 
 
-@pytest.mark.req("REQ-17")
+@pytest.mark.req("REQ-26")
 def test_dashboard_rejects_bad_host_and_accepts_localhost(tmp_path: Path) -> None:
     server = serve(tmp_path / "runs.db", port=0)
     threading.Thread(target=server.serve_forever, daemon=True).start()

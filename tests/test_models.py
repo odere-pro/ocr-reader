@@ -162,7 +162,7 @@ def test_openai_usage():
     assert p.last_usage == (5, 3)
 
 
-@pytest.mark.req("REQ-23")
+@pytest.mark.req("REQ-22")
 def test_gate_serialises_model_calls():
     local.configure_model_gate(1)
     active, peak, lock = 0, 0, threading.Lock()
@@ -187,7 +187,7 @@ def test_gate_serialises_model_calls():
     assert peak == 1
 
 
-@pytest.mark.req("REQ-23")
+@pytest.mark.req("REQ-22")
 def test_reconfiguring_gate_mid_flight_keeps_the_limit():
     local.configure_model_gate(1)
     active, peak, lock = 0, 0, threading.Lock()
@@ -221,7 +221,7 @@ def test_reconfiguring_gate_mid_flight_keeps_the_limit():
     assert peak == 1
 
 
-@pytest.mark.req("REQ-23")
+@pytest.mark.req("REQ-22")
 def test_gate_limit_can_grow_and_shrink():
     local.configure_model_gate(2)
     assert local._gate.limit == 2

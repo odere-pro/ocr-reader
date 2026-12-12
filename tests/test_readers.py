@@ -50,7 +50,7 @@ def run(name: str, data: bytes) -> tuple[list[dict[str, str]], Normalised, ReadR
     return got, n, read
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize("name", TEXT_FILES)
 def test_golden_formats_match_ground_truth(name):
     got, n, _read = run(*corpus_file(name))
@@ -60,14 +60,14 @@ def test_golden_formats_match_ground_truth(name):
     assert n.balance_check.breaks == 0
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_newest_first_export_is_written_oldest_first():
     _, n, _ = run(*corpus_file("nordbank_latin1.csv"))
     assert n.info.source_order == "descending"
     assert n.transactions[0].booking_date.isoformat() == truth("nordbank_latin1.csv")[0]["booking_date"]
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_extra_columns_kept_from_xlsx_and_preamble_is_text():
     _got, n, read = run(*corpus_file("statement.xlsx"))
     assert n.transactions[0].extra == {"Verifikationsnr": "V100001"}
@@ -120,7 +120,7 @@ def _swapped(name: str) -> tuple[bytes, str]:
     return data, fname
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_sniff_zip_spreadsheets_and_guards():
     assert sniff(*_swapped("statement.xlsx"))[0] == "xlsx"
     assert sniff(*_swapped("statement.ods"))[0] == "ods"
@@ -135,7 +135,7 @@ def test_sniff_zip_spreadsheets_and_guards():
         sniff(b"\x01\x00\x02\x00\x03", "blob")
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-13")
 def test_reader_errors():
     reader = FileReader(max_bytes=10)
     with pytest.raises(EmptyFile):
@@ -160,7 +160,7 @@ def _ods_with_mimetype_flags(*, encrypted: bool = False, compress_type: int | No
     return bytes(data)
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-13")
 @pytest.mark.parametrize("kwargs", [{"encrypted": True}, {"compress_type": 99}])
 def test_exotic_zip_entry_is_unsupported_file(kwargs):
     data = _ods_with_mimetype_flags(**kwargs)
@@ -177,7 +177,7 @@ def _broken_xlsx() -> bytes:
     return buf.getvalue()
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-05")
 def test_image_pages_and_multiframe_tiff():
     read = FileReader().read(_png(), "scan.png")
     assert read.file_type == "image"
@@ -190,7 +190,7 @@ def test_image_pages_and_multiframe_tiff():
     assert [p.number for p in read.images] == [1, 2]
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-05")
 def test_pdf_pages_for_ocr(digital_pdf):
     read = FileReader(dpi=72).read(digital_pdf.read_bytes(), digital_pdf.name)
     assert read.file_type == "pdf"
@@ -202,7 +202,7 @@ def test_pdf_pages_for_ocr(digital_pdf):
     assert FileReader().render_page(b"a;b\n1;2\n", "x.csv", 1, dpi=100) is None
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_csv_without_table_reports_warning():
     read = FileReader().read(b"just;some\nwords;here\n", "notes.csv")
     assert read.document.tables == []
@@ -230,7 +230,7 @@ def test_decode_and_delimiters():
 # ------------------------------------------------------------------ digital PDFs: text-layer tables, no model
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-04")
 def test_digital_pdf_reads_exactly_from_text_layer():
     name, pdf = corpus_file("digital.pdf")
     read = FileReader(dpi=72).read(pdf, name)
@@ -249,7 +249,7 @@ def test_digital_pdf_reads_exactly_from_text_layer():
     assert n.opening_balance == Decimal(expected[0]["balance"]) - Decimal(expected[0]["amount"])
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-04")
 def test_layout_helpers_split_and_filter():
     from adapters.readers.pdf_layout import Cell, _horizontal, _split_at_columns, _split_header
 
@@ -264,7 +264,7 @@ def test_layout_helpers_split_and_filter():
     assert not _horizontal({"matrix": (0.87, 0.5, -0.5, 0.87)})
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_cell_text_drops_float_tails():
     from adapters.readers.sheets import cell_text
 
@@ -274,7 +274,7 @@ def test_cell_text_drops_float_tails():
     assert cell_text(-0.0) == "0"
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_sniff_zip_entry_count_and_ratio_caps():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -289,7 +289,7 @@ def test_sniff_zip_entry_count_and_ratio_caps():
         sniff(buf.getvalue(), "a.xlsx")
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_image_pixel_cap_is_40m():
     from adapters.readers import images
 
@@ -298,7 +298,7 @@ def test_image_pixel_cap_is_40m():
     assert Image.MAX_IMAGE_PIXELS == 40_000_000
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_frame_side_caps_pixels_and_closes_the_image(monkeypatch):
     from adapters.readers import _frame_side
 
@@ -319,7 +319,7 @@ def test_frame_side_caps_pixels_and_closes_the_image(monkeypatch):
     assert all(img.fp is None or img.fp.closed for _, img in opened)
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_sniff_zip_total_uncompressed_cap_is_100mb():
     # Stored (ratio ~1) so only the absolute total-size cap can reject it.
     buf = io.BytesIO()
@@ -359,7 +359,7 @@ def test_sniff_routes_bank_formats_by_content_not_extension(data, kind):
     assert sniff(data, "statement.xls")[0] == kind
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-03")
 @pytest.mark.parametrize(("data", "kind"), [(CAMT_XML, "camt053"), (OFX_SGML, "ofx"), (MT940_TXT, "mt940")])
 def test_bank_formats_read_without_model_into_tables(data, kind):
     read = FileReader().read(data, "export.txt")
@@ -415,7 +415,7 @@ def test_decode_bom_first_and_fallbacks():
     assert decode(b"caf\xe9 \x81\n")[0].startswith("caf")  # cp1252-undefined byte: latin-1 fallback, never raises
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize("name", ["statement.xlsx", "statement.ods"])
 def test_spreadsheet_readers_use_calamine_not_openpyxl_xlrd_odfpy(name, monkeypatch):
     for mod in ("openpyxl", "xlrd", "odf", "odf.opendocument"):
@@ -491,7 +491,7 @@ def _biff8_xls(rows: list[list[object]]) -> bytes:
     return header.ljust(512, b"\0") + fat_sec + dir_sec + stream
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_binary_biff_xls_is_read_by_calamine():
     data = _biff8_xls([["Date", "Amount"], ["2024-01-02", 199.9], ["2024-01-03", -5]])
     assert data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -502,7 +502,7 @@ def test_binary_biff_xls_is_read_by_calamine():
     assert grid == [["Date", "Amount"], ["2024-01-02", "199.9"], ["2024-01-03", "-5"]]
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_sheet_read_is_capped_inside_calamine_not_after(monkeypatch):
     import python_calamine
 
@@ -572,7 +572,7 @@ SPREADSHEETML = (
 )  # fmt: skip
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_xlsb_zip_is_routed_to_calamine():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -583,7 +583,7 @@ def test_xlsb_zip_is_routed_to_calamine():
     assert "binary" in mime
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-02")
 def test_spreadsheetml_2003_is_sniffed_and_read_without_model():
     data = SPREADSHEETML.encode()
     assert sniff(data, "export.xls")[0] == "spreadsheetml"
@@ -594,7 +594,7 @@ def test_spreadsheetml_2003_is_sniffed_and_read_without_model():
     assert table.rows == [["2026-01-02", "ICA", "-12.5"], ["2026-01-03", "", "7"]]
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-25")
 def test_spreadsheetml_rejects_entities():
     evil = SPREADSHEETML.replace("<Workbook", '<!DOCTYPE x [<!ENTITY a "b">]><Workbook', 1)
     with pytest.raises(UnsupportedFile):
@@ -607,7 +607,7 @@ def _blank_pdf(pages: int, size: tuple[int, int] = (200, 200)) -> bytes:
     return (Path(__file__).parent / "pdf" / name).read_bytes()
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_pdf_page_ceiling_raises_file_too_large():
     data = _blank_pdf(3)
     with pytest.raises(FileTooLarge, match="pages"):
@@ -615,7 +615,7 @@ def test_pdf_page_ceiling_raises_file_too_large():
     assert FileReader(max_pages=3).read(data, "ok.pdf").pages == 3
 
 
-@pytest.mark.req("REQ-01")
+@pytest.mark.req("REQ-06")
 def test_sharp_retry_render_is_capped_at_2600_px():
     data = _blank_pdf(1, size=(1500, 700))  # 20.8 in: 300 dpi would be 6250 px; wide, so the pixel budget allows 2600
     page = FileReader().render_page(data, "x.pdf", 1, dpi=300)

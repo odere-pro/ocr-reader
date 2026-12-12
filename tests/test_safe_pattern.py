@@ -236,7 +236,7 @@ def test_matching_reads_only_the_capped_text():
     assert run.skipped_by_pattern == 1
 
 
-@pytest.mark.req("REQ-25")
+@pytest.mark.req("REQ-22")
 def test_the_caller_can_stop_a_long_run_between_rows():
     """No clock in the domain: the pattern loop asks its caller before every row."""
 
@@ -256,7 +256,7 @@ def test_the_caller_can_stop_a_long_run_between_rows():
     assert len(asked) == 3
 
 
-@pytest.mark.req("REQ-25")
+@pytest.mark.req("REQ-22")
 def test_a_job_time_limit_ends_the_pattern_loop():
     ticks = itertools.count()
     recipes = MemoryRecipeStore()

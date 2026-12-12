@@ -36,7 +36,7 @@ def no_model_service() -> tuple[Any, FakeOCR, FakeLLM]:
 # ------------------------------------------------------------------ typed error taxonomy
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-13")
 def test_every_error_code_has_one_mapping():
     codes = set(get_args(E.ErrorCode))
     assert codes == set(E.ERROR_SPECS)
@@ -55,7 +55,7 @@ def test_every_error_code_has_one_mapping():
     assert E.ERROR_SPECS["model_unavailable"].retry_after_s == 5
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-13")
 def test_error_objects_carry_their_mapping():
     exc = E.UnsupportedFile("nope")
     assert exc.spec is E.ERROR_SPECS["unsupported_file"]
@@ -69,7 +69,7 @@ def test_error_objects_carry_their_mapping():
     assert E.spec_for(None) is E.ERROR_SPECS["internal"]
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-13")
 def test_classify_turns_any_exception_into_a_typed_error():
     assert isinstance(E.classify(RuntimeError("x")), E.InternalError)
     assert E.classify(RuntimeError("x")).code == "internal"
@@ -79,12 +79,12 @@ def test_classify_turns_any_exception_into_a_typed_error():
     assert E.classify(typed) is typed
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-28")
 def test_pipeline_stays_under_the_line_cap():
     assert len(PIPELINE.read_text(encoding="utf-8").splitlines()) <= 350
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-13")
 def test_pipeline_has_no_broad_except_outside_its_boundaries():
     """Only the job boundary in ``parse`` and the analytics sink may catch ``Exception``; the rest are typed."""
     modules = (PIPELINE, PIPELINE.with_name("stage_export.py"))
@@ -101,7 +101,7 @@ def test_pipeline_has_no_broad_except_outside_its_boundaries():
     assert sorted(broad) == ["_record", "parse"]
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-13")
 def test_storage_failure_is_a_typed_storage_error():
     from adapters.store.memory import MemoryArtifactStore
 
@@ -139,7 +139,7 @@ def test_inspect_reads_format_bank_and_header_without_model_calls():
     assert llm.calls == []
 
 
-@pytest.mark.req("REQ-15")
+@pytest.mark.req("REQ-13")
 def test_inspect_raises_typed_errors():
     svc, _, _ = no_model_service()
     with pytest.raises(E.EmptyFile):

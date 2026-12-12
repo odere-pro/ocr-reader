@@ -40,7 +40,7 @@ def test_hr_is_not_a_table():
     assert find_tables("Text\n\n---\n\nMore") == []
 
 
-@pytest.mark.req("REQ-02")
+@pytest.mark.req("REQ-05")
 def test_clean_markdown():
     assert clean_markdown("```markdown\n# Hi\n```") == "# Hi\n"
     assert clean_markdown("<think>hmm</think>\n# Hi") == "# Hi\n"
@@ -65,13 +65,13 @@ def test_html_table_with_colspan_and_mixed_pipe_table():
     assert pipe.rows == [["1", "2"]]
 
 
-@pytest.mark.req("REQ-02")
+@pytest.mark.req("REQ-05")
 def test_grounding_markup_removed():
     raw = "<|ref|>table<|/ref|><|det|>[[1, 2, 3, 4]]<|/det|>\n<table><tr><td>x</td></tr></table>"
     assert clean_markdown(raw) == "<table><tr><td>x</td></tr></table>\n"
 
 
-@pytest.mark.req("REQ-02")
+@pytest.mark.req("REQ-05")
 def test_prompt_profiles():
     from adapters.models.prompts import get_profile
 
@@ -82,7 +82,7 @@ def test_prompt_profiles():
         get_profile("qwen3.5", "glm-ocr")  # OCR-specialist prompts are gone (docs/adr/0001)
 
 
-@pytest.mark.req("REQ-02")
+@pytest.mark.req("REQ-05")
 def test_tab_separated_model_output_is_a_table():
     md = "Kontoutdrag\nDatum\tText\tBelopp\n2026-09-28\tICA\t-1,00\n2026-09-29\tLIDL\t-2,00\n\nslut"
     [t] = find_tables(md)
@@ -92,7 +92,7 @@ def test_tab_separated_model_output_is_a_table():
     assert find_tables("a\tb\nc\td\n") == []  # two lines are not a table
 
 
-@pytest.mark.req("REQ-02")
+@pytest.mark.req("REQ-05")
 def test_unescaped_pipe_in_description_is_rejoined():
     md = (
         "| Date | Description | Amount | Balance |\n|---|---|---|---|\n"
@@ -106,7 +106,7 @@ def test_unescaped_pipe_in_description_is_rejoined():
     assert "row 1" in table.repairs[0]
 
 
-@pytest.mark.req("REQ-02")
+@pytest.mark.req("REQ-05")
 def test_extra_cells_not_rejoined_when_outer_columns_untyped():
     md = "| Date | Description | Amount |\n|---|---|---|\n| 2026-09-01 | a | b | c |\n"
     [table] = find_tables(md)

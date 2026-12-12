@@ -105,7 +105,7 @@ def test_description_raw_keeps_inner_spaces_and_description_stays_normalised(tmp
     assert (coop.description_raw, coop.description) == ("COOP  KONSUM", "COOP KONSUM")
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-08")
 def test_every_amount_is_exact_with_two_decimals_or_more(tmp_path: Path):
     rows = _parse(SEB_ENGLISH, "e.csv", tmp_path).report.transactions
 
@@ -113,7 +113,7 @@ def test_every_amount_is_exact_with_two_decimals_or_more(tmp_path: Path):
     assert [str(t.balance) for t in rows] == ["1955.00", "1910.00"]
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-08")
 def test_a_currency_column_of_dates_is_the_value_date(tmp_path: Path):
     result = _parse(SEB_PLAIN, "p.csv", tmp_path)
     rows = result.report.transactions
@@ -122,7 +122,7 @@ def test_a_currency_column_of_dates_is_the_value_date(tmp_path: Path):
     assert {t.currency for t in rows} == {None}
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-13")
 def test_a_currency_that_is_no_code_is_a_parse_error(tmp_path: Path):
     data = b"Date;Description;Amount;Currency;Balance\n2026-01-02;ONE;-1.00;12X;9.00\n2026-01-03;TWO;-1.00;SEK;8.00\n"
 
@@ -132,7 +132,7 @@ def test_a_currency_that_is_no_code_is_a_parse_error(tmp_path: Path):
     assert result.metadata.quality.parse_errors == 1
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-08")
 def test_the_report_refuses_a_currency_that_is_no_code():
     with pytest.raises(ValueError, match="pattern"):
         StatementReport(currency="2026-03-14")
@@ -154,21 +154,21 @@ def test_bank_key_names_the_bank(data: bytes, name: str, key: str | None, tmp_pa
     assert _parse(data, name, tmp_path).report.bank.key == key
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-09")
 def test_a_header_many_banks_use_names_no_bank(tmp_path: Path):
     report = _parse(SEB_PLAIN, "p.csv", tmp_path).report
 
     assert (report.bank.name, report.bank.key, report.currency) == (None, None, None)
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-08")
 def test_a_compact_date_is_no_account(tmp_path: Path):
     data = b"20260102;1\n" + SEB_SWEDISH
 
     assert _parse(data, "s.csv", tmp_path).report.account.number is None
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-08")
 def test_a_row_dated_by_a_word_is_pending(tmp_path: Path):
     data = HANDELSBANKEN.replace(b";2026-03-21;Prel", b"Reserverat;2026-03-21;Prel")
 
@@ -186,21 +186,21 @@ def test_currency_code(cell: str, expected: tuple):
     assert currency_code(cell) == expected
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-09")
 def test_seb_account_is_the_bare_number_above_the_header(tmp_path: Path):
     data = b"Saldo\n00009990001;15432,50\n" + SEB_SWEDISH
 
     assert _parse(data, "s.csv", tmp_path).report.account.number == "00009990001"
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-09")
 def test_a_bare_number_names_no_account_of_another_bank(tmp_path: Path):
     data = b"00009990001;1\n" + HANDELSBANKEN.replace(b"Kontonummer;600012345678\n\n", b"")
 
     assert _parse(data, "h.csv", tmp_path).report.account.number is None
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-09")
 def test_every_registered_bank_has_its_own_key():
     keys = [r.key for r in TomlBankRegistry().rules()]
 
@@ -265,7 +265,7 @@ def test_the_cache_key_depends_on_the_schema_version(monkeypatch: pytest.MonkeyP
     assert report_module.SCHEMA_VERSION != "9.9"
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-08")
 def test_amounts_in_the_report_are_decimals(tmp_path: Path):
     rows = _parse(HANDELSBANKEN, "h.csv", tmp_path).report.transactions
 

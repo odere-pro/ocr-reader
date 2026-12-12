@@ -49,7 +49,7 @@ def kept_files(config: ReaderConfig) -> set[str]:
     return {str(p) for p in config.out_dir.glob("*/*")}
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_the_default_scope_deletes_events_only(client, config):
     runs, files = count(config, "runs"), kept_files(config)
     assert files
@@ -66,7 +66,7 @@ def test_the_default_scope_deletes_events_only(client, config):
     assert "logs.reset" in lines[0]
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_scope_all_deletes_the_history_and_never_the_job_files(client, config):
     files = kept_files(config)
     (config.recipes_dir / "x").mkdir(parents=True)
@@ -78,14 +78,14 @@ def test_scope_all_deletes_the_history_and_never_the_job_files(client, config):
     assert (config.recipes_dir / "x").is_dir()
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_parsing_goes_on_after_a_reset(client, config):
     client.delete("/v1/logs?confirm=reset&scope=all")
     res = client.post("/v1/statements/parse", files={"file": csv_file()})
     assert client.get(f"/v1/runs/{res.json()['run_id']}").status_code == 200
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("query", ["", "?confirm=yes", "?confirm=reset&scope=runs", "?confirm=RESET"])
 def test_a_request_that_is_not_clear_deletes_nothing(client, config, query):
     before = count(config, "runs"), (config.out_dir / "events.jsonl").read_text()
@@ -95,7 +95,7 @@ def test_a_request_that_is_not_clear_deletes_nothing(client, config, query):
     assert (count(config, "runs"), (config.out_dir / "events.jsonl").read_text()) == before
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("origin", ["https://evil.example", "null", "", "http://localhost.evil.example", "http://["])
 def test_a_page_from_elsewhere_is_refused(client, config, origin):
     res = client.delete("/v1/logs?confirm=reset&scope=all", headers={"Origin": origin})
@@ -103,20 +103,20 @@ def test_a_page_from_elsewhere_is_refused(client, config, origin):
     assert count(config, "runs") == 1
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("origin", ["http://localhost:8000", "http://127.0.0.1", "http://[::1]:8000"])
 def test_a_local_page_may_reset(client, origin):
     assert client.delete("/v1/logs?confirm=reset", headers={"Origin": origin}).status_code == 200
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("method", ["get", "post", "put"])
 def test_only_delete_resets(client, config, method):
     assert getattr(client, method)("/v1/logs?confirm=reset&scope=all").status_code == 405
     assert count(config, "runs") == 1
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_a_foreign_host_is_refused(client, config):
     assert client.delete("/v1/logs?confirm=reset", headers={"Host": "evil.example"}).status_code == 421
     assert count(config, "runs") == 1

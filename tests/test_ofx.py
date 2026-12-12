@@ -115,7 +115,7 @@ def test_currency_override_and_no_transactions() -> None:
     assert read_ofx(b"<OFX><CURDEF>SEK</CURDEF></OFX>") == [GRID_HEADER]
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-13")
 def test_malformed_input_never_raises() -> None:
     [header, row] = read_ofx(b"<OFX><STMTTRN><DTPOSTED>x<TRNAMT></STMTTRN></OFX>")
     assert header == GRID_HEADER

@@ -87,7 +87,7 @@ def test_preview_read_of_a_photo_does_not_decode_it(monkeypatch: pytest.MonkeyPa
     assert [(img.number, img.image_png) for img in read.images] == [(1, b"")]
 
 
-@pytest.mark.req("REQ-27")
+@pytest.mark.req("REQ-13")
 def test_preview_read_of_a_broken_image_is_still_unsupported():
     from domain.errors import UnsupportedFile
 

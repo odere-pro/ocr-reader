@@ -120,7 +120,7 @@ def test_the_registry_is_complete():
     assert all(i.question and i.reading for i in INSIGHTS)
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_the_dashboard_lists_them_by_group(db: Path):
     page = Dashboard(db).sql(None).decode()
     assert all(i.question in page for i in INSIGHTS)

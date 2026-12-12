@@ -60,7 +60,7 @@ def _closing_gate(result):
     return next(g for g in result.metadata.quality.gates if g.name == "opening_plus_sum_is_closing")
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 def test_mt940_wrong_closing_balance_fails_gate_and_reports_stated_closing() -> None:
     bad = MT940.replace(":62F:C240105SEK2800,00", ":62F:C240105SEK9999,00")
     result = _parse("swift.sta", bad.encode())
@@ -70,7 +70,7 @@ def test_mt940_wrong_closing_balance_fails_gate_and_reports_stated_closing() -> 
     assert result.metadata.status == "needs_review"
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 def test_mt940_stated_closing_balance_passes_gate() -> None:
     result = _parse("swift.sta", MT940.encode())
     assert result.report.closing_balance == 2800.00

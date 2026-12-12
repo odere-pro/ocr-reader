@@ -75,7 +75,7 @@ def test_an_a4_page_is_read_in_two_overlapping_bands_and_rows_align_across_them(
     assert "zoomed reading in 2 band(s)" in action.outcome
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_a_misread_description_is_never_a_plain_ok():
     """The measured case: one rendering reads the fictional "CIRKLE K", the other the real brand "CIRCLE K"."""
     for script in ([CIRCLE_MD, CIRKLE_MD], [CIRKLE_MD, CIRCLE_MD]):
@@ -125,7 +125,7 @@ def test_a_row_missing_from_the_zoomed_reading_fails():
     assert "row 3: not in the zoomed reading" in _gate(r).detail
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_no_zoomed_reading_fails_the_gate():
     ocr = FakeOCR([GOOD_MD, ModelCallFailed("timed out")])
     svc, _, _ = service(ocr)

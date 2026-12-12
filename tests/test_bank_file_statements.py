@@ -56,7 +56,7 @@ def _gate(result, name: str = "multi_account"):
     return next((g for g in result.metadata.quality.gates if g.name == name), None)
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("name", "data", "secrets"),
     [
@@ -80,7 +80,7 @@ def test_two_named_accounts_in_one_file_are_split(name: str, data: bytes, secret
     assert not any(s in result.metadata.model_dump_json() for s in secrets)
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("name", "data"),
     [
@@ -97,7 +97,7 @@ def test_two_currencies_of_one_account_are_split(name: str, data: bytes) -> None
     assert (result.report.currency, result.report.account.currency) == (None, None)
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 @pytest.mark.parametrize(
     ("name", "data"),
     [
@@ -111,7 +111,7 @@ def test_one_known_account_adds_no_gate(name: str, data: bytes) -> None:
     assert _gate(_parse(name, data)) is None
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 @pytest.mark.parametrize(
     ("name", "data", "opening", "closing"),
     [
@@ -131,7 +131,7 @@ def test_continuous_statements_of_one_account_verify(name: str, data: bytes, ope
     assert days == sorted(days)
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 def test_rows_newest_first_in_every_statement_verify() -> None:
     late = _camt("130.00", [("5.00", "CRDT", "2024-03-04"), ("30.00", "DBIT", "2024-03-03")], "105.00")
     early = _camt("100.00", [("20.00", "DBIT", "2024-03-02"), ("50.00", "CRDT", "2024-03-01")], "130.00")
@@ -140,7 +140,7 @@ def test_rows_newest_first_in_every_statement_verify() -> None:
     assert [t.booking_date.day for t in result.report.transactions] == [1, 2, 3, 4]
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 @pytest.mark.parametrize("order", [1, -1])
 def test_gap_between_statements_still_fails(order: int) -> None:
     gap = TWO.replace("130.00", "131.00").replace("105.00", "106.00")
@@ -149,7 +149,7 @@ def test_gap_between_statements_still_fails(order: int) -> None:
     assert result.metadata.status == "needs_review"
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 def test_errors_that_cancel_out_across_statements_still_fail() -> None:
     """Continuous balances, but each statement misses its own closing by the opposite amount."""
     one = ONE.replace('<Amt Ccy="SEK">50.00', '<Amt Ccy="SEK">55.00')
@@ -158,13 +158,13 @@ def test_errors_that_cancel_out_across_statements_still_fail() -> None:
     assert not _closing_gate(result).passed
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 def test_statements_without_a_known_account_are_not_joined() -> None:
     result = _parse("unknown.xml", camt_doc(*(s.replace(IBAN_A, "") for s in (ONE, TWO))))
     assert not _closing_gate(result).passed
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 def test_joined_rows_keep_their_source_numbers() -> None:
     document = FileReader().read((MT_ONE + MT_TWO).encode(), "a.sta").document
     assert [[(r[2], t.row_number(i)) for i, r in enumerate(t.rows)] for t in document.tables] == [
@@ -175,7 +175,7 @@ def test_joined_rows_keep_their_source_numbers() -> None:
     assert [p.number for p in newest_first.pages] == [2, 1]
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-10")
 def test_pages_carry_account_and_currency() -> None:
     reader = FileReader()
     pages = reader.read(camt_doc(ONE), "a.xml").document.pages
@@ -196,7 +196,7 @@ def test_ofx_currency_does_not_leak_into_the_next_statement() -> None:
     assert [r[4] for r in rows] == ["SEK", ""]
 
 
-@pytest.mark.req("REQ-03")
+@pytest.mark.req("REQ-11")
 def test_ofx_ledger_balance_is_never_a_verified_closing() -> None:
     """LEDGERBAL is the balance at download time with no opening beside it: it proves nothing about the rows."""
     result = _parse("a.ofx", _ofx(("STMTRS", "1", "SEK", "-1.00")))

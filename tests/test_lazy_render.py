@@ -38,7 +38,7 @@ def spy_service(ocr):  # type: ignore[no-untyped-def]
     return svc, reader
 
 
-@pytest.mark.req("REQ-26")
+@pytest.mark.req("REQ-04")
 def test_read_renders_no_pdf_page(digital_pdf, scanned_pdf):
     for pdf in (digital_pdf, scanned_pdf):
         read = FileReader(dpi=72).read(pdf.read_bytes(), "x.pdf")
@@ -46,7 +46,7 @@ def test_read_renders_no_pdf_page(digital_pdf, scanned_pdf):
         assert all(img.image_png == b"" for img in read.images)
 
 
-@pytest.mark.req("REQ-26")
+@pytest.mark.req("REQ-05")
 def test_render_page_without_dpi_matches_the_eager_render(scanned_pdf):
     data = scanned_pdf.read_bytes()
     reader = FileReader(dpi=72, max_side=500)
@@ -56,7 +56,7 @@ def test_render_page_without_dpi_matches_the_eager_render(scanned_pdf):
     assert page.image_png == eager.image_png
 
 
-@pytest.mark.req("REQ-26")
+@pytest.mark.req("REQ-04")
 def test_digital_pdf_with_good_tables_is_never_rasterised():
     ocr = FakeOCR([GOOD_MD])
     svc, reader = spy_service(ocr)
@@ -68,7 +68,7 @@ def test_digital_pdf_with_good_tables_is_never_rasterised():
     assert all(img.image_png == b"" for img in reader.images)
 
 
-@pytest.mark.req("REQ-26")
+@pytest.mark.req("REQ-05")
 def test_scanned_pdf_is_rendered_on_demand_and_dropped_after():
     ocr = FakeOCR([WRONG_MD, GOOD_MD])
     svc, reader = spy_service(ocr)
@@ -81,7 +81,7 @@ def test_scanned_pdf_is_rendered_on_demand_and_dropped_after():
     assert all(img.image_png == b"" for img in reader.images)
 
 
-@pytest.mark.req("REQ-26")
+@pytest.mark.req("REQ-05")
 def test_text_page_reread_renders_only_the_flagged_page():
     ocr = FakeOCR([GOOD_MD])
     svc, reader = spy_service(ocr)

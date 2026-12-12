@@ -259,7 +259,7 @@ def test_garbage_text_layer_is_not_sent_and_not_cross_checked():
     assert (r.metadata.models.tokens_in, r.metadata.models.tokens_out) == (10, 6)  # read + ocr_cross_read
 
 
-@pytest.mark.req("REQ-25")
+@pytest.mark.req("REQ-05")
 def test_digital_page_with_garbage_text_layer_is_read_by_the_model():
     ocr = RecordingOCR([GOOD_MD])
     svc, _, _ = service(ocr)
@@ -325,7 +325,7 @@ def test_page_problems_count_only_that_page():
 WRONG2_MD = GOOD_MD.replace("-109,00", "-191,00")  # a different misreading, still one break
 
 
-@pytest.mark.req("REQ-25")
+@pytest.mark.req("REQ-05")
 def test_repair_reread_gets_context_and_ignores_text_layer():
     ocr = RecordingOCR([WRONG_MD, GOOD_MD])
     svc, _, _ = service(ocr)
@@ -351,7 +351,7 @@ def test_text_page_repair_gets_context():
     assert r.report.transactions[2].amount == -109
 
 
-@pytest.mark.req("REQ-25")
+@pytest.mark.req("REQ-05")
 def test_repair_is_kept_only_if_the_page_strictly_improves():
     ocr = RecordingOCR([WRONG_MD, WRONG2_MD])
     svc, _, _ = service(ocr)

@@ -62,7 +62,7 @@ def _run(script: Path, port: int) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(args, input=b"\0\0\0\0", capture_output=True, env=env, timeout=30)  # noqa: S603
 
 
-@pytest.mark.req("REQ-19")
+@pytest.mark.req("REQ-24")
 def test_bytes_and_exit_code_go_through_and_only_the_metadata_is_sent(script: Path, posted) -> None:
     port, bodies = posted
     done = _run(script, port)

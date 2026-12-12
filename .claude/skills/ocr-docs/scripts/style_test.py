@@ -38,39 +38,39 @@ def _words(n: int) -> str:
     return " ".join(f"w{i}" for i in range(n))
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_long_sentence_is_flagged(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", f"{_words(30)}.\n")
     assert any("S1" in f and "30 words" in f for f in findings)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_short_sentence_is_not_flagged(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", f"{_words(20)}.\n")
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_long_list_item_is_flagged(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", f"- {_words(30)}.\n")
     assert any("S1" in f for f in findings)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_link_counts_as_its_text_and_code_as_one_word(tmp_path: Path) -> None:
     text = f"[{_words(3)}](https://example.com/{_words(40).replace(' ', '/')}) `a b c d e f g h` {_words(20)}.\n"
     _, findings = _lint(tmp_path, "a.md", text)
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_tables_code_and_headings_are_ignored(tmp_path: Path) -> None:
     text = f"# {_words(40)}\n\n| {_words(40)} |\n\n```\n{_words(40)}.\n{_words(40)}.\n```\n"
     _, findings = _lint(tmp_path, "a.md", text)
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_four_line_prose_block_is_flagged(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "one.\ntwo.\nthree.\nfour.\n")
     assert [f for f in findings if "S2" in f] == [
@@ -78,13 +78,13 @@ def test_four_line_prose_block_is_flagged(tmp_path: Path) -> None:
     ]
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_three_line_prose_block_is_fine(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "one.\ntwo.\nthree.\n")
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_agents_file_of_41_lines_is_flagged(tmp_path: Path) -> None:
     body = "".join(f"- item {i}\n" for i in range(41))
     _, findings = _lint(tmp_path, "AGENTS.md", body)
@@ -93,13 +93,13 @@ def test_agents_file_of_41_lines_is_flagged(tmp_path: Path) -> None:
     assert ok == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_stale_term_is_flagged_even_in_code(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "```\ntext_model = 1\n```\n")
     assert any("S8" in f and "text_model" in f for f in findings)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_planned_is_matched_as_a_word_only(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "This is planned.\n")
     assert any("planned" in f for f in findings)
@@ -107,19 +107,19 @@ def test_planned_is_matched_as_a_word_only(tmp_path: Path) -> None:
     assert ok == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_git_history_reference_is_exempt(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "Run `git show abc123:docs/experiments/x.md` to read it.\n")
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_allow_option_skips_a_term(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "Uses text_model.\n", "text_model")
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_off_directive_in_code_does_not_switch_a_rule_off(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "Write `<!-- style-lint: off S8 -->` first.\nUses text_model.\n")
     assert any("S8" in f for f in findings)
@@ -128,7 +128,7 @@ def test_off_directive_in_code_does_not_switch_a_rule_off(tmp_path: Path) -> Non
     assert any("S8" in f for f in findings)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_off_directive_switches_a_rule_off(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "<!-- style-lint: off S8 -->\nUses text_model.\n")
     assert findings == []
@@ -136,7 +136,7 @@ def test_off_directive_switches_a_rule_off(tmp_path: Path) -> None:
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_readme_needs_early_code_block(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "README.md", "# x\n\n- a\n")
     assert any("S4" in f for f in findings)
@@ -144,7 +144,7 @@ def test_readme_needs_early_code_block(tmp_path: Path) -> None:
     assert ok == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_frontmatter_lines_do_not_count_for_s4_or_s5(tmp_path: Path) -> None:
     front = "---\n" + "".join(f"k{i}: v\n" for i in range(30)) + "---\n"
     body = "# x\n\n" + "- a\n" * 30 + "```bash\nmake test\n```\n" + "- b\n" * 100
@@ -154,7 +154,7 @@ def test_frontmatter_lines_do_not_count_for_s4_or_s5(tmp_path: Path) -> None:
     assert any("S5" in f and "151 lines" in f for f in findings)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_main_prints_summary_and_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     good = tmp_path / "good.md"
     good.write_text("- fine\n", encoding="utf-8")
@@ -174,60 +174,60 @@ def _check(tmp_path: Path, text: str) -> list[str]:
     return docs_check.check_file(path)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_broken_link_is_flagged(tmp_path: Path) -> None:
     problems = _check(tmp_path, "[x](missing.md)\n")
     assert len(problems) == 1
     assert "D1" in problems[0]
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_good_links_pass(tmp_path: Path) -> None:
     (tmp_path / "other.md").write_text("x\n", encoding="utf-8")
     text = "[a](other.md#top) [b](https://example.com/x.md) [c](#here) [d](mailto:a@b.c)\n"
     assert _check(tmp_path, text) == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_unbalanced_fence_is_flagged(tmp_path: Path) -> None:
     problems = _check(tmp_path, "```bash\nmake test\n")
     assert any("D2" in p for p in problems)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_unknown_cli_command_is_flagged(tmp_path: Path) -> None:
     problems = _check(tmp_path, "```bash\nuv run ocr-reader nosuchcmd\n```\n")
     assert len(problems) == 1
     assert "D3" in problems[0]
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_known_cli_commands_pass(tmp_path: Path) -> None:
     lines = ["uv run ocr-reader parse x.pdf", "uv run ocr-reader recipes list  # comment", "$ uv run ocr-reader x.pdf"]
     text = "```bash\n" + "\n".join(lines) + "\n```\n"
     assert _check(tmp_path, text) == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_unknown_cli_subcommand_is_flagged(tmp_path: Path) -> None:
     problems = _check(tmp_path, "```bash\nuv run ocr-reader recipes nosuchsub\n```\n")
     assert any("D3" in p for p in problems)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_make_targets(tmp_path: Path) -> None:
     assert any("D3" in p for p in _check(tmp_path, "```bash\nmake nosuchtarget\n```\n"))
     assert _check(tmp_path, "```bash\nmake test\n```\n") == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_python_module_and_extra_checks(tmp_path: Path) -> None:
     assert _check(tmp_path, "```bash\nuv run python -m json.tool\nuv sync --extra api\n```\n") == []
     assert any("D3" in p for p in _check(tmp_path, "```bash\nuv run python -m no_such_mod_xyz\n```\n"))
     assert any("D3" in p for p in _check(tmp_path, "```bash\nuv sync --extra nosuchextra\n```\n"))
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_inline_repo_paths(tmp_path: Path) -> None:
     assert _check(tmp_path, "See `.claude/skills/ocr-docs/SKILL.md`, `pyproject.toml` and `tests/test_*.py`.\n") == []
     problems = _check(tmp_path, "See `src/nope/missing.py` and `docs/nope.md`.\n")
@@ -235,13 +235,13 @@ def test_inline_repo_paths(tmp_path: Path) -> None:
     assert all("D4" in p for p in problems)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_git_show_span_must_exist(tmp_path: Path) -> None:
     problems = _check(tmp_path, "`git show 0000000:nope.md`\n")
     assert any("D4" in p for p in problems)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_main_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "doc.md"
     path.write_text("[x](missing.md)\n", encoding="utf-8")
@@ -255,14 +255,14 @@ _ADR = (
 )
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_clean_adr_passes(tmp_path: Path) -> None:
     text = _ADR.format(body="- **One model:** we will use one model. See [ADR 0002](0002-x.md).")
     _, findings = _lint(tmp_path, "docs/adr/0001-t.md", text)
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize(
     ("body", "label"),
     [
@@ -277,14 +277,14 @@ def test_adr_project_specifics_are_flagged(tmp_path: Path, body: str, label: str
     assert any(f"ADR {label}" in f for f in findings), findings
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_adr_needs_nygard_headings(tmp_path: Path) -> None:
     text = "# ADR 0001: T\n\n## Goal\n\n- **A:** b.\n\n## Decisions\n\n- **B:** c.\n"
     _, findings = _lint(tmp_path, "docs/adr/0001-t.md", text)
     assert any("ADR headings" in f for f in findings), findings
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_adr_rule_skips_other_files(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "docs/adr/README.md", "# D\n\n- **Path:** `docs/adr/x.md`.\n")
     assert not any(" ADR " in f for f in findings)
@@ -293,13 +293,13 @@ def test_adr_rule_skips_other_files(tmp_path: Path) -> None:
 SKILL_OK = "---\nname: ocr-x\ndescription: 'Do x: y. Use when z.'\nargument-hint: '[FILE]'\n---\n# ocr-x\n"
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_skill_front_matter_passes(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "skills/ocr-x/SKILL.md", SKILL_OK)
     assert findings == []
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize("line", ["disable-model-invocation: true", "user-invocable: false"])
 def test_skill_that_turns_off_an_invocation_is_flagged(tmp_path: Path, line: str) -> None:
     text = SKILL_OK.replace("---\n# ocr-x", f"{line}\n---\n# ocr-x")
@@ -307,7 +307,7 @@ def test_skill_that_turns_off_an_invocation_is_flagged(tmp_path: Path, line: str
     assert any("auto- and user-invocable" in f for f in findings)
 
 
-@pytest.mark.req("REQ-28")
+@pytest.mark.req("REQ-31")
 def test_skill_needs_hint_trigger_and_folder_name(tmp_path: Path) -> None:
     text = "---\nname: other\ndescription: Does x.\n---\n# x\n"
     _, findings = _lint(tmp_path, "skills/ocr-x/SKILL.md", text)

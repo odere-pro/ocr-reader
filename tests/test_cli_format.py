@@ -155,7 +155,7 @@ def test_spinner_goes_to_stderr_only(tmp_path: Path, statement: Path, monkeypatc
     assert "…" not in out.getvalue()
 
 
-@pytest.mark.req("REQ-16")
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("name", [f"a{ESC}.csv", "a[red]b.csv"], ids=["escape", "markup"])
 def test_hostile_file_name_is_printed_as_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str):
     out, err = io.StringIO(), io.StringIO()
@@ -168,7 +168,7 @@ def test_hostile_file_name_is_printed_as_text(tmp_path: Path, monkeypatch: pytes
     assert name.replace("\x1b", "").replace("\x07", "") in out.getvalue()
 
 
-@pytest.mark.req("REQ-16")
+@pytest.mark.req("REQ-25")
 def test_document_text_cannot_drive_a_terminal():
     assert parsing.printable("a\x1b[2J\x9bb\x7f\r\tc\n") == "a[2Jb\tc\n"
 

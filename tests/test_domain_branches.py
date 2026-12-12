@@ -143,7 +143,7 @@ def test_alias_mapping_lone_value_date_becomes_booking_date_and_typos_match():
     assert alias_mapping(["Text", "Belopp"]) is None  # no date column
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_detect_bank_accepts_strong_evidence_and_keeps_account_details():
     text = "Handelsbanken\nBIC: HANDSESS\nKontonummer: 123 456 789\nValuta: sek\nClearingnummer: 6123"
     d = detect_bank(text, [], RULES)
@@ -156,7 +156,7 @@ def test_detect_bank_accepts_strong_evidence_and_keeps_account_details():
     assert d.candidates[0][2] == ["BIC HANDSESS", "name 'Handelsbanken' in header text", "clearing number 6123"]
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_detect_bank_printed_name_overrules_clearing_only_evidence():
     d = detect_bank("Norrsken Bank\nClearingnummer: 6123", [], RULES)
     assert d.info.name is None
@@ -166,7 +166,7 @@ def test_detect_bank_printed_name_overrules_clearing_only_evidence():
     assert d.candidates[0][0] == "Handelsbanken"
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_detect_bank_with_no_evidence():
     d = detect_bank("Kontoutdrag", [], RULES)
     assert d.candidates == []

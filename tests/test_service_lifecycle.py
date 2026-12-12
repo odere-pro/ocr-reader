@@ -39,7 +39,7 @@ def _db_closed(conn: sqlite3.Connection) -> bool:
 # ------------------------------------------------------------------ close + context manager
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_close_releases_http_pool_and_run_store(tmp_path):
     svc = build_service(_cfg(tmp_path))
     vision, runs = cast(Any, svc.ocr).provider, cast(Any, svc.recorder)
@@ -51,7 +51,7 @@ def test_close_releases_http_pool_and_run_store(tmp_path):
         svc.parse(req(*hb_csv()))
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_service_is_a_context_manager(tmp_path):
     with build_service(_cfg(tmp_path)) as svc:
         assert svc.parse(req(*hb_csv())).ok
@@ -59,7 +59,7 @@ def test_service_is_a_context_manager(tmp_path):
     assert _db_closed(runs._conn)
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_close_leaves_injected_adapters_alone(tmp_path):
     svc, store, _ = service()
     svc.close()  # nothing wired by build_service: nothing to close, no error
@@ -69,7 +69,7 @@ def test_close_leaves_injected_adapters_alone(tmp_path):
 # ------------------------------------------------------------------ one HTTP pool, per-request timeouts
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
     cfg = _cfg(tmp_path, model_timeout_s=120.0, text_timeout_s=45.0)
     seen: list[float | None] = []
@@ -96,7 +96,7 @@ def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
 # ------------------------------------------------------------------ cached default service
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_path, monkeypatch):
     built: list[Any] = []
     hooks: list[Any] = []
@@ -129,7 +129,7 @@ def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_
     assert ocr_reader._default_services == {}
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_parse_statement_records_interface_library(tmp_path):
     name, data = hb_csv()
     result = ocr_reader.parse_statement(data, filename=name, config=_cfg(tmp_path / "lib"))
@@ -139,7 +139,7 @@ def test_parse_statement_records_interface_library(tmp_path):
 # ------------------------------------------------------------------ use_cache (find_job)
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_use_cache_returns_stored_report_without_a_new_run():
     svc, store, events = service()
     first = svc.parse(req(*hb_csv()))
@@ -153,13 +153,13 @@ def test_use_cache_returns_stored_report_without_a_new_run():
     assert "job.cached" in events.names()
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_use_cache_does_not_change_the_job_id():
     svc, _, _ = service()
     assert svc.parse(req(*hb_csv())).job_id == svc.parse(req(*hb_csv(), use_cache=True)).job_id
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_use_cache_miss_and_failed_runs_parse_again():
     svc, store, _ = service()
     miss = svc.parse(req(*hb_csv(), use_cache=True))
@@ -172,7 +172,7 @@ def test_use_cache_miss_and_failed_runs_parse_again():
     assert len(store.runs) == 2
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_use_cache_with_fs_store(tmp_path):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)
@@ -182,7 +182,7 @@ def test_use_cache_with_fs_store(tmp_path):
     assert cached.artifacts["csv"] == first.artifacts["csv"]
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_stores_load_text():
     mem = MemoryArtifactStore()
     mem.save_text("job", "report.json", "{}")
@@ -193,7 +193,7 @@ def test_stores_load_text():
 # ------------------------------------------------------------------ atomic writes, same job layout
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_fs_store_writes_via_temp_file_and_replace(tmp_path, monkeypatch):
     calls: list[tuple[str, str]] = []
     real_replace = fs_module.os.replace
@@ -215,7 +215,7 @@ def test_fs_store_writes_via_temp_file_and_replace(tmp_path, monkeypatch):
     assert Path(store.save_bytes("job1", "raw/st.pdf", b"%PDF")) == tmp_path / "job1" / "raw" / "st.pdf"
 
 
-@pytest.mark.req("REQ-21")
+@pytest.mark.req("REQ-15")
 def test_fs_store_failed_write_keeps_old_file_and_no_temp(tmp_path, monkeypatch):
     store = FsArtifactStore(tmp_path)
     path = Path(store.save_text("job1", "report.json", "old"))

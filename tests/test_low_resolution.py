@@ -252,7 +252,7 @@ def _not_zoomed(r, ocr: FakeOCR) -> None:  # type: ignore[no-untyped-def]
     assert action.outcome.startswith("not read: input_quality fails anyway")
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_low_resolution_photo_needs_review_even_with_a_verified_balance_chain():
     """A balance chain checks money, not text; below 120 dpi the model misreads whatever two readings agree on
     (measured: 68 dpi photos, 100 dpi scans), so that text is never taken as verified."""
@@ -266,7 +266,7 @@ def test_low_resolution_photo_needs_review_even_with_a_verified_balance_chain():
     assert r.metadata.status == "needs_review"
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_low_resolution_photo_without_a_balance_chain_is_never_straight_through():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("p.jpg", corpus_file("photo_800px.jpg")[1]))
@@ -277,7 +277,7 @@ def test_low_resolution_photo_without_a_balance_chain_is_never_straight_through(
     assert any(x.startswith("input_quality:") for x in r.metadata.quality.review_reasons)
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_blurred_scan_without_a_balance_chain_needs_review():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_blur.pdf")[1]))
@@ -286,7 +286,7 @@ def test_blurred_scan_without_a_balance_chain_needs_review():
     assert not _gate(r, "input_quality").passed
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_blurred_scan_needs_review_even_with_a_verified_balance_chain():
     """Measured: both renderings of the blurred corpus scan read "CIRCLE K", so the second reading can't catch it."""
     ocr = FakeOCR([GOOD_MD])
@@ -320,7 +320,7 @@ def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_is
     assert r.metadata.status == "ok"
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_150_dpi_scan_needs_review_without_balance_verified_rows():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_150dpi.pdf")[1]))
@@ -328,7 +328,7 @@ def test_150_dpi_scan_needs_review_without_balance_verified_rows():
     assert r.metadata.status == "needs_review"
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 def test_150_dpi_scan_needs_review_without_a_zoomed_reading():
     svc, _, _ = service(FakeOCR([OPEN_MD, ModelCallFailed("timed out")]))
     r = svc.parse(req("s.pdf", corpus_file("scan_150dpi.pdf")[1]))
@@ -336,7 +336,7 @@ def test_150_dpi_scan_needs_review_without_a_zoomed_reading():
     assert r.metadata.status == "needs_review"
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-11")
 @pytest.mark.parametrize(("name", "why"), [("scan_lowcontrast.pdf", "low contrast"), ("scan_100dpi.pdf", "below 120")])
 def test_faint_or_100_dpi_scan_needs_review_even_when_everything_agrees(name: str, why: str):
     """Measured: both readings of the faint 150 dpi scan say "CIRCLE K"; 100 dpi scans misread Å/Ä. A zoomed
@@ -366,14 +366,14 @@ def tokens_in(data: bytes) -> int:
     return (w // 32) * (h // 32) + PROMPT_TOKENS
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-27")
 def test_pixel_budget_is_derived_from_num_ctx():
     assert pixel_budget(8192) // 1024 == 8192 - PROMPT_TOKENS - OUTPUT_RESERVE_TOKENS  # ≈ 4.6k visual tokens
     assert side_for_pixels((2100, 2970), pixel_budget(8192)) in range(2540, 2600)  # A4 long side
     assert pixel_budget(16384) > pixel_budget(8192)
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-27")
 def test_retry_render_of_the_300_dpi_scan_fits_the_context():
     data = corpus_file("scan_300dpi.pdf")[1]
     reader = FileReader(max_pixels=pixel_budget(8192))
@@ -385,7 +385,7 @@ def test_retry_render_of_the_300_dpi_scan_fits_the_context():
     assert tokens_in(normal.image_png) + OUTPUT_RESERVE_TOKENS <= 8192
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-27")
 def test_every_bitmap_is_capped_by_the_budget_whatever_the_aspect_or_dpi():
     budget = pixel_budget(4096)  # small budget: the images below stay small but still exceed it
     reader = FileReader(max_side=4000, max_pixels=budget)  # a max_side above the budget must not win
@@ -405,7 +405,7 @@ def reader_images(reader: FileReader, data: bytes) -> list[Image.Image]:
     return [Image.open(io.BytesIO(i.image_png)) for i in res.images]
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-27")
 def test_a_smaller_context_gives_a_smaller_bitmap():
     data = corpus_file("scan_300dpi.pdf")[1]
     small = FileReader(max_pixels=pixel_budget(4096)).render_page(data, "s.pdf", 1, dpi=300)
@@ -415,7 +415,7 @@ def test_a_smaller_context_gives_a_smaller_bitmap():
     assert side(small.image_png) < side(big.image_png)
 
 
-@pytest.mark.req("REQ-05")
+@pytest.mark.req("REQ-27")
 def test_wiring_passes_the_budget_from_num_ctx():
     from wiring import ReaderConfig, build_service
 

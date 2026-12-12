@@ -140,7 +140,7 @@ def test_a_slow_answer_in_pieces_is_read_whole(server: Server):
     assert result.markdown == "| a |\n"
 
 
-@pytest.mark.req("REQ-22")
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize("in_job", [True, False])
 def test_the_read_timeout_still_holds(server: Server, in_job: bool):
     start = time.monotonic()

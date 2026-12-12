@@ -72,7 +72,7 @@ def test_percentile():
     assert percentile([5.0], 0.95) == 5.0
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_dashboard_pages(seeded):
     d = Dashboard(seeded)
     html = d.overview().decode()
@@ -88,7 +88,7 @@ def test_dashboard_pages(seeded):
     assert json.loads(d.metrics())["jobs"] == 3
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
     d = Dashboard(seeded)
     ok = d.sql("SELECT filename FROM runs ORDER BY filename").decode()
@@ -102,7 +102,7 @@ def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
     assert "<script>" not in d.sql("SELECT '<script>alert(1)</script>' AS x").decode()
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_dashboard_server_loopback_only(seeded):
     with pytest.raises(ValueError, match="only binds to loopback"):
         serve(seeded, host="0.0.0.0", port=0)  # noqa: S104  # the test asserts this host is refused
@@ -121,7 +121,7 @@ def test_dashboard_server_loopback_only(seeded):
         server.shutdown()
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_dashboard_on_new_database(tmp_path):
     server = serve(tmp_path / "new.db", port=0)
     server.server_close()
@@ -472,7 +472,7 @@ def test_runs_db_redacts_filename_and_review_reasons(tmp_path):
         assert (IBAN in blob) is (not redact)
 
 
-@pytest.mark.req("REQ-24")
+@pytest.mark.req("REQ-26")
 def test_needs_review_run_moves_kpi_daily_and_dashboard_filter(seeded):
     with sqlite3.connect(seeded) as c:
         c.execute(

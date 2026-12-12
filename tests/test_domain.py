@@ -219,7 +219,7 @@ def _norm(header, rows, **kw):
     return normalise(apply_mapping([_table(header, rows)], m).rows, m, **kw)
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-11")
 def test_normalise_newest_first_statement():
     n = _norm(["Bokföringsdag", "Beskrivning", "Belopp", "Saldo"], STATEMENT, default_currency="SEK", account="123")
     assert n.info.source_order == "descending"
@@ -236,7 +236,7 @@ def test_normalise_newest_first_statement():
     assert n.info.date_formats["booking_date"] == "%y-%m-%d"
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-11")
 def test_balance_break_points_at_wrong_row():
     rows = [r[:] for r in STATEMENT]
     rows[2][2] = "-190,00"
@@ -313,7 +313,7 @@ def test_section_headings_are_skipped_not_errors():
 # ------------------------------------------------------------------ port
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-12")
 def test_report_round_trips_through_json():
     n = _norm(["Bokföringsdag", "Beskrivning", "Belopp", "Saldo"], STATEMENT, default_currency="SEK")
     report = StatementReport(transactions=n.transactions, currency=n.currency, opening_balance=n.opening_balance)
@@ -333,14 +333,14 @@ from domain.banks import detect_bank, header_text, iban_valid  # noqa: E402
 RULES = TomlBankRegistry().rules()
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_iban_checksum():
     assert iban_valid("SE45 5000 0000 0583 9825 7466")
     assert not iban_valid("SE45 5000 0000 0583 9825 7467")
     assert not iban_valid("SE00 TEST 0000 0123 4567 89")
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_bank_from_bic_iban_and_account_details():
     d = detect_bank(
         "SEB\nIBAN: SE45 5000 0000 0583 9825 7466\nBIC ESSESESS\nKonto: 5000-12 345 678\nValuta: SEK", [], RULES
@@ -354,7 +354,7 @@ def test_bank_from_bic_iban_and_account_details():
     assert d.account.currency == "SEK"
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_bank_from_clearing_number_alone_is_not_accepted():
     d = detect_bank("Kontoutdrag\nClearingnummer: 6123", [], RULES)
     assert d.info.name == "Handelsbanken"
@@ -362,7 +362,7 @@ def test_bank_from_clearing_number_alone_is_not_accepted():
     assert not d.accepted
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_bank_name_inside_transactions_is_ignored():
     md = "Kontoutdrag\n\n| Datum | Text |\n|---|---|\n| 2026-01-01 | KONTOAVGIFT HANDELSBANKEN |\n"
     assert "HANDELSBANKEN" not in header_text(md)
@@ -373,7 +373,7 @@ def test_bank_name_inside_transactions_is_ignored():
     assert d.info.evidence == ["name 'Swedbank' in header text"]
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_competing_evidence_lowers_acceptance():
     d = detect_bank("Swedbank och Nordea", [], RULES)
     assert not d.accepted
@@ -414,7 +414,7 @@ def test_known_export_headers():
     assert d.info.country == "LT"
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_transaction_lines_never_count_as_bank_evidence():
     layer = (
         "Kontoutdrag\nPeriod: 2026-09-28 – 2026-11-27\n"
@@ -449,7 +449,7 @@ def test_header_typos_from_ocr_still_map():
     assert alias_mapping(["Item", "2024", "Kvar"]) is None  # short or unrelated words are not "typos"
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-09")
 def test_printed_bank_name_overrules_column_evidence():
     hb = [["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]]
     d = detect_bank("Handels & Sparbanken\nFiktiv sparbank för testning\nKontoutdrag", hb, RULES)
@@ -472,7 +472,7 @@ def test_statement_period_parsing():
     assert statement_period("Period: 2026-11-27 – 2026-09-28") is None  # end before start
 
 
-@pytest.mark.req("REQ-08")
+@pytest.mark.req("REQ-11")
 def test_date_check_flags_what_the_balance_chain_cannot():
     header = ["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]
     rows = [

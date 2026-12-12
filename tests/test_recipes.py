@@ -199,7 +199,7 @@ def test_replay_reproduces_sample_and_catches_drift():
 # ------------------------------------------------------------------ gates
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-11")
 def test_row_counter_reads_transaction_lines_only():
     text = (
         "Kontoutdrag 2026-10-01 – 2026-10-31\nDatum Text Belopp\n2026-10-01 ICA -123,50 876,50\n"
@@ -208,7 +208,7 @@ def test_row_counter_reads_transaction_lines_only():
     assert count_transaction_lines(text) == 3
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-11")
 def test_row_counter_reads_a_reference_before_the_date():
     text = (
         "Trans referens Bokf dag Trans dag Text Belopp Saldo\n"
@@ -219,7 +219,7 @@ def test_row_counter_reads_a_reference_before_the_date():
     assert count_transaction_lines(text) == 2
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-11")
 def test_gates_pass_on_clean_data_and_name_every_failure():
     good = _run([table()], recipe()).normalised
     assert failures(evaluate(good, source_lines=3)) == []
@@ -232,7 +232,7 @@ def test_gates_pass_on_clean_data_and_name_every_failure():
     assert [f.split(":")[0] for f in failures(evaluate(bad))] == ["balance_chain"]
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-11")
 def test_opening_plus_sum_must_equal_printed_closing():
     rows = [["", "Ingående saldo", "", "1 000,00"], *ROWS, ["", "Utgående saldo", "", "1 800,00"]]
     ok = _run([table(rows=rows)], recipe()).normalised
@@ -246,7 +246,7 @@ def test_opening_plus_sum_must_equal_printed_closing():
     assert "printed closing 1900" in gate.detail
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-11")
 def test_wrong_date_fails_the_dates_gate():
     rows = [ROWS[0], ["2026-01-02", "LÖN", "1 000,00", "1 876,50"], ROWS[2]]
     n = _run([table(rows=rows)], recipe()).normalised
@@ -417,7 +417,7 @@ def test_held_out_format_drafts_once_then_runs_without_a_model():
     assert second.report.transactions == first.report.transactions
 
 
-@pytest.mark.req("REQ-07")
+@pytest.mark.req("REQ-16")
 def test_cli_recipes_test_and_list_pass_on_builtins(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 

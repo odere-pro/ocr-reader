@@ -38,7 +38,7 @@ def test_metadata_schema_is_stable():
     assert saved == now, SCHEMA_CHANGED.format("metadata")
 
 
-@pytest.mark.req("REQ-12")
+@pytest.mark.req("REQ-15")
 def test_public_api():
     import ocr_reader
 
