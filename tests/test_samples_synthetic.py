@@ -51,11 +51,13 @@ def rows_of(text: str) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(text)))
 
 
+@pytest.mark.req("REQ-29")
 @pytest.mark.parametrize("name", sorted(BUILT))
 def test_each_text_sample_is_what_the_generator_writes(name: str):
     assert (SAMPLES / name).read_bytes() == BUILT[name]
 
 
+@pytest.mark.req("REQ-29")
 def test_the_generator_reads_nothing_and_gives_the_same_twice():
     source = (SAMPLES / "generator.py").read_text()
     rows = source[source.index("def rows()") : source.index("def sv(")]
@@ -64,6 +66,7 @@ def test_the_generator_reads_nothing_and_gives_the_same_twice():
     assert "Random(SEED)" in rows
 
 
+@pytest.mark.req("REQ-29")
 def test_every_description_is_made_of_the_invented_words():
     words = {*GEN.SHOPS, *GEN.PLACES, *GEN.BILLS, *GEN.INCOME}
     for t in GEN.rows():
@@ -72,6 +75,7 @@ def test_every_description_is_made_of_the_invented_words():
         assert shop or person or t.text in words, t.text
 
 
+@pytest.mark.req("REQ-29")
 def test_no_sample_file_is_outside_the_proof():
     proven = set(BUILT) | {"formats/statement.xlsx", "formats/statement.ods", "formats/photo_page1.jpg"}
     proven |= {f"{folder}/{v}.pdf" for folder in ("bench", "statements") for v in DIGITAL}
@@ -94,6 +98,7 @@ BENCH = {f"bench/{v}.pdf": "bench/truth.standard.csv" for v in DIGITAL}
 FULL = {f"statements/{v}.pdf": "csv/sample.standard.csv" for v in DIGITAL}
 
 
+@pytest.mark.req("REQ-29")
 @pytest.mark.parametrize(("name", "truth"), [*SPREADSHEETS.items(), *BENCH.items(), *FULL.items()])
 def test_each_binary_sample_holds_exactly_the_generated_rows(service, name: str, truth: str):
     request = ParseRequest(
@@ -143,6 +148,7 @@ def embedded(path: Path) -> list[Image.Image]:
         return [Image.open(io.BytesIO(s.get_rawdata())).convert("L") for s in streams]
 
 
+@pytest.mark.req("REQ-29")
 @pytest.mark.parametrize("folder", ["bench", "statements"])
 @pytest.mark.parametrize("variant", SCANS)
 def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
@@ -153,6 +159,7 @@ def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
     assert worst_block(expected[0], scans[1]) > 4 * MAX_BLOCK  # the measure tells other rows apart
 
 
+@pytest.mark.req("REQ-29")
 def test_the_photo_is_a_picture_of_the_first_rows():
     """The same page as ``bench/classic.pdf``, turned and blurred, up to the last of its 20 rows. Above them only the
     period and the page number differ, because the photographed statement is shorter."""
@@ -170,6 +177,7 @@ def test_the_photo_is_a_picture_of_the_first_rows():
 OLD_WORDS = ("BOLÅN", "TECHNOVA", "SICKLA", "KISTA", "NACKA")
 
 
+@pytest.mark.req("REQ-29")
 def test_the_built_in_recipe_samples_hold_invented_words_only():
     for path in (ROOT / "src/adapters/recipes/builtin").glob("*/sample.json"):
         text = path.read_text(encoding="utf-8")

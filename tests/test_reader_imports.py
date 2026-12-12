@@ -22,6 +22,7 @@ def _loaded(code: str) -> set[str]:
     return set(json.loads(out.stdout.strip().splitlines()[-1]))
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize(
     "code",
     [
@@ -34,6 +35,7 @@ def test_import_loads_no_heavy_reader_library(code: str):
     assert _loaded(code) & set(HEAVY) == set()
 
 
+@pytest.mark.req("REQ-27")
 def test_cli_help_loads_no_heavy_reader_library():
     code = (
         "import contextlib, io, sys\n"
@@ -45,6 +47,7 @@ def test_cli_help_loads_no_heavy_reader_library():
     assert _loaded(code) & set(HEAVY) == set()
 
 
+@pytest.mark.req("REQ-27")
 def test_reading_still_loads_the_library_it_needs():
     png = "b'\\x89PNG\\r\\n\\x1a\\n' + bytes.fromhex(" + repr(_PNG_TAIL) + ")"
     code = f"from adapters.readers import FileReader\nassert FileReader().read({png}, 'a.png').pages == 1"

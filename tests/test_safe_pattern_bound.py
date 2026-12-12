@@ -92,6 +92,7 @@ class _Matcher:
         return bool(_WORD.match(before)) != bool(_WORD.match(after))
 
 
+@pytest.mark.req("REQ-25")
 def test_no_search_takes_more_steps_than_its_bound(monkeypatch):
     monkeypatch.setattr(safe_pattern, "MAX_MATCH_CHARS", CHARS)
     monkeypatch.setattr(safe_pattern, "STEP_BUDGET", 5_000)
@@ -116,6 +117,7 @@ def test_no_search_takes_more_steps_than_its_bound(monkeypatch):
         assert matcher.steps <= bound, f"{pattern!r} on {text!r}: {matcher.steps} steps, bound {bound}"
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", [r"(?:\w*x{13})+", r"\w{0,9}1{2}", r"\w+\W", r"a* {2}", r"[^b]{3,}-", r"\w*\w*X"])
 def test_the_bound_is_not_below_the_worst_text_of_a_known_pattern(monkeypatch, pattern):
     monkeypatch.setattr(safe_pattern, "MAX_MATCH_CHARS", CHARS)

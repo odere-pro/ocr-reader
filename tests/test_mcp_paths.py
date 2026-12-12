@@ -40,6 +40,7 @@ def server_for(svc: Probe, root: Path) -> Any:
     return create_server(as_service(svc), allowed_roots=[root], run_db=root.parent / "runs.db")
 
 
+@pytest.mark.req("REQ-18")
 @pytest.mark.parametrize("use_cache", [False, True])
 def test_parse_returns_artifact_names_and_no_host_path(svc: Probe, root: Path, use_cache: bool):
     server, path = server_for(svc, root), str(root / csv_name(root))
@@ -62,6 +63,7 @@ class BrokenStore(FsArtifactStore):
         return super().save_bytes(job_id, name, data)
 
 
+@pytest.mark.req("REQ-18")
 def test_storage_failure_names_no_host_path(svc: Probe, root: Path):
     store = BrokenStore(root.parent / "out")
     svc.store = store  # type: ignore[assignment]
@@ -72,6 +74,7 @@ def test_storage_failure_names_no_host_path(svc: Probe, root: Path):
     assert str(root.parent) not in result.model_dump_json()
 
 
+@pytest.mark.req("REQ-18")
 def test_document_error_keeps_its_message(svc: Probe, root: Path):
     (root / "x.bin").write_bytes(b"\x00\x01\x02" * 50)
     err = error_of(call(server_for(svc, root), "parse_statement", file_path=str(root / "x.bin")))
@@ -79,6 +82,7 @@ def test_document_error_keeps_its_message(svc: Probe, root: Path):
     assert "x.bin" in err["message"]
 
 
+@pytest.mark.req("REQ-18")
 def test_metadata_resources_name_no_host_path(svc: Probe, root: Path, monkeypatch: pytest.MonkeyPatch):
     secret = "/Users/someone/bin/ollama"
     environment = svc.environment
@@ -92,6 +96,7 @@ def test_metadata_resources_name_no_host_path(svc: Probe, root: Path, monkeypatc
         assert str(root.parent) not in json.dumps(meta)
 
 
+@pytest.mark.req("REQ-18")
 @pytest.mark.parametrize(
     "uri", ["banks", "recipes", "runs/recent", "runs/0123456789abcdef/metadata", "jobs/0123456789abcdef/metadata"]
 )
@@ -114,17 +119,20 @@ def test_a_resource_that_cannot_be_read_names_no_host_path(
     assert "/Users/someone/private" in caplog.text  # the detail stays in the local log
 
 
+@pytest.mark.req("REQ-18")
 @pytest.mark.parametrize("code", ["internal", "storage_error"])
 def test_internal_and_storage_messages_are_private(code: str):
     assert "/Users/someone" not in resources.public_error(code, "denied: '/Users/someone/out'")
 
 
+@pytest.mark.req("REQ-18")
 def test_untrusted_server_message_is_private():
     assert "/opt/x/ssh" not in resources.public_error("untrusted_server", "port 1 is served by '/opt/x/ssh'")
     assert resources.public_error("no_table_found", "no table") == "no table"
     assert resources.public_error("timeout", None) == "The run failed."
 
 
+@pytest.mark.req("REQ-18")
 def test_missing_environment_is_kept():
     assert resources.public_metadata({"environment": None, "error": None}) == {"environment": None, "error": None}
     assert resources.public_metadata(None) is None

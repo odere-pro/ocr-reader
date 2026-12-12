@@ -30,6 +30,7 @@ def _read(ocr: ReplayOCR, number: int, tag: str | None) -> str:
     return ocr.transcribe(_Img(number, tag), model="m").markdown  # type: ignore[arg-type]
 
 
+@pytest.mark.req("REQ-05")
 def test_tagged_readings_round_trip_through_cassette(tmp_path: Path) -> None:
     job = _job(
         tmp_path,
@@ -51,6 +52,7 @@ def test_tagged_readings_round_trip_through_cassette(tmp_path: Path) -> None:
     assert _read(ocr, 1, "band-1") == "band one"
 
 
+@pytest.mark.req("REQ-05")
 def test_old_cassette_and_unknown_tag_fall_back_to_page_reading(tmp_path: Path) -> None:
     ocr = ReplayOCR.from_job(_job(tmp_path, {"page-002.md": "only"}))
     assert _read(ocr, 2, None) == "only"
@@ -58,6 +60,7 @@ def test_old_cassette_and_unknown_tag_fall_back_to_page_reading(tmp_path: Path) 
     assert _read(ocr, 2, "native") == "only"
 
 
+@pytest.mark.req("REQ-05")
 def test_missing_page_raises(tmp_path: Path) -> None:
     ocr = ReplayOCR.from_job(_job(tmp_path, {"retry-003.md": "x"}))
     with pytest.raises(ModelCallFailed):

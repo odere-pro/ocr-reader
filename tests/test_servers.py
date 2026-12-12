@@ -62,6 +62,7 @@ def mode(path: Path) -> int:
     return stat.S_IMODE(path.stat().st_mode)
 
 
+@pytest.mark.req("REQ-21")
 def test_start_writes_private_pid_and_log_and_stop_is_graceful(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     srv = http_server("fake")
     assert start_one(srv, tmp_path, timeout=10)
@@ -81,6 +82,7 @@ def test_start_writes_private_pid_and_log_and_stop_is_graceful(tmp_path: Path, c
     assert not servers._port_open(srv.port)
 
 
+@pytest.mark.req("REQ-21")
 def test_stop_kills_a_server_that_ignores_sigterm(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     srv = http_server("stubborn", STUBBORN)
     assert start_one(srv, tmp_path, timeout=10)
@@ -89,6 +91,7 @@ def test_stop_kills_a_server_that_ignores_sigterm(tmp_path: Path, capsys: pytest
     assert servers._read_pid(tmp_path, "stubborn") is None
 
 
+@pytest.mark.req("REQ-21")
 def test_a_server_that_exits_at_once_reports_its_log(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     srv = Script("crash", free_port(), (), "import sys; print('boom: bad config'); sys.exit(3)")
     assert not start_one(srv, tmp_path, timeout=10)
@@ -98,6 +101,7 @@ def test_a_server_that_exits_at_once_reports_its_log(tmp_path: Path, capsys: pyt
     assert not (tmp_path / "run" / "crash.pid").exists()
 
 
+@pytest.mark.req("REQ-21")
 def test_a_taken_port_is_refused_and_its_holder_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -109,6 +113,7 @@ def test_a_taken_port_is_refused_and_its_holder_is_named(tmp_path: Path, capsys:
     assert "never stops a program that is not its own" in out
 
 
+@pytest.mark.req("REQ-21")
 def test_stale_or_bad_pid_file_reads_as_stopped(tmp_path: Path):
     run = tmp_path / "run"
     run.mkdir()
@@ -120,6 +125,7 @@ def test_stale_or_bad_pid_file_reads_as_stopped(tmp_path: Path):
     assert not (run / "junk.pid").exists()
 
 
+@pytest.mark.req("REQ-21")
 def test_dash_stops_gracefully_on_sigterm(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     port = free_port()
     dash = Server("dash", port, ("dash", "--db", "{out}/ocr-reader.db", "--port", str(port)))
@@ -129,6 +135,7 @@ def test_dash_stops_gracefully_on_sigterm(tmp_path: Path, capsys: pytest.Capture
     assert not servers._port_open(port)
 
 
+@pytest.mark.req("REQ-21")
 def test_no_default_port_belongs_to_budget_buddy():
     """A page Budget Buddy saved in the browser answers for its ports, whatever server runs there."""
     ports = {
@@ -142,6 +149,7 @@ def test_no_default_port_belongs_to_budget_buddy():
     assert ports["dash"] not in CONTAINER_PORTS.values()  # host and container dashboards run side by side
 
 
+@pytest.mark.req("REQ-21")
 def test_servers_bind_loopback_only():
     assert servers.HOST == "127.0.0.1"
     for srv in servers.SERVERS.values():
@@ -150,6 +158,7 @@ def test_servers_bind_loopback_only():
     assert set(servers.SERVERS) == {"api", "mcp", "dash"}
 
 
+@pytest.mark.req("REQ-21")
 def test_cli_status_and_unknown_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     off = {name: Script(name, free_port(), (), "") for name in ("api", "mcp", "dash")}
     monkeypatch.setattr(servers, "SERVERS", off)  # this computer may serve on the real ports
@@ -164,6 +173,7 @@ def test_cli_status_and_unknown_name(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert result.output.count("not running") == 3
 
 
+@pytest.mark.req("REQ-21")
 def test_cli_start_and_restart_report_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     crash = Script("api", free_port(), (), "import sys; sys.exit(1)")
     monkeypatch.setattr(servers, "SERVERS", {"api": crash})
@@ -183,6 +193,7 @@ def wait_closed(port: int) -> None:
     wait_until(lambda: not servers._port_open(port), 5)
 
 
+@pytest.mark.req("REQ-21")
 def test_restart_starts_a_server_that_ended_by_itself_and_keeps_its_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
@@ -206,6 +217,7 @@ def test_restart_starts_a_server_that_ended_by_itself_and_keeps_its_log(
     assert servers.state_of(srv, tmp_path)["state"] == "stopped"
 
 
+@pytest.mark.req("REQ-21")
 def test_stop_forgets_that_a_server_had_ended(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     (tmp_path / "run").mkdir()
     (tmp_path / "run" / "x.pid").write_text("999999")
@@ -215,6 +227,7 @@ def test_stop_forgets_that_a_server_had_ended(tmp_path: Path, capsys: pytest.Cap
     assert "had ended" not in capsys.readouterr().out
 
 
+@pytest.mark.req("REQ-21")
 def test_a_server_of_another_folder_is_named_and_taken_over_only_when_asked(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
@@ -235,6 +248,7 @@ def test_a_server_of_another_folder_is_named_and_taken_over_only_when_asked(
     stop_one(srv, tmp_path / "ours", grace=5)
 
 
+@pytest.mark.req("REQ-21")
 def test_another_holder_is_never_signalled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     sent: list[int] = []
     monkeypatch.setattr(port_owner.os, "kill", lambda pid, sig: sent.append(pid))
@@ -247,6 +261,7 @@ def test_another_holder_is_never_signalled(tmp_path: Path, monkeypatch: pytest.M
     assert sent == []
 
 
+@pytest.mark.req("REQ-21")
 def test_a_server_that_does_not_stop_is_not_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
@@ -264,6 +279,7 @@ def test_a_server_that_does_not_stop_is_not_killed(
         proc.wait()
 
 
+@pytest.mark.req("REQ-21")
 @pytest.mark.parametrize(
     ("command", "name", "expected"),
     [
@@ -280,6 +296,7 @@ def test_only_the_same_ocr_reader_server_counts_as_one(command: str, name: str, 
     assert port_owner._is_server(command, name) is expected
 
 
+@pytest.mark.req("REQ-21")
 def test_a_container_is_named_with_both_commands(monkeypatch: pytest.MonkeyPatch):
     answers = {"lsof": "p1\n", "ps": "/Applications/Docker.app/x/com.docker.backend services", "docker": "o-edge-1\n"}
     monkeypatch.setattr(port_owner, "_run", lambda *argv: answers[argv[0]])
@@ -293,12 +310,14 @@ def test_a_container_is_named_with_both_commands(monkeypatch: pytest.MonkeyPatch
     )  # fmt: skip
 
 
+@pytest.mark.req("REQ-21")
 def test_no_lookup_tool_is_an_unknown_holder(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(port_owner.shutil, "which", lambda name: "/nonexistent/tool")
     owner = port_owner.owner_of("api", 8000)
     assert (owner.kind, owner.text()) == (OTHER, "another process (unknown)")
 
 
+@pytest.mark.req("REQ-21")
 def test_status_as_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(servers, "SERVERS", {"api": Script("api", free_port(), (), "")})
     result = CliRunner().invoke(app, ["servers", "status", "--json", "--out", str(tmp_path)])

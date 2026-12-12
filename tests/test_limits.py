@@ -31,6 +31,7 @@ STRUCTURED = sorted(
 )
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.timing
 def test_cli_help_starts_within_budget() -> None:
     code = "import sys; sys.argv = ['ocr-reader', '--help']; from adapters.cli.app import main; main()"
@@ -41,10 +42,12 @@ def test_cli_help_starts_within_budget() -> None:
     assert elapsed < CLI_HELP_SECONDS, f"ocr-reader --help took {elapsed:.2f}s"
 
 
+@pytest.mark.req("REQ-27")
 def test_structured_corpus_is_listed() -> None:
     assert len(STRUCTURED) >= 10
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.timing
 @pytest.mark.parametrize("name", STRUCTURED)
 def test_structured_file_parses_with_no_model_within_budget(name: str) -> None:
@@ -76,6 +79,7 @@ print(json.dumps(rss / (1024 * 1024) if sys.platform == "darwin" else rss / 1024
 """
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.slow
 def test_peak_memory_stays_under_budget(tmp_path: Path) -> None:
     done = subprocess.run(  # noqa: S603
@@ -90,6 +94,7 @@ def test_peak_memory_stays_under_budget(tmp_path: Path) -> None:
     assert peak_mb < PEAK_RSS_MB, f"peak RSS {peak_mb:.0f} MB"
 
 
+@pytest.mark.req("REQ-27")
 def test_m1_budget_defaults() -> None:
     cfg = ReaderConfig()
     assert cfg.model == "qwen3.5:latest"
@@ -99,18 +104,21 @@ def test_m1_budget_defaults() -> None:
     assert cfg.model_timeout_s >= 2 * 300  # docs/limits.md: an M1 needs up to 300 s for a page, more under load
 
 
+@pytest.mark.req("REQ-27")
 def test_complexity_limit_is_enforced_by_ruff() -> None:
     lint = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["ruff"]["lint"]
     assert "C901" in lint["select"]
     assert lint["mccabe"]["max-complexity"] == 10
 
 
+@pytest.mark.req("REQ-27")
 def test_input_quality_floors() -> None:
     assert input_quality.LOW_DPI_FLOOR == 120
     assert input_quality.MIN_SHARPNESS == 0.3
     assert input_quality.MIN_CONTRAST == 140
 
 
+@pytest.mark.req("REQ-27")
 def test_default_model_hosts_are_loopback_only() -> None:
     hosts = ReaderConfig().allowed_model_hosts
     assert set(hosts) == {"127.0.0.1", "::1", "localhost"}

@@ -25,11 +25,13 @@ def client():
         yield c
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize("name", SHA256)
 def test_the_shipped_files_are_the_pinned_ones(name: str):
     assert hashlib.sha256((FOLDER / name).read_bytes()).hexdigest() == SHA256[name]
 
 
+@pytest.mark.req("REQ-17")
 def test_docs_loads_nothing_from_another_host(client: TestClient):
     page = client.get("/docs")
 
@@ -44,6 +46,7 @@ def test_docs_loads_nothing_from_another_host(client: TestClient):
     assert "default-src 'none'" in page.headers["Content-Security-Policy"]
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize(("name", "kind"), swagger.ASSETS.items())
 def test_docs_assets_are_served(client: TestClient, name: str, kind: str):
     asset = client.get(f"/docs/{name}")
@@ -51,6 +54,7 @@ def test_docs_assets_are_served(client: TestClient, name: str, kind: str):
     assert (asset.status_code, asset.headers["content-type"].split(";")[0]) == (200, kind)
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize("path", ["/docs/LICENSE", "/docs/__init__.py", "/docs/..%2fapp.py", "/redoc"])
 def test_nothing_else_is_served(client: TestClient, path: str):
     assert client.get(path).status_code == 404

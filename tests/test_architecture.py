@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 PKG = Path(__file__).resolve().parents[1] / "src"
 
 INFRASTRUCTURE = (
@@ -29,6 +31,7 @@ def imports(path: Path) -> list[str]:
     return out
 
 
+@pytest.mark.req("REQ-28")
 def test_core_does_not_import_adapters():
     bad = []
     for layer, forbidden in FORBIDDEN.items():
@@ -37,6 +40,7 @@ def test_core_does_not_import_adapters():
     assert bad == []
 
 
+@pytest.mark.req("REQ-28")
 def test_domain_does_no_io():
     bad = []
     for f in (PKG / "domain").rglob("*.py"):
@@ -53,6 +57,7 @@ def test_domain_does_no_io():
     assert bad == []
 
 
+@pytest.mark.req("REQ-28")
 def test_runtime_package_has_no_devtools():
     assert not (PKG / "devtools").exists(), "the wheel ships no benchmark or fixture tooling"
     assert not (PKG / "cli.py").exists(), "CLI lives in adapters/cli/"
@@ -94,6 +99,7 @@ def _cross_interface(path: Path, own: str, only_top_level: bool) -> list[str]:
     return bad
 
 
+@pytest.mark.req("REQ-28")
 def test_interface_adapters_do_not_import_each_other():
     """cli, api, mcp and worker are independent: no import among them at module level.
 
@@ -107,6 +113,7 @@ def test_interface_adapters_do_not_import_each_other():
     assert bad == []
 
 
+@pytest.mark.req("REQ-28")
 def test_only_cli_may_import_other_interfaces_and_only_lazily():
     """api, mcp and worker never import a sibling at all (lazy or not); cli may, inside function bodies only."""
     bad = []

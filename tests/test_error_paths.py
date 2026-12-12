@@ -22,6 +22,7 @@ class _FullDisk(MemoryRecipeStore):
         raise PermissionError(13, "Permission denied", HOST_PATH)
 
 
+@pytest.mark.req("REQ-13")
 def test_a_recipe_that_cannot_be_saved_leaves_no_host_path_in_the_metadata(tmp_path: Path):
     svc, _, events = service(recipes=_FullDisk())
     svc.store = FsArtifactStore(tmp_path)
@@ -35,6 +36,7 @@ def test_a_recipe_that_cannot_be_saved_leaves_no_host_path_in_the_metadata(tmp_p
     assert HOST_PATH in logged["error"]
 
 
+@pytest.mark.req("REQ-13")
 @pytest.mark.parametrize(
     ("error", "code", "text"),
     [
@@ -54,6 +56,7 @@ def test_every_error_code_is_stored_without_paths(error, code, text):
     assert (r.metadata.error_code, r.metadata.error) == (code, text)
 
 
+@pytest.mark.req("REQ-13")
 @pytest.mark.parametrize(
     "text",
     [
@@ -68,6 +71,7 @@ def test_text_that_is_no_host_path_is_kept(text):
     assert without_paths(text) == text
 
 
+@pytest.mark.req("REQ-13")
 @pytest.mark.parametrize(
     ("text", "safe"),
     [

@@ -38,6 +38,7 @@ def seeded(tmp_path):
     return db
 
 
+@pytest.mark.req("REQ-24")
 def test_runs_pages_events_and_kpis(seeded):
     with open_read_only(seeded) as c:
         assert c.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 3
@@ -58,17 +59,20 @@ def test_runs_pages_events_and_kpis(seeded):
         assert {"job_id", "run_id", "quality", "timings"} <= meta.keys()
 
 
+@pytest.mark.req("REQ-24")
 def test_read_only_connection_rejects_writes(seeded):
     with open_read_only(seeded) as c, pytest.raises(sqlite3.OperationalError):
         c.execute("DELETE FROM runs")
 
 
+@pytest.mark.req("REQ-24")
 def test_percentile():
     assert percentile([], 0.5) is None
     assert percentile([1, 2, 3, 4], 0.5) == 2.5
     assert percentile([5.0], 0.95) == 5.0
 
 
+@pytest.mark.req("REQ-24")
 def test_dashboard_pages(seeded):
     d = Dashboard(seeded)
     html = d.overview().decode()
@@ -84,6 +88,7 @@ def test_dashboard_pages(seeded):
     assert json.loads(d.metrics())["jobs"] == 3
 
 
+@pytest.mark.req("REQ-24")
 def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
     d = Dashboard(seeded)
     ok = d.sql("SELECT filename FROM runs ORDER BY filename").decode()
@@ -97,6 +102,7 @@ def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
     assert "<script>" not in d.sql("SELECT '<script>alert(1)</script>' AS x").decode()
 
 
+@pytest.mark.req("REQ-24")
 def test_dashboard_server_loopback_only(seeded):
     with pytest.raises(ValueError, match="only binds to loopback"):
         serve(seeded, host="0.0.0.0", port=0)  # noqa: S104  # the test asserts this host is refused
@@ -115,6 +121,7 @@ def test_dashboard_server_loopback_only(seeded):
         server.shutdown()
 
 
+@pytest.mark.req("REQ-24")
 def test_dashboard_on_new_database(tmp_path):
     server = serve(tmp_path / "new.db", port=0)
     server.server_close()
@@ -124,6 +131,7 @@ def test_dashboard_on_new_database(tmp_path):
 # ------------------------------------------------------------------ logs and stores
 
 
+@pytest.mark.req("REQ-24")
 def test_json_logging_and_sinks(tmp_path, caplog):
     log = tmp_path / "logs" / "ocr.jsonl"
     configure_json_logging(log)
@@ -151,6 +159,7 @@ def test_json_logging_and_sinks(tmp_path, caplog):
     assert json.loads((tmp_path / "events.jsonl").read_text())["event"] == "x"
 
 
+@pytest.mark.req("REQ-24")
 def test_fs_stores_are_private_and_safe(tmp_path):
     store = FsArtifactStore(tmp_path / "out")
     path = store.save_bytes("job1", "raw/../../etc/passwd", b"x")
@@ -165,6 +174,7 @@ def test_fs_stores_are_private_and_safe(tmp_path):
     assert safe_name("..") == "file"
 
 
+@pytest.mark.req("REQ-24")
 def test_recorder_failure_does_not_fail_job():
     class BadRecorder:
         def record_run(self, meta):
@@ -176,6 +186,7 @@ def test_recorder_failure_does_not_fail_job():
     assert svc.parse(ParseRequest(data=data, filename=name, options=ParseOptions())).ok
 
 
+@pytest.mark.req("REQ-24")
 def test_old_database_is_upgraded_in_place(tmp_path):
     db = tmp_path / "old.db"
     old = sqlite3.connect(db)
@@ -192,6 +203,7 @@ def test_old_database_is_upgraded_in_place(tmp_path):
         assert "data_verified_rate" in dict(c.execute("SELECT * FROM v_kpi").fetchone())
 
 
+@pytest.mark.req("REQ-24")
 def test_kpis_split_data_verified_and_bank_known(seeded):
     with open_read_only(seeded) as c:
         k = summary(c)
@@ -199,6 +211,7 @@ def test_kpis_split_data_verified_and_bank_known(seeded):
     assert k["bank_known_rate"] == pytest.approx(1 / 3, abs=1e-3)
 
 
+@pytest.mark.req("REQ-24")
 def test_connection_pragmas(tmp_path):
     store = SqliteRunStore(tmp_path / "p.db")
     try:
@@ -211,6 +224,7 @@ def test_connection_pragmas(tmp_path):
         store.close()
 
 
+@pytest.mark.req("REQ-24")
 def test_old_database_gains_token_trace_interface_columns(tmp_path):
     db = tmp_path / "old2.db"
     old = sqlite3.connect(db)
@@ -226,6 +240,7 @@ def test_old_database_gains_token_trace_interface_columns(tmp_path):
         assert info[col] == 0
 
 
+@pytest.mark.req("REQ-24")
 def test_record_run_stores_optional_metadata_with_defaults(tmp_path):
     store = SqliteRunStore(tmp_path / "m.db")
     base = {"job_id": "j", "created": "2026-01-01T00:00:00", "status": "ok",
@@ -249,6 +264,7 @@ IBAN = "SE4550000000058398257466"
 PAYEE = "ACME KONSULT AB"
 
 
+@pytest.mark.req("REQ-24")
 def test_json_log_lines_carry_run_id_and_trace_id(tmp_path, caplog):
     from adapters.telemetry.sinks import LoggingEventSink
 
@@ -268,6 +284,7 @@ def test_json_log_lines_carry_run_id_and_trace_id(tmp_path, caplog):
     assert lines[1]["trace_id"] is None
 
 
+@pytest.mark.req("REQ-24")
 def test_logs_redact_ibans_account_numbers_and_payees_by_default(tmp_path, caplog):
     from adapters.telemetry.sinks import LoggingEventSink
 
@@ -287,6 +304,7 @@ def test_logs_redact_ibans_account_numbers_and_payees_by_default(tmp_path, caplo
     assert PAYEE in (tmp_path / "raw.jsonl").read_text()
 
 
+@pytest.mark.req("REQ-24")
 def test_trace_filename_and_host_logging_fields_are_redacted(caplog):
     from adapters.telemetry.sinks import LoggingEventSink, redact_fields
 
@@ -300,6 +318,7 @@ def test_trace_filename_and_host_logging_fields_are_redacted(caplog):
     assert redact_fields(redact_fields(fields)) == redact_fields(fields)  # idempotent
 
 
+@pytest.mark.req("REQ-24")
 def test_runs_db_redacts_by_default_and_keeps_ids(tmp_path):
     def meta():
         return {"run_id": "abc1234567890def", "job_id": "j1", "created": "now", "status": "failed",
@@ -321,6 +340,7 @@ def test_runs_db_redacts_by_default_and_keeps_ids(tmp_path):
         assert (IBAN in blob or PAYEE in blob) is (not redact)
 
 
+@pytest.mark.req("REQ-24")
 def test_every_event_line_carries_the_request_trace_id(tmp_path):
     path = tmp_path / "events.jsonl"
     svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
@@ -336,6 +356,7 @@ def test_every_event_line_carries_the_request_trace_id(tmp_path):
     assert cached[0]["trace_id"] == "t2"
 
 
+@pytest.mark.req("REQ-24")
 def test_json_logging_goes_to_stdout(capsys):
     logger = logging.getLogger("ocr_reader")
     configure_json_logging()
@@ -357,6 +378,7 @@ def _lock_db(path):
     return other
 
 
+@pytest.mark.req("REQ-24")
 def test_async_store_emit_does_not_block_on_locked_db_and_flushes_on_close(tmp_path):
     import time
 
@@ -376,6 +398,7 @@ def test_async_store_emit_does_not_block_on_locked_db_and_flushes_on_close(tmp_p
         assert c.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 20
 
 
+@pytest.mark.req("REQ-24")
 def test_async_store_drops_and_counts_on_overflow(tmp_path):
     import time
 
@@ -394,6 +417,7 @@ def test_async_store_drops_and_counts_on_overflow(tmp_path):
         assert c.execute("SELECT COUNT(*) FROM events").fetchone()[0] < 10
 
 
+@pytest.mark.req("REQ-24")
 def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
     from adapters.telemetry.sqlite import AsyncRunStore
 
@@ -411,6 +435,7 @@ def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
         assert c.execute("SELECT COUNT(*) FROM events").fetchone()[0] > 0
 
 
+@pytest.mark.req("REQ-24")
 def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
     import time
 
@@ -433,6 +458,7 @@ def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
             assert run["run_id"] == res.metadata.run_id
 
 
+@pytest.mark.req("REQ-24")
 def test_runs_db_redacts_filename_and_review_reasons(tmp_path):
     meta = {"run_id": "abc1234567890def", "job_id": "j1", "created": "now", "status": "failed",
             "input": {"filename": f"{IBAN}.csv", "file_type": "csv", "size_bytes": 1},
@@ -446,6 +472,7 @@ def test_runs_db_redacts_filename_and_review_reasons(tmp_path):
         assert (IBAN in blob) is (not redact)
 
 
+@pytest.mark.req("REQ-24")
 def test_needs_review_run_moves_kpi_daily_and_dashboard_filter(seeded):
     with sqlite3.connect(seeded) as c:
         c.execute(

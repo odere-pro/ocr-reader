@@ -70,6 +70,7 @@ def ask(client: socket.socket, data: bytes = b"", **header: Any) -> dict[str, An
         return json.loads(stream.read(struct.unpack(">I", stream.read(4))[0]))
 
 
+@pytest.mark.req("REQ-19")
 def test_one_connection_is_served_and_then_the_process_ends(path: Path):
     worker = start("--listen", str(path))
 
@@ -84,6 +85,7 @@ def test_one_connection_is_served_and_then_the_process_ends(path: Path):
     assert err == b"ocr-reader worker: ready\n"
 
 
+@pytest.mark.req("REQ-19")
 def test_only_the_owner_and_the_group_may_connect_and_an_old_socket_is_replaced(path: Path):
     with socket.socket(socket.AF_UNIX) as old:
         old.bind(str(path))
@@ -98,6 +100,7 @@ def test_only_the_owner_and_the_group_may_connect_and_an_old_socket_is_replaced(
     assert mode == 0o660
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize("args", [("--listen",), ("--listen", "relative.sock"), ("--other", "/x"), ("x",)])
 def test_other_arguments_are_a_configuration_error(args: tuple[str, ...]):
     worker = start(*args)
@@ -107,6 +110,7 @@ def test_other_arguments_are_a_configuration_error(args: tuple[str, ...]):
     assert err == b"ocr-reader worker: stopped: ConfigurationError\n"
 
 
+@pytest.mark.req("REQ-19")
 def test_a_file_in_the_way_is_not_removed(path: Path):
     path.write_text("kept")
     worker = start("--listen", str(path))
@@ -116,6 +120,7 @@ def test_a_file_in_the_way_is_not_removed(path: Path):
     assert path.read_text() == "kept"
 
 
+@pytest.mark.req("REQ-19")
 def test_the_socket_worker_honours_the_csv_reply(path: Path):
     worker = start("--listen", str(path))
 

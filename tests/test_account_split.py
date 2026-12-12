@@ -45,6 +45,7 @@ def _is_merged(result) -> bool:
     )
 
 
+@pytest.mark.req("REQ-10")
 def test_schema_version_is_three() -> None:
     assert SCHEMA_VERSION == "3.0"
 
@@ -52,6 +53,7 @@ def test_schema_version_is_three() -> None:
 # ------------------------------------------------------------------ the report
 
 
+@pytest.mark.req("REQ-10")
 def test_the_report_holds_one_entry_per_account_in_file_order() -> None:
     report = _parse("two.xml", camt_doc(B_ONE, TWO)).report
 
@@ -66,6 +68,7 @@ def test_the_report_holds_one_entry_per_account_in_file_order() -> None:
     assert [str(report.period_start), str(report.period_end)] == ["2024-03-01", "2024-03-04"]
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("name", "data"), [("a.xml", camt_doc(ONE)), ("a.sta", MT_ONE.encode()), ("j.xml", camt_doc(ONE, TWO))]
 )
@@ -80,25 +83,30 @@ def test_an_ordinary_file_has_one_entry_equal_to_the_report(name: str, data: byt
     assert {t.account_index for t in result.report.transactions} == {0}
 
 
+@pytest.mark.req("REQ-10")
 def test_a_failed_file_has_no_account() -> None:
     assert _parse("x.sta", b":20:A\n:25:ACC\n").report.accounts == []
 
 
+@pytest.mark.req("REQ-10")
 def test_an_iban_and_a_number_go_to_their_own_fields() -> None:
     report = _parse("two.sta", (_sek(MT_ONE, IBAN_A) + _sek(MT_TWO, "3333444")).encode()).report
     assert [(a.account.iban, a.account.number) for a in report.accounts] == [(IBAN_A, None), (None, "3333444")]
 
 
+@pytest.mark.req("REQ-10")
 def test_an_ofx_number_is_the_account_id_alone() -> None:
     data = _ofx(("STMTRS", "1111222", "SEK", "-1.00"), ("STMTRS", "3333444", "SEK", "2.00"))
     assert [a.account.number for a in _parse("a.ofx", data).report.accounts] == ["1111222", "3333444"]
 
 
+@pytest.mark.req("REQ-10")
 def test_accounts_that_share_a_number_keep_their_whole_id() -> None:
     pages = [_page(n, f"1/7777777/{kind}", "SEK", own="7777777") for n, kind in ((1, "CHECKING"), (2, "SAVINGS"))]
     assert [g.account.number for g in account_groups(pages)] == ["1/7777777/CHECKING", "1/7777777/SAVINGS"]
 
 
+@pytest.mark.req("REQ-10")
 def test_interleaved_statements_of_one_account_join() -> None:
     result = _parse("aba.xml", camt_doc(ONE, B_ONE, TWO, THREE))
     assert result.metadata.status == "ok", result.metadata.quality.gates
@@ -109,6 +117,7 @@ def test_interleaved_statements_of_one_account_join() -> None:
     assert [t.booking_date.day for t in result.report.transactions] == [1, 2, 3, 4, 6, 1, 2]
 
 
+@pytest.mark.req("REQ-10")
 def test_interleaved_statements_newest_first_join() -> None:
     result = _parse("aba.xml", camt_doc(TWO, B_ONE, ONE))
     assert result.metadata.status == "ok", result.metadata.quality.gates
@@ -118,6 +127,7 @@ def test_interleaved_statements_newest_first_join() -> None:
 # ------------------------------------------------------------------ gates per account
 
 
+@pytest.mark.req("REQ-10")
 def test_gates_are_judged_per_account() -> None:
     result = _parse("two.xml", camt_doc(TWO, B_BROKEN))
     quality = result.metadata.quality
@@ -135,6 +145,7 @@ def test_gates_are_judged_per_account() -> None:
     assert (quality.data_verified, quality.straight_through) == (False, False)
 
 
+@pytest.mark.req("REQ-10")
 def test_file_counts_are_sums_and_no_pass_rate_is_claimed() -> None:
     quality = _parse("two.xml", camt_doc(ONE, B_ONE)).metadata.quality
     assert (quality.rows, quality.skipped_lines, quality.date_check.checked) == (4, 4, 4)
@@ -143,6 +154,7 @@ def test_file_counts_are_sums_and_no_pass_rate_is_claimed() -> None:
     assert {g.name: g.detail for g in quality.gates}["rows_found"] == "2 transaction(s)"
 
 
+@pytest.mark.req("REQ-10")
 def test_a_parse_error_of_one_account_leaves_the_other_verified() -> None:
     bad = B_ONE.replace(">50.00<", ">5x0.00<")
     quality = _parse("two.xml", camt_doc(ONE, bad)).metadata.quality
@@ -150,6 +162,7 @@ def test_a_parse_error_of_one_account_leaves_the_other_verified() -> None:
     assert (quality.parse_errors, quality.error_rate) == (1, 0.25)
 
 
+@pytest.mark.req("REQ-10")
 def test_a_statement_twice_in_one_account_still_fails() -> None:
     result = _parse("aab.xml", camt_doc(ONE, B_ONE, ONE))
     quality = result.metadata.quality
@@ -157,18 +170,21 @@ def test_a_statement_twice_in_one_account_still_fails() -> None:
     assert "statements_distinct" in _failed(quality.accounts[0].gates)
 
 
+@pytest.mark.req("REQ-10")
 def test_a_gap_between_statements_of_one_account_still_fails() -> None:
     gap = TWO.replace("130.00", "131.00").replace("105.00", "106.00")
     quality = _parse("gap.xml", camt_doc(ONE, B_ONE, gap)).metadata.quality
     assert [a.status for a in quality.accounts] == ["needs_review", "ok"]
 
 
+@pytest.mark.req("REQ-10")
 def test_one_statement_under_two_account_ids_fails() -> None:
     result = _parse("same.xml", camt_doc(ONE, B_ONE.replace("<IBAN>", "<IBAN> ")))
     assert [a.status for a in result.metadata.quality.accounts] == ["ok", "needs_review"]
     assert _failed(result.metadata.quality.gates) == ["statements_distinct"]
 
 
+@pytest.mark.req("REQ-10")
 def test_one_fee_that_two_accounts_pay_is_no_repeat() -> None:
     fee = RawRow({"booking_date": "2024-03-01"}, {}, text="2024-03-01 | Fee | -5.00", page=1, row=2)
     named = RawRow({"booking_date": "2024-03-01", "reference": "R1"}, {}, text="R1", page=1, row=2)
@@ -179,6 +195,7 @@ def test_one_fee_that_two_accounts_pay_is_no_repeat() -> None:
 # ------------------------------------------------------------------ ids
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("name", "parts", "joined"),
     [
@@ -199,6 +216,7 @@ def test_ids_are_unique_and_those_of_the_statement_in_its_own_file(name: str, pa
     assert len(set(both)) == len(both)
 
 
+@pytest.mark.req("REQ-10")
 def test_ofx_accounts_that_share_a_number_keep_their_own_ids() -> None:
     one = _ofx(("STMTRS", "7777777", "SEK", "-1.00")).decode()
     head, body = one.split("<STMTRS>")[0], "<STMTRS>" + one.split("<STMTRS>")[1].replace("</OFX>", "")
@@ -212,6 +230,7 @@ def test_ofx_accounts_that_share_a_number_keep_their_own_ids() -> None:
     assert len(set(both)) == 2
 
 
+@pytest.mark.req("REQ-10")
 def test_a_statement_without_a_currency_keeps_its_id_when_it_joins_an_account() -> None:
     rows = [("STMTRS", "1111111", "SEK", "-1.00"), ("STMTRS", "2222222", "EUR", "2.00"), ("STMTRS", "1111111", "", "3")]
     one = _ofx(*rows).decode()
@@ -225,6 +244,7 @@ def test_a_statement_without_a_currency_keeps_its_id_when_it_joins_an_account() 
     assert len(ids(blocks)) == 3
 
 
+@pytest.mark.req("REQ-10")
 def test_the_quality_of_an_account_quotes_no_document_text() -> None:
     bad = MT_TWO.replace("ACC", "OTHER").replace(":61:240103", f":61:{IBAN_B}").replace(":86:B", f":86:B\n:61{IBAN_B}")
     quality = _parse("a.sta", (MT_ONE + bad).encode()).metadata.quality
@@ -245,6 +265,7 @@ A_SEK, A_EUR, A_NONE = ("STMTRS", "1", "SEK", "-1.00"), ("STMTRS", "1", "EUR", "
 B_SEK = ("STMTRS", "2", "SEK", "2.00")
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("name", "data"),
     [
@@ -263,12 +284,14 @@ def test_a_doubtful_file_stays_one_report_that_needs_review(name: str, data: byt
     assert result.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-10")
 def test_a_page_without_a_currency_joins_its_accounts_only_one() -> None:
     data = _ofx(("STMTRS", "1", "SEK", "-1.00"), ("STMTRS", "2", "EUR", "2.00"), ("STMTRS", "1", "", "3.00"))
     report = _parse("a.ofx", data).report
     assert [(a.account.number, a.currency, a.rows) for a in report.accounts] == [("1", "SEK", 2), ("2", "EUR", 1)]
 
 
+@pytest.mark.req("REQ-10")
 def test_an_empty_statement_makes_no_account() -> None:
     empty = ":20:E\n:25:EMPTY\n:60F:C240101EUR1,00\n:62F:C240102EUR1,00\n"
     result = _parse("e.sta", (MT_ONE + empty + MT_TWO.replace("ACC", "OTHER")).encode())
@@ -276,6 +299,7 @@ def test_an_empty_statement_makes_no_account() -> None:
     assert [a.account.number for a in result.report.accounts] == ["ACC", "OTHER"]
 
 
+@pytest.mark.req("REQ-10")
 def test_an_empty_statement_whose_balance_moved_is_never_dropped() -> None:
     moved = ":20:E\n:25:EMPTY\n:60F:C240101EUR1,00\n:62F:C240102EUR2,00\n"
     result = _parse("e.sta", (MT_ONE + moved + MT_TWO.replace("ACC", "OTHER")).encode())
@@ -283,6 +307,7 @@ def test_an_empty_statement_whose_balance_moved_is_never_dropped() -> None:
     assert _is_merged(result)
 
 
+@pytest.mark.req("REQ-10")
 def test_pending_entries_are_counted_for_their_account() -> None:
     pending = B_ONE.replace("<Sts>BOOK", "<Sts>PDNG", 1).replace("130.00", "80.00")
     report = _parse("p.xml", camt_doc(ONE, pending)).report
@@ -290,6 +315,7 @@ def test_pending_entries_are_counted_for_their_account() -> None:
     assert report.pending_rows == 1
 
 
+@pytest.mark.req("REQ-10")
 def test_a_bic_before_the_slash_is_no_part_of_the_account() -> None:
     text = MT_ONE.replace("ACC", "DEUTDEFF/1111222") + MT_TWO.replace("ACC", "1111222")
     result = _parse("a.sta", text.encode())
@@ -297,11 +323,13 @@ def test_a_bic_before_the_slash_is_no_part_of_the_account() -> None:
     assert [(a.account.number, a.rows) for a in result.report.accounts] == [("1111222", 2)]
 
 
+@pytest.mark.req("REQ-10")
 def test_a_prefix_that_is_no_bic_stays_part_of_the_account() -> None:
     page = FileReader().read(MT_ONE.replace("ACC", "50070010/1111222").encode(), "a.sta").document.pages[0]
     assert (page.account, page.bic) == ("50070010/1111222", None)
 
 
+@pytest.mark.req("REQ-10")
 def test_one_number_at_two_banks_is_a_doubt() -> None:
     text = MT_ONE.replace("ACC", "DEUTDEFF/1111222") + MT_TWO.replace("ACC", "SWEDSESS/1111222")
     result = _parse("a.sta", text.encode())
@@ -309,6 +337,7 @@ def test_one_number_at_two_banks_is_a_doubt() -> None:
     assert result.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("a", "b", "is_doubt"),
     [
@@ -325,6 +354,7 @@ def test_two_numbers_of_which_one_ends_the_other_may_be_one_account(a: str, b: s
     assert (account_groups([_page(1, a, "SEK"), _page(2, b, "SEK")]) == []) is is_doubt
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize("written", ["/", "BANKBIC/", "SWEDSESS/", "SWEDSESS/ -", "---", ""])
 def test_an_account_without_a_letter_or_digit_is_unknown(written: str) -> None:
     text = MT_ONE.replace("ACC", written)
@@ -332,6 +362,7 @@ def test_an_account_without_a_letter_or_digit_is_unknown(written: str) -> None:
     assert _is_merged(_parse("a.sta", (text + MT_TWO.replace("ACC", "1111222")).encode()))
 
 
+@pytest.mark.req("REQ-10")
 def test_an_empty_account_of_another_format_is_unknown() -> None:
     camt = camt_doc(ONE.replace(f"<IBAN>{IBAN_A}</IBAN>", "<Othr><Id>--</Id></Othr>"))
     data = _ofx(("STMTRS", "-", "SEK", "-1.00"))  # it has a BANKID
@@ -344,12 +375,14 @@ def _page(number: int, account: str | None, currency: str | None, own: str | Non
     return DocPage(number, "sheet", tables=[table], account=account, currency=currency, account_number=own)
 
 
+@pytest.mark.req("REQ-10")
 def test_a_file_with_more_accounts_than_the_limit_is_not_split() -> None:
     pages = [_page(n, f"ACCOUNT{n:05d}", "SEK") for n in range(MAX_ACCOUNTS + 1)]
     assert len(account_groups(pages[:-1])) == MAX_ACCOUNTS
     assert account_groups(pages) == []
 
 
+@pytest.mark.req("REQ-10")
 def test_pages_that_name_nothing_are_never_split() -> None:
     assert account_groups([_page(1, None, None), _page(2, None, None)]) == []
     assert account_groups([_page(1, None, "SEK"), _page(2, None, "EUR")]) == []
@@ -366,6 +399,7 @@ def _stored(**options):
     return svc, store, events, svc.parse(req("two.xml", TWO_IBANS, **options))
 
 
+@pytest.mark.req("REQ-10")
 def test_every_csv_names_the_rows_own_account() -> None:
     _, store, _, result = _stored(wide=True)
     for text in (result.csv, store.files[f"{result.job_id}/parsed_wide.csv"].decode()):
@@ -373,6 +407,7 @@ def test_every_csv_names_the_rows_own_account() -> None:
         assert [r["account"] for r in rows] == [IBAN_A, IBAN_A, IBAN_B, IBAN_B]
 
 
+@pytest.mark.req("REQ-10")
 def test_a_dialect_without_an_account_column_gets_one_file_per_account() -> None:
     options = {"dialects": ["handelsbanken"]}
     svc, store, events, result = _stored(**options)
@@ -385,6 +420,7 @@ def test_a_dialect_without_an_account_column_gets_one_file_per_account() -> None
     assert hit.report == result.report
 
 
+@pytest.mark.req("REQ-10")
 def test_stored_rows_keep_their_account_index() -> None:
     svc, _, _, result = _stored()
     page = svc.get_job_rows(result.job_id)
@@ -392,6 +428,7 @@ def test_stored_rows_keep_their_account_index() -> None:
     assert [t.account_index for t in page.items] == [0, 0, 1, 1]
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize("second", [TWO.replace(IBAN_A, IBAN_B), B_BROKEN])
 def test_no_account_number_is_in_a_run_record(second: str) -> None:
     meta = _parse("two.xml", camt_doc(ONE, second)).metadata
@@ -402,6 +439,7 @@ def test_no_account_number_is_in_a_run_record(second: str) -> None:
         assert IBAN_B[4:] not in text
 
 
+@pytest.mark.req("REQ-10")
 @pytest.mark.parametrize("as_rows", [False, True])
 def test_the_rows_of_a_split_file_validate_per_account(as_rows: bool) -> None:
     from application.validate_accounts import transactions_csv
@@ -412,6 +450,7 @@ def test_the_rows_of_a_split_file_validate_per_account(as_rows: bool) -> None:
     assert (quality.rows, quality.data_verified) == (4, True)
 
 
+@pytest.mark.req("REQ-10")
 def test_rows_with_one_account_validate_as_before() -> None:
     from application.validate_accounts import transactions_csv
     from domain.export import standard_csv

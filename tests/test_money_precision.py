@@ -29,6 +29,7 @@ def _norm(rows, **hints):
     return normalise(apply_mapping([SourceTable(page=1, index=1, header=HEADER, rows=rows)], m).rows, m)
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(
     ("raw", "stored"),
     [("12.5", "12.50"), ("1.005", "1.005"), ("1.000", "1.00"), ("-7", "-7.00"), ("1.23450", "1.2345"),
@@ -38,6 +39,7 @@ def test_money_keeps_two_or_more_real_decimals(raw, stored):
     assert str(money(Decimal(raw))) == stored
 
 
+@pytest.mark.req("REQ-08")
 def test_stored_amounts_keep_three_decimals_and_balance_checks_hold_on_them():
     n = _norm(ROWS, decimal_mark=".")
     stored = [(str(t.amount), str(t.balance)) for t in n.transactions]
@@ -49,6 +51,7 @@ def test_stored_amounts_keep_three_decimals_and_balance_checks_hold_on_them():
     assert (n.balance_check.breaks, str(n.opening_balance)) == (0, "100.00")
 
 
+@pytest.mark.req("REQ-08")
 def test_csv_samples_and_repair_context_show_the_stored_digits():
     n = _norm(ROWS, decimal_mark=".")
     report = StatementReport(transactions=n.transactions)
@@ -61,11 +64,13 @@ def test_csv_samples_and_repair_context_show_the_stored_digits():
     assert repair_context(n, 3).expected_opening_balance == "98.995"
 
 
+@pytest.mark.req("REQ-08")
 def test_transaction_id_is_keyed_on_two_decimals():
     ids = {_norm([["2026-10-01", "A", raw, ""]]).transactions[0].transaction_id for raw in ("5", "5.0", "5.00")}
     assert len(ids) == 1
 
 
+@pytest.mark.req("REQ-08")
 def test_camt_three_decimal_amounts_are_not_thousands():
     data = _doc(
         _bal("OPBD", "100.000", "CRDT")
@@ -79,11 +84,13 @@ def test_camt_three_decimal_amounts_are_not_thousands():
     assert result.metadata.normalisation.decimal_mark == "."
 
 
+@pytest.mark.req("REQ-08")
 def test_ofx_three_decimal_amounts_are_not_thousands():
     txns = [("20260901", "", "-1.005", "F1", "Coffee", ""), ("20260902", "", "12.500", "F2", "Refund", "")]
     assert [str(t.amount) for t in _parse("export.ofx", build_sgml(txns)).report.transactions] == ["-1.005", "12.50"]
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(
     ("kind", "amount"), [("camt053", "1.005"), ("ofx", "1.005"), ("mt940", "1.005"), ("csv", "1005.00")]
 )
@@ -97,6 +104,7 @@ def test_only_bank_file_recipes_override_the_decimal_mark(kind, amount):
     assert str(run.normalised.transactions[0].amount) == amount
 
 
+@pytest.mark.req("REQ-08")
 def test_an_amount_longer_than_the_digit_limit_is_unreadable():
     assert parse_amount("9" * MAX_AMOUNT_DIGITS) == Decimal("9" * MAX_AMOUNT_DIGITS)
     assert parse_amount("9" * (MAX_AMOUNT_DIGITS + 1)) is None

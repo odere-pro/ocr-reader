@@ -57,11 +57,13 @@ def parse(out: Path, *args: object) -> tuple[int, str]:
     return run("parse", FILE, "-o", out, "--no-agents", "--no-learn", *args)
 
 
+@pytest.mark.req("REQ-26")
 def test_parse_sends_nothing_unless_asked(api: Api, tmp_path: Path):
     assert parse(tmp_path)[0] == 0
     assert api.bodies == []
 
 
+@pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("how", ["option", "environment"])
 def test_parse_shares_its_run_without_content(how: str, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     if how == "environment":
@@ -78,6 +80,7 @@ def test_parse_shares_its_run_without_content(how: str, api: Api, tmp_path: Path
     assert meta.input.sha256 == meta.idempotency_key == ""  # a hash still names its file
 
 
+@pytest.mark.req("REQ-26")
 def test_a_server_that_is_down_never_fails_the_parse(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("OCR_READER_API_PORT", "1")
     code, output = parse(tmp_path, "--share-run")
@@ -86,6 +89,7 @@ def test_a_server_that_is_down_never_fails_the_parse(tmp_path: Path, monkeypatch
     assert "not shared" in output
 
 
+@pytest.mark.req("REQ-26")
 def test_a_port_that_is_no_number_never_fails_the_parse(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("OCR_READER_API_PORT", "8000@example.com")
     code, output = parse(tmp_path, "--share-run")
@@ -94,6 +98,7 @@ def test_a_port_that_is_no_number_never_fails_the_parse(tmp_path: Path, monkeypa
     assert "not shared" in output
 
 
+@pytest.mark.req("REQ-26")
 def test_share_runs_sends_the_earlier_runs_once(api: Api, tmp_path: Path):
     parse(tmp_path)
     first, second = run("share-runs", "-o", tmp_path), run("share-runs", "-o", tmp_path)
@@ -102,6 +107,7 @@ def test_share_runs_sends_the_earlier_runs_once(api: Api, tmp_path: Path):
     assert second == (0, "0 run(s) shared, 1 known already\n")
 
 
+@pytest.mark.req("REQ-26")
 def test_share_runs_fails_when_the_server_refuses(api: Api, tmp_path: Path):
     parse(tmp_path)
     api.answer = 400
@@ -111,6 +117,7 @@ def test_share_runs_fails_when_the_server_refuses(api: Api, tmp_path: Path):
     assert "not shared" in output
 
 
+@pytest.mark.req("REQ-26")
 def test_share_runs_skips_broken_lines(api: Api, tmp_path: Path):
     parse(tmp_path)
     with (tmp_path / "runs.jsonl").open("a") as f:
@@ -121,5 +128,6 @@ def test_share_runs_skips_broken_lines(api: Api, tmp_path: Path):
     assert "3 line(s) not readable" in output
 
 
+@pytest.mark.req("REQ-26")
 def test_share_runs_without_a_run_log(tmp_path: Path):
     assert run("share-runs", "-o", tmp_path)[0] == 1

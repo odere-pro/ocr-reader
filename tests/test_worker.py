@@ -55,6 +55,7 @@ def run_worker(stdin: bytes, *, env: dict[str, str] | None = None, code: str | N
 # --------------------------------------------------------------------------- frames
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize(
     "raw",
     [
@@ -83,6 +84,7 @@ def test_a_bad_frame_is_refused_without_quoting_it(raw: bytes):
     assert "passwd" not in str(caught.value)
 
 
+@pytest.mark.req("REQ-19")
 def test_an_oversized_file_is_refused_before_it_is_read():
     stream = io.BytesIO(frame(size=10**12))
 
@@ -90,10 +92,12 @@ def test_an_oversized_file_is_refused_before_it_is_read():
         read_request(stream, max_bytes=10)
 
 
+@pytest.mark.req("REQ-19")
 def test_the_end_of_the_stream_is_no_error():
     assert read_request(io.BytesIO(b""), max_bytes=10) is None
 
 
+@pytest.mark.req("REQ-19")
 def test_a_response_over_the_cap_is_refused(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("adapters.worker.frames.MAX_RESPONSE_BYTES", 10)
 
@@ -108,6 +112,7 @@ def volatile_free(reply: dict[str, Any]) -> tuple[Any, ...]:
     return reply["report"], reply["csv"], reply["metadata"]["status"], reply["metadata"]["quality"]
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize("name", MODEL_FREE)
 def test_the_worker_reads_a_file_as_the_library_does(name: str, tmp_path: Path):
     data = (CORPUS / name).read_bytes()
@@ -130,6 +135,7 @@ def test_the_worker_reads_a_file_as_the_library_does(name: str, tmp_path: Path):
     )
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize(
     ("name", "code"),
     [("scan_150dpi.png", "model_unavailable"), ("protected.pdf", "encrypted_file")],
@@ -146,6 +152,7 @@ def test_a_file_the_worker_cannot_read_fails_with_its_code_and_the_worker_goes_o
     assert (good["ok"], good["id"], hello["ok"]) == (True, "j2", True)
 
 
+@pytest.mark.req("REQ-19")
 def test_an_empty_file_and_a_crash_are_error_replies_without_document_text():
     class Crash:
         def parse(self, request: ParseRequest):
@@ -160,6 +167,7 @@ def test_an_empty_file_and_a_crash_are_error_replies_without_document_text():
     assert answer(Crash(), empty, b"")["error"]["code"] == "invalid_request"
 
 
+@pytest.mark.req("REQ-19")
 def test_misconfiguration_ends_the_worker():
     class Broken:
         def parse(self, request: ParseRequest):
@@ -170,6 +178,7 @@ def test_misconfiguration_ends_the_worker():
         answer(Broken(), request, data)
 
 
+@pytest.mark.req("REQ-19")
 def test_the_worker_ends_after_its_job_limit():
     sink = io.BytesIO()
     source = io.BytesIO(frame(CSV, filename="a.csv") * 3)
@@ -178,6 +187,7 @@ def test_the_worker_ends_after_its_job_limit():
     assert len(replies(sink.getvalue())) == 2
 
 
+@pytest.mark.req("REQ-19")
 def test_the_worker_service_keeps_nothing_between_jobs():
     service = build_worker_service()
     first = service.parse(ParseRequest(data=CSV, filename="a.csv", options=ParseOptions(use_agents=False)))
@@ -190,6 +200,7 @@ def test_the_worker_service_keeps_nothing_between_jobs():
 # --------------------------------------------------------------------------- the process
 
 
+@pytest.mark.req("REQ-19")
 def test_the_process_writes_frames_to_stdout_and_no_document_text_to_stderr(tmp_path: Path):
     alive = tmp_path / "alive"
     done = run_worker(
@@ -203,6 +214,7 @@ def test_the_process_writes_frames_to_stdout_and_no_document_text_to_stderr(tmp_
     assert alive.exists()
 
 
+@pytest.mark.req("REQ-19")
 def test_a_bad_frame_ends_the_process_with_its_code():
     done = run_worker(frame(CSV, filename="a.csv") + struct.pack(">I", 5) + CANARY.encode())
 
@@ -211,6 +223,7 @@ def test_a_bad_frame_ends_the_process_with_its_code():
     assert CANARY not in done.stderr.decode()
 
 
+@pytest.mark.req("REQ-19")
 def test_a_library_that_prints_cannot_break_a_frame():
     code = (
         "import os, adapters.worker.serve as s\n"
@@ -225,6 +238,7 @@ def test_a_library_that_prints_cannot_break_a_frame():
     assert CANARY not in done.stderr.decode()
 
 
+@pytest.mark.req("REQ-19")
 def test_native_code_that_never_returns_is_ended():
     code = (  # sorted() over a big int range holds the interpreter lock: no Python signal handler would run
         "import adapters.worker.serve as s, ctypes, signal\n"
@@ -240,6 +254,7 @@ def test_native_code_that_never_returns_is_ended():
     assert time.monotonic() - start < 45
 
 
+@pytest.mark.req("REQ-19")
 def test_the_worker_loads_no_client_server_or_database_library():
     code = (
         "import sys, wiring, adapters.worker.serve\nwiring.build_worker_service()\n"
@@ -251,6 +266,7 @@ def test_the_worker_loads_no_client_server_or_database_library():
     assert (done.returncode, done.stderr) == (0, b"")
 
 
+@pytest.mark.req("REQ-19")
 def test_a_job_limit_is_capped():
     request, _ = read_request(io.BytesIO(frame(CSV, options={"timeout_s": 10**6})), 10**6) or pytest.fail("no frame")
 
@@ -271,6 +287,7 @@ def metadata_free(reply: dict[str, Any]) -> tuple[Any, ...]:
     return reply["metadata"]["status"], reply["metadata"]["quality"]
 
 
+@pytest.mark.req("REQ-19")
 def test_a_csv_reply_has_the_csv_and_the_host_fields_and_no_report():
     reply = reply_for(CSV, "a.csv", reply="csv")
 
@@ -283,6 +300,7 @@ def test_a_csv_reply_has_the_csv_and_the_host_fields_and_no_report():
     assert reply["ok"]
 
 
+@pytest.mark.req("REQ-19")
 def test_a_csv_reply_is_the_host_csv_of_the_default_report_and_keeps_its_other_fields():
     default = reply_for(CSV, "a.csv")
     reply = reply_for(CSV, "a.csv", reply="csv")
@@ -294,6 +312,7 @@ def test_a_csv_reply_is_the_host_csv_of_the_default_report_and_keeps_its_other_f
     assert "location" not in reply["metadata"]["recipe"]
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize("options", [{}, {"reply": "report"}], ids=["no_reply", "report_reply"])
 def test_the_default_reply_keeps_its_keys(options: dict[str, Any]):
     reply = reply_for(CSV, "a.csv", **options)
@@ -301,6 +320,7 @@ def test_the_default_reply_keeps_its_keys(options: dict[str, Any]):
     assert set(reply) == {"protocol", "id", "schema_version", "ok", "report", "metadata", "csv"}
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize("value", ["KANARIE-REPLY", "", 3, None])
 def test_another_reply_is_an_invalid_request_that_is_not_quoted(value: object):
     with pytest.raises(FrameError) as caught:
@@ -309,11 +329,13 @@ def test_another_reply_is_an_invalid_request_that_is_not_quoted(value: object):
     assert "KANARIE" not in str(caught.value)
 
 
+@pytest.mark.req("REQ-19")
 def test_an_unknown_option_is_still_refused_next_to_reply():
     with pytest.raises(FrameError):
         read_request(io.BytesIO(frame(options={"reply": "csv", "force_ocr": True})), max_bytes=10)
 
 
+@pytest.mark.req("REQ-19")
 def test_a_csv_reply_over_the_cap_is_refused(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("adapters.worker.frames.MAX_RESPONSE_BYTES", 10)
 

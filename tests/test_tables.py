@@ -6,6 +6,7 @@ from domain.markdown_tables import find_tables, split_row
 from .conftest import EXPECTED_MD
 
 
+@pytest.mark.req("REQ-02")
 def test_find_table_with_caption_and_bold():
     [table] = find_tables(EXPECTED_MD)
     assert table.header == ["Item", "2024", "2023"]
@@ -14,6 +15,7 @@ def test_find_table_with_caption_and_bold():
     assert table.ragged_rows == []
 
 
+@pytest.mark.req("REQ-02")
 def test_multiple_tables_and_text_between():
     md = "| a | b |\n|---|---|\n| 1 | 2 |\n\nSome text\n\n## Next\n| x | y | z |\n| - | - | - |\n| 3 | 4 | 5 |\n"
     tables = find_tables(md)
@@ -22,25 +24,30 @@ def test_multiple_tables_and_text_between():
     assert tables[1].rows == [["3", "4", "5"]]
 
 
+@pytest.mark.req("REQ-02")
 def test_escaped_pipe_and_br():
     assert split_row(r"| a \| b | line1<br>line2 |") == ["a | b", "line1 line2"]
 
 
+@pytest.mark.req("REQ-02")
 def test_ragged_rows_are_padded_and_flagged():
     [table] = find_tables("| a | b | c |\n|---|---|---|\n| 1 | 2 |\n| 1 | 2 | 3 |\n")
     assert table.ragged_rows == [1]
 
 
+@pytest.mark.req("REQ-02")
 def test_hr_is_not_a_table():
     assert find_tables("Text\n\n---\n\nMore") == []
 
 
+@pytest.mark.req("REQ-02")
 def test_clean_markdown():
     assert clean_markdown("```markdown\n# Hi\n```") == "# Hi\n"
     assert clean_markdown("<think>hmm</think>\n# Hi") == "# Hi\n"
     assert clean_markdown("   ") == ""
 
 
+@pytest.mark.req("REQ-02")
 def test_html_table_with_colspan_and_mixed_pipe_table():
     md = (
         "Intro\n\nKontoutdrag\n"
@@ -58,11 +65,13 @@ def test_html_table_with_colspan_and_mixed_pipe_table():
     assert pipe.rows == [["1", "2"]]
 
 
+@pytest.mark.req("REQ-02")
 def test_grounding_markup_removed():
     raw = "<|ref|>table<|/ref|><|det|>[[1, 2, 3, 4]]<|/det|>\n<table><tr><td>x</td></tr></table>"
     assert clean_markdown(raw) == "<table><tr><td>x</td></tr></table>\n"
 
 
+@pytest.mark.req("REQ-02")
 def test_prompt_profiles():
     from adapters.models.prompts import get_profile
 
@@ -73,6 +82,7 @@ def test_prompt_profiles():
         get_profile("qwen3.5", "glm-ocr")  # OCR-specialist prompts are gone (docs/adr/0001)
 
 
+@pytest.mark.req("REQ-02")
 def test_tab_separated_model_output_is_a_table():
     md = "Kontoutdrag\nDatum\tText\tBelopp\n2026-09-28\tICA\t-1,00\n2026-09-29\tLIDL\t-2,00\n\nslut"
     [t] = find_tables(md)
@@ -82,6 +92,7 @@ def test_tab_separated_model_output_is_a_table():
     assert find_tables("a\tb\nc\td\n") == []  # two lines are not a table
 
 
+@pytest.mark.req("REQ-02")
 def test_unescaped_pipe_in_description_is_rejoined():
     md = (
         "| Date | Description | Amount | Balance |\n|---|---|---|---|\n"
@@ -95,6 +106,7 @@ def test_unescaped_pipe_in_description_is_rejoined():
     assert "row 1" in table.repairs[0]
 
 
+@pytest.mark.req("REQ-02")
 def test_extra_cells_not_rejoined_when_outer_columns_untyped():
     md = "| Date | Description | Amount |\n|---|---|---|\n| 2026-09-01 | a | b | c |\n"
     [table] = find_tables(md)
@@ -102,6 +114,7 @@ def test_extra_cells_not_rejoined_when_outer_columns_untyped():
     assert table.repairs == []
 
 
+@pytest.mark.req("REQ-02")
 def test_html_table_drops_hidden_and_non_content():
     html = (
         "<table><tr><th>A</th><th>B</th></tr>"
@@ -116,11 +129,13 @@ def test_html_table_drops_hidden_and_non_content():
     assert table.ragged_rows == []
 
 
+@pytest.mark.req("REQ-02")
 def test_html_colspan_is_capped():
     [table] = find_tables('<table><tr><th colspan="999999999">A</th></tr><tr><td>1</td></tr></table>')
     assert len(table.header) <= 64
 
 
+@pytest.mark.req("REQ-02")
 @pytest.mark.parametrize(
     "wrapper",
     [
@@ -143,6 +158,7 @@ def test_tables_inside_hidden_or_non_content_wrappers_are_not_extracted(wrapper)
     assert tables[0].line == 3
 
 
+@pytest.mark.req("REQ-02")
 def test_html_rowspan_cell_is_replicated_into_following_rows():
     [table] = find_tables(
         "<table><tr><th>Datum</th><th>Text</th><th>Belopp</th></tr>"
@@ -158,6 +174,7 @@ def test_html_rowspan_cell_is_replicated_into_following_rows():
     assert table.ragged_rows == []
 
 
+@pytest.mark.req("REQ-02")
 def test_html_rowspan_is_capped():
     body = "".join("<tr><td>y</td></tr>" for _ in range(80))
     [table] = find_tables(f'<table><tr><td rowspan="999999999">x</td></tr>{body}</table>')

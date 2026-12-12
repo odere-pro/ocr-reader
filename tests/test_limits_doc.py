@@ -91,10 +91,12 @@ def rows() -> list[tuple[str, str, str]]:
 ROWS = rows()
 
 
+@pytest.mark.req("REQ-28")
 def test_doc_has_limit_and_access_rows() -> None:
     assert len(ROWS) >= 25
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize(("label", "value", "ref"), ROWS, ids=[r[0] for r in ROWS])
 def test_row_names_a_real_test(label: str, value: str, ref: str) -> None:
     path, _, name = ref.partition("::")
@@ -103,6 +105,7 @@ def test_row_names_a_real_test(label: str, value: str, ref: str) -> None:
     assert re.search(rf"^def {re.escape(name)}\(", source.read_text(encoding="utf-8"), re.M), f"{label}: no {ref}"
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize("label", sorted(VALUES))
 def test_row_value_matches_the_code(label: str) -> None:
     by_label = {r[0]: r[1] for r in ROWS}
@@ -110,5 +113,6 @@ def test_row_value_matches_the_code(label: str) -> None:
     assert by_label[label] == VALUES[label]
 
 
+@pytest.mark.req("REQ-28")
 def test_no_history_notes() -> None:
     assert not (ROOT / "docs" / "history").exists(), "record a limit in docs/limits.md and a test, not a history note"

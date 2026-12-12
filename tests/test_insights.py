@@ -47,6 +47,7 @@ def db(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory)
     return seed(tmp_path_factory.mktemp("db") / "x.db", content_free=request.param)
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("name", sorted(BY_NAME))
 def test_each_query_answers_and_holds_no_content(db: Path, tmp_path: Path, name: str):
     SqliteRunStore(tmp_path / "empty.db").close()
@@ -60,12 +61,14 @@ def test_each_query_answers_and_holds_no_content(db: Path, tmp_path: Path, name:
         assert c.execute(BY_NAME[name].text()).fetchall() is not None
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("name", sorted(set(BY_NAME) - {"cache-hits"}))
 def test_the_seeded_runs_are_found(db: Path, name: str):
     with open_read_only(db) as c:
         assert run_insight(c, BY_NAME[name])[1] or name in ("failing-gates",)
 
 
+@pytest.mark.req("REQ-24")
 def test_answers_are_right(db: Path):
     def rows(name: str) -> list[tuple]:
         with open_read_only(db) as c:
@@ -80,6 +83,7 @@ def test_answers_are_right(db: Path):
     assert {r[0] for r in rows("slow-stages")} == {"read", "extract", "transform"}
 
 
+@pytest.mark.req("REQ-24")
 def test_old_rows_stay_out(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     store.emit("store.error")
@@ -89,6 +93,7 @@ def test_old_rows_stay_out(tmp_path: Path):
     store.close()
 
 
+@pytest.mark.req("REQ-24")
 def test_stored_text_that_is_no_json_breaks_nothing(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     store.emit("stage.finished")
@@ -101,18 +106,21 @@ def test_stored_text_that_is_no_json_breaks_nothing(tmp_path: Path):
     assert all(columns for columns, _ in answers)
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("days", [0, -1, MAX_DAYS + 1])
 def test_days_have_a_limit(days: int):
     with pytest.raises(ValueError, match="days"):
         run_insight(sqlite3.connect(":memory:"), INSIGHTS[0], days)
 
 
+@pytest.mark.req("REQ-24")
 def test_the_registry_is_complete():
     assert len(BY_NAME) == len(INSIGHTS)
     assert {i.group for i in INSIGHTS} == set(GROUPS)
     assert all(i.question and i.reading for i in INSIGHTS)
 
 
+@pytest.mark.req("REQ-24")
 def test_the_dashboard_lists_them_by_group(db: Path):
     page = Dashboard(db).sql(None).decode()
     assert all(i.question in page for i in INSIGHTS)

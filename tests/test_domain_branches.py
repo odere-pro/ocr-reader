@@ -16,6 +16,7 @@ from domain.values import parse_amount
 RULES = TomlBankRegistry().rules()
 
 
+@pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(
     ("raw", "decimal", "expected"),
     [
@@ -41,6 +42,7 @@ def _row(n, **values):
     return RawRow(values=values, extra={}, page=1, row=n, text=" | ".join(values.values()))
 
 
+@pytest.mark.req("REQ-08")
 def test_normalise_reports_amount_balance_and_value_date_errors():
     m = alias_mapping(["Datum", "Valutadag", "Text", "Belopp", "Saldo"])
     assert m is not None
@@ -60,6 +62,7 @@ def test_normalise_reports_amount_balance_and_value_date_errors():
     assert n.closing_balance is None
 
 
+@pytest.mark.req("REQ-08")
 def test_normalise_currency_sources_and_period_flags():
     m = alias_mapping(["Datum", "Text", "Belopp", "Saldo"])
     assert m is not None
@@ -78,6 +81,7 @@ def test_normalise_currency_sources_and_period_flags():
     assert normalise(plain, m).info.currency_source is None
 
 
+@pytest.mark.req("REQ-08")
 def test_normalise_currency_from_the_money_column_headers():
     header = ["Bokf dag", "Text", "Trans belopp SEK", "Saldo SEK"]
     m = ColumnMapping(header=header, targets=["booking_date", "description", "amount", "balance"])
@@ -88,6 +92,7 @@ def test_normalise_currency_from_the_money_column_headers():
     assert (normalise(plain, mixed).info.currency_source, normalise(plain, mixed).currency) == (None, None)
 
 
+@pytest.mark.req("REQ-08")
 def test_normalise_debit_credit_with_explicit_formats():
     m = ColumnMapping(header=["Date", "Description", "Debit", "Credit"],
                       targets=["booking_date", "description", "debit", "credit"],
@@ -100,6 +105,7 @@ def test_normalise_debit_credit_with_explicit_formats():
     assert n.info.decimal_mark == ","
 
 
+@pytest.mark.req("REQ-08")
 def test_find_table_equal_scores_keep_the_first_row():
     grid = [
         ["Foo", "Bar", "Baz"],
@@ -112,6 +118,7 @@ def test_find_table_equal_scores_keep_the_first_row():
     assert t.header_row == 0
 
 
+@pytest.mark.req("REQ-08")
 def test_find_table_alias_header_beats_higher_base_score_and_pads_rows():
     grid = [
         ["Konto", "1234", ""],
@@ -128,6 +135,7 @@ def test_find_table_alias_header_beats_higher_base_score_and_pads_rows():
     assert find_table([["a", "b"], ["c", "d"]]) is None
 
 
+@pytest.mark.req("REQ-08")
 def test_alias_mapping_lone_value_date_becomes_booking_date_and_typos_match():
     m = alias_mapping(["Transaktlonsdatum", "Beskrivning", "Belopp (SEK)", "Kategori", ""])
     assert m is not None
@@ -135,6 +143,7 @@ def test_alias_mapping_lone_value_date_becomes_booking_date_and_typos_match():
     assert alias_mapping(["Text", "Belopp"]) is None  # no date column
 
 
+@pytest.mark.req("REQ-08")
 def test_detect_bank_accepts_strong_evidence_and_keeps_account_details():
     text = "Handelsbanken\nBIC: HANDSESS\nKontonummer: 123 456 789\nValuta: sek\nClearingnummer: 6123"
     d = detect_bank(text, [], RULES)
@@ -147,6 +156,7 @@ def test_detect_bank_accepts_strong_evidence_and_keeps_account_details():
     assert d.candidates[0][2] == ["BIC HANDSESS", "name 'Handelsbanken' in header text", "clearing number 6123"]
 
 
+@pytest.mark.req("REQ-08")
 def test_detect_bank_printed_name_overrules_clearing_only_evidence():
     d = detect_bank("Norrsken Bank\nClearingnummer: 6123", [], RULES)
     assert d.info.name is None
@@ -156,6 +166,7 @@ def test_detect_bank_printed_name_overrules_clearing_only_evidence():
     assert d.candidates[0][0] == "Handelsbanken"
 
 
+@pytest.mark.req("REQ-08")
 def test_detect_bank_with_no_evidence():
     d = detect_bank("Kontoutdrag", [], RULES)
     assert d.candidates == []

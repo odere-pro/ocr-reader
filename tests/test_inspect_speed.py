@@ -47,6 +47,7 @@ class FullRead:
         return self.reader.render_page(*args, **kwargs)
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.name)
 def test_light_inspect_matches_inspecting_the_full_read(path: Path):
     banks = TomlBankRegistry()
@@ -56,6 +57,7 @@ def test_light_inspect_matches_inspecting_the_full_read(path: Path):
     assert light == full
 
 
+@pytest.mark.req("REQ-27")
 def test_preview_read_of_a_pdf_skips_pdfplumber(monkeypatch: pytest.MonkeyPatch):
     import pdfplumber
 
@@ -71,6 +73,7 @@ def test_preview_read_of_a_pdf_skips_pdfplumber(monkeypatch: pytest.MonkeyPatch)
     assert all(img.image_png == b"" for img in read.images)
 
 
+@pytest.mark.req("REQ-27")
 def test_preview_read_of_a_photo_does_not_decode_it(monkeypatch: pytest.MonkeyPatch):
     import adapters.readers as readers
 
@@ -84,6 +87,7 @@ def test_preview_read_of_a_photo_does_not_decode_it(monkeypatch: pytest.MonkeyPa
     assert [(img.number, img.image_png) for img in read.images] == [(1, b"")]
 
 
+@pytest.mark.req("REQ-27")
 def test_preview_read_of_a_broken_image_is_still_unsupported():
     from domain.errors import UnsupportedFile
 
@@ -92,6 +96,7 @@ def test_preview_read_of_a_broken_image_is_still_unsupported():
         FileReader().read(data[:64] + b"\x00" * 64, "p.jpg", preview=True)
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.timing
 @pytest.mark.skipif(bool(os.environ.get("OCR_READER_SKIP_TIMING")), reason="timing checks disabled")
 @pytest.mark.parametrize("name", TIMED)
@@ -121,6 +126,7 @@ def test_inspect_stays_within_its_time_budget(name: str):
 EDIT_STRINGS = ["", "a", "abc", "abcde", "abdce", "bcd", "é1 a", "abcdeé1 abcd", "abcdeé1 ", "xyz", "abcdeé1 abcdx"]
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 @pytest.mark.parametrize("a", EDIT_STRINGS)
 @pytest.mark.parametrize("b", EDIT_STRINGS)
@@ -128,6 +134,7 @@ def test_bounded_edit_distance_agrees_with_the_full_one(a: str, b: str, k: int):
     assert within_edit_distance(a, b, k) == (edit_distance(a, b) <= k)
 
 
+@pytest.mark.req("REQ-27")
 def test_alias_mapping_is_cached_but_returns_fresh_objects():
     header = ["Date", "Description", "Money out", "Money in", "Balance", "Currency"]
     first = alias_mapping(header)

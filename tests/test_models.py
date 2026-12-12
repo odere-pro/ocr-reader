@@ -31,6 +31,7 @@ def ollama(handler, **kw):
                           think=None, transport=httpx.MockTransport(handler), **kw)  # fmt: skip
 
 
+@pytest.mark.req("REQ-23")
 def test_retries_503_then_succeeds(no_sleep):
     calls = []
 
@@ -43,6 +44,7 @@ def test_retries_503_then_succeeds(no_sleep):
     assert no_sleep == [0.5, 1.5]
 
 
+@pytest.mark.req("REQ-23")
 def test_retries_connect_error_then_gives_up(no_sleep):
     calls = []
 
@@ -55,6 +57,7 @@ def test_retries_connect_error_then_gives_up(no_sleep):
     assert len(calls) == 3
 
 
+@pytest.mark.req("REQ-23")
 def test_no_retry_on_500_or_read_timeout():
     calls = []
 
@@ -76,6 +79,7 @@ def test_no_retry_on_500_or_read_timeout():
     assert len(calls) == 1
 
 
+@pytest.mark.req("REQ-23")
 def test_timeout_and_redirect_settings():
     client = ollama(lambda r: httpx.Response(200, json={}))._client
     assert client.timeout.connect == 5
@@ -83,6 +87,7 @@ def test_timeout_and_redirect_settings():
     assert client.follow_redirects is False
 
 
+@pytest.mark.req("REQ-23")
 def test_redirect_not_followed():
     def handler(req):
         return httpx.Response(302, headers={"location": "http://203.0.113.9/x"})
@@ -91,6 +96,7 @@ def test_redirect_not_followed():
         ollama(handler).list_models()
 
 
+@pytest.mark.req("REQ-23")
 def test_allowed_hosts():
     with pytest.raises(NetworkBlockedError):
         HttpProvider("http://192.168.1.5:11434", 10)
@@ -99,6 +105,7 @@ def test_allowed_hosts():
     HttpProvider("http://[::1]:11434", 10)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("host", ["host.docker.internal", "192.168.1.5", "models.example.com", "192.0.2.1"])
 def test_a_listed_host_that_is_not_loopback_is_refused(host):
     with pytest.raises(NetworkBlockedError, match="only localhost"):
@@ -107,6 +114,7 @@ def test_a_listed_host_that_is_not_loopback_is_refused(host):
         ReaderConfig(allowed_model_hosts=("127.0.0.1", host))
 
 
+@pytest.mark.req("REQ-23")
 def test_the_list_of_hosts_can_be_narrowed():
     assert ReaderConfig(allowed_model_hosts=("127.0.0.1",)).allowed_model_hosts == ("127.0.0.1",)
     assert ReaderConfig(allowed_model_hosts=("[::1]",)).allowed_model_hosts == ("[::1]",)
@@ -114,6 +122,7 @@ def test_the_list_of_hosts_can_be_narrowed():
         HttpProvider("http://localhost:11434", 10, allowed_hosts=("127.0.0.1",))
 
 
+@pytest.mark.req("REQ-23")
 def test_config_defaults():
     cfg = ReaderConfig()
     assert (cfg.num_ctx, cfg.max_tokens, cfg.keep_alive) == (8192, 4096, "5m")
@@ -121,6 +130,7 @@ def test_config_defaults():
     assert "localhost" in cfg.allowed_model_hosts
 
 
+@pytest.mark.req("REQ-23")
 def test_ollama_token_counts():
     def handler(req):
         return httpx.Response(200, json={"message": {"content": '{"a": 1}'}, "prompt_eval_count": 11, "eval_count": 7})
@@ -132,12 +142,14 @@ def test_ollama_token_counts():
     assert p.last_usage == (11, 7)
 
 
+@pytest.mark.req("REQ-23")
 def test_ollama_token_counts_default_zero():
     p = ollama(lambda r: httpx.Response(200, json={"message": {"content": "x"}}))
     r = p.vision(model="m", prompt="p", image_png=b"x")
     assert (r.prompt_tokens, r.completion_tokens) == (0, 0)
 
 
+@pytest.mark.req("REQ-23")
 def test_openai_usage():
     def handler(req):
         return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}],
@@ -150,6 +162,7 @@ def test_openai_usage():
     assert p.last_usage == (5, 3)
 
 
+@pytest.mark.req("REQ-23")
 def test_gate_serialises_model_calls():
     local.configure_model_gate(1)
     active, peak, lock = 0, 0, threading.Lock()
@@ -174,6 +187,7 @@ def test_gate_serialises_model_calls():
     assert peak == 1
 
 
+@pytest.mark.req("REQ-23")
 def test_reconfiguring_gate_mid_flight_keeps_the_limit():
     local.configure_model_gate(1)
     active, peak, lock = 0, 0, threading.Lock()
@@ -207,6 +221,7 @@ def test_reconfiguring_gate_mid_flight_keeps_the_limit():
     assert peak == 1
 
 
+@pytest.mark.req("REQ-23")
 def test_gate_limit_can_grow_and_shrink():
     local.configure_model_gate(2)
     assert local._gate.limit == 2
@@ -214,6 +229,7 @@ def test_gate_limit_can_grow_and_shrink():
     assert local._gate.limit == 1
 
 
+@pytest.mark.req("REQ-23")
 def test_read_timeout_is_a_timeout_not_unreachable():
     def timeout(req):
         raise httpx.ReadTimeout("slow")
@@ -223,6 +239,7 @@ def test_read_timeout_is_a_timeout_not_unreachable():
     assert "unreachable" not in str(info.value)
 
 
+@pytest.mark.req("REQ-23")
 def test_read_timeout_fails_the_page_not_the_job():
     from domain.errors import ModelCallFailed, ModelUnavailable
 
@@ -236,6 +253,7 @@ def test_read_timeout_fails_the_page_not_the_job():
     assert not isinstance(info.value, ModelUnavailable)
 
 
+@pytest.mark.req("REQ-23")
 def test_connect_error_stays_unavailable():
     from domain.errors import ModelUnavailable
 
@@ -257,6 +275,7 @@ def _captured_options(call):
     return seen[-1]["options"]  # the first request asks where the model runs
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize(
     "call",
     [

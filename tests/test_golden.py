@@ -71,6 +71,7 @@ def parse(name: str, tmp: Path) -> dict[str, str]:
     return out
 
 
+@pytest.mark.req("REQ-12")
 @pytest.mark.parametrize("name", NAMES)
 def test_golden(name: str, tmp_path: Path) -> None:
     got = parse(name, tmp_path)
@@ -91,5 +92,6 @@ def test_golden(name: str, tmp_path: Path) -> None:
     assert not problems, "\n\n".join(problems) + "\n(UPDATE_GOLDEN=1 pytest tests/test_golden.py refreshes)"
 
 
+@pytest.mark.req("REQ-12")
 def test_every_model_cassette_has_a_corpus_file() -> None:
     assert {p.name for p in CASSETTES.iterdir() if p.is_dir()} <= set(NAMES)

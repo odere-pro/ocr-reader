@@ -20,6 +20,7 @@ def _make_n(*targets: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+@pytest.mark.req("REQ-28")
 def test_test_fast_dry_run_has_the_fast_flags() -> None:
     result = _make_n("test-fast")
     assert result.returncode == 0, result.stderr
@@ -31,6 +32,7 @@ def test_test_fast_dry_run_has_the_fast_flags() -> None:
     assert "--cov" not in out
 
 
+@pytest.mark.req("REQ-28")
 def test_test_fast_is_phony() -> None:
     makefile = (ROOT / "Makefile").read_text()
     phony = re.search(r"^\.PHONY:(.*)$", makefile, re.MULTILINE)
@@ -38,6 +40,7 @@ def test_test_fast_is_phony() -> None:
     assert "test-fast" in phony.group(1).split()
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize(("args", "path"), [((), ".claude/skills/"), (("SKILL=ocr-map",), ".claude/skills/ocr-map")])
 def test_test_skills_runs_the_skill_tests(args: tuple[str, ...], path: str) -> None:
     result = _make_n("test-skills", *args)
@@ -50,6 +53,7 @@ CORE_COV_MIN = 90  # domain + application
 ADAPTER_COV_MIN = 92  # adapters, security.py, wiring.py, ocr_reader.py; measured 94
 
 
+@pytest.mark.req("REQ-28")
 def test_coverage_gates_are_two_separate_thresholds() -> None:
     out = _make_n("cov-gate").stdout
     assert f"--include='src/domain/*,src/application/*' --fail-under={CORE_COV_MIN}" in out
@@ -58,12 +62,14 @@ def test_coverage_gates_are_two_separate_thresholds() -> None:
     assert "src/wiring.py" in out
 
 
+@pytest.mark.req("REQ-28")
 def test_pyproject_measures_all_of_src_and_sets_no_single_gate() -> None:
     cfg = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["coverage"]
     assert cfg["run"]["source"] == ["src"]
     assert "fail_under" not in cfg["report"]  # a bare `pytest --cov` must not gate on a blended total
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize("target", ["test", "qa"])
 def test_test_and_qa_run_the_coverage_gate(target: str) -> None:
     makefile = (ROOT / "Makefile").read_text()
@@ -72,6 +78,7 @@ def test_test_and_qa_run_the_coverage_gate(target: str) -> None:
     assert "--cov-report=" in body
 
 
+@pytest.mark.req("REQ-28")
 def test_every_skill_with_tests_has_a_test_skills_command() -> None:
     skills = sorted({p.parents[1].name for p in (ROOT / ".claude" / "skills").glob("*/scripts/*_test.py")})
     assert skills
@@ -80,6 +87,7 @@ def test_every_skill_with_tests_has_a_test_skills_command() -> None:
         assert f"make test-skills SKILL={skill}" in readme, f"{skill}/README.md has no test command"
 
 
+@pytest.mark.req("REQ-28")
 @pytest.mark.parametrize("target", ["start", "stop", "restart", "status"])
 def test_server_targets_call_the_servers_command(target: str) -> None:
     result = _make_n(target, "SERVERS=api dash")
@@ -88,6 +96,7 @@ def test_server_targets_call_the_servers_command(target: str) -> None:
     assert "api dash" in result.stdout
 
 
+@pytest.mark.req("REQ-28")
 def test_stop_passes_the_grace_period_and_clean_stops_first() -> None:
     assert "--grace 3" in _make_n("stop", "GRACE=3").stdout
     clean = _make_n("clean").stdout.splitlines()
@@ -95,12 +104,14 @@ def test_stop_passes_the_grace_period_and_clean_stops_first() -> None:
     assert clean[-1] == "rm -rf out"
 
 
+@pytest.mark.req("REQ-28")
 def test_meta_target_defaults_to_the_limits() -> None:
     result = _make_n("meta")
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip().endswith("meta.py limits")
 
 
+@pytest.mark.req("REQ-28")
 def test_no_bench_target() -> None:
     makefile = (ROOT / "Makefile").read_text()
     assert _make_n("bench").returncode != 0

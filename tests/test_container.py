@@ -64,6 +64,7 @@ def database_bytes(tmp_path: Path) -> bytes:
 # --------------------------------------------------------------------------- content-free log
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.parametrize("data", [BROKEN, b"%PDF-1.7 " + CANARY.encode()], ids=["needs_review", "failed"])
 def test_no_document_content_reaches_the_database(data: bytes, tmp_path: Path):
     with client(tmp_path) as c:
@@ -79,6 +80,7 @@ def test_no_document_content_reaches_the_database(data: bytes, tmp_path: Path):
         assert db.execute("SELECT COUNT(*) FROM runs").fetchone() == (1,)
 
 
+@pytest.mark.req("REQ-20")
 def test_review_reasons_are_gate_names_only(tmp_path: Path):
     with build_service(config(tmp_path)) as service:
         result = service.parse(
@@ -92,10 +94,12 @@ def test_review_reasons_are_gate_names_only(tmp_path: Path):
     assert not any("detail" in g for g in meta["quality"]["gates"])
 
 
+@pytest.mark.req("REQ-20")
 def test_a_new_metadata_field_stays_out_until_it_is_named():
     assert "surprise" not in without_content({"surprise": CANARY, "quality": {"surprise": CANARY}})["quality"]
 
 
+@pytest.mark.req("REQ-20")
 def test_a_container_run_leaves_no_files_beside_the_jobs(tmp_path: Path):
     with client(tmp_path) as c:
         c.post("/v1/statements/parse", files={"file": ("a.csv", BROKEN)})
@@ -104,6 +108,7 @@ def test_a_container_run_leaves_no_files_beside_the_jobs(tmp_path: Path):
     assert names == {"parsed.csv", "report.json", "metadata.json"}
 
 
+@pytest.mark.req("REQ-20")
 def test_only_the_newest_jobs_stay(tmp_path: Path):
     store = CappedArtifactStore(tmp_path, max_jobs=2)
     for n, job in enumerate(("a", "b", "c")):
@@ -121,6 +126,7 @@ def record(name: str, msg: object, args: tuple = (), exc: BaseException | None =
     return logging.LogRecord(name, logging.WARNING, "x.py", 1, msg, args, info)  # type: ignore[arg-type]
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.parametrize(
     ("rec", "expected"),
     [
@@ -138,6 +144,7 @@ def test_a_log_line_never_holds_its_arguments(rec: logging.LogRecord, expected: 
     assert safe_message(rec) == expected
 
 
+@pytest.mark.req("REQ-20")
 def test_server_logs_show_on_the_dashboard_with_a_level_filter(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     handler = EventLogHandler(store)
@@ -150,6 +157,7 @@ def test_server_logs_show_on_the_dashboard_with_a_level_filter(tmp_path: Path):
     assert "log.uvicorn.error</button>" in dash.logs("no such level").decode()
 
 
+@pytest.mark.req("REQ-20")
 def test_a_log_line_that_cannot_be_stored_breaks_nothing(capsys: pytest.CaptureFixture[str]):
     class Full:
         def emit(self, event: str, **fields: object) -> None:
@@ -171,6 +179,7 @@ def worker_metadata() -> ProcessMetadata:
     )
 
 
+@pytest.mark.req("REQ-20")
 def test_a_worker_run_shows_on_the_dashboard_once(tmp_path: Path):
     body = worker_metadata().model_dump_json()
     with client(tmp_path) as c:
@@ -183,6 +192,7 @@ def test_a_worker_run_shows_on_the_dashboard_once(tmp_path: Path):
     assert CANARY.encode() not in database_bytes(tmp_path)
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.parametrize(
     "change", [{"interface": "api"}, {"surprise": 1}, {"run_id": None}], ids=["other", "unknown_field", "no_id"]
 )
@@ -192,6 +202,7 @@ def test_other_run_records_are_refused(change: dict, tmp_path: Path):
         assert c.post("/v1/runs", json=body).status_code == 400
 
 
+@pytest.mark.req("REQ-20")
 def test_a_host_run_is_taken_and_stripped(tmp_path: Path):
     meta = worker_metadata().model_copy(update={"interface": "cli"})
     meta.input.filename = f"{CANARY}.csv"
@@ -202,6 +213,7 @@ def test_a_host_run_is_taken_and_stripped(tmp_path: Path):
     assert CANARY.encode() not in database_bytes(tmp_path)
 
 
+@pytest.mark.req("REQ-20")
 def test_a_run_record_cannot_smuggle_document_text(tmp_path: Path):
     meta = worker_metadata()
     meta.bank.name = f"Anna {CANARY}"
@@ -216,6 +228,7 @@ def test_a_run_record_cannot_smuggle_document_text(tmp_path: Path):
     assert "Anna" not in Dashboard(tmp_path / "data" / "ocr-reader.db").run(meta.run_id).decode()
 
 
+@pytest.mark.req("REQ-20")
 def test_a_run_record_never_replaces_a_run(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
@@ -225,6 +238,7 @@ def test_a_run_record_never_replaces_a_run(tmp_path: Path):
     assert store._conn.execute("SELECT status FROM runs").fetchall()[0][0] == meta["status"]
 
 
+@pytest.mark.req("REQ-20")
 def test_a_known_run_leaves_the_database_free_for_other_writers(tmp_path: Path):
     first, other = SqliteRunStore(tmp_path / "x.db"), SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
@@ -236,6 +250,7 @@ def test_a_known_run_leaves_the_database_free_for_other_writers(tmp_path: Path):
     assert other._conn.execute("SELECT count(*) FROM events WHERE event = 'any'").fetchone()[0] == 1
 
 
+@pytest.mark.req("REQ-20")
 def test_a_run_that_fails_half_way_is_undone(tmp_path: Path):
     first, other = SqliteRunStore(tmp_path / "x.db"), SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
@@ -248,17 +263,20 @@ def test_a_run_that_fails_half_way_is_undone(tmp_path: Path):
     assert other._conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
 
 
+@pytest.mark.req("REQ-20")
 def test_a_full_run_database_takes_no_more_run_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("adapters.telemetry.sqlite.MAX_ADDED_RUNS", 0)
     with client(tmp_path) as c:
         assert c.post("/v1/runs", content=worker_metadata().model_dump_json()).status_code == 500
 
 
+@pytest.mark.req("REQ-20")
 def test_an_oversized_run_record_is_refused(tmp_path: Path):
     with client(tmp_path) as c:
         assert c.post("/v1/runs", content=b" " * (1024 * 1024 + 1)).status_code == 413
 
 
+@pytest.mark.req("REQ-20")
 def test_script_in_a_run_record_is_escaped(tmp_path: Path):
     evil = "<script>alert(1)</script>"
     meta = worker_metadata()
@@ -275,6 +293,7 @@ def test_script_in_a_run_record_is_escaped(tmp_path: Path):
 # --------------------------------------------------------------------------- readiness and the dashboard
 
 
+@pytest.mark.req("REQ-20")
 def test_the_api_is_ready_without_a_model_server(tmp_path: Path):
     with client(tmp_path) as c:
         ready = c.get("/health/ready")
@@ -283,6 +302,7 @@ def test_the_api_is_ready_without_a_model_server(tmp_path: Path):
     assert [check["name"] for check in ready.json()["checks"]] == ["run_db"]
 
 
+@pytest.mark.req("REQ-20")
 def test_a_scan_is_model_unavailable(tmp_path: Path):
     scan = (ROOT / "tests" / "corpus" / "scan_150dpi.png").read_bytes()
     with client(tmp_path) as c:
@@ -301,6 +321,7 @@ def request(port: int, path: str, host: str = "127.0.0.1") -> tuple[int, str]:
         conn.close()
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.parametrize("state", ["missing", "garbage", "locked_out"])
 def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp_path: Path):
     db = tmp_path / "x.db"
@@ -323,6 +344,7 @@ def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp
         server.server_close()
 
 
+@pytest.mark.req("REQ-20")
 def test_a_service_not_seen_lately_is_shown_as_failed(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     store.service_seen("api", ok=True)
@@ -335,6 +357,7 @@ def test_a_service_not_seen_lately_is_shown_as_failed(tmp_path: Path):
         assert {s["service"]: s["health"] for s in dash._services(c)} == {"api": "ok", "mcp": "failed"}
 
 
+@pytest.mark.req("REQ-20")
 def test_old_runs_and_events_are_pruned(tmp_path: Path):
     store = SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
@@ -364,6 +387,7 @@ class _Store:
         self.pruned += 1
 
 
+@pytest.mark.req("REQ-20")
 def test_a_service_that_stays_broken_ends_itself():
     store, left = _Store(), []
     answers = iter([False, True, *[False] * 4, True])
@@ -375,17 +399,20 @@ def test_a_service_that_stays_broken_ends_itself():
     assert store.pruned == 1
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.parametrize("argv", [[], ["nope"], ["api", "x"], ["health", "api", "x"]])
 def test_wrong_arguments_are_a_usage_error(argv: list[str]):
     assert run.main(argv) == run.EXIT_USAGE
 
 
+@pytest.mark.req("REQ-20")
 def test_the_entry_point_refuses_to_run_outside_a_container(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv(run.CONTAINER_ENV, raising=False)
 
     assert run.main(["api"]) == run.EXIT_USAGE
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.parametrize("service", ["api", "mcp", "dash", "worker", "nope"])
 def test_a_service_that_does_not_answer_is_unhealthy(service: str, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(health, "PORTS", {"api": 1, "mcp": 1, "dash": 1})
@@ -394,6 +421,7 @@ def test_a_service_that_does_not_answer_is_unhealthy(service: str, monkeypatch: 
     assert not health.healthy(service)
 
 
+@pytest.mark.req("REQ-20")
 def test_health_without_a_name_asks_for_the_running_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv(run.WORK_DIR_ENV, str(tmp_path))
     asked: list[str] = []
@@ -405,6 +433,7 @@ def test_health_without_a_name_asks_for_the_running_service(tmp_path: Path, monk
     assert asked == ["", "mcp"]
 
 
+@pytest.mark.req("REQ-20")
 def test_a_worker_is_healthy_while_its_file_is_fresh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     alive = tmp_path / "alive"
     alive.touch()
@@ -416,6 +445,7 @@ def test_a_worker_is_healthy_while_its_file_is_fresh(tmp_path: Path, monkeypatch
     assert not health.healthy("worker")
 
 
+@pytest.mark.req("REQ-20")
 def test_mcp_keeps_its_host_check_on_every_bind():
     security = create_server(host="0.0.0.0").settings.transport_security  # noqa: S104  (what the test is about)
 
@@ -424,6 +454,7 @@ def test_mcp_keeps_its_host_check_on_every_bind():
     assert all(h.startswith(("127.0.0.1", "localhost", "[::1]")) for h in security.allowed_hosts)
 
 
+@pytest.mark.req("REQ-20")
 def test_mcp_takes_one_more_name_and_no_more_origins():
     plain = create_server().settings.transport_security
     peer = create_server(peer="mcp:8090").settings.transport_security
@@ -466,28 +497,36 @@ async def _through_edge(edge_for: int, requests: int = 1) -> list[bytes]:
     return out
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_forwards_both_ways():
     assert asyncio.run(_through_edge(0, requests=2)) == [b"got 0", b"got 1"]
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_closes_a_connection_to_a_server_that_is_down():
     [port] = free_ports(1)
 
     assert asyncio.run(_through_edge(port)) == [b""]
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_refuses_connections_over_its_cap(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(edge, "MAX_CONNECTIONS", 0)
 
     assert asyncio.run(_through_edge(0)) == [b""]
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_drops_a_connection_that_stays_silent(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(edge, "IDLE_S", 0.1)
 
     async def silent() -> bytes:
         never = asyncio.Event()
-        upstream = await asyncio.start_server(lambda r, w: never.wait(), "127.0.0.1", 0)
+
+        async def hang(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            await never.wait()
+
+        upstream = await asyncio.start_server(hang, "127.0.0.1", 0)
         port = upstream.sockets[0].getsockname()[1]
         front = await asyncio.start_server(edge.Edge("127.0.0.1", port).handle, "127.0.0.1", 0)
         reader, _ = await asyncio.open_connection(*front.sockets[0].getsockname())
@@ -496,10 +535,12 @@ def test_the_edge_drops_a_connection_that_stays_silent(monkeypatch: pytest.Monke
     assert asyncio.run(silent()) == b""
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_forwards_the_servers_and_the_inspector():
     assert {**health.PORTS, "inspector": 6274} == edge.FORWARDS
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_listens_until_sigterm(monkeypatch: pytest.MonkeyPatch):
     ports: dict[str, int] = dict(zip(("api", "mcp"), free_ports(2), strict=True))
     monkeypatch.setattr(edge, "published_address", lambda: "127.0.0.1")
@@ -516,6 +557,7 @@ def test_the_edge_listens_until_sigterm(monkeypatch: pytest.MonkeyPatch):
     assert asyncio.run(run_edge())
 
 
+@pytest.mark.req("REQ-20")
 def test_the_edge_entry_point_names_itself(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv(run.CONTAINER_ENV, "1")
     monkeypatch.setenv(run.WORK_DIR_ENV, str(tmp_path))
@@ -525,6 +567,7 @@ def test_the_edge_entry_point_names_itself(tmp_path: Path, monkeypatch: pytest.M
     assert (tmp_path / "service").read_text() == "edge"
 
 
+@pytest.mark.req("REQ-20")
 @pytest.mark.slow
 @pytest.mark.parametrize("service", ["api", "mcp", "dash"])
 def test_a_service_starts_answers_its_probe_and_stops_on_sigterm(service: str, tmp_path: Path):

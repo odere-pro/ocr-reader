@@ -52,6 +52,7 @@ def doctor(monkeypatch, tmp_path):
     return run
 
 
+@pytest.mark.req("REQ-16")
 def test_the_measured_build_passes(doctor):
     code, out, seen = doctor(_details("gguf", "Q4_K_M"))
     assert code == 0, out
@@ -61,6 +62,7 @@ def test_the_measured_build_passes(doctor):
     assert {r.url.host for r in seen} == {"127.0.0.1"}
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize(
     ("fmt", "level"),
     [("safetensors", "nvfp4"), ("safetensors", ""), ("", "NVFP4"), ("mlx", None), ("gguf", "mlx-4bit")],
@@ -73,18 +75,21 @@ def test_the_rejected_build_is_a_warning(doctor, fmt, level, model):
     assert "docs/models.md" in out
 
 
+@pytest.mark.req("REQ-16")
 def test_the_default_model_in_another_quantization_is_a_warning(doctor):
     code, out, _ = doctor(_details("gguf", "Q8_0"))
     assert code == 0
     assert "! build of qwen3.5:latest: gguf Q8_0" in out
 
 
+@pytest.mark.req("REQ-16")
 def test_a_model_picked_on_purpose_in_another_quantization_passes(doctor):
     code, out, _ = doctor(_details("gguf", "Q8_0"), model="other:12b")
     assert code == 0
     assert "✓ build of other:12b: gguf Q8_0" in out
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize(
     "show",
     [
@@ -102,6 +107,7 @@ def test_a_build_that_cannot_be_read_is_unknown_not_a_failure(doctor, show):
     assert "build of qwen3.5:latest: unknown" in out
 
 
+@pytest.mark.req("REQ-16")
 @pytest.mark.parametrize(
     "show",
     [httpx.Response(200, json=[]), httpx.Response(200, text="<html>"), httpx.ReadTimeout("slow")],
@@ -113,6 +119,7 @@ def test_a_server_that_does_not_say_where_the_model_runs_fails(doctor, show):
     assert "/api/show" in out or "timed out" in out
 
 
+@pytest.mark.req("REQ-16")
 def test_server_text_is_printed_as_text_and_cut(doctor):
     _, out, _ = doctor(_details("[red]gguf[/nope]", "Q4\x1b[2J" + "x" * 500))
     assert "[red]gguf" in out
@@ -120,6 +127,7 @@ def test_server_text_is_printed_as_text_and_cut(doctor):
     assert "x" * 100 not in out
 
 
+@pytest.mark.req("REQ-16")
 def test_a_missing_model_still_fails_and_its_build_is_not_asked(doctor):
     code, out, seen = doctor(_details("gguf", "Q4_K_M"), installed=["other:1b"])
     assert code == 1

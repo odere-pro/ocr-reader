@@ -30,6 +30,7 @@ def found(conn, **given: str) -> int:
     return run_page(conn, flt).total
 
 
+@pytest.mark.req("REQ-24")
 def test_pages_cover_every_run_once(conn):
     first = run_page(conn, RunFilter(), size=25)
     assert (first.page, first.pages, first.total) == (1, 3, 60)
@@ -37,16 +38,19 @@ def test_pages_cover_every_run_once(conn):
     assert rows == [f"run{i:02}" for i in range(59, -1, -1)]
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize(("asked", "given"), [(0, 1), (-5, 1), (99, 3)])
 def test_a_page_outside_the_list_gives_the_nearest_one(conn, asked, given):
     assert run_page(conn, RunFilter(), page=asked, size=25).page == given
 
 
+@pytest.mark.req("REQ-24")
 def test_no_run_is_one_empty_page(conn):
     page = run_page(conn, RunFilter(bank="Nope"))
     assert (page.rows, page.page, page.pages, page.total) == ([], 1, 1, 0)
 
 
+@pytest.mark.req("REQ-24")
 def test_filters(conn):
     assert found(conn, status="failed") == 6
     assert found(conn, bank="SEB") == found(conn, bank=NONE) == 30
@@ -56,12 +60,14 @@ def test_filters(conn):
     assert found(conn, text="%") == found(conn, text="' OR 1=1 --") == 0
 
 
+@pytest.mark.req("REQ-24")
 def test_a_bad_status_is_ignored_and_named():
     flt, notes = RunFilter.of({"status": "great"})
     assert flt == RunFilter()
     assert notes[0].startswith("status")
 
 
+@pytest.mark.req("REQ-24")
 def test_choices_come_from_the_data(conn):
     choices = run_choices(conn)
     assert choices["bank"] == [NONE, "SEB"]

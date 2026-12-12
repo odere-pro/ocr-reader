@@ -100,6 +100,7 @@ def scope(token: CancelToken, late: threading.Event | None = None) -> JobScope:
     return JobScope(check=check, remaining=lambda: None)
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("shared", [False, True], ids=["own_client", "shared_client"])
 def test_a_cancel_closes_the_call_in_flight(server: Server, shared: bool):
     token, client = CancelToken(), new_http_client(server.url) if shared else None
@@ -112,12 +113,14 @@ def test_a_cancel_closes_the_call_in_flight(server: Server, shared: bool):
     assert local._gate._active == 0
 
 
+@pytest.mark.req("REQ-22")
 def test_a_text_call_and_a_passed_deadline_stop_too(server: Server):
     with job_scope.activate(scope(CancelToken(), late=server.received)), pytest.raises(JobTimeout):
         local.LocalLanguageModel(provider(server)).complete_json(model="m", system="s", prompt="p", schema={})
     assert server.hung_up.wait(WAIT_S)
 
 
+@pytest.mark.req("REQ-22")
 def test_a_call_after_an_aborted_one_gets_its_own_answer(server: Server):
     token, client = CancelToken(), provider(server)
     threading.Thread(target=lambda: server.received.wait(WAIT_S) and token.cancel(), daemon=True).start()
@@ -127,6 +130,7 @@ def test_a_call_after_an_aborted_one_gets_its_own_answer(server: Server):
     assert client.vision(model="m", prompt="p", image_png=b"x").text == "| a |"
 
 
+@pytest.mark.req("REQ-22")
 def test_a_slow_answer_in_pieces_is_read_whole(server: Server):
     whole = server.chunks[0]
     server.chunks = [whole[:30], whole[30:60], whole[60:]]
@@ -136,6 +140,7 @@ def test_a_slow_answer_in_pieces_is_read_whole(server: Server):
     assert result.markdown == "| a |\n"
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("in_job", [True, False])
 def test_the_read_timeout_still_holds(server: Server, in_job: bool):
     start = time.monotonic()
@@ -145,6 +150,7 @@ def test_the_read_timeout_still_holds(server: Server, in_job: bool):
     assert time.monotonic() - start >= 0.7
 
 
+@pytest.mark.req("REQ-22")
 def test_the_request_is_the_same_in_and_out_of_a_job(server: Server):
     server.answer.set()
     provider(server).vision(model="m", prompt="p", image_png=PAGE.image_png)

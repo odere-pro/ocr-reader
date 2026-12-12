@@ -31,23 +31,27 @@ class RunnerTest(SpecTest):
         assert isinstance(result.stdout, dict)
         return result.stdout
 
+    @pytest.mark.req("REQ-31")
     def test_gives_the_hook_only_path_and_home_and_the_cases_variables(self) -> None:
         seen = self.run_echo(Case("stays silent", {}, stays_silent(), env={"MINE": "1"}))
 
         keys = {k for k in seen["env"] if not k.startswith(("LC_", "__CF"))}  # type: ignore[union-attr]
         self.assertEqual(keys, {"HOME", "MINE", "PATH"})
 
+    @pytest.mark.req("REQ-31")
     def test_runs_in_an_empty_folder_with_an_empty_path(self) -> None:
         seen = self.run_echo(Case("stays silent", {}, stays_silent()))
 
         self.assertEqual(seen["cwd"], ROOT)
         self.assertTrue(str(seen["path"]).endswith(".empty-path"))
 
+    @pytest.mark.req("REQ-31")
     def test_writes_the_temporary_folder_into_the_input_and_the_variables(self) -> None:
         seen = self.run_echo(Case("stays silent", {"cwd": ROOT}, stays_silent(), env={"HERE": ROOT}))
 
         self.assertEqual(json.loads(str(seen["in"]))["cwd"], ROOT)
 
+    @pytest.mark.req("REQ-31")
     def test_rejects_a_case_name_that_does_not_start_with_its_verb(self) -> None:
         with pytest.raises(ValueError, match="must start with stays silent"):
 
@@ -55,6 +59,7 @@ class RunnerTest(SpecTest):
                 hook = Path("x.py")
                 cases = (Case("does nothing", {}, stays_silent()),)
 
+    @pytest.mark.req("REQ-31")
     def test_runs_the_setup_commands_before_the_hook(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             hook = Path(tmp) / "ls.py"
@@ -66,6 +71,7 @@ class RunnerTest(SpecTest):
         assert isinstance(result.stdout, dict)
         self.assertIn("made.txt", result.stdout["files"])
 
+    @pytest.mark.req("REQ-31")
     def test_reads_back_the_files_a_case_asks_for(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             hook = Path(tmp) / "w.py"

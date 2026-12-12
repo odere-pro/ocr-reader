@@ -13,12 +13,14 @@ BUDGET_SECONDS = 60  # wall time of `make test` on the dev MacBook; measured abo
 SLOW_TEST_SECONDS = 1.0  # a default-suite test above this is shrunk or marked `slow`
 
 
+@pytest.mark.req("REQ-27")
 def test_default_suite_is_filtered_and_parallel_tooling_is_installed() -> None:
     cfg = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert "not model" in cfg["tool"]["pytest"]["ini_options"]["addopts"]
     assert any(d.startswith("pytest-xdist") for d in cfg["dependency-groups"]["dev"])
 
 
+@pytest.mark.req("REQ-27")
 def test_make_targets_run_pytest_in_parallel() -> None:
     make = (ROOT / "Makefile").read_text()
     runs = [line for line in make.splitlines() if re.search(r"uv run pytest\b", line) and "-m model" not in line]
@@ -36,6 +38,7 @@ def test_make_targets_run_pytest_in_parallel() -> None:
     assert SLOW_TEST_SECONDS == 1.0
 
 
+@pytest.mark.req("REQ-27")
 def test_timing_tests_run_alone_and_still_gate() -> None:
     make = (ROOT / "Makefile").read_text()
     body = make.split("\ntest-timing:\n", 1)[1].split("\n\n", 1)[0]
@@ -48,6 +51,7 @@ def test_timing_tests_run_alone_and_still_gate() -> None:
         assert "test-timing" in steps
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.parametrize(
     ("path", "test"),
     [
@@ -63,6 +67,7 @@ def test_each_budget_test_is_marked_timing(path: str, test: str) -> None:
     assert re.search(rf"@pytest\.mark\.timing\n(?: *@.*\n)* *def {test}\(", source)
 
 
+@pytest.mark.req("REQ-27")
 def test_model_target_runs_in_one_process() -> None:
     make = (ROOT / "Makefile").read_text()
     model = [line for line in make.splitlines() if "-m model" in line and "test_model_e2e" in line]
@@ -71,6 +76,7 @@ def test_model_target_runs_in_one_process() -> None:
         assert not re.search(r"\s-n\s", line), line
 
 
+@pytest.mark.req("REQ-27")
 def test_make_test_times_the_suite_and_enforces_the_budget() -> None:
     make = (ROOT / "Makefile").read_text()
     assert re.search(rf"^TEST_BUDGET \?= {BUDGET_SECONDS}$", make, re.M)

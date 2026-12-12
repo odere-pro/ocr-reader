@@ -44,11 +44,13 @@ GOLDEN = """Date,Value date,Description,Amount,Currency,Reference,Balance,Bank r
 """
 
 
+@pytest.mark.req("REQ-03")
 def test_sniff_true_for_camt053_with_bom_and_whitespace() -> None:
     assert camt053.sniff(build_camt053())
     assert camt053.sniff(b"\xef\xbb\xbf\n  " + build_camt053())
 
 
+@pytest.mark.req("REQ-03")
 @pytest.mark.parametrize(
     "data",
     [b"", b"date;amount\n2024-01-01;1\n", b"<html><table></table></html>", b'<Document xmlns="urn:other"/>'],
@@ -57,6 +59,7 @@ def test_sniff_false_for_other_content(data: bytes) -> None:
     assert not camt053.sniff(data)
 
 
+@pytest.mark.req("REQ-03")
 def test_read_signs_credit_debit_reversal() -> None:
     grid = camt053.read_camt053(build_camt053())
     assert grid[0] == [
@@ -72,12 +75,14 @@ def test_read_signs_credit_debit_reversal() -> None:
     assert [r[3] for r in grid[1:]] == ["1500.00", "-249.50", "249.50"]
 
 
+@pytest.mark.req("REQ-03")
 def test_read_matches_golden_csv() -> None:
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerows(camt053.read_camt053(build_camt053()))
     assert buf.getvalue() == GOLDEN
 
 
+@pytest.mark.req("REQ-03")
 def test_rejects_malformed_and_hostile_xml() -> None:
     with pytest.raises(ValueError, match=r"not a readable CAMT\.053"):
         camt053.read_camt053(b"<Document><Ntry>")
@@ -92,6 +97,7 @@ def _utf16(data: bytes, order: str) -> bytes:
     return bom + text.encode(f"utf-16-{order}")
 
 
+@pytest.mark.req("REQ-03")
 @pytest.mark.parametrize("order", ["le", "be"])
 def test_utf16_camt053_sniffs_and_reads_like_utf8(order: str) -> None:
     data = _utf16(build_camt053(), order)
@@ -112,6 +118,7 @@ def _doc(*stmts: str) -> bytes:
     return f'<Document xmlns="{NS}"><BkToCstmrStmt>{body}</BkToCstmrStmt></Document>'.encode()
 
 
+@pytest.mark.req("REQ-03")
 def test_reversal_sign_follows_cdtdbtind_only() -> None:
     data = _doc(
         _ntry("100.00", "CRDT", "2024-03-01", "2024-03-01", "Card refund", rvsl=True)
@@ -121,6 +128,7 @@ def test_reversal_sign_follows_cdtdbtind_only() -> None:
     assert [r[3] for r in camt053.read_camt053(data)[1:]] == ["100.00", "-40.00", "-5.00"]
 
 
+@pytest.mark.req("REQ-03")
 def test_balance_rows_frame_entries() -> None:
     data = _doc(
         _bal("CLBD", "1600.00", "CRDT")
@@ -133,6 +141,7 @@ def test_balance_rows_frame_entries() -> None:
     assert grid[3] == ["", "", "Closing balance", "", "", "", "1600.00", ""]
 
 
+@pytest.mark.req("REQ-03")
 def test_overdrawn_balance_is_negative_and_prcd_is_opening_fallback() -> None:
     data = _doc(
         _bal("PRCD", "20.00", "DBIT")
@@ -144,6 +153,7 @@ def test_overdrawn_balance_is_negative_and_prcd_is_opening_fallback() -> None:
     assert grid[-1][6] == "-30.00"
 
 
+@pytest.mark.req("REQ-03")
 def test_statements_are_split_per_stmt() -> None:
     one = _bal("OPBD", "0.00", "CRDT") + _ntry("1.00", "CRDT", "2024-03-01", "2024-03-01", "A1")
     two = _bal("OPBD", "9.00", "CRDT") + _ntry("2.00", "DBIT", "2024-03-02", "2024-03-02", "B1")
@@ -155,6 +165,7 @@ def test_statements_are_split_per_stmt() -> None:
     assert [r[2] for r in flat[1:]] == ["A1", "B1"]
 
 
+@pytest.mark.req("REQ-03")
 def test_reader_gives_one_page_per_statement_with_balances() -> None:
     from adapters.readers import FileReader
 

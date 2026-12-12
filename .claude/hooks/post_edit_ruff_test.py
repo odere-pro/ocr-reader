@@ -260,6 +260,7 @@ def project_with(files: dict[str, str]) -> tuple[tempfile.TemporaryDirectory[str
 class PostEditRuffToolFailureTest(SpecTest):
     """A tool that cannot do its job is reported by name and deadline, never by output."""
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_naming_the_tool_that_ran_over_its_deadline(self) -> None:
         tmp, root = project_with({"a.py": MESSY})
         stdin = f'{{"tool_name": "Write", "tool_input": {{"file_path": "{root}/a.py"}}}}'
@@ -276,6 +277,7 @@ class PostEditRuffToolFailureTest(SpecTest):
             (1, None, open_failure("tool-timeout", "slow-ruff ran over 0.05 s", "Run slow-ruff by hand")),
         )
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_naming_the_tool_that_cannot_start(self) -> None:
         tmp, root = project_with({"a.py": MESSY})
         stdin = f'{{"tool_name": "Write", "tool_input": {{"file_path": "{root}/a.py"}}}}'
@@ -305,6 +307,7 @@ class PostEditRuffOnABugTest(SpecTest):
             result = run_in_process(hook.main, stdin)
         return result.exit_code, result.stdout, result.stderr
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_naming_the_error_type_and_place_only(self) -> None:
         code, out, err = self.run_bug({})
 
@@ -313,6 +316,7 @@ class PostEditRuffOnABugTest(SpecTest):
         self.assertNotIn("secret-value", err)
         self.assertEqual(err.count("\n"), 1)
 
+    @pytest.mark.req("REQ-31")
     def test_keeps_the_traceback_in_a_private_file_when_hook_debug_is_set(self) -> None:
         code, _, err = self.run_bug({"HOOK_DEBUG": "1"})
 
@@ -326,6 +330,7 @@ class PostEditRuffOnABugTest(SpecTest):
 
 
 class PostEditRuffSpeedTest(SpecTest):
+    @pytest.mark.req("REQ-31")
     @pytest.mark.timing
     def test_answers_a_five_megabyte_write_within_a_second(self) -> None:
         case = Case("stays silent", write_call("/p/big.txt", "x" * 5_000_000), stays_silent())

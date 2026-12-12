@@ -21,6 +21,7 @@ IBAN = "SE4550000000058398257466"
 BAD_MD = "Konto " + IBAN + " ref 1234567890123\n\n| Foo | Bar |\n|---|---|\n| x | y |\n"
 
 
+@pytest.mark.req("REQ-11")
 def test_old_report_without_provenance_fields_still_loads():
     old = {"transactions": [{"transaction_id": "a", "booking_date": "2026-01-01", "description": "d", "amount": "1"}]}
     tx = StatementReport.model_validate(old).transactions[0]
@@ -29,6 +30,7 @@ def test_old_report_without_provenance_fields_still_loads():
     assert tx.extraction_method is None
 
 
+@pytest.mark.req("REQ-11")
 def test_rows_carry_page_row_and_method_for_sheet():
     r = service()[0].parse(req(*hb_csv()))
     tx = r.report.transactions
@@ -40,12 +42,14 @@ def test_rows_carry_page_row_and_method_for_sheet():
     assert tx[0].source_row
 
 
+@pytest.mark.req("REQ-11")
 def test_rows_carry_method_ocr():
     r = service(FakeOCR([GOOD_MD]))[0].parse(req("p.png", _png()))
     assert r.report.transactions
     assert {t.extraction_method for t in r.report.transactions} == {"ocr"}
 
 
+@pytest.mark.req("REQ-11")
 def test_mask_sensitive():
     out = mask_sensitive(f"{IBAN} and 12345678 and 123456789 and 1 234,50")
     assert IBAN not in out
@@ -54,6 +58,7 @@ def test_mask_sensitive():
     assert "1 234,50" in out
 
 
+@pytest.mark.req("REQ-11")
 def test_mask_sensitive_cards_and_dashed_personnummer():
     out = mask_sensitive("pnr 121212-1212 och 19121212-1212 kort 4111 1111 1111 1111 ok 1 234,50")
     assert "9874" not in out
@@ -61,6 +66,7 @@ def test_mask_sensitive_cards_and_dashed_personnummer():
     assert "1 234,50" in out
 
 
+@pytest.mark.req("REQ-11")
 def test_failed_run_saves_masked_model_io_replayable(tmp_path):
     ocr = FakeOCR([BAD_MD])
     svc, _, _ = service(ocr)
@@ -78,6 +84,7 @@ def test_failed_run_saves_masked_model_io_replayable(tmp_path):
     assert again.metadata.models.used == ["replay"]
 
 
+@pytest.mark.req("REQ-11")
 def test_successful_run_debug_is_not_masked(tmp_path):
     svc, _, _ = service(FakeOCR([GOOD_MD]), settings=KEEP_ALL)
     svc.store = FsArtifactStore(tmp_path)
@@ -85,6 +92,7 @@ def test_successful_run_debug_is_not_masked(tmp_path):
     assert (tmp_path / r.job_id / "debug" / "page-001.md").read_text() == GOOD_MD
 
 
+@pytest.mark.req("REQ-11")
 def test_reread_page_rows_are_stamped_with_the_model_method():
     from .test_use_case import WRONG_MD, statement_pdf
 
@@ -97,6 +105,7 @@ def test_reread_page_rows_are_stamped_with_the_model_method():
     assert {t.extraction_method for t in r.report.transactions} == {"ocr+text_layer"}
 
 
+@pytest.mark.req("REQ-11")
 def test_balance_verified_per_row_and_old_reports_load():
     from .test_domain import _norm
 
@@ -125,6 +134,7 @@ def _agent_failure(tmp_path, llm):
     return r, tmp_path / r.job_id
 
 
+@pytest.mark.req("REQ-11")
 def test_failed_run_saves_masked_agent_io_and_replays_it(tmp_path):
 
     llm = FakeLLM([INVALID_RECIPE | {"note": f"seen {IBAN} and 123456789012"}])
@@ -150,6 +160,7 @@ def test_failed_run_saves_masked_agent_io_and_replays_it(tmp_path):
     assert not replay.calls
 
 
+@pytest.mark.req("REQ-11")
 def test_agent_model_error_is_saved_and_replayed(tmp_path):
     r, job = _agent_failure(tmp_path, FakeLLM([ModelCallFailed("invalid JSON")]))
     replay = ReplayLanguageModel.from_job(job)
@@ -159,11 +170,13 @@ def test_agent_model_error_is_saved_and_replayed(tmp_path):
     assert [a.outcome for a in again.metadata.agent_actions] == [a.outcome for a in r.metadata.agent_actions]
 
 
+@pytest.mark.req("REQ-11")
 def test_replay_language_model_without_a_saved_answer_fails_cleanly():
     with pytest.raises(ModelCallFailed):
         ReplayLanguageModel([]).complete_json(model="m", system="s", prompt="p", schema={})
 
 
+@pytest.mark.req("REQ-11")
 def test_successful_run_keeps_agent_io_only_with_keep_debug(tmp_path):
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE]), settings=KEEP_ALL)
     svc.store = FsArtifactStore(tmp_path)
@@ -177,6 +190,7 @@ def test_successful_run_keeps_agent_io_only_with_keep_debug(tmp_path):
     assert not (tmp_path / "quiet" / r.job_id / "debug").exists()
 
 
+@pytest.mark.req("REQ-11")
 def test_cli_rebuild_replays_saved_agent_io_offline(tmp_path):
     from typer.testing import CliRunner
 
@@ -208,6 +222,7 @@ class _FailingCsvStore(FsArtifactStore):
         return super().save_text(job_id, name, text)
 
 
+@pytest.mark.req("REQ-11")
 def test_a_job_that_misses_its_debug_write_does_not_leak_prompts_into_the_next_job(tmp_path):
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE]))
     svc.store = _FailingCsvStore(tmp_path / "one")
@@ -221,6 +236,7 @@ def test_a_job_that_misses_its_debug_write_does_not_leak_prompts_into_the_next_j
     assert not list((tmp_path / "two" / second.job_id).glob("debug/agent-*.json"))
 
 
+@pytest.mark.req("REQ-11")
 def test_direct_agent_calls_outside_a_job_do_not_leak_into_a_job(tmp_path):
     from application.agents import DraftInput, draft_recipe
 

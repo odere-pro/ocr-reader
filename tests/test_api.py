@@ -119,6 +119,7 @@ def upload(name: str, data: bytes, mime: str = "application/octet-stream") -> di
 # ------------------------------------------------------------------ health and lifespan
 
 
+@pytest.mark.req("REQ-17")
 def test_health_live(client):
     r = client.get("/health/live")
     assert r.status_code == 200
@@ -135,6 +136,7 @@ class StubCheck:
         return f"{self.name} fine"
 
 
+@pytest.mark.req("REQ-17")
 def test_health_ready_is_200_when_every_check_passes():
     svc = make_service(checks=(StubCheck("run_db"), StubCheck("model_server")))
     with LocalClient(create_app(service_factory=lambda: as_service(svc))) as c:
@@ -149,6 +151,7 @@ def test_health_ready_is_200_when_every_check_passes():
     ]
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize("bad", ["run_db", "model_server"])
 def test_health_ready_is_503_listing_each_failing_check(bad):
     checks = tuple(StubCheck(n, "down" if n == bad else None) for n in ("run_db", "model_server"))
@@ -164,6 +167,7 @@ def test_health_ready_is_503_listing_each_failing_check(bad):
     assert "down" in failed["detail"]
 
 
+@pytest.mark.req("REQ-17")
 def test_lifespan_builds_one_service_and_closes_it():
     built: list[Probe] = []
 
@@ -185,6 +189,7 @@ def test_lifespan_builds_one_service_and_closes_it():
 # ------------------------------------------------------------------ inspect / parse
 
 
+@pytest.mark.req("REQ-17")
 def test_inspect_returns_file_facts_without_paths(client):
     name, data = csv_file()
     r = client.post("/v1/statements/inspect", **upload("../../etc/" + name, data, "text/csv"))
@@ -197,6 +202,7 @@ def test_inspect_returns_file_facts_without_paths(client):
     assert "/" not in r.text.replace("\\/", "/").replace("text/csv", "")
 
 
+@pytest.mark.req("REQ-17")
 def test_parse_json_carries_interface_trace_id_and_no_paths(client, svc):
     name, data = csv_file()
     r = client.post("/v1/statements/parse", headers={"X-Request-ID": "req-123"}, **upload(name, data))
@@ -215,6 +221,7 @@ def test_parse_json_carries_interface_trace_id_and_no_paths(client, svc):
     assert svc.seen[0].path is None
 
 
+@pytest.mark.req("REQ-17")
 def test_parse_traceparent_used_and_bad_trace_id_dropped(client, svc):
     name, data = csv_file()
     tp = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
@@ -224,6 +231,7 @@ def test_parse_traceparent_used_and_bad_trace_id_dropped(client, svc):
     assert svc.seen[1].trace_id is None
 
 
+@pytest.mark.req("REQ-17")
 def test_parse_form_options_reach_the_request(client, svc):
     name, data = csv_file()
     r = client.post(
@@ -236,6 +244,7 @@ def test_parse_form_options_reach_the_request(client, svc):
     assert (o.use_agents, o.wide, o.pages, o.timeout_s, o.dialects) == (False, True, "1-2", 30.0, ["handelsbanken"])
 
 
+@pytest.mark.req("REQ-17")
 def test_parse_accept_csv_streams_csv_with_headers(client):
     name, data = csv_file()
     r = client.post("/v1/statements/parse", headers={"Accept": "text/csv"}, **upload(name, data))
@@ -246,6 +255,7 @@ def test_parse_accept_csv_streams_csv_with_headers(client):
     assert r.headers["x-ocr-reader-straight-through"] in ("true", "false")
 
 
+@pytest.mark.req("REQ-17")
 def test_missing_file_is_a_400_problem(client):
     r = client.post("/v1/statements/parse")
     assert r.status_code == 400
@@ -255,6 +265,7 @@ def test_missing_file_is_a_400_problem(client):
 # ------------------------------------------------------------------ error mapping
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize(
     ("name", "data", "code"),
     [("a.csv", b"", "empty_file"), ("a.bin", b"\x00\x01\x02binary", "unsupported_file")],
@@ -268,6 +279,7 @@ def test_reader_errors_map_to_status(client, name, data, code):
         assert body["run_id"] if url.endswith("parse") else True
 
 
+@pytest.mark.req("REQ-17")
 @pytest.mark.parametrize(
     "code", ["no_table_found", "mapping_failed", "ocr_failed", "model_unavailable", "timeout", "model_error"]
 )
@@ -288,6 +300,7 @@ def test_failed_run_maps_status_and_returns_full_metadata(svc, code):
         assert csv_r.status_code == spec.http_status
 
 
+@pytest.mark.req("REQ-17")
 def test_internal_errors_are_500_problems(svc):
     def boom(*a: Any, **k: Any):
         raise RuntimeError("secret /Users/me/x")
@@ -303,6 +316,7 @@ def test_internal_errors_are_500_problems(svc):
 # ------------------------------------------------------------------ upload size limit
 
 
+@pytest.mark.req("REQ-17")
 def test_upload_over_limit_is_413(svc):
     with LocalClient(create_app(service_factory=lambda: as_service(svc), max_upload_bytes=1000)) as c:
         r = c.post("/v1/statements/parse", **upload("big.csv", b"a,b\n" + b"1,2\n" * 1000))
@@ -313,6 +327,7 @@ def test_upload_over_limit_is_413(svc):
     assert svc.seen == []
 
 
+@pytest.mark.req("REQ-17")
 def test_chunked_upload_over_limit_stops_early_with_413(svc):
     """No Content-Length: the app must stop reading soon after the limit, not spool the whole body."""
     import asyncio
@@ -355,6 +370,7 @@ def test_chunked_upload_over_limit_stops_early_with_413(svc):
     assert state["reads"] < 5, f"read {state['reads']} chunks of {total_chunks}"
 
 
+@pytest.mark.req("REQ-17")
 def test_validate_body_over_limit_is_413(svc):
     with LocalClient(create_app(service_factory=lambda: as_service(svc), max_upload_bytes=100)) as c:
         r = c.post("/v1/statements/validate", content=b"x" * 500, headers={"Content-Type": "text/csv"})
@@ -369,6 +385,7 @@ def standard_csv_text(client) -> str:
     return client.post("/v1/statements/parse", **upload(name, data)).json()["csv"]
 
 
+@pytest.mark.req("REQ-17")
 def test_validate_json_and_raw_csv(client):
     text = standard_csv_text(client)
     r = client.post("/v1/statements/validate", json={"csv": text})
@@ -382,6 +399,7 @@ def test_validate_json_and_raw_csv(client):
     assert raw.json()["rows"] == 6
 
 
+@pytest.mark.req("REQ-17")
 def test_validate_reports_balance_breaks(client):
     lines = standard_csv_text(client).splitlines()
     head = lines[0].split(",")
@@ -400,6 +418,7 @@ def job_items(client) -> list[dict]:
     return client.get(f"/v1/jobs/{job}/transactions", params={"limit": 500}).json()["items"]
 
 
+@pytest.mark.req("REQ-17")
 def test_validate_job_items_match_its_csv(client):
     items = job_items(client)
     expected = client.post("/v1/statements/validate", json={"csv": standard_csv_text(client)})
@@ -410,6 +429,7 @@ def test_validate_job_items_match_its_csv(client):
         assert r.json() == expected.json()
 
 
+@pytest.mark.req("REQ-17")
 def test_validate_transactions_options_and_bad_items(client):
     items = job_items(client)
     ok = client.post("/v1/statements/validate", json={"transactions": items, "default_currency": "SEK"})
@@ -419,11 +439,13 @@ def test_validate_transactions_options_and_bad_items(client):
     assert client.post("/v1/statements/validate", json={"csv": "a", "transactions": items}).status_code == 400
 
 
+@pytest.mark.req("REQ-17")
 def test_validate_empty_is_400(client):
     r = client.post("/v1/statements/validate", json={"csv": ""})
     assert r.status_code == 400
 
 
+@pytest.mark.req("REQ-17")
 def test_job_transactions_are_paginated(client):
     name, data = csv_file()
     job = client.post("/v1/statements/parse", **upload(name, data)).json()["job_id"]
@@ -438,6 +460,7 @@ def test_job_transactions_are_paginated(client):
     assert client.get("/v1/jobs/not-an-id/transactions").status_code == 400
 
 
+@pytest.mark.req("REQ-17")
 def test_run_metadata_lookup(svc):
     svc.runs.runs["abc"] = {"run_id": "abc", "agent_actions": []}  # type: ignore[union-attr]
     with LocalClient(create_app(service_factory=lambda: as_service(svc))) as c:
@@ -452,6 +475,7 @@ def test_run_metadata_lookup(svc):
 # ------------------------------------------------------------------ structure
 
 
+@pytest.mark.req("REQ-17")
 def test_api_adapter_is_independent_and_small():
     bad = []
     for f in API.glob("*.py"):
@@ -464,6 +488,7 @@ def test_api_adapter_is_independent_and_small():
     assert bad == []
 
 
+@pytest.mark.req("REQ-17")
 def test_dtos_have_no_path_fields():
     from adapters.api import schemas
 
@@ -472,6 +497,7 @@ def test_dtos_have_no_path_fields():
     assert "Path" not in text
 
 
+@pytest.mark.req("REQ-17")
 def test_no_recipe_folder_path_in_parse_failed_run_or_runs_bodies(tmp_path):
     from adapters.recipes import FsRecipeStore
 
@@ -497,6 +523,7 @@ def test_no_recipe_folder_path_in_parse_failed_run_or_runs_bodies(tmp_path):
 # ------------------------------------------------------------------ Cancel on disconnect, one file
 
 
+@pytest.mark.req("REQ-17")
 def test_disconnect_cancels_a_running_job(svc: Probe):
     import asyncio
     import threading
@@ -557,6 +584,7 @@ def test_disconnect_cancels_a_running_job(svc: Probe):
     assert saw_cancel.wait(3)
 
 
+@pytest.mark.req("REQ-17")
 def test_two_files_in_one_upload_are_rejected_with_4xx(client):
     name, data = csv_file()
     r = client.post("/v1/statements/parse", files=[("file", (name, data)), ("file", (name, data))])
@@ -565,6 +593,7 @@ def test_two_files_in_one_upload_are_rejected_with_4xx(client):
     assert 400 <= r.status_code < 500
 
 
+@pytest.mark.req("REQ-17")
 def test_service_calls_share_one_capacity_limiter_and_health_stays_off_it(svc: Probe):
     import threading
 

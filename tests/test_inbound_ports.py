@@ -36,6 +36,7 @@ def no_model_service() -> tuple[Any, FakeOCR, FakeLLM]:
 # ------------------------------------------------------------------ typed error taxonomy
 
 
+@pytest.mark.req("REQ-15")
 def test_every_error_code_has_one_mapping():
     codes = set(get_args(E.ErrorCode))
     assert codes == set(E.ERROR_SPECS)
@@ -54,6 +55,7 @@ def test_every_error_code_has_one_mapping():
     assert E.ERROR_SPECS["model_unavailable"].retry_after_s == 5
 
 
+@pytest.mark.req("REQ-15")
 def test_error_objects_carry_their_mapping():
     exc = E.UnsupportedFile("nope")
     assert exc.spec is E.ERROR_SPECS["unsupported_file"]
@@ -67,6 +69,7 @@ def test_error_objects_carry_their_mapping():
     assert E.spec_for(None) is E.ERROR_SPECS["internal"]
 
 
+@pytest.mark.req("REQ-15")
 def test_classify_turns_any_exception_into_a_typed_error():
     assert isinstance(E.classify(RuntimeError("x")), E.InternalError)
     assert E.classify(RuntimeError("x")).code == "internal"
@@ -76,10 +79,12 @@ def test_classify_turns_any_exception_into_a_typed_error():
     assert E.classify(typed) is typed
 
 
+@pytest.mark.req("REQ-15")
 def test_pipeline_stays_under_the_line_cap():
     assert len(PIPELINE.read_text(encoding="utf-8").splitlines()) <= 350
 
 
+@pytest.mark.req("REQ-15")
 def test_pipeline_has_no_broad_except_outside_its_boundaries():
     """Only the job boundary in ``parse`` and the analytics sink may catch ``Exception``; the rest are typed."""
     modules = (PIPELINE, PIPELINE.with_name("stage_export.py"))
@@ -96,6 +101,7 @@ def test_pipeline_has_no_broad_except_outside_its_boundaries():
     assert sorted(broad) == ["_record", "parse"]
 
 
+@pytest.mark.req("REQ-15")
 def test_storage_failure_is_a_typed_storage_error():
     from adapters.store.memory import MemoryArtifactStore
 
@@ -114,6 +120,7 @@ def test_storage_failure_is_a_typed_storage_error():
 # ------------------------------------------------------------------ inspect
 
 
+@pytest.mark.req("REQ-15")
 def test_inspect_reads_format_bank_and_header_without_model_calls():
     svc, ocr, llm = no_model_service()
     assert isinstance(svc, InspectStatement)
@@ -132,6 +139,7 @@ def test_inspect_reads_format_bank_and_header_without_model_calls():
     assert llm.calls == []
 
 
+@pytest.mark.req("REQ-15")
 def test_inspect_raises_typed_errors():
     svc, _, _ = no_model_service()
     with pytest.raises(E.EmptyFile):
@@ -140,6 +148,7 @@ def test_inspect_raises_typed_errors():
         svc.inspect(b"\x00\x01\x02\x03binary" * 10, "x.bin")
 
 
+@pytest.mark.req("REQ-15")
 def test_inspect_without_a_table_has_no_header():
     svc, _, _ = no_model_service()
     r = svc.inspect(b"Hello\nno numbers here\n", "note.txt")
@@ -150,6 +159,7 @@ def test_inspect_without_a_table_has_no_header():
 # ------------------------------------------------------------------ validate_csv
 
 
+@pytest.mark.req("REQ-15")
 def test_validate_csv_checks_balance_chain_without_model_calls():
     svc, ocr, llm = no_model_service()
     assert isinstance(svc, ValidateStatement)
@@ -175,6 +185,7 @@ def test_validate_csv_checks_balance_chain_without_model_calls():
     assert llm.calls == []
 
 
+@pytest.mark.req("REQ-15")
 def test_validate_csv_accepts_bank_header_csv_and_rejects_junk():
     svc, _, _ = no_model_service()
     _, data = hb_csv()
@@ -188,6 +199,7 @@ def test_validate_csv_accepts_bank_header_csv_and_rejects_junk():
 # ------------------------------------------------------------------ get_job_rows / get_run
 
 
+@pytest.mark.req("REQ-15")
 def test_get_job_rows_pages_the_stored_report():
     svc, _, _ = service()
     assert isinstance(svc, GetRunMetadata)
@@ -208,6 +220,7 @@ def test_get_job_rows_pages_the_stored_report():
         svc.get_job_rows("../../etc")
 
 
+@pytest.mark.req("REQ-15")
 def test_get_run_uses_the_run_lookup_port():
     svc, store, _ = service()
     r = svc.parse(req(*hb_csv()))
@@ -225,6 +238,7 @@ def test_get_run_uses_the_run_lookup_port():
     assert svc.get_run("nope") is None
 
 
+@pytest.mark.req("REQ-15")
 def test_wired_service_reads_runs_back_from_sqlite(tmp_path):
     from wiring import ReaderConfig, build_service
 
@@ -245,6 +259,7 @@ def test_wired_service_reads_runs_back_from_sqlite(tmp_path):
 # ------------------------------------------------------------------ interface + trace_id
 
 
+@pytest.mark.req("REQ-15")
 def test_interface_and_trace_id_reach_metadata_not_the_job_id():
     svc, store, _ = service()
     name, data = hb_csv()
@@ -264,6 +279,7 @@ def test_interface_and_trace_id_reach_metadata_not_the_job_id():
     assert store.runs[-1]["trace_id"] == "00-abc-def-01"
 
 
+@pytest.mark.req("REQ-15")
 def test_failed_run_keeps_interface_and_trace_id():
     svc, _, _ = service()
     r = svc.parse(ParseRequest(data=b"", filename="empty.csv", interface="cli", trace_id="t-1"))
@@ -272,6 +288,7 @@ def test_failed_run_keeps_interface_and_trace_id():
     assert (r.metadata.interface, r.metadata.trace_id) == ("cli", "t-1")
 
 
+@pytest.mark.req("REQ-15")
 @pytest.mark.parametrize("bad", [{"trace_id": "a\nb"}, {"trace_id": "x" * 300}, {"interface": "Bad Name!"}])
 def test_caller_context_is_validated(bad):
     with pytest.raises(ValidationError):

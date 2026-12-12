@@ -39,6 +39,7 @@ def db(tmp_path):
     return path
 
 
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize("cmd", ["runs", "errors", "banks", "models"])
 def test_subcommands_print_a_table(db, capsys, cmd):
     assert meta.main(["--db", str(db), cmd]) == 0
@@ -46,6 +47,7 @@ def test_subcommands_print_a_table(db, capsys, cmd):
     assert "|---|" in out
 
 
+@pytest.mark.req("REQ-31")
 def test_runs_lists_the_parsed_files(db, capsys):
     assert meta.main(["--db", str(db), "runs", "-n", "5"]) == 0
     out = capsys.readouterr().out
@@ -53,18 +55,21 @@ def test_runs_lists_the_parsed_files(db, capsys):
     assert "empty.csv" in out
 
 
+@pytest.mark.req("REQ-31")
 def test_sql_runs_a_select_and_rejects_a_write(db, capsys):
     assert meta.main(["--db", str(db), "sql", "SELECT COUNT(*) AS n FROM runs"]) == 0
     assert "| 2 |" in capsys.readouterr().out
     assert meta.main(["--db", str(db), "sql", "DELETE FROM runs"]) == 1
 
 
+@pytest.mark.req("REQ-31")
 def test_missing_database_is_a_clear_message(tmp_path):
     with pytest.raises(SystemExit) as exc:
         meta.main(["--db", str(tmp_path / "none.db"), "runs"])
     assert "No database" in str(exc.value)
 
 
+@pytest.mark.req("REQ-31")
 def test_limits_lists_and_filters(capsys):
     assert meta.main(["limits"]) == 0
     out = capsys.readouterr().out
@@ -78,6 +83,7 @@ def test_limits_lists_and_filters(capsys):
     assert "No row matches" in capsys.readouterr().out
 
 
+@pytest.mark.req("REQ-31")
 def test_cassettes_table(capsys):
     assert meta.main(["cassettes"]) == 0
     out = capsys.readouterr().out
@@ -85,6 +91,7 @@ def test_cassettes_table(capsys):
     assert "present" in out
 
 
+@pytest.mark.req("REQ-31")
 def test_read_only_query_rejects_non_select(db):
     conn = open_read_only(db)
     with pytest.raises(ValueError, match="Only SELECT"):

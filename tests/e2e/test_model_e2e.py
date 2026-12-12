@@ -30,12 +30,14 @@ CLEAN_PARAMS = [
 ]
 
 
+@pytest.mark.req("REQ-30")
 @pytest.mark.parametrize("name", CLEAN_PARAMS)
 def test_clean_file_reaches_row_accuracy_gate(model_results: dict[str, Any], name: str) -> None:
     r = model_results[name]
     assert r["row_accuracy"] >= 0.985, f"{name}: {r['row_accuracy']:.1%} {r['mismatches'][:3]} {r['stderr']}"
 
 
+@pytest.mark.req("REQ-30")
 @pytest.mark.parametrize("name", NAMES)
 def test_no_silent_errors(model_results: dict[str, Any], name: str) -> None:
     r = model_results[name]

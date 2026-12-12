@@ -90,6 +90,7 @@ def platform(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
     return request.param
 
 
+@pytest.mark.req("REQ-22")
 def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
     first = runs.pause_first()
     second = runs.start("second")
@@ -111,6 +112,7 @@ def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
     assert "first.csv" not in csv[0]
 
 
+@pytest.mark.req("REQ-22")
 def test_another_job_is_not_held_up(runs: Runs):
     runs.pause_first()
     other = runs.start("other", wide=True)  # another option: another job id
@@ -118,6 +120,7 @@ def test_another_job_is_not_held_up(runs: Runs):
     assert runs.results["other"].metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-22")
 def test_a_waiting_run_stops_on_cancel_and_stores_nothing(runs: Runs, platform: str):
     first, token = runs.pause_first(), CancelToken()
     second = runs.start("second", cancel=token)
@@ -133,6 +136,7 @@ def test_a_waiting_run_stops_on_cancel_and_stores_nothing(runs: Runs, platform: 
     assert runs.results["first"].ok
 
 
+@pytest.mark.req("REQ-22")
 def test_a_waiting_run_stops_at_its_deadline(runs: Runs):
     runs.pause_first(timeout_s=1.5)
     second = runs.start("second", timeout_s=1.5)
@@ -141,6 +145,7 @@ def test_a_waiting_run_stops_at_its_deadline(runs: Runs):
     assert (r.metadata.status, r.metadata.error_code, r.artifacts) == ("failed", "timeout", {})
 
 
+@pytest.mark.req("REQ-22")
 def test_reading_a_job_does_not_wait_for_a_run_that_stores_it(tmp_path: Path, runs: Runs):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)
@@ -151,6 +156,7 @@ def test_reading_a_job_does_not_wait_for_a_run_that_stores_it(tmp_path: Path, ru
     assert page.total > 0
 
 
+@pytest.mark.req("REQ-22")
 def test_no_lock_file_is_left(tmp_path: Path):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)
@@ -158,6 +164,7 @@ def test_no_lock_file_is_left(tmp_path: Path):
     assert sorted(p.name for p in tmp_path.iterdir()) == [job_id, "runs.jsonl"]
 
 
+@pytest.mark.req("REQ-22")
 def test_taking_the_lock_does_not_create_the_job_folder(tmp_path: Path):
     with FsArtifactStore(tmp_path).lock(JOB):
         assert not (tmp_path / JOB).exists()
@@ -181,6 +188,7 @@ def _scope(error: Exception | None) -> JobScope:
     return JobScope(check=check, remaining=lambda: None)
 
 
+@pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("error", [JobCancelled("stop"), JobTimeout("late")])
 def test_a_lock_of_another_process_holds_until_it_dies(tmp_path: Path, error: Exception):
     store, process = FsArtifactStore(tmp_path), _holder(tmp_path)
@@ -196,6 +204,7 @@ def test_a_lock_of_another_process_holds_until_it_dies(tmp_path: Path, error: Ex
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.req("REQ-22")
 def test_the_lock_file_is_never_a_link(tmp_path: Path):
     target = tmp_path / "other"
     target.write_text("x")
@@ -228,6 +237,7 @@ def _crash_leftovers(root: Path, job_id: str) -> dict[str, Path]:
     return names | {"link": job / "debug" / ".link.md.abcdefgh.tmp"}
 
 
+@pytest.mark.req("REQ-22")
 def test_a_new_run_removes_the_temp_files_of_a_crashed_one(tmp_path: Path):
     names = _crash_leftovers(tmp_path, JOB)
     with FsArtifactStore(tmp_path).lock(JOB):
@@ -235,6 +245,7 @@ def test_a_new_run_removes_the_temp_files_of_a_crashed_one(tmp_path: Path):
     assert left == {"hand", "visible", "other_job", "outside", "link"}
 
 
+@pytest.mark.req("REQ-22")
 def test_the_stores_own_temp_names_match_the_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     store = FsArtifactStore(tmp_path)
     with monkeypatch.context() as m:
@@ -247,6 +258,7 @@ def test_the_stores_own_temp_names_match_the_cleanup(tmp_path: Path, monkeypatch
         assert list((tmp_path / JOB / "raw").iterdir()) == []
 
 
+@pytest.mark.req("REQ-22")
 def test_temp_files_stay_when_other_processes_are_not_locked_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     names = _crash_leftovers(tmp_path, JOB)
     monkeypatch.setattr(lock_module, "fcntl", None)
@@ -254,6 +266,7 @@ def test_temp_files_stay_when_other_processes_are_not_locked_out(tmp_path: Path,
         assert names["top"].exists()
 
 
+@pytest.mark.req("REQ-22")
 def test_a_parse_cleans_up_after_a_crashed_run_of_the_same_job(tmp_path: Path):
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)

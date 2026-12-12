@@ -24,6 +24,7 @@ def corpus(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.mark.req("REQ-27")
 def test_fixture_within_budget_passes(corpus: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert bench.main(["--dir", str(corpus), "--runs", "1", "--budget-ms", "5000"]) == 0
     out = capsys.readouterr().out
@@ -32,17 +33,20 @@ def test_fixture_within_budget_passes(corpus: Path, capsys: pytest.CaptureFixtur
     assert "no_truth.csv" not in out
 
 
+@pytest.mark.req("REQ-27")
 def test_fixture_over_budget_fails(corpus: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert bench.main(["--dir", str(corpus), "--runs", "1", "--budget-ms", "0.0001"]) == 1
     assert "OVER" in capsys.readouterr().out
 
 
+@pytest.mark.req("REQ-27")
 def test_model_inputs_are_skipped(tmp_path: Path) -> None:
     for name in ("a.pdf", "a.pdf.truth.csv", "b.jpg", "b.jpg.truth.csv"):
         (tmp_path / name).write_bytes(b"")
     assert bench.fixtures(tmp_path) == []
 
 
+@pytest.mark.req("REQ-27")
 @pytest.mark.timing
 def test_corpus_parses_within_budget(capsys: pytest.CaptureFixture[str]) -> None:
     assert bench.main(["--runs", "3"]) == 0, capsys.readouterr().out

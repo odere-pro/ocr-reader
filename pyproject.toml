@@ -116,6 +116,7 @@ markers = [
     "model: runs the real local Ollama model (slow, opt-in via make test-model)",
     "timing: a wall-clock budget; make test runs these alone, after the parallel suite",
     "slow: slower than 1 s, skipped by make test-fast",
+    "req(id): the requirement in docs/requirements.md that the test proves",
 ]
 
 [tool.coverage.run]

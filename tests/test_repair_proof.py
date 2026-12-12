@@ -60,14 +60,17 @@ def _proven(rows: list[list[str]], text: str = TEXT, header: list[str] = HEADER)
 # ------------------------------------------------------------------ which cells the chain proves
 
 
+@pytest.mark.req("REQ-05")
 def test_amount_between_two_printed_balances_is_proven():
     assert _proven(ROWS, TEXT.replace("-25,00", "-52,00")) == {(1, 2, AMOUNT)}
 
 
+@pytest.mark.req("REQ-05")
 def test_balance_between_two_verified_links_is_proven():
     assert _proven(ROWS, TEXT.replace("875,00", "857,00")) == {(1, 2, BALANCE)}
 
 
+@pytest.mark.req("REQ-05")
 def test_row_one_amount_needs_the_printed_opening_balance():
     text = TEXT.replace("-100,00", "-10,00")
     assert _proven(ROWS, text) == {(1, 1, AMOUNT)}
@@ -77,12 +80,14 @@ def test_row_one_amount_needs_the_printed_opening_balance():
     assert _proven(misread) == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_last_balance_needs_the_printed_closing_balance():
     text = TEXT.replace("BUSS -30,00 845,00", "BUSS -30,00 854,00")
     assert _proven(ROWS, text) == {(1, 3, BALANCE)}
     assert _proven(ROWS[:-1], text) == set()
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize(
     ("rows", "text"),
     [
@@ -114,12 +119,14 @@ def _read(*rows: str, opening: str = "275,00", closing: str = "250,00") -> list[
     return [["", "Ingående saldo", "", opening, ""], *body, ["", "Utgående saldo", "", closing, ""]]
 
 
+@pytest.mark.req("REQ-05")
 def test_balance_with_a_flipped_sign_proves_nothing():
     rows = _read("2026-10-01|HYRA|-500,00|-225,00", "2026-10-02|LÖN|475,00|250,00")
     assert _proven(rows, SIGNED) == set()
     assert _proven(rows[:-2], SIGNED.replace("\n2026-10-02 LÖN 25,00 250,00", "")) == set()
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("printed", ["-50,00", "50,00-", f"{MINUS}50,00", "(50,00)", "50,00 DR"])
 def test_every_printed_minus_is_read(printed):
     rows = _read("2026-10-01|HYRA|-50,00|225,00", "2026-10-02|LÖN|25,00|250,00")
@@ -128,12 +135,14 @@ def test_every_printed_minus_is_read(printed):
     assert _proven(rows, text.replace(printed, "50,00").replace("225,00", "522,00")) == set()
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("printed", ["- 50,00", "50,00 -", "(50,00", "A-50,00"])
 def test_a_minus_that_may_belong_elsewhere_confirms_nothing(printed):
     rows = _read("2026-10-01|HYRA|-50,00|225,00", "2026-10-02|LÖN|25,00|250,00")
     assert _proven(rows, SIGNED.replace("-50,00", printed).replace("225,00", "522,00")) == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_a_printed_number_confirms_one_cell_in_its_own_column():
     # Amount and balance swapped, or one number read twice: the digits stand on the line, the cells do not.
     rows = _read("2026-10-01|HYRA|-50,00|225,00", "2026-10-02|LÖN|225,00|450,00", closing="450,00")
@@ -145,6 +154,7 @@ def test_a_printed_number_confirms_one_cell_in_its_own_column():
     assert _proven(twice, text.replace("-50,00 ", "")) == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_number_in_the_description_is_not_part_of_an_amount_or_balance():
     header = ["Datum", "Text", "Belopp", "Referens", "Saldo"]
     text = "2026-10-01 A -100,00 R1 900,00\n2026-10-02 B -10,00 77 890,00\n2026-10-03 C -20,00 R3 870,00"
@@ -156,6 +166,7 @@ def test_number_in_the_description_is_not_part_of_an_amount_or_balance():
     assert _proven(rows, text, header) == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_decimal_number_in_the_description_does_not_hide_the_money():
     rows = _read("2026-10-01|HYRA USD 4,50|-50,00|225,00", "2026-10-02|LÖN|25,00|250,00")
     text = SIGNED.replace("HYRA", "HYRA USD 4,50").replace("225,00", "522,00")
@@ -163,6 +174,7 @@ def test_decimal_number_in_the_description_does_not_hide_the_money():
     assert _proven(rows, text.replace("4,50", "5,40")) == set()
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize(
     "text",
     [
@@ -178,6 +190,7 @@ def test_opening_balance_must_stand_behind_its_label(text):
     assert _proven(rows, garbled) == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_chain_that_runs_backwards_in_time_proves_nothing():
     text = "2026-10-02 ICA 25,00 2 370,50 R1\n2026-10-01 LÖN 2 345,50 2 345,50 R2"
     rows = [["2026-10-02", "ICA", "25,00", "2 370,50", "R1"], ["2026-10-01", "LÖN", "25,00", "2 345,50", "R2"]]
@@ -226,6 +239,7 @@ def _misread(rng: random.Random, opening: Decimal, truth: list[tuple[str, Decima
     return [first, *rows, last]
 
 
+@pytest.mark.req("REQ-05")
 def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
     rng = random.Random(7)  # noqa: S311  seeded fuzz, not cryptography
     proven = 0
@@ -245,6 +259,7 @@ def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
     assert proven  # readings that leave a sign to the chain
 
 
+@pytest.mark.req("REQ-05")
 def test_balance_between_opposite_amounts_is_not_proven():
     # Both signs flipped gives the same sum: only the balance, which the text layer contradicts, tells them apart.
     text = "2026-10-01 A -5,00 100,00 R1\n2026-10-02 B 10,00 110,00 R2\n2026-10-03 C -10,00 100,00 R3"
@@ -256,6 +271,7 @@ def test_balance_between_opposite_amounts_is_not_proven():
     assert _proven(rows, text) == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_debit_and_credit_cells_are_proven():
     header = ["Datum", "Text", "Uttag", "Insättning", "Saldo"]
     text = "2026-10-01 A 100,00 900,00\n2026-10-02 B 52,00 875,00\n2026-10-03 C 33,00 905,00"
@@ -267,6 +283,7 @@ def test_debit_and_credit_cells_are_proven():
     assert _proven(rows, text, header) == {(1, 1, 2), (1, 2, 3)}
 
 
+@pytest.mark.req("REQ-05")
 def test_neighbour_read_from_an_image_alone_proves_nothing():
     mapping = alias_mapping(HEADER)
     assert mapping is not None
@@ -289,6 +306,7 @@ def test_neighbour_read_from_an_image_alone_proves_nothing():
     assert proven("ocr") == set()
 
 
+@pytest.mark.req("REQ-05")
 def test_check_numbers_skips_only_the_exempt_cell():
     table = SourceTable(page=1, index=1, header=HEADER, rows=[["2026-10-01", "A", "-1,00", "9,00", "R5"]])
     both = check_numbers([table], "2026-10-01")
@@ -311,6 +329,7 @@ def _repaired(md: str):
     return result
 
 
+@pytest.mark.req("REQ-05")
 def test_money_fixed_and_chain_verified_passes_page_checks():
     r = _repaired(GOOD_MD)
     m = r.metadata
@@ -323,6 +342,7 @@ def test_money_fixed_and_chain_verified_passes_page_checks():
     assert "1 cell(s) not in the PDF text layer proven by the balance chain" in m.agent_actions[0].outcome
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize(
     "md",
     [
@@ -344,6 +364,7 @@ def test_unproven_number_still_needs_review(md):
     assert r.metadata.extraction[0].warnings
 
 
+@pytest.mark.req("REQ-05")
 def test_chain_not_verified_still_needs_review():
     md = GOOD_MD.replace("-9 000,00", "-9 100,00")
     ocr = FakeOCR([md])
@@ -352,6 +373,7 @@ def test_chain_not_verified_still_needs_review():
     assert not any(g.passed for g in r.metadata.quality.gates if g.name == "balance_chain")
 
 
+@pytest.mark.req("REQ-05")
 def test_scanned_page_vote_records_are_unchanged():
     svc, store, _ = service(FakeOCR([WRONG_MD, GOOD_MD]), settings=EngineSettings(model="vis", keep_files="always"))
     r = svc.parse(req("scan.pdf", scan_pdf()))

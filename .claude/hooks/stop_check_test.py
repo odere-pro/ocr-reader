@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+import pytest
 import stop_check as hook
 from hook_io import Outcome
 from testing.hook_cases import (
@@ -312,27 +313,33 @@ class StopCheckOnWrongEnvironmentTest(StopCheck):
 class ParseStatusTest(SpecTest):
     """`git status -z` is read by its rules: renames carry the old path, deletes carry nothing."""
 
+    @pytest.mark.req("REQ-31")
     def test_reads_new_modified_and_untracked_paths(self) -> None:
         out = "?? a.py\0 M src/b.py\0A  c.py\0"
 
         self.assertEqual(hook.parse_status(out), ("a.py", "src/b.py", "c.py"))
 
+    @pytest.mark.req("REQ-31")
     def test_skips_the_old_path_after_a_rename_or_copy(self) -> None:
         out = "R  new.py\0old.py\0C  copy.py\0orig.py\0?? z.py\0"
 
         self.assertEqual(hook.parse_status(out), ("new.py", "copy.py", "z.py"))
 
+    @pytest.mark.req("REQ-31")
     def test_drops_deleted_paths(self) -> None:
         self.assertEqual(hook.parse_status(" D gone.py\0D  gone2.py\0?? a.py\0"), ("a.py",))
 
+    @pytest.mark.req("REQ-31")
     def test_keeps_a_name_with_spaces_and_unicode(self) -> None:
         self.assertEqual(hook.parse_status("?? my dir/ä b.py\0"), ("my dir/ä b.py",))
 
+    @pytest.mark.req("REQ-31")
     def test_reads_empty_output_as_no_paths(self) -> None:
         self.assertEqual(hook.parse_status(""), ())
 
 
 class CheckResultTest(SpecTest):
+    @pytest.mark.req("REQ-31")
     def test_keeps_the_last_forty_lines_of_a_long_report(self) -> None:
         output = "\n".join(f"line {number}" for number in range(100))
 
@@ -364,6 +371,7 @@ def run_in(root: Path, tools: dict[str, Path], extra: dict[str, str] | None = No
 class StopCheckToolFailureTest(SpecTest):
     """A tool that cannot do its job is reported by name and deadline, never by output."""
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_naming_the_tool_that_ran_over_its_deadline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -374,6 +382,7 @@ class StopCheckToolFailureTest(SpecTest):
         self.assertEqual((code, out), (1, None))
         self.assertEqual(err, open_failure("tool-timeout", "git ran over 0.05 s", "Run git by hand"))
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_when_ruff_exits_with_a_usage_error_without_its_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -386,6 +395,7 @@ class StopCheckToolFailureTest(SpecTest):
         self.assertEqual((code, out), (1, None))
         self.assertEqual(err, open_failure("tool-failed", "ruff exited 2", "Run ruff check by hand"))
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_when_git_cannot_read_the_status(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -418,6 +428,7 @@ class StopCheckOnABugTest(SpecTest):
             with mock.patch.object(hook, "decide", broken_decide):
                 return run_in(root, tools, extra)
 
+    @pytest.mark.req("REQ-31")
     def test_fails_open_naming_the_error_type_and_place_only(self) -> None:
         code, out, err = self.run_bug({})
 
@@ -426,6 +437,7 @@ class StopCheckOnABugTest(SpecTest):
         self.assertNotIn("secret-value", err)
         self.assertEqual(err.count("\n"), 1)
 
+    @pytest.mark.req("REQ-31")
     def test_keeps_the_traceback_in_a_private_file_when_hook_debug_is_set(self) -> None:
         code, _, err = self.run_bug({"HOOK_DEBUG": "1"})
 

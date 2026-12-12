@@ -62,6 +62,7 @@ def _run(script: Path, port: int) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(args, input=b"\0\0\0\0", capture_output=True, env=env, timeout=30)  # noqa: S603
 
 
+@pytest.mark.req("REQ-19")
 def test_bytes_and_exit_code_go_through_and_only_the_metadata_is_sent(script: Path, posted) -> None:
     port, bodies = posted
     done = _run(script, port)
@@ -78,6 +79,7 @@ def _worker(script: Path, output: bytes, end: str = "exit 0") -> None:
     worker.write_text(f"#!/bin/sh\ncat '{reply}'\n{end}\n")
 
 
+@pytest.mark.req("REQ-19")
 def test_an_empty_frame_goes_through_and_the_next_one_too(script: Path, posted) -> None:
     port, bodies = posted
     _worker(script, b"\0\0\0\0" + _frame(REPLY))
@@ -87,6 +89,7 @@ def test_an_empty_frame_goes_through_and_the_next_one_too(script: Path, posted) 
     assert len(bodies) == 1
 
 
+@pytest.mark.req("REQ-19")
 @pytest.mark.parametrize(
     ("tail", "end"),
     [
@@ -106,11 +109,13 @@ def test_a_broken_frame_ends_the_worker(script: Path, tail: bytes, end: str) -> 
     assert time.monotonic() - begin < 15
 
 
+@pytest.mark.req("REQ-19")
 def test_a_server_that_is_down_fails_no_file(script: Path) -> None:
     done = _run(script, 1)
 
     assert (done.stdout, done.returncode) == (_frame(REPLY) * 2, 7)
 
 
+@pytest.mark.req("REQ-19")
 def test_the_worker_never_pulls_an_image() -> None:
     assert "docker run --pull never " in (DOCKER / "run-worker.sh").read_text()

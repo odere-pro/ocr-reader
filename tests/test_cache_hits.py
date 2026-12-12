@@ -18,6 +18,7 @@ def _edit_meta(store, job_id: str, old: str, new: str) -> None:
     store.files[path] = text.replace(old, new).encode()
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize("status", ["needs_review", "failed"])
 def test_only_an_ok_run_is_a_hit(status):
     svc, store, _ = service()
@@ -28,6 +29,7 @@ def test_only_an_ok_run_is_a_hit(status):
     assert again.metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-07")
 def test_a_job_id_shared_with_another_key_is_a_miss():
     svc, store, _ = service()
     first = svc.parse(req(*hb_csv()))
@@ -36,6 +38,7 @@ def test_a_job_id_shared_with_another_key_is_a_miss():
     assert svc.parse(req(*hb_csv(), use_cache=True)).metadata.run_id != first.metadata.run_id
 
 
+@pytest.mark.req("REQ-07")
 def test_a_hit_lists_the_requested_wide_and_dialect_files():
     svc, _, events = service()
     first = svc.parse(req(*hb_csv(), **SHAPED))
@@ -45,6 +48,7 @@ def test_a_hit_lists_the_requested_wide_and_dialect_files():
     assert {"wide_csv", "handelsbanken_csv"} <= set(hit.artifacts)
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize("missing", ["parsed_wide.csv", "handelsbanken.csv"])
 def test_a_missing_requested_file_is_a_miss(missing):
     svc, store, events = service()
@@ -55,6 +59,7 @@ def test_a_missing_requested_file_is_a_miss(missing):
     assert f"{again.job_id}/{missing}" in store.files
 
 
+@pytest.mark.req("REQ-07")
 def test_same_bytes_under_another_filename_are_a_miss():
     svc, _, events = service()
     name, data = hb_csv()
@@ -83,6 +88,7 @@ class _TornNoDiscard(_Torn):
     discard = None  # type: ignore[assignment]
 
 
+@pytest.mark.req("REQ-07")
 @pytest.mark.parametrize("store_class", [_Torn, _TornNoDiscard])
 @pytest.mark.parametrize("broken", ["parsed.csv", "report.json", "metadata.json"])
 def test_a_rerun_that_could_not_finish_its_outputs_is_never_a_hit(store_class, broken):
@@ -99,6 +105,7 @@ def test_a_rerun_that_could_not_finish_its_outputs_is_never_a_hit(store_class, b
     assert again.metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-07")
 def test_a_rerun_that_could_not_mark_the_job_leaves_the_earlier_run_whole():
     svc, _, events = service()
     store = svc.store = MemoryArtifactStore()
@@ -116,6 +123,7 @@ def test_a_rerun_that_could_not_mark_the_job_leaves_the_earlier_run_whole():
     assert hit.metadata.run_id == first.metadata.run_id
 
 
+@pytest.mark.req("REQ-07")
 def test_a_rerun_that_writes_while_the_cache_reads_is_a_miss():
     class Racing(MemoryArtifactStore):
         raced = False
@@ -133,6 +141,7 @@ def test_a_rerun_that_writes_while_the_cache_reads_is_a_miss():
     assert "job.cached" not in events.names()
 
 
+@pytest.mark.req("REQ-07")
 def test_a_run_with_expected_rows_bypasses_the_cache():
     svc, _, events = service()
     first = svc.parse(req(*hb_csv()))

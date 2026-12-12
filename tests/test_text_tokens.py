@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import threading
 
+import pytest
+
 from adapters.models.local import LocalLanguageModel
 
 from .test_use_case import GOOD_RECIPE, odd_csv, req, service
@@ -21,6 +23,7 @@ class UsageProvider:
         return self.answer
 
 
+@pytest.mark.req("REQ-02")
 def test_text_calls_counted_in_models_info():
     llm = LocalLanguageModel(UsageProvider(GOOD_RECIPE))
     r = service(llm=llm)[0].parse(req("odd.csv", odd_csv()))
@@ -32,6 +35,7 @@ def test_text_calls_counted_in_models_info():
     assert m.tokens_out % 7 == 0
 
 
+@pytest.mark.req("REQ-02")
 def test_usage_is_per_thread():
     class Slow(UsageProvider):
         def complete_json(self, *, model, system, prompt, schema):

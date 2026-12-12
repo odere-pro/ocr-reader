@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 from ocr_reader import SCHEMA_VERSION, metadata_json_schema, report_json_schema
 
 SNAP = Path(__file__).parent / "snapshots"
@@ -24,16 +26,19 @@ def _saved_and_now(name: str, schema: dict) -> tuple[str, str]:
     return path.read_text(), text
 
 
+@pytest.mark.req("REQ-12")
 def test_report_schema_is_stable():
     saved, now = _saved_and_now("report", report_json_schema())
     assert saved == now, SCHEMA_CHANGED.format("report")
 
 
+@pytest.mark.req("REQ-12")
 def test_metadata_schema_is_stable():
     saved, now = _saved_and_now("metadata", metadata_json_schema())
     assert saved == now, SCHEMA_CHANGED.format("metadata")
 
 
+@pytest.mark.req("REQ-12")
 def test_public_api():
     import ocr_reader
 

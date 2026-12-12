@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 import io
 
+import pytest
+
 from adapters.readers.mt940 import read_mt940, sniff
 
 MT940 = (
@@ -49,6 +51,7 @@ def _table(data: bytes):
     return doc.pages[0], doc.pages[0].tables[0]
 
 
+@pytest.mark.req("REQ-03")
 def test_sniff_true_and_false():
     assert sniff(MT940.encode())
     assert sniff(b"\xef\xbb\xbf" + MT940.encode())
@@ -59,6 +62,7 @@ def test_sniff_true_and_false():
     assert not sniff(b"")
 
 
+@pytest.mark.req("REQ-03")
 def test_read_debit_credit_reversal_and_multiline_86():
     page, table = _table(MT940.encode())
     assert table.header == ["Date", "Value date", "Description", "Amount", "Balance", "Reference", "Bank reference"]
@@ -70,6 +74,7 @@ def test_read_debit_credit_reversal_and_multiline_86():
     assert page.method == "text"
 
 
+@pytest.mark.req("REQ-03")
 def test_golden_csv():
     _, table = _table(MT940.encode())
     out = io.StringIO()
@@ -79,12 +84,14 @@ def test_golden_csv():
     assert out.getvalue() == GOLDEN
 
 
+@pytest.mark.req("REQ-03")
 def test_closing_balance_mismatch_warns():
     bad = MT940.replace(":62F:C240105SEK2800,00", ":62F:C240105SEK2900,00")
     page, _ = _table(bad.encode())
     assert any("closing balance" in w for w in page.warnings)
 
 
+@pytest.mark.req("REQ-03")
 def test_debit_opening_balance_and_two_statements():
     two = (
         ":20:A\n:25:ACC\n:60F:D240101EUR10,00\n:61:240102D5,00NTRF\n:86:ONE\n:62F:D240102EUR15,00\n"

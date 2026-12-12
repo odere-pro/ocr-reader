@@ -151,6 +151,7 @@ def csv_name(root: Path) -> str:
 # ------------------------------------------------------------------ surface
 
 
+@pytest.mark.req("REQ-18")
 def test_lists_the_documented_tools_and_resources(server):
     async def go() -> tuple[set[str], set[str], set[str]]:
         async with create_connected_server_and_client_session(server._mcp_server) as c:
@@ -165,6 +166,7 @@ def test_lists_the_documented_tools_and_resources(server):
     assert tpl == {"ocr-reader://jobs/{job_id}/metadata", "ocr-reader://runs/{run_id}/metadata"}
 
 
+@pytest.mark.req("REQ-18")
 def test_module_exposes_a_server_object_for_mcp_dev():
     from adapters.mcp import server as module
 
@@ -175,6 +177,7 @@ def test_module_exposes_a_server_object_for_mcp_dev():
 # ------------------------------------------------------------------ path sandbox
 
 
+@pytest.mark.req("REQ-18")
 def test_sandbox_accepts_files_inside_and_rejects_escapes(tmp_path: Path, root: Path):
     outside = tmp_path / "secret.txt"
     outside.write_text("x")
@@ -190,16 +193,19 @@ def test_sandbox_accepts_files_inside_and_rejects_escapes(tmp_path: Path, root: 
         box.resolve(str(root / "sub"))
 
 
+@pytest.mark.req("REQ-18")
 def test_sandbox_without_roots_refuses_every_path(root: Path):
     with pytest.raises(InvalidRequest, match="allowed_roots"):
         PathSandbox([]).resolve(str(root / csv_name(root)))
 
 
+@pytest.mark.req("REQ-18")
 def test_sandbox_rejects_missing_root(tmp_path: Path):
     with pytest.raises(InvalidRequest, match="allowed root"):
         PathSandbox([tmp_path / "missing"])
 
 
+@pytest.mark.req("REQ-18")
 def test_tool_refuses_path_outside_roots_with_hint(server, tmp_path: Path):
     other = tmp_path / "other.csv"
     other.write_bytes(csv_file()[1])
@@ -212,6 +218,7 @@ def test_tool_refuses_path_outside_roots_with_hint(server, tmp_path: Path):
 # ------------------------------------------------------------------ inspect / parse
 
 
+@pytest.mark.req("REQ-18")
 def test_inspect_by_path_and_by_base64(server, root: Path):
     name = csv_name(root)
     by_path = data_of(call(server, "inspect_statement", file_path=str(root / name)))
@@ -223,6 +230,7 @@ def test_inspect_by_path_and_by_base64(server, root: Path):
     assert by_b64["data_rows"] == 6
 
 
+@pytest.mark.req("REQ-18")
 def test_input_needs_exactly_one_source(server, root: Path):
     assert error_of(call(server, "inspect_statement"))["code"] == "invalid_request"
     both = {"file_path": str(root / csv_name(root)), "content_base64": "QQ=="}
@@ -230,6 +238,7 @@ def test_input_needs_exactly_one_source(server, root: Path):
     assert error_of(call(server, "inspect_statement", content_base64="!!notbase64"))["code"] == "invalid_request"
 
 
+@pytest.mark.req("REQ-18")
 def test_parse_returns_summary_with_bounded_preview(server, svc: Probe, root: Path):
     out = data_of(call(server, "parse_statement", file_path=str(root / csv_name(root)), preview_rows=3))
     assert out["status"] in ("ok", "needs_review")
@@ -248,6 +257,7 @@ def test_parse_returns_summary_with_bounded_preview(server, svc: Probe, root: Pa
     assert req.options.use_agents is True
 
 
+@pytest.mark.req("REQ-18")
 def test_parse_preview_is_capped_and_can_be_empty(tmp_path: Path):
     name, data = csv_file(MAX_PREVIEW_ROWS + 20)
     root = tmp_path / "r"
@@ -261,6 +271,7 @@ def test_parse_preview_is_capped_and_can_be_empty(tmp_path: Path):
     assert none["preview"] == []
 
 
+@pytest.mark.req("REQ-18")
 def test_parse_passes_options_and_distinct_trace_ids(server, svc: Probe, root: Path):
     path = str(root / csv_name(root))
     call(server, "parse_statement", file_path=path, use_agents=False, pages="1-2")
@@ -271,6 +282,7 @@ def test_parse_passes_options_and_distinct_trace_ids(server, svc: Probe, root: P
     assert first.trace_id != second.trace_id
 
 
+@pytest.mark.req("REQ-18")
 def test_parse_maps_the_reading_options(server, svc: Probe, root: Path):
     path = str(root / csv_name(root))
     data_of(call(server, "parse_statement", file_path=path, day_first=False, default_currency="EUR", timeout_s=30,
@@ -281,6 +293,7 @@ def test_parse_maps_the_reading_options(server, svc: Probe, root: Path):
     assert default == ParseOptions()
 
 
+@pytest.mark.req("REQ-18")
 @pytest.mark.parametrize("bad", [{"default_currency": "eur"}, {"timeout_s": 0}, {"timeout_s": -5}])
 def test_parse_refuses_bad_options_before_a_run(server, svc: Probe, root: Path, bad: dict[str, Any]):
     err = error_of(call(server, "parse_statement", file_path=str(root / csv_name(root)), **bad))
@@ -289,6 +302,7 @@ def test_parse_refuses_bad_options_before_a_run(server, svc: Probe, root: Path, 
     assert svc.seen == []
 
 
+@pytest.mark.req("REQ-18")
 def test_parse_tool_never_controls_learning(server):
     async def go() -> dict[str, Any]:
         async with create_connected_server_and_client_session(server._mcp_server) as c:
@@ -299,6 +313,7 @@ def test_parse_tool_never_controls_learning(server):
     assert "learn_recipes" not in params
 
 
+@pytest.mark.req("REQ-18")
 def test_failed_run_becomes_tool_error_with_spec_hint(server, svc: Probe, root: Path):
     svc.fail_with = "model_unavailable"
     err = error_of(call(server, "parse_statement", file_path=str(root / csv_name(root))))
@@ -309,18 +324,21 @@ def test_failed_run_becomes_tool_error_with_spec_hint(server, svc: Probe, root: 
     assert err["run_id"]
 
 
+@pytest.mark.req("REQ-18")
 def test_typed_errors_carry_code_and_hint(server):
     err = error_of(call(server, "inspect_statement", content_base64=base64.b64encode(b"").decode(), filename="a.csv"))
     assert err["code"] == "empty_file"
     assert err["hint"] == ERROR_SPECS["empty_file"].hint
 
 
+@pytest.mark.req("REQ-18")
 def test_oversized_base64_is_refused_before_decoding(svc: Probe):
     srv = create_server(as_service(svc), allowed_roots=[], max_bytes=100)
     big = base64.b64encode(b"a" * 500).decode()
     assert error_of(call(srv, "inspect_statement", content_base64=big, filename="a.csv"))["code"] == "file_too_large"
 
 
+@pytest.mark.req("REQ-18")
 def test_oversized_file_is_refused(svc: Probe, root: Path):
     srv = create_server(as_service(svc), allowed_roots=[root], max_bytes=100)
     assert error_of(call(srv, "inspect_statement", file_path=str(root / csv_name(root))))["code"] == "file_too_large"
@@ -333,6 +351,7 @@ def parsed_job(server, root: Path) -> str:
     return data_of(call(server, "parse_statement", file_path=str(root / csv_name(root)), preview_rows=0))["job_id"]
 
 
+@pytest.mark.req("REQ-18")
 def test_transactions_paginate(server, root: Path):
     job = parsed_job(server, root)
     page = data_of(call(server, "get_statement_transactions", job_id=job, offset=2, limit=2))
@@ -344,6 +363,7 @@ def test_transactions_paginate(server, root: Path):
     assert last["has_more"] is False
 
 
+@pytest.mark.req("REQ-18")
 def test_transactions_filter_by_amount_and_text(server, root: Path):
     job = parsed_job(server, root)
     out = data_of(call(server, "get_statement_transactions", job_id=job, max_amount="0"))
@@ -355,6 +375,7 @@ def test_transactions_filter_by_amount_and_text(server, root: Path):
     assert [t["description"] for t in text["items"]] == ["Shop 3"]
 
 
+@pytest.mark.req("REQ-18")
 def test_transactions_needs_review_only(tmp_path: Path):
     rows = txns(6)
     bad = rows[3]
@@ -377,6 +398,7 @@ def test_transactions_needs_review_only(tmp_path: Path):
     assert len(paged["items"]) == 1
 
 
+@pytest.mark.req("REQ-18")
 def test_transactions_errors(server, root: Path):
     assert error_of(call(server, "get_statement_transactions", job_id="0" * 16))["code"] == "not_found"
     assert error_of(call(server, "get_statement_transactions", job_id="bad"))["code"] == "invalid_request"
@@ -387,6 +409,7 @@ def test_transactions_errors(server, root: Path):
     )
 
 
+@pytest.mark.req("REQ-18")
 def test_validate_statement_csv(server, root: Path):
     text = (root / csv_name(root)).read_text(encoding="utf-8-sig")
     out = data_of(call(server, "validate_statement_csv", csv_text=text))
@@ -398,6 +421,7 @@ def test_validate_statement_csv(server, root: Path):
 # ------------------------------------------------------------------ resources
 
 
+@pytest.mark.req("REQ-18")
 def test_banks_resource(server):
     banks = read(server, "ocr-reader://banks")
     assert banks["banks"]
@@ -405,6 +429,7 @@ def test_banks_resource(server):
     assert {"name", "country", "bic", "headers"} <= set(first)
 
 
+@pytest.mark.req("REQ-18")
 def test_run_resources(server, root: Path):
     out = data_of(call(server, "parse_statement", file_path=str(root / csv_name(root)), preview_rows=0))
     recent = read(server, "ocr-reader://runs/recent")
@@ -418,6 +443,7 @@ def test_run_resources(server, root: Path):
     assert by_job["run_id"] == out["run_id"]
 
 
+@pytest.mark.req("REQ-18")
 def test_run_resources_without_a_run_store(svc: Probe):
     srv = create_server(as_service(svc), allowed_roots=[])
     assert read(srv, "ocr-reader://runs/recent")["runs"] == []
@@ -427,11 +453,13 @@ def test_run_resources_without_a_run_store(svc: Probe):
 # ------------------------------------------------------------------ transports and lifecycle
 
 
+@pytest.mark.req("REQ-18")
 def test_server_settings_for_http(svc: Probe):
     srv = create_server(as_service(svc), allowed_roots=[], host="127.0.0.1", port=8091)
     assert (srv.settings.host, srv.settings.port, srv.settings.streamable_http_path) == ("127.0.0.1", 8091, "/mcp")
 
 
+@pytest.mark.req("REQ-18")
 def test_run_server_picks_transport(svc: Probe, monkeypatch: pytest.MonkeyPatch):
     calls: list[str] = []
     srv = create_server(as_service(svc), allowed_roots=[])
@@ -443,6 +471,7 @@ def test_run_server_picks_transport(svc: Probe, monkeypatch: pytest.MonkeyPatch)
         run_server(srv, "sse")
 
 
+@pytest.mark.req("REQ-18")
 def test_lifespan_builds_and_closes_the_service_once():
     built: list[Probe] = []
 
@@ -463,6 +492,7 @@ def test_lifespan_builds_and_closes_the_service_once():
 # ------------------------------------------------------------------ CLI commands
 
 
+@pytest.mark.req("REQ-18")
 def test_serve_mcp_wires_options(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     seen: dict[str, Any] = {}
 
@@ -488,11 +518,13 @@ def test_serve_mcp_wires_options(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     assert seen == {"transport": "streamable-http", "port": 8090, "host": "127.0.0.1"}
 
 
+@pytest.mark.req("REQ-18")
 def test_serve_mcp_refuses_non_loopback_host(tmp_path: Path):
     res = CliRunner().invoke(cli_app, ["serve-mcp", "--transport", "streamable-http", "--host", "0.0.0.0"])  # noqa: S104
     assert res.exit_code != 0
 
 
+@pytest.mark.req("REQ-18")
 def test_serve_api_launches_uvicorn_factory(monkeypatch: pytest.MonkeyPatch):
     pytest.importorskip("uvicorn")
     import uvicorn
@@ -506,6 +538,7 @@ def test_serve_api_launches_uvicorn_factory(monkeypatch: pytest.MonkeyPatch):
     assert (seen["host"], seen["port"]) == ("127.0.0.1", 8123)
 
 
+@pytest.mark.req("REQ-18")
 @pytest.mark.parametrize(("command", "module", "extra"), [("serve-api", "uvicorn", "api"), ("serve-mcp", "mcp", "mcp")])
 def test_serve_commands_explain_missing_extra(monkeypatch: pytest.MonkeyPatch, command: str, module: str, extra: str):
     for name in [m for m in sys.modules if m == module or m.startswith(module + ".")]:
@@ -518,6 +551,7 @@ def test_serve_commands_explain_missing_extra(monkeypatch: pytest.MonkeyPatch, c
 # ------------------------------------------------------------------ architecture
 
 
+@pytest.mark.req("REQ-18")
 def test_mcp_adapter_does_not_import_other_driving_adapters():
     bad: list[str] = []
     for path in MCP_DIR.glob("*.py"):
@@ -530,6 +564,7 @@ def test_mcp_adapter_does_not_import_other_driving_adapters():
     assert all(len(p.read_text().splitlines()) <= 350 for p in MCP_DIR.glob("*.py"))
 
 
+@pytest.mark.req("REQ-18")
 def test_cancelled_mcp_call_cancels_a_running_job(svc: Probe, root: Path, server: Any):
     import threading
 
@@ -561,6 +596,7 @@ def test_cancelled_mcp_call_cancels_a_running_job(svc: Probe, root: Path, server
 # ------------------------------------------------------------------ No filesystem paths in outputs
 
 
+@pytest.mark.req("REQ-18")
 def test_no_recipe_folder_path_in_mcp_outputs(tmp_path: Path, root: Path):
     from adapters.recipes import FsRecipeStore
 
@@ -585,6 +621,7 @@ def test_no_recipe_folder_path_in_mcp_outputs(tmp_path: Path, root: Path):
         assert '"location"' not in text
 
 
+@pytest.mark.req("REQ-18")
 def test_tool_calls_share_one_capacity_limiter(svc: Probe):
     import threading
 

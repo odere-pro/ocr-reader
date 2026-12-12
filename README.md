@@ -136,6 +136,7 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 | [docs/models.md](docs/models.md) | Local model setup and settings |
 | [docs/security.md](docs/security.md) | Local-only rules and input limits |
 | [docs/limits.md](docs/limits.md) | Limits and access rules, each with its test |
+| [docs/requirements.md](docs/requirements.md) | Requirement IDs that each test carries |
 | [docs/servers.md](docs/servers.md) | Run the API, MCP server and dashboard in the background |
 | [docs/adr/README.md](docs/adr/README.md) | Index of the decision records |
 | [docs/STYLE.md](docs/STYLE.md) | Writing rules for every Markdown file |

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from adapters.api.app import BodyLimitMiddleware
 from adapters.models.ollama import repair_json
 
 
+@pytest.mark.req("REQ-28")
 def test_repair_json_variants() -> None:
     assert repair_json('x {"a": "hi', 200) == {"a": "hi"}
     assert repair_json('{"a": [1, 2') == {"a": [1, 2]}
@@ -31,6 +34,7 @@ def _run_middleware(app, *, headers, bodies, limit):
     return sent
 
 
+@pytest.mark.req("REQ-28")
 def test_body_limit_paths() -> None:
     async def reader(scope, receive, send):
         while (await receive())["type"] == "http.request":

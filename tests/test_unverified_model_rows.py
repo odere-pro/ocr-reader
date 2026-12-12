@@ -4,6 +4,8 @@ silent ``ok`` (ADR 0001). Sheet, text-layer and bank-file rows are unchanged."""
 
 from __future__ import annotations
 
+import pytest
+
 from domain.document import DocPage
 from domain.gates import MODEL_ROWS, READING_GATES, model_rows_gate
 from domain.normalise import Normalised
@@ -27,6 +29,7 @@ def _gate(r, name=MODEL_ROWS):  # type: ignore[no-untyped-def]
     return next(g for g in r.metadata.quality.gates if g.name == name)
 
 
+@pytest.mark.req("REQ-11")
 def test_model_rows_without_balances_or_opening_and_closing_need_review():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -42,6 +45,7 @@ def test_model_rows_without_balances_or_opening_and_closing_need_review():
     assert len(r.report.transactions) == 3  # the rows are still returned, with the reason
 
 
+@pytest.mark.req("REQ-11")
 def test_model_rows_with_a_valid_balance_chain_are_ok():
     svc, _, _ = service(FakeOCR([GOOD_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -50,6 +54,7 @@ def test_model_rows_with_a_valid_balance_chain_are_ok():
     assert r.metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-11")
 def test_model_rows_checked_by_printed_opening_and_closing_are_ok():
     svc, _, _ = service(FakeOCR([OPEN_CLOSE_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -59,6 +64,7 @@ def test_model_rows_checked_by_printed_opening_and_closing_are_ok():
     assert r.metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-11")
 def test_model_rows_whose_opening_and_closing_disagree_need_review():
     svc, _, _ = service(FakeOCR([WRONG_CLOSE_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
@@ -68,6 +74,7 @@ def test_model_rows_whose_opening_and_closing_disagree_need_review():
     assert r.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-11")
 def test_a_sharp_scan_without_balances_needs_review():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))  # sharp, high resolution: no input_quality hit
@@ -80,6 +87,7 @@ def _pages(*methods: str) -> list[DocPage]:
     return [DocPage(number=i, method=m) for i, m in enumerate(methods, start=1)]  # type: ignore[arg-type]
 
 
+@pytest.mark.req("REQ-11")
 def test_text_layer_rows_without_balances_are_unchanged():
     """A digital PDF's text layer is read by code, not by the model: no balance column still passes."""
     n = Normalised()
@@ -87,6 +95,7 @@ def test_text_layer_rows_without_balances_are_unchanged():
     assert (gate.passed, gate.applicable) == (True, False)
 
 
+@pytest.mark.req("REQ-11")
 def test_rows_read_with_the_text_layer_as_a_hint_are_still_model_rows():
     n = Normalised()
     gate = model_rows_gate(n, {1, 2}, _pages("text", "ocr+text_layer"))
@@ -94,11 +103,13 @@ def test_rows_read_with_the_text_layer_as_a_hint_are_still_model_rows():
     assert "page(s) 2" in gate.detail
 
 
+@pytest.mark.req("REQ-11")
 def test_a_model_page_without_rows_does_not_count():
     gate = model_rows_gate(Normalised(), {1}, _pages("text", "ocr"))
     assert gate.applicable is False
 
 
+@pytest.mark.req("REQ-11")
 def test_a_verified_chain_passes_and_a_broken_one_fails():
     ok = Normalised(balance_check=BalanceCheck(links=2, breaks=0, pass_rate=1.0))
     broken = Normalised(balance_check=BalanceCheck(links=2, breaks=1, pass_rate=0.5))
@@ -108,6 +119,7 @@ def test_a_verified_chain_passes_and_a_broken_one_fails():
     assert "failed" in gate.detail
 
 
+@pytest.mark.req("REQ-11")
 def test_sheet_rows_are_unchanged():
     name, data = hb_csv()
     svc, _, _ = service()
@@ -118,5 +130,6 @@ def test_sheet_rows_are_unchanged():
     assert r.metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-11")
 def test_the_gate_is_a_reading_gate_so_no_recipe_redraft_chases_it():
     assert MODEL_ROWS in READING_GATES

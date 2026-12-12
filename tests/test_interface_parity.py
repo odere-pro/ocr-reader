@@ -116,20 +116,24 @@ def results(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Outputs]:
     }
 
 
+@pytest.mark.req("REQ-15")
 def test_fixture_is_non_trivial(results: dict[str, Outputs]):
     assert len(results["cli"].transactions) == 6
     assert results["cli"].report["bank"]["name"] == "Handelsbanken"
 
 
+@pytest.mark.req("REQ-15")
 @pytest.mark.parametrize("other", ["api", "mcp"])
 def test_transactions_are_identical_to_the_cli(results: dict[str, Outputs], other: str):
     assert normalise(results[other].transactions) == normalise(results["cli"].transactions)
 
 
+@pytest.mark.req("REQ-15")
 def test_report_is_identical_between_cli_and_api(results: dict[str, Outputs]):
     assert normalise(results["api"].report) == normalise(results["cli"].report)
 
 
+@pytest.mark.req("REQ-15")
 def test_mcp_summary_matches_the_report(results: dict[str, Outputs]):
     summary, report = results["mcp"].summary, results["cli"].report
     for key in SUMMARY:
@@ -137,10 +141,12 @@ def test_mcp_summary_matches_the_report(results: dict[str, Outputs]):
     assert summary["total_rows"] == len(report["transactions"])
 
 
+@pytest.mark.req("REQ-15")
 def test_csv_is_identical_between_cli_and_api(results: dict[str, Outputs]):
     assert results["api"].csv == results["cli"].csv
 
 
+@pytest.mark.req("REQ-15")
 def test_library_service_equals_the_api(results: dict[str, Outputs]):
     """The service called directly (what the library wraps) gives the report that POST /v1/statements/parse returns."""
     name, data = csv_file()
@@ -151,6 +157,7 @@ def test_library_service_equals_the_api(results: dict[str, Outputs]):
     assert direct.csv == results["api"].csv
 
 
+@pytest.mark.req("REQ-15")
 def test_library_entry_point_equals_the_api(results: dict[str, Outputs], tmp_path: Path):
     """ocr_reader.parse_statement (the public library function) gives the report and CSV the API returns."""
     name, data = csv_file()
@@ -162,6 +169,7 @@ def test_library_entry_point_equals_the_api(results: dict[str, Outputs], tmp_pat
     assert result.csv == results["api"].csv
 
 
+@pytest.mark.req("REQ-15")
 def test_a_file_with_two_accounts_reads_the_same_everywhere(tmp_path: Path):
     data = camt_doc(ONE, TWO.replace(IBAN_A, IBAN_B))
     cli, api, mcp = via_cli(tmp_path, "t.xml", data), via_api("t.xml", data), via_mcp("t.xml", data)
@@ -176,6 +184,7 @@ def test_a_file_with_two_accounts_reads_the_same_everywhere(tmp_path: Path):
 AMBIGUOUS = b"date,description,amount\n03/04/2026,Coffee,-12.50\n03/05/2026,Salary,100.00\n03/06/2026,Rent,-50.00\n"
 
 
+@pytest.mark.req("REQ-15")
 def test_date_order_and_currency_options_read_the_same_everywhere(tmp_path: Path):
     """No bank, no currency and ambiguous dates: only the options decide, and they decide alike in CLI, API and MCP."""
     options = {"day_first": False, "default_currency": "NOK", "timeout_s": 60, "use_cache": False}
@@ -188,6 +197,7 @@ def test_date_order_and_currency_options_read_the_same_everywhere(tmp_path: Path
     assert normalise(mcp.transactions) == normalise(cli.transactions)
 
 
+@pytest.mark.req("REQ-15")
 def test_zip_bomb_fails_through_the_real_parse_path():
     """A tiny xlsx-shaped zip that inflates past the ratio cap is refused before any sheet is read."""
     buf = io.BytesIO()
@@ -202,6 +212,7 @@ def test_zip_bomb_fails_through_the_real_parse_path():
     assert "zip bomb" in (result.metadata.error or "")
 
 
+@pytest.mark.req("REQ-15")
 def test_mcp_refuses_a_path_outside_the_allowed_roots(tmp_path: Path):
     server = create_server(service(), allowed_roots=[tmp_path])
 

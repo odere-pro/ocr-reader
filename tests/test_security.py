@@ -12,16 +12,19 @@ from security import (
 )
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "127.8.0.1", "::1", "[::1]", "::ffff:127.0.0.1"])
 def test_loopback_hosts(host):
     assert is_loopback_host(host)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("host", ["example.com", "10.0.0.5", "0.0.0.0", "192.168.1.2", "8.8.8.8", "", None])  # noqa: S104  # hosts that must be refused
 def test_non_loopback_hosts(host):
     assert not is_loopback_host(host)
 
 
+@pytest.mark.req("REQ-23")
 def test_require_loopback_url():
     assert require_loopback_url("http://127.0.0.1:11434") == "http://127.0.0.1:11434"
     for url in ["https://api.openai.com/v1", "http://10.0.0.2:11434", "ftp://localhost", "localhost:11434"]:
@@ -29,6 +32,7 @@ def test_require_loopback_url():
             require_loopback_url(url)
 
 
+@pytest.mark.req("REQ-23")
 def test_provider_refuses_remote_url():
     with pytest.raises(NetworkBlockedError):
         make_client("ollama", "https://ollama.example.com")
@@ -41,6 +45,7 @@ def guard():
     uninstall_network_guard()
 
 
+@pytest.mark.req("REQ-23")
 def test_guard_blocks_dns_and_connect(guard):
     with pytest.raises(NetworkBlockedError):
         socket.getaddrinfo("example.com", 443)
@@ -54,6 +59,7 @@ def test_guard_blocks_dns_and_connect(guard):
         s.close()
 
 
+@pytest.mark.req("REQ-23")
 def test_guard_allows_loopback(guard):
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.bind(("127.0.0.1", 0))
@@ -67,12 +73,14 @@ def test_guard_allows_loopback(guard):
         server.close()
 
 
+@pytest.mark.req("REQ-23")
 def test_guard_uninstalls():
     install_network_guard()
     uninstall_network_guard()
     assert socket.getaddrinfo.__module__ in ("socket", "_socket")
 
 
+@pytest.mark.req("REQ-23")
 def test_model_json_repair():
     from adapters.models import ProviderError
     from adapters.models.ollama import _parse_json, repair_json
@@ -91,6 +99,7 @@ def test_model_json_repair():
 # ------------------------------------------------------------------ the model port must be a local model server
 
 
+@pytest.mark.req("REQ-23")
 def test_ssh_tunnel_on_model_port_is_refused(monkeypatch):
     import security
     from domain.errors import UntrustedServer
@@ -112,6 +121,7 @@ def test_ssh_tunnel_on_model_port_is_refused(monkeypatch):
     assert security.check_model_server("http://127.0.0.1:11434") is None
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize(
     ("command", "ok"),
     [
@@ -131,6 +141,7 @@ def test_allowed_model_servers(command, ok):
     assert is_allowed_server(command) is ok
 
 
+@pytest.mark.req("REQ-23")
 def test_server_guard_checks_before_calls_and_caches(monkeypatch):
     from adapters.models import local
     from domain.errors import UntrustedServer
@@ -178,6 +189,7 @@ def _join(threads):
     assert not any(t.is_alive() for t in threads)
 
 
+@pytest.mark.req("REQ-23")
 def test_concurrent_guard_checks_share_one_lookup(monkeypatch):
     import threading
 
@@ -197,6 +209,7 @@ def test_concurrent_guard_checks_share_one_lookup(monkeypatch):
     assert (len(calls), errors) == (1, [])
 
 
+@pytest.mark.req("REQ-23")
 def test_every_concurrent_guard_check_refuses_a_known_bad_owner(monkeypatch):
     from adapters.models import local
     from domain.errors import UntrustedServer
@@ -210,6 +223,7 @@ def test_every_concurrent_guard_check_refuses_a_known_bad_owner(monkeypatch):
     assert errors == ["UntrustedServer"] * 4
 
 
+@pytest.mark.req("REQ-23")
 def test_a_guard_check_waits_for_a_stuck_lookup_at_most_the_lookup_timeout(monkeypatch):
     import threading
 
@@ -249,6 +263,7 @@ def _lsof_timeout(port):
     raise subprocess.TimeoutExpired("lsof", 5)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("owners", [_no_lsof, _lsof_timeout, lambda port: []], ids=["no_lsof", "timeout", "empty"])
 def test_an_unknown_port_owner_passes_with_one_warning(monkeypatch, caplog, owners):
     import security
@@ -266,6 +281,7 @@ def test_an_unknown_port_owner_passes_with_one_warning(monkeypatch, caplog, owne
     assert guard.owner is None
 
 
+@pytest.mark.req("REQ-23")
 def test_a_known_port_owner_logs_no_warning(monkeypatch, caplog):
     import security
     from adapters.models import local
@@ -276,6 +292,7 @@ def test_a_known_port_owner_logs_no_warning(monkeypatch, caplog):
     assert caplog.records == []
 
 
+@pytest.mark.req("REQ-23")
 def test_real_port_owner_is_local_or_unknown():
     from security import check_model_server
 
@@ -302,6 +319,7 @@ def _injection_report():
     return StatementReport(transactions=[t])
 
 
+@pytest.mark.req("REQ-23")
 def test_csv_formula_injection_neutralised():
     import csv
     import io
@@ -329,6 +347,7 @@ def test_csv_formula_injection_neutralised():
     assert rec["Belopp"] == "-21304,16"
 
 
+@pytest.mark.req("REQ-23")
 def test_build_service_defuses_stdlib_xml():
     import xml.etree.ElementTree as stdlib_et
 
@@ -346,6 +365,7 @@ def test_build_service_defuses_stdlib_xml():
     assert stdlib_et.fromstring("<a>ok</a>").text == "ok"  # noqa: S314  # trusted literal
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize(
     ("value", "safe"),
     [
@@ -370,6 +390,7 @@ _INVISIBLE = [0xFEFF, 0x200B, 0x00, 0x7F, 0x1F, 0xAD, 0x202E, 0x3000, 0x85]
 _FILLERS = [0x3164, 0x115F, 0x1160, 0xFFA0, 0x34F, 0x301, 0x20DD, 0x17B4, 0x2800, 0xFE0E, 0xFE0F, 0xE0100]
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("lead", _INVISIBLE + _FILLERS)
 @pytest.mark.parametrize("start", ["=", "+", "-", "@", chr(0xFF1D), chr(0xFF0B), chr(0xFF0D), chr(0xFF20), chr(0xFE66)])
 def test_csv_safe_text_sees_through_invisible_and_fullwidth_starts(lead, start):
@@ -394,6 +415,7 @@ def _round_trip_values():
     return cases
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("value", _round_trip_values())
 def test_csv_plain_text_undoes_safe_text(value):
     from domain.export import _safe_text, plain_text
@@ -401,6 +423,7 @@ def test_csv_plain_text_undoes_safe_text(value):
     assert plain_text(_safe_text(value)) == value
 
 
+@pytest.mark.req("REQ-23")
 def test_csv_safe_text_keeps_a_leading_quote_apart_from_the_bare_formula():
     from domain.export import _safe_text
 
@@ -409,6 +432,7 @@ def test_csv_safe_text_keeps_a_leading_quote_apart_from_the_bare_formula():
     assert _safe_text("'=1") == "''=1"
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("value", ["'", "'abc", "''x", "'a=b", "' b", "'|cmd"])
 def test_csv_safe_text_leaves_a_quote_run_without_formula_sign(value):
     from domain.export import _safe_text
@@ -416,6 +440,7 @@ def test_csv_safe_text_leaves_a_quote_run_without_formula_sign(value):
     assert _safe_text(value) == value
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("cell", ["abc", "=1", "", "'", "'abc", "'a=b", "''x"])
 def test_csv_plain_text_leaves_a_cell_it_did_not_quote(cell):
     from domain.export import plain_text
@@ -423,6 +448,7 @@ def test_csv_plain_text_leaves_a_cell_it_did_not_quote(cell):
     assert plain_text(cell) == cell
 
 
+@pytest.mark.req("REQ-23")
 def test_csv_plain_text_passes_non_strings():
     from domain.export import plain_text
 

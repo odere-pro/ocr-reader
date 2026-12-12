@@ -49,6 +49,7 @@ def kept_files(config: ReaderConfig) -> set[str]:
     return {str(p) for p in config.out_dir.glob("*/*")}
 
 
+@pytest.mark.req("REQ-24")
 def test_the_default_scope_deletes_events_only(client, config):
     runs, files = count(config, "runs"), kept_files(config)
     assert files
@@ -65,6 +66,7 @@ def test_the_default_scope_deletes_events_only(client, config):
     assert "logs.reset" in lines[0]
 
 
+@pytest.mark.req("REQ-24")
 def test_scope_all_deletes_the_history_and_never_the_job_files(client, config):
     files = kept_files(config)
     (config.recipes_dir / "x").mkdir(parents=True)
@@ -76,12 +78,14 @@ def test_scope_all_deletes_the_history_and_never_the_job_files(client, config):
     assert (config.recipes_dir / "x").is_dir()
 
 
+@pytest.mark.req("REQ-24")
 def test_parsing_goes_on_after_a_reset(client, config):
     client.delete("/v1/logs?confirm=reset&scope=all")
     res = client.post("/v1/statements/parse", files={"file": csv_file()})
     assert client.get(f"/v1/runs/{res.json()['run_id']}").status_code == 200
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("query", ["", "?confirm=yes", "?confirm=reset&scope=runs", "?confirm=RESET"])
 def test_a_request_that_is_not_clear_deletes_nothing(client, config, query):
     before = count(config, "runs"), (config.out_dir / "events.jsonl").read_text()
@@ -91,6 +95,7 @@ def test_a_request_that_is_not_clear_deletes_nothing(client, config, query):
     assert (count(config, "runs"), (config.out_dir / "events.jsonl").read_text()) == before
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("origin", ["https://evil.example", "null", "", "http://localhost.evil.example", "http://["])
 def test_a_page_from_elsewhere_is_refused(client, config, origin):
     res = client.delete("/v1/logs?confirm=reset&scope=all", headers={"Origin": origin})
@@ -98,17 +103,20 @@ def test_a_page_from_elsewhere_is_refused(client, config, origin):
     assert count(config, "runs") == 1
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("origin", ["http://localhost:8000", "http://127.0.0.1", "http://[::1]:8000"])
 def test_a_local_page_may_reset(client, origin):
     assert client.delete("/v1/logs?confirm=reset", headers={"Origin": origin}).status_code == 200
 
 
+@pytest.mark.req("REQ-24")
 @pytest.mark.parametrize("method", ["get", "post", "put"])
 def test_only_delete_resets(client, config, method):
     assert getattr(client, method)("/v1/logs?confirm=reset&scope=all").status_code == 405
     assert count(config, "runs") == 1
 
 
+@pytest.mark.req("REQ-24")
 def test_a_foreign_host_is_refused(client, config):
     assert client.delete("/v1/logs?confirm=reset", headers={"Host": "evil.example"}).status_code == 421
     assert count(config, "runs") == 1
@@ -128,6 +136,7 @@ def resetter(store: SqliteRunStore, **files) -> SqliteLogResetter:
     return SqliteLogResetter(store.path, lambda: None, **files)
 
 
+@pytest.mark.req("REQ-24")
 def test_a_running_job_stays_and_a_stalled_one_goes(store):
     store.emit("job.started", run_id="stalled")
     store._conn.execute("UPDATE events SET ts = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now', '-1 hour')")
@@ -140,6 +149,7 @@ def test_a_running_job_stays_and_a_stalled_one_goes(store):
     assert [j.run_id for j in active_jobs(store._conn)] == ["live"]
 
 
+@pytest.mark.req("REQ-24")
 def test_deleted_text_does_not_stay_in_the_files(store):
     for _ in range(200):
         store.emit("log.x", message=CANARY)
@@ -148,6 +158,7 @@ def test_deleted_text_does_not_stay_in_the_files(store):
     assert CANARY.encode() not in left
 
 
+@pytest.mark.req("REQ-24")
 def test_a_reader_in_the_way_is_told(store, monkeypatch):
     real = reset_module.connect
     monkeypatch.setattr(reset_module, "connect", lambda path: patient_for(real(path), 0))
@@ -164,6 +175,7 @@ def patient_for(conn: sqlite3.Connection, ms: int) -> sqlite3.Connection:
     return conn
 
 
+@pytest.mark.req("REQ-24")
 def test_event_ids_go_on_so_that_old_page_links_stay_harmless(store):
     store.emit("a")
     resetter(store).reset("events")
@@ -171,6 +183,7 @@ def test_event_ids_go_on_so_that_old_page_links_stay_harmless(store):
     assert store._conn.execute("SELECT id FROM events").fetchone()[0] == 2
 
 
+@pytest.mark.req("REQ-24")
 def test_a_locked_database_is_a_typed_error_and_loses_nothing(store, tmp_path, monkeypatch):
     log = tmp_path / "events.jsonl"
     log.write_text("x")
@@ -186,6 +199,7 @@ def test_a_locked_database_is_a_typed_error_and_loses_nothing(store, tmp_path, m
     assert log.read_text() == "x"
 
 
+@pytest.mark.req("REQ-24")
 def test_half_a_reset_is_rolled_back(store):
     store.emit("a")
     store._conn.execute("DROP TABLE pages")
@@ -195,6 +209,7 @@ def test_half_a_reset_is_rolled_back(store):
     assert store._conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 1
 
 
+@pytest.mark.req("REQ-24")
 def test_a_missing_database_is_not_created(tmp_path):
     path = tmp_path / "no.db"
     with pytest.raises(StorageFailed):
@@ -202,12 +217,14 @@ def test_a_missing_database_is_not_created(tmp_path):
     assert not path.exists()
 
 
+@pytest.mark.req("REQ-24")
 def test_a_file_that_cannot_be_emptied_is_told(store, tmp_path):
     (tmp_path / "folder").mkdir()
     with pytest.raises(StorageFailed, match="folder was not"):
         resetter(store, event_files=[tmp_path / "folder"]).reset("events")
 
 
+@pytest.mark.req("REQ-24")
 def test_a_missing_event_file_is_fine(store, tmp_path):
     assert resetter(store, event_files=[tmp_path / "none.jsonl"]).reset("events").events == 0
 
@@ -215,11 +232,13 @@ def test_a_missing_event_file_is_fine(store, tmp_path):
 # ------------------------------------------------------------------ the service
 
 
+@pytest.mark.req("REQ-24")
 def test_a_service_without_a_run_database_says_so():
     with pytest.raises(StorageFailed, match="no run database"):
         build_worker_service().reset_logs("events")
 
 
+@pytest.mark.req("REQ-24")
 def test_the_service_offers_the_port_and_logs_the_reset_in_a_container(config):
     cfg = config.model_copy(update={"content_free_log": True, "run_db": db_of(config)})
     with build_service(cfg) as svc:

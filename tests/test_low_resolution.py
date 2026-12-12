@@ -73,6 +73,7 @@ def side(data: bytes) -> int:
 # ------------------------------------------------------------------ measure and upscale
 
 
+@pytest.mark.req("REQ-05")
 def test_small_photo_is_measured_and_upscaled_with_lanczos_to_the_ocr_target():
     [frame] = decode_frames(png(text_image((576, 800))), 2000)
     assert frame.dpi == pytest.approx(800 / 11.69)  # about 68 dpi-equivalent on A4
@@ -80,6 +81,7 @@ def test_small_photo_is_measured_and_upscaled_with_lanczos_to_the_ocr_target():
     assert side(frame.png) == 2000
 
 
+@pytest.mark.req("REQ-05")
 def test_large_photo_is_shrunk_not_upscaled_and_a_sharp_enough_one_is_left_alone():
     [big] = decode_frames(png(text_image((1728, 2400))), 2000)
     assert (big.upscaled_to, side(big.png)) == (0, 2000)
@@ -88,6 +90,7 @@ def test_large_photo_is_shrunk_not_upscaled_and_a_sharp_enough_one_is_left_alone
     assert (ok.upscaled_to, side(ok.png)) == (0, near)
 
 
+@pytest.mark.req("REQ-05")
 def test_photo_page_carries_its_quality_and_the_model_gets_the_upscaled_bitmap():
     read = FileReader().read(*_swapped("photo_800px.jpg"))
     [img] = read.images
@@ -97,12 +100,14 @@ def test_photo_page_carries_its_quality_and_the_model_gets_the_upscaled_bitmap()
     assert read.warnings == []  # measured on the page, reported when the model reads it (inspect stays light)
 
 
+@pytest.mark.req("REQ-05")
 def test_exif_rotated_photo_is_upright_and_upscaled():
     read = FileReader().read(*_swapped("photo_exif6.jpg"))
     w, h = Image.open(io.BytesIO(read.images[0].image_png)).size
     assert (w < h, max(w, h)) == (True, 2000)
 
 
+@pytest.mark.req("REQ-05")
 def test_sharper_retry_of_a_low_resolution_photo_is_the_upscaled_bitmap():
     """An 800 px photo has no more pixels of its own, but the retry still gets a larger (upscaled) one."""
     data = corpus_file("photo_800px.jpg")[1]
@@ -117,6 +122,7 @@ def test_sharper_retry_of_a_low_resolution_photo_is_the_upscaled_bitmap():
     assert sharp.quality.upscaled_to == side(sharp.image_png)
 
 
+@pytest.mark.req("REQ-05")
 def test_scanned_pdf_below_the_threshold_is_rendered_natively_then_upscaled():
     data = corpus_file("scan_100dpi.pdf")[1]
     page = FileReader().render_page(data, "s.pdf", 1)
@@ -125,6 +131,7 @@ def test_scanned_pdf_below_the_threshold_is_rendered_natively_then_upscaled():
     assert page.quality.upscaled_to == side(page.image_png) == 2000
 
 
+@pytest.mark.req("REQ-05")
 def test_scanned_pdf_at_300_dpi_is_not_upscaled():
     page = FileReader().render_page(corpus_file("scan_300dpi.pdf")[1], "s.pdf", 1)
     assert page is not None
@@ -135,6 +142,7 @@ def test_scanned_pdf_at_300_dpi_is_not_upscaled():
 # ------------------------------------------------------------------ blur score (Pillow only)
 
 
+@pytest.mark.req("REQ-05")
 def test_blur_score_drops_when_a_page_is_blurred():
     sharp = text_image((1200, 1700))
     scores = [sharpness(sharp.filter(ImageFilter.GaussianBlur(r))) for r in (0.1, 1, 2, 4)]
@@ -149,6 +157,7 @@ def test_blur_score_drops_when_a_page_is_blurred():
     assert sharpness(Image.new("RGB", (100, 100), "white")) is None  # a blank page: nothing to judge
 
 
+@pytest.mark.req("REQ-05")
 def test_blur_score_on_the_corpus():
     blur = FileReader().render_page(corpus_file("scan_blur.pdf")[1], "s.pdf", 1)
     clean = FileReader().render_page(corpus_file("scan_150dpi.pdf")[1], "s.pdf", 1)
@@ -161,6 +170,7 @@ def test_blur_score_on_the_corpus():
     assert blur_s < MIN_SHARPNESS <= min(clean_s, faint_s)  # the faint scan is not blurred
 
 
+@pytest.mark.req("REQ-05")
 def test_contrast_on_the_corpus():
     """Paper minus ink (grey p90 - p0.2): the faint scan is the only corpus page below ``MIN_CONTRAST``."""
     faint = FileReader().render_page(corpus_file("scan_lowcontrast.pdf")[1], "s.pdf", 1)
@@ -174,6 +184,7 @@ def test_contrast_on_the_corpus():
     assert contrast(Image.new("RGB", (50, 50), "white")) is None  # a blank page: nothing to judge
 
 
+@pytest.mark.req("REQ-05")
 def test_quality_warnings():
     assert quality_warnings(1, PageQuality(300.0, 1.2, 200.0)) == []
     assert quality_warnings(2, PageQuality()) == []
@@ -190,6 +201,7 @@ def test_quality_warnings():
 # ------------------------------------------------------------------ the gate
 
 
+@pytest.mark.req("REQ-05")
 def test_input_quality_gate():
     clean, scan150 = PageQuality(300.0, 0.6, 220.0), PageQuality(150.0, 0.6, 211.0)
     assert input_quality_gate({1: clean}, {1}, set(), set()).applicable is False
@@ -209,6 +221,7 @@ def test_input_quality_gate():
     assert input_quality_gate({1: PageQuality(LOW_DPI_FLOOR, 0.6, 200.0)}, {1}, {1}, {1}).passed
 
 
+@pytest.mark.req("REQ-05")
 def test_zoom_is_skipped_only_where_input_quality_fails_whatever_the_readings_say():
     """The zoomed reading is made on every page that can still end ``ok`` (120 dpi and up, sharp, enough
     contrast; also a clean 300 dpi page whose chain verifies), and skipped only where it cannot change the status."""
@@ -239,6 +252,7 @@ def _not_zoomed(r, ocr: FakeOCR) -> None:  # type: ignore[no-untyped-def]
     assert action.outcome.startswith("not read: input_quality fails anyway")
 
 
+@pytest.mark.req("REQ-05")
 def test_low_resolution_photo_needs_review_even_with_a_verified_balance_chain():
     """A balance chain checks money, not text; below 120 dpi the model misreads whatever two readings agree on
     (measured: 68 dpi photos, 100 dpi scans), so that text is never taken as verified."""
@@ -252,6 +266,7 @@ def test_low_resolution_photo_needs_review_even_with_a_verified_balance_chain():
     assert r.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-05")
 def test_low_resolution_photo_without_a_balance_chain_is_never_straight_through():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("p.jpg", corpus_file("photo_800px.jpg")[1]))
@@ -262,6 +277,7 @@ def test_low_resolution_photo_without_a_balance_chain_is_never_straight_through(
     assert any(x.startswith("input_quality:") for x in r.metadata.quality.review_reasons)
 
 
+@pytest.mark.req("REQ-05")
 def test_blurred_scan_without_a_balance_chain_needs_review():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_blur.pdf")[1]))
@@ -270,6 +286,7 @@ def test_blurred_scan_without_a_balance_chain_needs_review():
     assert not _gate(r, "input_quality").passed
 
 
+@pytest.mark.req("REQ-05")
 def test_blurred_scan_needs_review_even_with_a_verified_balance_chain():
     """Measured: both renderings of the blurred corpus scan read "CIRCLE K", so the second reading can't catch it."""
     ocr = FakeOCR([GOOD_MD])
@@ -281,6 +298,7 @@ def test_blurred_scan_needs_review_even_with_a_verified_balance_chain():
     assert r.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-05")
 def test_sharp_high_resolution_page_has_no_quality_warning():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
@@ -288,6 +306,7 @@ def test_sharp_high_resolution_page_has_no_quality_warning():
     assert _gate(r, "input_quality").applicable is False
 
 
+@pytest.mark.req("REQ-05")
 def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_is_ok():
     """The measured over-flag. Every row balance-verified and the zoomed reading agrees: ``ok``."""
     ocr = FakeOCR([OPEN_MD])
@@ -301,6 +320,7 @@ def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_is
     assert r.metadata.status == "ok"
 
 
+@pytest.mark.req("REQ-05")
 def test_150_dpi_scan_needs_review_without_balance_verified_rows():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_150dpi.pdf")[1]))
@@ -308,6 +328,7 @@ def test_150_dpi_scan_needs_review_without_balance_verified_rows():
     assert r.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-05")
 def test_150_dpi_scan_needs_review_without_a_zoomed_reading():
     svc, _, _ = service(FakeOCR([OPEN_MD, ModelCallFailed("timed out")]))
     r = svc.parse(req("s.pdf", corpus_file("scan_150dpi.pdf")[1]))
@@ -315,6 +336,7 @@ def test_150_dpi_scan_needs_review_without_a_zoomed_reading():
     assert r.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-05")
 @pytest.mark.parametrize(("name", "why"), [("scan_lowcontrast.pdf", "low contrast"), ("scan_100dpi.pdf", "below 120")])
 def test_faint_or_100_dpi_scan_needs_review_even_when_everything_agrees(name: str, why: str):
     """Measured: both readings of the faint 150 dpi scan say "CIRCLE K"; 100 dpi scans misread Å/Ä. A zoomed
@@ -328,6 +350,7 @@ def test_faint_or_100_dpi_scan_needs_review_even_when_everything_agrees(name: st
     assert r.metadata.status == "needs_review"
 
 
+@pytest.mark.req("REQ-05")
 def test_a_tilted_scan_gets_a_warning_with_its_angle():
     svc, _, _ = service(FakeOCR([GOOD_MD]))
     r = svc.parse(req("s.pdf", corpus_file("scan_skew.pdf")[1]))
@@ -343,12 +366,14 @@ def tokens_in(data: bytes) -> int:
     return (w // 32) * (h // 32) + PROMPT_TOKENS
 
 
+@pytest.mark.req("REQ-05")
 def test_pixel_budget_is_derived_from_num_ctx():
     assert pixel_budget(8192) // 1024 == 8192 - PROMPT_TOKENS - OUTPUT_RESERVE_TOKENS  # ≈ 4.6k visual tokens
     assert side_for_pixels((2100, 2970), pixel_budget(8192)) in range(2540, 2600)  # A4 long side
     assert pixel_budget(16384) > pixel_budget(8192)
 
 
+@pytest.mark.req("REQ-05")
 def test_retry_render_of_the_300_dpi_scan_fits_the_context():
     data = corpus_file("scan_300dpi.pdf")[1]
     reader = FileReader(max_pixels=pixel_budget(8192))
@@ -360,6 +385,7 @@ def test_retry_render_of_the_300_dpi_scan_fits_the_context():
     assert tokens_in(normal.image_png) + OUTPUT_RESERVE_TOKENS <= 8192
 
 
+@pytest.mark.req("REQ-05")
 def test_every_bitmap_is_capped_by_the_budget_whatever_the_aspect_or_dpi():
     budget = pixel_budget(4096)  # small budget: the images below stay small but still exceed it
     reader = FileReader(max_side=4000, max_pixels=budget)  # a max_side above the budget must not win
@@ -379,6 +405,7 @@ def reader_images(reader: FileReader, data: bytes) -> list[Image.Image]:
     return [Image.open(io.BytesIO(i.image_png)) for i in res.images]
 
 
+@pytest.mark.req("REQ-05")
 def test_a_smaller_context_gives_a_smaller_bitmap():
     data = corpus_file("scan_300dpi.pdf")[1]
     small = FileReader(max_pixels=pixel_budget(4096)).render_page(data, "s.pdf", 1, dpi=300)
@@ -388,6 +415,7 @@ def test_a_smaller_context_gives_a_smaller_bitmap():
     assert side(small.image_png) < side(big.image_png)
 
 
+@pytest.mark.req("REQ-05")
 def test_wiring_passes_the_budget_from_num_ctx():
     from wiring import ReaderConfig, build_service
 
@@ -395,6 +423,7 @@ def test_wiring_passes_the_budget_from_num_ctx():
     assert cast(FileReader, svc.reader).max_pixels == pixel_budget(8192)
 
 
+@pytest.mark.req("REQ-05")
 def test_a_straight_scan_is_not_turned_by_its_estimate_noise():
     """Straight corpus scans estimate about 0.3 degrees; turning a 150 dpi scan by that made the real model read
     "CIRCLE" for "CIRKLE", so only a tilt of ``DESKEW_ROTATE_DEG`` or more is straightened."""

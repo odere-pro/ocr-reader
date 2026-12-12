@@ -138,23 +138,27 @@ def _recipe(*patterns: str) -> Recipe:
     )
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", ATTACKS)
 def test_recipe_refuses_a_pattern_that_can_backtrack_without_bound(pattern):
     with pytest.raises(ValidationError, match="skip pattern"):
         _recipe(pattern)
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", LEGITIMATE)
 def test_recipe_accepts_an_ordinary_pattern(pattern):
     assert _recipe(pattern).skip_patterns == [pattern]
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize("pattern", [r"\u0345*[\u03b9]*\w*X", r"\d*\d*\d*X", r"[^x]*[a-z]*\w*X", r"(\s*)(\s*)\s*X"])
 def test_runs_that_share_characters_stay_multiplied(pattern):
     with pytest.raises(UnsafePatternError, match="too many ways"):
         check_pattern(pattern)
 
 
+@pytest.mark.req("REQ-25")
 def test_an_unknown_parser_tree_is_refused(monkeypatch):
     class Parser:
         @staticmethod
@@ -166,6 +170,7 @@ def test_an_unknown_parser_tree_is_refused(monkeypatch):
         check_pattern("summa")
 
 
+@pytest.mark.req("REQ-25")
 def test_slowest_accepted_patterns_run_fast():
     for p in SLOWEST_ACCEPTED:
         check_pattern(p)
@@ -204,6 +209,7 @@ def _random_pattern(rng: random.Random, atoms: list[str], groups: list[str], dep
     return out
 
 
+@pytest.mark.req("REQ-25")
 @pytest.mark.parametrize(
     ("atoms", "groups"), [(_ATOMS, ["("]), (_ATOMS + _UNICODE_ATOMS, _GROUPS)], ids=["ascii", "unicode-and-flags"]
 )
@@ -222,6 +228,7 @@ def test_random_accepted_patterns_run_fast(atoms, groups):
     assert _slowest_search(accepted) < MAX_SEARCH_SECONDS
 
 
+@pytest.mark.req("REQ-25")
 def test_matching_reads_only_the_capped_text():
     rows = [["2024-01-01", "x" * MAX_MATCH_CHARS + " summa", "1,00"], ["2024-01-02", "summa", "2,00"]]
     run = apply_recipe([SourceTable(page=1, index=1, header=HEADER, rows=rows)], _recipe("summa"))
@@ -229,6 +236,7 @@ def test_matching_reads_only_the_capped_text():
     assert run.skipped_by_pattern == 1
 
 
+@pytest.mark.req("REQ-25")
 def test_the_caller_can_stop_a_long_run_between_rows():
     """No clock in the domain: the pattern loop asks its caller before every row."""
 
@@ -248,6 +256,7 @@ def test_the_caller_can_stop_a_long_run_between_rows():
     assert len(asked) == 3
 
 
+@pytest.mark.req("REQ-25")
 def test_a_job_time_limit_ends_the_pattern_loop():
     ticks = itertools.count()
     recipes = MemoryRecipeStore()

@@ -65,6 +65,7 @@ def from_env(interface: str, path: Path, monkeypatch: pytest.MonkeyPatch) -> boo
     return run_api(app)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 @pytest.mark.parametrize("preset", ["", 'preset = "m1-32gb"'], ids=["plain", "preset"])
 def test_guard_is_on_by_default(interface: str, preset: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -73,11 +74,13 @@ def test_guard_is_on_by_default(interface: str, preset: str, tmp_path: Path, mon
         socket.getaddrinfo("example.com", 443)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 def test_an_explicit_false_wins(interface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert not from_env(interface, toml(tmp_path, "offline_guard = false"), monkeypatch)
 
 
+@pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 def test_no_config_file_is_guarded_too(interface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)  # the default out_dir is relative
@@ -85,6 +88,7 @@ def test_no_config_file_is_guarded_too(interface: str, tmp_path: Path, monkeypat
     assert run_mcp(build_from_env(None, [])) if interface == "mcp" else run_api(app_from_env())
 
 
+@pytest.mark.req("REQ-23")
 def test_embedded_use_stays_unguarded(tmp_path: Path):
     cfg = ReaderConfig.from_toml(toml(tmp_path))
     assert not run_api(create_app(config=cfg))

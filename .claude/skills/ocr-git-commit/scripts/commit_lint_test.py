@@ -26,14 +26,17 @@ def codes(text: str) -> list[str]:
     return [p.code for p in lint.lint_message(text)]
 
 
+@pytest.mark.req("REQ-31")
 def test_good_message_passes():
     assert codes(GOOD) == []
 
 
+@pytest.mark.req("REQ-31")
 def test_header_only_passes():
     assert codes("chore(deps): drop unused dependencies\n") == []
 
 
+@pytest.mark.req("REQ-31")
 @pytest.mark.parametrize(
     ("text", "code"),
     [
@@ -58,6 +61,7 @@ def test_rule(text, code):
     assert code in codes(text)
 
 
+@pytest.mark.req("REQ-31")
 def test_imperative_exceptions_pass():
     assert codes("fix(api): proceed on an empty body\n") == []
 
@@ -76,12 +80,14 @@ def _repo(tmp_path: Path, name: str, email: str, message: str) -> Path:
     return tmp_path
 
 
+@pytest.mark.req("REQ-31")
 def test_range_passes_for_configured_identity(tmp_path, capsys):
     repo = _repo(tmp_path, *OWNER, GOOD)
     assert lint.main(["--range", "HEAD", "--root", str(repo)]) == 0
     assert json.loads(capsys.readouterr().out)["ok"] is True
 
 
+@pytest.mark.req("REQ-31")
 def test_range_flags_other_identity(tmp_path, capsys):
     repo = _repo(tmp_path, "Someone", "someone@corp.test", GOOD)
     assert lint.main(["--range", "HEAD", "--root", str(repo)]) == 1
@@ -89,6 +95,7 @@ def test_range_flags_other_identity(tmp_path, capsys):
     assert {p["code"] for p in problems} == {"identity"}
 
 
+@pytest.mark.req("REQ-31")
 def test_range_flags_old_placeholder(tmp_path, capsys):
     repo = _repo(tmp_path, "ocr-reader", "noreply@example.com", GOOD)
     assert lint.main(["--range", "HEAD", "--root", str(repo)]) == 1
@@ -96,6 +103,7 @@ def test_range_flags_old_placeholder(tmp_path, capsys):
     assert {p["code"] for p in problems} == {"identity"}
 
 
+@pytest.mark.req("REQ-31")
 def test_range_needs_a_configured_identity(tmp_path, capsys, monkeypatch):
     repo = _repo(tmp_path, *OWNER, GOOD)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -105,6 +113,7 @@ def test_range_needs_a_configured_identity(tmp_path, capsys, monkeypatch):
     assert "user.email" in json.loads(capsys.readouterr().out)["error"]
 
 
+@pytest.mark.req("REQ-31")
 def test_file_mode(tmp_path, capsys):
     msg = tmp_path / "msg.txt"
     msg.write_text("Bad header\n")
