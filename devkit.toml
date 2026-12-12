@@ -16,6 +16,7 @@ code_dirs = ["src"]
 allowed_hosts = ["127.0.0.1", "::1", "localhost"]
 gateway_factory = "src/adapters/models/http.py"
 ai_inventory = "docs/compliance/ai-inventory.md"
+output_schema = "src/domain/recipe.py"
 
 [imports]
 http_client_exempt_paths = ["src/wiring.py", "src/adapters/container/run.py", "src/adapters/models/check.py"]

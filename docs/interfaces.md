@@ -28,7 +28,7 @@ with build_service(config) as service:
 - **`ParseRequest`:** `path` or `data`, `filename`, `options`, `interface`, `trace_id`.
 - **`ParseOptions`:** `model`, `dialects`, `wide`, `expected_csv_text`, `pages`, `day_first`, `default_currency`, `use_agents`, `learn_recipes`, `timeout_s`, `keep_debug`, `force_ocr`, `use_cache`.
 - **`ParseResult`:** `job_id`, `report`, `metadata`, `csv`, `artifacts`, and the property `ok`.
-- **Artifacts:** `parsed.csv`, `report.json`, `metadata.json`. `parsed_wide.csv` with `wide`, `<dialect>.csv` per dialect. `raw/<file>` as `keep_files` says. `debug/*` too, if `keep_debug` is on or the run failed.
+- **Artifacts:** `parsed.csv`, `report.json` and `metadata.json`. Also `parsed_wide.csv` with `wide`. Also `<dialect>.csv` per dialect. Also `raw/<file>` as `keep_files` says. Also `debug/*`, if `keep_debug` is on or the run failed.
 - **Stable ids:** `transaction_id` is a hash of account, date, amount, description and occurrence, so a re-import de-duplicates.
 - **Dialects:** `dialects=['handelsbanken']` writes `handelsbanken.csv` with `Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo;Meddelande`. Several accounts give `handelsbanken-1.csv`, `handelsbanken-2.csv`.
 - **Progress:** `service.parse(request, progress=fn, cancel=token)` calls `fn(stage, fraction)` at the start of each stage, after each page and at the end. The CLI spinner and the dashboard show it. REST and MCP replies come at the end only.
@@ -57,9 +57,9 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 - **Upload:** multipart field `file`, one file. Limit 50 MiB (`max_bytes`). Larger bodies get 413 `file_too_large`.
 - **Parse form fields:** `dialects`, `wide`, `use_agents`, `pages`, `timeout_s`, `day_first`, `default_currency`, `force_ocr`, `use_cache`.
 - **CSV reply:** send `Accept: text/csv` to `parse` for plain CSV. Headers: `X-OCR-Reader-Run-Id`, `X-OCR-Reader-Straight-Through`.
-- **Cancel:** the job looks every 0.5 s, also while the model answers, and ends `failed` with `cancelled`. It works for each API, MCP and CLI job on the same run database, not for the worker. 403 for a page of another host.
+- **Cancel:** the job looks every 0.5 s, also while the model answers, and ends `failed` with `cancelled`. It works for each API, MCP and CLI job on the same run database. It does not work for the worker. 403 for a page of another host.
 - **Reset scope:** `events` (default) deletes the event log and empties `events.jsonl`. `all` also deletes runs and pages and empties `runs.jsonl`.
-- **Reset keeps:** job folders, recipes, service health, server log files, and the events of jobs heard of in the last 660 s.
+- **Reset keeps:** job folders, recipes, service health and server log files. It also keeps the events of jobs heard of in the last 660 s.
 - **Reset reply:** `scope`, `events`, `runs`, `pages`, `wiped`. `wiped` is `false` when a reader kept old bytes in the database file.
 - **Reset refusals:** 400 without `confirm=reset`, 403 for a page of another host. Nothing is deleted.
 - **JSON reply:** `job_id`, `run_id`, `status`, `report`, `metadata`, `csv`.
@@ -107,7 +107,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 - **Columns, values and status:** see the Output Schema in [README.md](../README.md#output-schema) and [errors.md](errors.md) for `failed`.
 - **For host apps:** `bank.key`, `layout_id`, `source_columns`, `file_type`, `pending_rows`; per row `raw`, `description_raw`, `bank_reference`. See [budget-buddy.md](budget-buddy.md).
 - **Accounts:** `accounts` has one entry per account and currency, in file order. `account_index` of a row points into it.
-- **Several accounts:** `account` is empty, the balances are null, `currency` is the common one. `metadata.quality.accounts` holds the gates of each, without details. The details are in the file's own gates and may quote a bad line. Ids of a bank file are made from its account and currency, so they equal those of the same statement in its own file. Two limits: a file that is not split, and equal rows in two statements of one account, which are counted on.
+- **Several accounts:** `account` is empty and the balances are null; `currency` is the common one. The field `metadata.quality.accounts` holds the gates of each, without details. The file's own gates hold the details and can quote a bad line. Ids come from the account and currency, so they equal those of the same statement in its own file. Two limits, both counted on: a file that is not split, and equal rows in two statements of one account.
 - **Amounts:** exact, at least two decimals.
 - **Currency:** three capital letters or null.
 - **Worker:** a host process can parse over stdio. See [container.md](container.md).

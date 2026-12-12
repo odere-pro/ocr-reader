@@ -27,6 +27,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/security.md](docs/security.md): local-only rules and input limits
 - [docs/limits.md](docs/limits.md): every limit and access rule with the test that holds it
 - [docs/requirements.md](docs/requirements.md): requirement IDs that each test carries
+- [docs/glossary.md](docs/glossary.md): the abbreviations the docs use
 - [docs/STYLE.md](docs/STYLE.md): writing rules for every Markdown file
 
 ## Code rules by layer

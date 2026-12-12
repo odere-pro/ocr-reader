@@ -31,7 +31,7 @@ Accepted (2026-11-30)
 - **Easy:** the owner can try the tools with one click and can see the settings in use.
 - **Calls counted:** every model call has its tokens, its time and its result in the log.
 - **Limit:** a start of all containers turns the test page on again.
-- **Limit:** a program that took over the test page could undo its turning off. It still has no data and no route out.
+- **Limit:** a program that took over the test page can undo its turning off. It still has no data and no route out.
 - **Limit:** any program of the same user can read the secret of the test page while it is on.
 - **Limit:** the agent server and the test page can reach each other.
 - **Cost:** a third image, and a second package ecosystem to keep patched.

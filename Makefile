@@ -1,4 +1,4 @@
-.PHONY: kit-lint test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
 TEST_BUDGET ?= 60
@@ -70,6 +70,16 @@ kit-lint:
 	  args=""; [ $$m = devkit_regcheck ] && args="--app ocr-reader"; \
 	  out=$$(uv run python -m $$m $$args 2>&1) && printf '%s\n' "$$out" | tail -1 || { printf '%s\n' "$$out" | tail -20; fail=1; }; \
 	done; exit $$fail
+
+# Simplified Technical English check of the docs, one profile per kind of file. Terms come from docs/glossary.md.
+STE = uv run python -m devkit_lints.ste_check --glossary docs/glossary.md
+ste-docs:
+	@fail=0; \
+	$(STE) --profile readme README.md || fail=1; \
+	$(STE) --profile agent-instruction AGENTS.md || fail=1; \
+	for f in docs/*.md; do $(STE) --profile how-to-guide $$f || fail=1; done; \
+	for f in docs/adr/0*.md; do $(STE) --profile adr $$f || fail=1; done; \
+	exit $$fail
 
 check: test lint
 

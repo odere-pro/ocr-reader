@@ -107,7 +107,7 @@ Keep the headings and their order.
 
 - **ADR shape:** Status is one line, `Accepted (YYYY-MM-DD)`. Context, Decision and Consequences hold bold-led bullets. Decision bullets say "we will".
 - **ADR content:** no repo paths, symbols, flags, config keys, commit SHAs or tunable values. ADRs are exempt from S6 names. The lint (`ADR` rule) checks paths, line and git references. A reviewer checks the rest.
-- **Skill shape:** `description` says what the skill does, then "Use when", "Use before" or "Use for", in 250 characters or fewer.
+- **Skill shape:** `description` says what the skill does, then "Use when", "Use before" or "Use for". Keep it to 250 characters or fewer.
 - **Skill body:** Run, Sample, Steps, Never, plus a table section the task needs. Scripts live in the skill's `scripts/`. An AGENTS.md has Commands only if its folder has its own.
 - **Skill calls:** Claude and a person both start every skill. Never set `disable-model-invocation: true` or `user-invocable: false`; add an `argument-hint`. The `SKILL` lint rule checks this.
 
@@ -115,5 +115,5 @@ Keep the headings and their order.
 - **Lint covers:** S1, S2, S4, S5, S8, ADR, SKILL.
 - **Self-check covers:** S3, S6, S7. Quote each failing line.
 - **Self-check S3:** every bullet in a list starts with a bold label.
-- **Self-check S6:** search for "careful", "where possible", "should", "etc.". Replace each with a name or value.
+- **Self-check S6:** search for "careful", "where possible" and the modal verbs. Replace each with a name or value.
 - **Self-check S7:** diff the headings against the template for that file.

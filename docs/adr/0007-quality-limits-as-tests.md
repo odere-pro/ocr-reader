@@ -10,7 +10,7 @@ Accepted (2026-11-29)
 - **Small:** a reader must hold one module in their head.
 - **Simple:** a reviewer must follow any function.
 - **Covered:** the rules and use cases must stay tested.
-- **Edges:** code that meets files, networks and models must stay tested too, but a blended total would hide a gap.
+- **Edges:** code that meets files, networks and models must stay tested too, but a blended total hides a gap.
 
 ## Decision
 
@@ -20,7 +20,7 @@ Accepted (2026-11-29)
 - **Size in tests:** we will check module size in a plain unit test that names the module and its line count.
 - **One value each:** we will keep one value per limit, in config or in the test. Docs quote it and never redefine it.
 - **Listed exceptions:** we will name the rule in each lint exception, per file or per line.
-- **Split, don't raise:** we will split a module at the limit and never raise the limit to fit a feature.
+- **Split, never raise:** we will split a module at the limit and never raise the limit to fit a feature.
 
 ## Consequences
 

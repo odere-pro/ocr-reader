@@ -70,7 +70,7 @@ drop zone -> BB source port -> ocr-reader adapter -> docker/run-worker.sh -> rep
 Branch `claude/ocr-reader-source` of the Budget Buddy repo. The owner lands it.
 
 1. **Adapter:** client, checked answer, mapper and contract tests against `report.v2.0.json` and `report.v3.0.json`.
-2. **Id parity:** BB's golden file, its 12 statement layouts and 11 edge files give equal ids, accounts, dates, pending counts and headers. `make reader-test` in BB asks the real worker.
+2. **Id parity:** BB's golden file, its 12 statement layouts and 11 edge files give the same values. These are ids, accounts, dates, pending counts and headers. `make reader-test` in BB asks the real worker.
 3. **Default:** every file no owner layout claims. The Handelsbanken and SEB parsers are gone. Both stay listed as built-ins that the worker reads.
 4. **Owner layouts:** still read by BB's tabular code. Retiring them removes a user feature, so the owner decides.
 5. **Dashboard:** set `BUDGET_BUDDY_READER_COMMAND` to the absolute path of `docker/run-worker-logged.py` to show BB's runs. The API must be on port 8000.

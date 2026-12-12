@@ -105,8 +105,8 @@ Model load memory, not tied to the scans:
 | `deepseek-ocr` | 24.2% overall; broken HTML tables and leaked markers through Ollama |
 
 - **gemma llama.cpp strength:** it gave 7/7 usable bank-detection answers, against 6/7 for qwen. A second 18 GB model is not worth it.
-- **glm-ocr plus code:** about 3x faster on known PDF layouts. Å/Ä/Ö drop to 85-90%, and each bank layout needs its own parser.
-- **Re-test triggers:** a new Ollama release fixes MLX stability, a better 9B image model appears, or real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
+- **glm-ocr plus code:** about 3x faster on known PDF layouts. Å/Ä/Ö drop to 85-90%. Each bank layout needs its own parser.
+- **Re-test triggers:** three cases. A new Ollama release fixes MLX stability. A better 9B image model appears. Real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
 
 ## See also
 

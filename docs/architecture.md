@@ -1,6 +1,6 @@
 # Architecture
 
-`ocr-reader` is hexagonal (ports and adapters): a pure core, shared by the library, CLI, REST API, MCP server and stdio worker. See [ADR 0002](adr/0002-ports-and-adapters.md).
+`ocr-reader` is hexagonal (ports and adapters). It has a pure core, shared by the library, CLI, REST API, MCP server and stdio worker. See [ADR 0002](adr/0002-ports-and-adapters.md).
 
 ## Quickstart
 
@@ -28,9 +28,9 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 - **domain/ has no I/O:** no `open()`, `print()`, `input()`, `.read_text()`, `.write_text()`, `.read_bytes()` or `.write_bytes()`.
 - **application/:** imports nothing from `adapters` or `wiring`, and none of those libraries. It reaches the outside through Protocols (`ports.py`, `log_reset.py`). It reads a file only when the caller passes a path.
 - **wiring.py:** the composition root, the only place that builds `ParseStatementService` (`build_service()`, `build_worker_service()`). `drift.py` of the `ocr-develop` skill checks it.
-- **cli, api, mcp, worker:** never import each other at module level. `api`, `mcp` and `worker` never import a sibling at all.
+- **cli, api, mcp, worker:** never import each other at module level. And `api`, `mcp` and `worker` never import a sibling at all.
 - **container:** `run.py` starts `api`, `mcp` and `dashboard`, each inside a function. `cli`, `mcp`, `dashboard` and `container` share `telemetry`.
-- **cli:** may import another interface only inside a function body. `serve-mcp` does this so the `mcp` extra stays optional.
+- **cli:** can import another interface only inside a function body. `serve-mcp` does this so the `mcp` extra stays optional.
 - **No tooling in the wheel:** the package ships no benchmark or fixture code and no `cli.py`. The CLI lives in `adapters/cli/`.
 - **Enforced by:** `tests/test_architecture.py` (`make test`) checks the layer, interface and packaging rules. `container` and `dashboard` are outside it.
 - **Why one core:** every interface calls the same service. See [ADR 0006](adr/0006-one-service-three-interfaces.md).
@@ -48,7 +48,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 | 5 | export | Write `parsed.csv`, `report.json`, `metadata.json`, optional wide and dialect CSV. Keep `raw/` and `debug/` as `keep_files` says (default: `failed` and `needs_review` runs) | `stage_export.py` (`_write_outputs`), `domain/export.py` |
 | 6 | record | Append to `runs.jsonl` and write the run to SQLite. A recorder failure never fails the job. A storage failure ends the job before this stage | `stage_export.py` (`_write_outputs`, `_record`), `adapters/telemetry/` |
 
-- **Deterministic first:** a model runs for scanned pages and images, and for a layout that no recipe or column alias reads cleanly. It also re-reads a digital page that fails the balance or date check, and reads every page when `force_ocr` is set. See [ADR 0003](adr/0003-deterministic-first.md).
+- **Deterministic first:** a model runs for scanned pages and images. It also runs for a layout that no recipe or column alias reads cleanly. It re-reads a digital page that fails the balance or date check. It reads every page when `force_ocr` is set. See [ADR 0003](adr/0003-deterministic-first.md).
 - **One model gate:** model calls in a process run at most `max_concurrent_model_calls` at a time (default 1).
 - **Deadline and cancel:** `parse()` activates a job scope (`application/job_scope.py`). A queued call, a retry and a new call stop with `timeout` or `cancelled`. A lock lets one run of a job store its files at a time.
 - **Cancel bound:** a sent call stops within about 0.25 s of a cancel or deadline. Its connection closes.
@@ -66,7 +66,7 @@ A recipe is data (TOML) that turns one file format into the common schema. A fix
 - **Hand-edit:** you can hand-edit a learned recipe and mark it `origin = "manual"`, a label that `recipes list` shows (`domain/recipe.py`).
 - **Order:** stored recipe, then known column aliases, then a model draft with at most `max_recipe_revisions` (2) revisions. The draft sees the header, the first 6 rows and up to 600 characters above the table, masked. If it still fails, the result is `needs_review` with the best partial output and nothing is saved.
 - **Never drafted:** CAMT.053, OFX and MT940 are structured. They never call a model.
-- **Saved only when:** every gate passed, the bank is known with confidence 0.8 or more, and at least 3 rows parsed. Never from a bank file. A model recipe also needs a balance chain.
+- **Saved only when:** every gate passed. The bank is known with confidence 0.8 or more. At least 3 rows parsed. Never from a bank file. A model recipe also needs a balance chain.
 - **Check them:** `ocr-reader recipes test` replays each regression sample with no model.
 
 ## Gates
@@ -88,7 +88,7 @@ Every result passes the same checks. `domain/gates.py` joins them. A failed gate
 | `input_quality`, `ocr_cross_read` | low-resolution pages and disagreeing reads |
 
 - **Date window:** value date within 14 days of the booking date. Booking date inside the printed period plus 3 days.
-- **Re-read:** a page that breaks the balance chain or the date check is re-read once. It is kept only if that page's problems drop. A money cell the PDF text layer lacks is accepted only when the balance chain proves it as the single unknown of its links. Dates, references and unproven rows keep the check.
+- **Re-read:** a page that breaks the balance chain or the date check is re-read once. It is kept only if that page's problems drop. The balance chain can prove a money cell that the PDF text layer lacks. It is accepted only when it is the single unknown of its links. Dates, references and unproven rows keep the check.
 - **Flags:** `quality.data_verified` is every gate passed. `quality.bank_known` is separate, so an unknown bank never hides good data.
 
 ## Normalisation
@@ -105,7 +105,7 @@ Every result passes the same checks. `domain/gates.py` joins them. A failed gate
 
 Rules come first, from `src/adapters/banks/registry.toml` and `domain/banks.py`.
 
-- **Evidence:** BIC, checksum-validated IBAN bank code, Swedish clearing ranges, bank names in the header, known export headers. A bank name printed in the header overrules column-name evidence. In a bank file only the account's own IBAN and BIC count, and an OFX sign-on (`FI`, `ORG`) by its exact name. Every statement must point at one bank; two give none.
+- **Evidence:** BIC, checksum-validated IBAN bank code, Swedish clearing ranges, bank names in the header, known export headers. A bank name printed in the header overrules column-name evidence. In a bank file only the account's own IBAN and BIC count. An OFX sign-on (`FI`, `ORG`) counts by its exact name. Every statement must point at one bank; two give none.
 - **Accepted without a model:** confidence 0.8 or more and a margin of 0.2 over the runner-up.
 - **Otherwise:** a stored recipe's bank, if that name is printed in the file. With no stored recipe, the model is asked only when the alias recipe is missing or fails a gate. It sees the masked header and gets one revision (`application/bank_id.py`). Never for a bank file.
 - **Grounded:** the model's answer must appear in the header text or match rule evidence.

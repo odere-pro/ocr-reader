@@ -39,7 +39,7 @@ uv run ocr-reader dash --db out/ocr-reader.db
 - **Share run:** `parse --share-run` sends the run to `127.0.0.1:$OCR_READER_API_PORT` (default 8000). No file name, hash or document text is sent. A server that is down is a note, never a failed file.
 - **Extras:** `serve-api` and `serve-mcp` print the `uv sync --extra` command and exit 2 when the extra is missing.
 - **Loopback only:** `serve-api` and `serve-mcp --transport streamable-http` refuse a non-loopback `--host` and exit 2.
-- **Keep files:** `keep_files` (`problems`, `always`, `never`; default `problems`) sets which runs leave `raw/` and `debug/` in the job folder. `problems` keeps `failed` and `needs_review` runs; `never` keeps none. Use `always` before `rebuild` of an `ok` run.
+- **Keep files:** `keep_files` (`problems`, `always`, `never`; default `problems`) sets which runs leave `raw/` and `debug/`. They stay in the job folder. `problems` keeps `failed` and `needs_review` runs; `never` keeps none. Use `always` before `rebuild` of an `ok` run.
 - **Home paths:** a leading `~` in a config path (`out_dir`, `recipes_dir`, `events_file`, `run_db`, `extra_bank_registries`) expands to the home folder.
 - **Config:** `--config` takes a TOML file. `serve-api` and `dash` also read `OCR_READER_CONFIG`. See [models.md](models.md) and `ocr-reader.toml.example`.
 - **Out folder:** `--out` (default `out`) always wins over `out_dir` of the TOML in `parse`, `inspect`, `validate` and `rebuild`.
@@ -62,14 +62,14 @@ uv run ocr-reader dash --db out/ocr-reader.db
 - **Source:** `inspect` and `validate` exit with the error's code from `ERROR_SPECS`. Per-code detail: [errors.md](errors.md).
 - **`parse` exits:** 1 if any file failed, else 2 if any needs review, else 0. One failed file alone exits with its `ERROR_SPECS` code. A model that does not run on this computer ends the command with 78.
 - **`rebuild` exits:** the `ERROR_SPECS` code of a failed run, 1 when the job kept no raw file, else 0.
-- **`doctor`, `recipes`, `servers`:** exit 1 when a check fails, a recipe id is unknown or a server did not come up, else 0. An unknown server name exits 2.
+- **`doctor`, `recipes`, `servers`:** exit 1 when a check fails. They also exit 1 when a recipe id is unknown or a server did not come up. Else they exit 0. An unknown server name exits 2.
 
 ## Dashboard
 
 - **Pages:** Overview, Progress, Runs, Logs, Config, Swagger, MCP Inspector, SQL, `metrics.json` and `/health`.
 - **Unreadable database:** a page that reads it answers 503. Config, Swagger and MCP Inspector still work.
 - **Address:** `http://127.0.0.1:8771`. Loopback only. Any other host raises `ValueError`.
-- **Overview:** KPI tiles, jobs in progress, daily trend, input mix, conversion methods, recipes, banks, errors, models, model calls by role, entry points, services, recent runs.
+- **Overview:** KPI tiles, jobs in progress, daily trend, input mix, conversion methods, recipes, banks and errors. It also shows models, model calls by role, entry points, services and recent runs.
 - **Colors:** the north star is blue, input metrics are teal, counter metrics are magenta. Green, amber and red mean status only.
 - **Help texts:** hover or focus a tile, card, filter or column.
 - **Logs:** filter by level, event (`job.*` for a family), run, job, trace, text and UTC time. Pages of 25, 50, 100 or 200 events.
@@ -100,9 +100,10 @@ uv run ocr-reader dash --db out/ocr-reader.db
 - **JSON lines:** `configure_json_logging(path=None, level=INFO, redact=True)` writes to a file or stdout.
 - **Correlation:** every job line has `run_id` and `trace_id`. The job makes a `trace_id` when the caller sends none. Lines of no job have `None`.
 - **Redaction:** on by default. Payee, counterparty, description and text values become `sha256:<12 hex>`. IBANs, card and account numbers in other strings are masked.
-- **Content:** ids, stages, timings and counts, plus file name, bank, error text and the traceback of an unexpected error, all redacted as above. The container log keeps less, see [container.md](container.md).
+- **Content:** ids, stages, timings and counts. It adds file name, bank, error text and the traceback of an unexpected error. All are redacted as above. The container log keeps less: see [container.md](container.md).
 - **Progress events:** `stage.started`, `page.started` (`page`, `pages_done`, `pages_total`), `page.reread`. A job that raises ends with `job.aborted`.
-- **Model calls:** one `model.call` per call with `role`, `model`, `page`, `tokens_in`, `tokens_out`, `seconds` and `outcome`. Failed calls count. A call is logged, not counted, if the model was not reached, trusted or local, or the job ended first. `seconds` includes the wait for the model.
+- **Model calls:** one `model.call` per call with `role`, `model`, `page`, `tokens_in`, `tokens_out`, `seconds` and `outcome`. Failed calls count. `seconds` includes the wait for the model.
+  - A call is logged, not counted, in three cases. The model was not reached. The model was not trusted or local. The job ended first.
 - **Model totals:** `metadata.models` and the `runs` table hold calls, tokens and seconds. A log reset of scope `events` keeps them.
 - **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
 - **Questions:** the `ocr-debug` skill runs the queries of `adapters/telemetry/insights.py`.

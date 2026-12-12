@@ -6,7 +6,7 @@ Accepted (2026-11-29)
 
 ## Context
 
-- **Problem:** a model is slow, can be wrong, and can be steered by text inside a document.
+- **Problem:** a model is slow, can be wrong, and obeys instructions that sit in the text of a document.
 - **Need:** the same file gives the same rows, and a known format needs no model call.
 - **Reach:** only images, pages without a text layer and unknown layouts need a model. Bank exchange formats never do.
 - **Tasks:** besides reading images, the model has two text tasks: naming the bank and drafting a recipe.
