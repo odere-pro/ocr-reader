@@ -43,6 +43,13 @@ Turn any bank statement file into one verified standard report and CSV, fully of
 4. **Gates:** check the balance chain, opening plus sum equals closing, dates, and row count. A failed gate returns `needs_review` with reasons.
 5. **Emit:** write `report.json`, `parsed.csv`, and `metadata.json`. Record the run in SQLite.
 
+## What It Does Not Do
+
+- **No advice:** it does not categorise, budget or give financial advice. It only reads what the file says.
+- **No cloud:** it does not send a document to a cloud model or to any host off this machine.
+- **No silent guess:** it does not return `ok` for a row that a gate cannot prove. A person checks each `needs_review` run.
+- **No action:** it does not pay, send or change anything at a bank.
+
 ## Quickstart
 
 ### 1. Install

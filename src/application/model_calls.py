@@ -7,9 +7,9 @@ import logging
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Literal
 
+from domain.audit import AuditEvent
 from domain.errors import classify
 
 if TYPE_CHECKING:
@@ -24,21 +24,22 @@ does not."""
 Role = Literal["vision", "identify_bank", "draft_recipe"]
 
 
-@dataclass(frozen=True)
-class ModelCall:
-    role: str
-    model: str
-    page: int | None
-    tokens_in: int | None
-    """None when the server gives no count."""
-    tokens_out: int | None
-    seconds: float
-    """Wall time in seconds, including the wait for a free model."""
-    outcome: str
-    """Either "ok" or an error code."""
-
-
+ModelCall = AuditEvent
+"""The record of one model call. ``AuditWriter`` hands it to the job."""
 OnCall = Callable[[ModelCall], object]
+
+
+class AuditWriter:
+    """Hands each audit record to the job. A failure to record never fails the model call."""
+
+    def __init__(self, on_call: OnCall) -> None:
+        self._on_call = on_call
+
+    def write(self, event: AuditEvent) -> None:
+        try:
+            self._on_call(event)
+        except Exception:
+            _log.warning("model call not recorded", exc_info=True)
 
 
 class Usage:
@@ -68,11 +69,16 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
     finally:
         if outcome:
             seconds = round(time.monotonic() - start, 3)
-            call = ModelCall(role, usage.model, page, usage.tokens_in, usage.tokens_out, seconds, outcome)
-            try:
-                on_call(call)
-            except Exception:
-                _log.warning("model call not recorded", exc_info=True)
+            call = AuditEvent(
+                role=role,
+                model=usage.model,
+                page=page,
+                tokens_in=usage.tokens_in,
+                tokens_out=usage.tokens_out,
+                seconds=seconds,
+                outcome=outcome,
+            )
+            AuditWriter(on_call).write(call)
 
 
 class ModelCallCounter:
@@ -92,6 +98,6 @@ class ModelCallCounter:
             models.tokens_in += call.tokens_in or 0
             models.tokens_out += call.tokens_out or 0
             models.seconds = round(models.seconds + call.seconds, 3)
-            self._emit(job, "model.call", **asdict(call))
+            self._emit(job, "model.call", **call.model_dump())
 
         return count
