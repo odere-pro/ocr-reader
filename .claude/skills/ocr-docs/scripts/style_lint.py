@@ -48,10 +48,14 @@ DIRECTIVE_RE = re.compile(r"<!--\s*style-lint:\s*off\s+([^>]*?)\s*-->", re.IGNOR
 
 @dataclass
 class Line:
+    """Field `text` holds the raw line with HTML comments removed; inside code blocks it stays raw.
+    Field `kind` is one of blank, meta, comment, code, heading, table, quote, list, cont or prose.
+    """
+
     no: int
     raw: str
-    text: str  # raw line with HTML comments removed (raw inside code blocks)
-    kind: str  # blank, meta, comment, code, heading, table, quote, list, cont, prose
+    text: str
+    kind: str
     opens_fence: bool = False
 
 
@@ -160,9 +164,6 @@ def rel_path(path: Path) -> str:
         return resolved.as_posix()
 
 
-# ---------------------------------------------------------------- S1
-
-
 def units(lines: list[Line]) -> list[tuple[int, str]]:
     """Group lines into paragraphs and list items. Return (start line, text)."""
     found: list[tuple[int, str]] = []
@@ -206,9 +207,6 @@ def check_s1(path: str, lines: list[Line]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- S2
-
-
 def check_s2(path: str, lines: list[Line]) -> list[str]:
     out = []
     run_start, run_len = 0, 0
@@ -222,9 +220,6 @@ def check_s2(path: str, lines: list[Line]) -> list[str]:
             out.append(f"{path}:{run_start}: S2 prose block of {run_len} lines (max {MAX_PROSE_LINES}), use a list")
         run_len = 0
     return out
-
-
-# ---------------------------------------------------------------- S4 and S5
 
 
 def s4_applies(rel: str) -> bool:
@@ -277,9 +272,6 @@ def check_s5(path: str, rel: str, lines: list[Line]) -> list[str]:
     return []
 
 
-# ---------------------------------------------------------------- S8
-
-
 def check_s8(path: str, lines: list[Line], allow: set[str]) -> list[str]:
     terms = [t for t in STALE_TERMS if t.lower() not in allow]
     patterns = [(t, re.compile(r"\bplanned\b" if t == "planned" else re.escape(t), re.IGNORECASE)) for t in terms]
@@ -291,8 +283,6 @@ def check_s8(path: str, lines: list[Line], allow: set[str]) -> list[str]:
         out.extend(f"{path}:{line.no}: S8 stale term '{t}'" for t, pat in patterns if pat.search(text))
     return out
 
-
-# ---------------------------------------------------------------- ADR
 
 ADR_FILE_RE = re.compile(r"/docs/adr/\d{4}-[^/]+\.md$")
 ADR_HEADINGS = ["Status", "Context", "Decision", "Consequences"]
@@ -320,10 +310,9 @@ def check_adr(path: str, rel: str, lines: list[Line]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- SKILL
-
 SKILL_FILE_RE = re.compile(r"/skills/([^/]+)/SKILL\.md$")
-SKILL_BANNED = {"disable-model-invocation": "true", "user-invocable": "false"}  # both ways stay on
+SKILL_BANNED = {"disable-model-invocation": "true", "user-invocable": "false"}
+"""Both keys must stay on, so the skill loads in both ways."""
 
 
 def front_matter(raw_lines: list[str]) -> dict[str, str]:
@@ -354,9 +343,6 @@ def check_skill(path: str, rel: str, raw_lines: list[str]) -> list[str]:
     if "argument-hint" not in fields:
         out.append(f"{path}:1: SKILL needs an argument-hint for /{match.group(1)}")
     return out
-
-
-# ---------------------------------------------------------------- driver
 
 
 def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:

@@ -169,6 +169,7 @@ def test_gate_serialises_model_calls():
 
     class Slow:
         def vision(self, **kw):
+            """It uses a real wait, because the autouse fixture turns time.sleep into a no-op."""
             nonlocal active, peak
             with lock:
                 active += 1
@@ -178,7 +179,7 @@ def test_gate_serialises_model_calls():
                 active -= 1
             return http.VisionResult(text="x")
 
-    ocr = local.LocalVisionOCR(Slow())  # pyright: ignore[reportArgumentType]  # partial fake provider
+    ocr = local.LocalVisionOCR(Slow())  # type: ignore
     page = PageImage(number=1, image_png=b"x")
     threads = [threading.Thread(target=ocr.transcribe, args=(page,), kwargs={"model": "qwen3.5:latest"})
                for _ in range(4)]  # fmt: skip
@@ -189,6 +190,9 @@ def test_gate_serialises_model_calls():
 
 @pytest.mark.req("REQ-22")
 def test_reconfiguring_gate_mid_flight_keeps_the_limit():
+    """build_service reconfigures the gate on every parse_statement() call. The short wait gives a
+    leaking second call time to overlap.
+    """
     local.configure_model_gate(1)
     active, peak, lock = 0, 0, threading.Lock()
     started, release = threading.Event(), threading.Event()
@@ -200,21 +204,21 @@ def test_reconfiguring_gate_mid_flight_keeps_the_limit():
                 active += 1
                 peak = max(peak, active)
             started.set()
-            release.wait(timeout=0.3)  # real wait: the autouse fixture turns time.sleep into a no-op
+            release.wait(timeout=0.3)
             with lock:
                 active -= 1
             return http.VisionResult(text="x")
 
     page = PageImage(number=1, image_png=b"x")
-    ocr = local.LocalVisionOCR(Blocking())  # pyright: ignore[reportArgumentType]  # partial fake provider
+    ocr = local.LocalVisionOCR(Blocking())  # type: ignore
     kwargs = {"model": "qwen3.5:latest"}
     first = threading.Thread(target=ocr.transcribe, args=(page,), kwargs=kwargs)
     first.start()
     assert started.wait(timeout=2)
-    local.configure_model_gate(1)  # what build_service does on every parse_statement() call
+    local.configure_model_gate(1)
     second = threading.Thread(target=ocr.transcribe, args=(page,), kwargs=kwargs)
     second.start()
-    release.wait(timeout=0.1)  # give a leaking second call time to overlap
+    release.wait(timeout=0.1)
     release.set()
     first.join()
     second.join()
@@ -265,6 +269,7 @@ def test_connect_error_stays_unavailable():
 
 
 def _captured_options(call):
+    """The first request asks where the model runs."""
     seen = []
 
     def handler(request):
@@ -272,7 +277,7 @@ def _captured_options(call):
         return httpx.Response(200, json={"message": {"content": "{}"}})
 
     call(ollama(handler))
-    return seen[-1]["options"]  # the first request asks where the model runs
+    return seen[-1]["options"]
 
 
 @pytest.mark.req("REQ-23")

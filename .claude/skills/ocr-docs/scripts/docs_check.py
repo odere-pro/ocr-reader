@@ -65,9 +65,6 @@ def split_doc(lines: list[str]) -> Doc:
     return doc
 
 
-# ---------------------------------------------------------------- D1
-
-
 def check_links(path: Path, doc: Doc) -> list[str]:
     out = []
     for no, raw in doc.prose:
@@ -84,16 +81,10 @@ def check_links(path: Path, doc: Doc) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- D2
-
-
 def check_fences(path: Path, doc: Doc) -> list[str]:
     if doc.unclosed:
         return [f"{path}:{doc.unclosed[0]}: D2 code fence opened here is never closed"]
     return []
-
-
-# ---------------------------------------------------------------- D3
 
 
 @cache
@@ -136,7 +127,7 @@ def check_ocr_reader(args: list[str]) -> list[str]:
     first = args[0]
     if first not in commands:
         if looks_like_path(first):
-            return []  # default command: parse <path>
+            return []
         return [f"unknown command 'ocr-reader {first}'"]
     sub = getattr(commands[first], "commands", None)
     if sub and len(args) > 1 and not args[1].startswith("-") and args[1] not in sub:
@@ -227,9 +218,6 @@ def check_shell(path: Path, doc: Doc) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- D4
-
-
 def git_has(sha: str, rel: str) -> bool:
     result = subprocess.run(  # noqa: S603
         ["git", "cat-file", "-e", f"{sha}:{rel}"],  # noqa: S607
@@ -276,9 +264,6 @@ def check_paths(path: Path, doc: Doc) -> list[str]:
         for span in CODE_SPAN_RE.findall(raw):
             out.extend(check_span(path, no, span))
     return out
-
-
-# ---------------------------------------------------------------- driver
 
 
 def check_file(path: Path) -> list[str]:

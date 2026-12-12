@@ -206,8 +206,9 @@ def test_ofx_ledger_balance_is_never_a_verified_closing() -> None:
 
 @pytest.mark.req("REQ-03")
 def test_only_statements_with_rows_or_the_header_page_count() -> None:
+    """Statement B has no rows, and a PDF names nothing."""
     a, b = DocPage(1, "text", account="A"), DocPage(2, "text", account="B")
-    assert multi_account_gates([a, b]) == []  # B has no rows
+    assert multi_account_gates([a, b]) == []
     assert multi_account_gates([DocPage(1, "sheet"), b]) == []
-    assert multi_account_gates([DocPage(1, "text"), DocPage(2, "text")]) == []  # a PDF names nothing
+    assert multi_account_gates([DocPage(1, "text"), DocPage(2, "text")]) == []
     assert "multi_account" in READING_GATES

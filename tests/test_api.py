@@ -116,9 +116,6 @@ def upload(name: str, data: bytes, mime: str = "application/octet-stream") -> di
     return {"files": {"file": (name, data, mime)}}
 
 
-# ------------------------------------------------------------------ health and lifespan
-
-
 @pytest.mark.req("REQ-17")
 def test_health_live(client):
     r = client.get("/health/live")
@@ -169,6 +166,7 @@ def test_health_ready_is_503_listing_each_failing_check(bad):
 
 @pytest.mark.req("REQ-17")
 def test_lifespan_builds_one_service_and_closes_it():
+    """Nothing is built at import or create time."""
     built: list[Probe] = []
 
     def factory() -> Probe:
@@ -176,7 +174,7 @@ def test_lifespan_builds_one_service_and_closes_it():
         return built[-1]
 
     app = create_app(service_factory=lambda: as_service(factory()))
-    assert built == []  # nothing built at import / create time
+    assert built == []
     with LocalClient(app) as c:
         c.post("/v1/statements/inspect", **upload(*csv_file()))
         c.post("/v1/statements/inspect", **upload(*csv_file()))
@@ -186,11 +184,9 @@ def test_lifespan_builds_one_service_and_closes_it():
         built[0].inspect(b"a,b\n1,2\n", "x.csv")
 
 
-# ------------------------------------------------------------------ inspect / parse
-
-
 @pytest.mark.req("REQ-17")
 def test_inspect_returns_file_facts_without_paths(client):
+    """The service drops the directory parts of the client's file name."""
     name, data = csv_file()
     r = client.post("/v1/statements/inspect", **upload("../../etc/" + name, data, "text/csv"))
     assert r.status_code == 200
@@ -198,7 +194,7 @@ def test_inspect_returns_file_facts_without_paths(client):
     assert body["file_type"] == "csv"
     assert body["size_bytes"] == len(data)
     assert body["header"]
-    assert body["filename"] == name  # directory parts of the client's file name are dropped
+    assert body["filename"] == name
     assert "/" not in r.text.replace("\\/", "/").replace("text/csv", "")
 
 
@@ -262,9 +258,6 @@ def test_missing_file_is_a_400_problem(client):
     assert r.json()["error"]["code"] == "invalid_request"
 
 
-# ------------------------------------------------------------------ error mapping
-
-
 @pytest.mark.req("REQ-17")
 @pytest.mark.parametrize(
     ("name", "data", "code"),
@@ -302,6 +295,8 @@ def test_failed_run_maps_status_and_returns_full_metadata(svc, code):
 
 @pytest.mark.req("REQ-17")
 def test_internal_errors_are_500_problems(svc):
+    """The problem body leaks no internals."""
+
     def boom(*a: Any, **k: Any):
         raise RuntimeError("secret /Users/me/x")
 
@@ -310,10 +305,7 @@ def test_internal_errors_are_500_problems(svc):
         r = c.post("/v1/statements/inspect", **upload(*csv_file()))
     assert r.status_code == 500
     assert r.json()["error"]["code"] == "internal"
-    assert "secret" not in r.text  # no internals leak
-
-
-# ------------------------------------------------------------------ upload size limit
+    assert "secret" not in r.text
 
 
 @pytest.mark.req("REQ-06")
@@ -329,15 +321,19 @@ def test_upload_over_limit_is_413(svc):
 
 @pytest.mark.req("REQ-06")
 def test_chunked_upload_over_limit_stops_early_with_413(svc):
-    """No Content-Length: the app must stop reading soon after the limit, not spool the whole body."""
+    """No Content-Length: the app must stop reading soon after the limit, not spool the whole body.
+
+    The chunks offer 20 MiB in total.
+    """
     import asyncio
 
-    limit, chunk, total_chunks = 1000, 64 * 1024, 320  # 20 MiB offered
+    limit, chunk, total_chunks = 1000, 64 * 1024, 320
     boundary = "b"
     head = f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="big.csv"\r\n\r\n'.encode()
     state: dict[str, Any] = {"reads": 0, "sent": []}
 
     async def receive() -> dict[str, Any]:
+        """`is_disconnected()` polls with a zero timeout, so this function never blocks."""
         i = state["reads"]
         state["reads"] += 1
         if i >= total_chunks:
@@ -377,9 +373,6 @@ def test_validate_body_over_limit_is_413(svc):
     assert r.status_code == 413
 
 
-# ------------------------------------------------------------------ validate / jobs / runs
-
-
 def standard_csv_text(client) -> str:
     name, data = csv_file()
     return client.post("/v1/statements/parse", **upload(name, data)).json()["csv"]
@@ -401,9 +394,10 @@ def test_validate_json_and_raw_csv(client):
 
 @pytest.mark.req("REQ-17")
 def test_validate_reports_balance_breaks(client):
+    """The test breaks the balance chain in one row."""
     lines = standard_csv_text(client).splitlines()
     head = lines[0].split(",")
-    i = head.index("balance")  # break the chain in one row
+    i = head.index("balance")
     row = lines[3].split(",")
     row[i] = "9999.99"
     lines[3] = ",".join(row)
@@ -472,9 +466,6 @@ def test_run_metadata_lookup(svc):
         assert miss.json()["error"]["code"] == "not_found"
 
 
-# ------------------------------------------------------------------ structure
-
-
 @pytest.mark.req("REQ-28")
 def test_api_adapter_is_independent_and_small():
     bad = []
@@ -518,9 +509,6 @@ def test_no_recipe_folder_path_in_parse_failed_run_or_runs_bodies(tmp_path):
     for r in (ok, failed, runs):
         assert str(tmp_path) not in r.text
         assert "location" not in r.json().get("metadata", r.json()).get("recipe", {})
-
-
-# ------------------------------------------------------------------ Cancel on disconnect, one file
 
 
 @pytest.mark.req("REQ-22")
@@ -569,7 +557,7 @@ def test_disconnect_cancels_a_running_job(svc: Probe):
             if not sent:
                 sent = True
                 return {"type": "http.request", "body": body, "more_body": False}
-            if not started.is_set():  # is_disconnected() polls with a zero timeout: never block here
+            if not started.is_set():
                 await asyncio.sleep(10)  # lint-tests: ok a client that stays connected until the test ends
             return {"type": "http.disconnect"}
 
@@ -595,6 +583,7 @@ def test_two_files_in_one_upload_are_rejected_with_4xx(client):
 
 @pytest.mark.req("REQ-22")
 def test_service_calls_share_one_capacity_limiter_and_health_stays_off_it(svc: Probe):
+    """The second parse waits for the single slot, while health answers meanwhile."""
     import threading
 
     first_in, release, second_in = threading.Event(), threading.Event(), threading.Event()
@@ -622,8 +611,8 @@ def test_service_calls_share_one_capacity_limiter_and_health_stays_off_it(svc: P
         threads[0].start()
         assert first_in.wait(5)
         threads[1].start()
-        assert not second_in.wait(0.5)  # the second parse waits for the single slot
-        assert c.get("/health/live").status_code == 200  # health answers meanwhile
+        assert not second_in.wait(0.5)
+        assert c.get("/health/live").status_code == 200
         release.set()
         for t in threads:
             t.join(10)

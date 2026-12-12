@@ -97,9 +97,6 @@ def ui(tmp_path: Path, context: DashboardContext) -> Iterator[Page]:
         server.server_close()
 
 
-# ------------------------------------------------------------------ links
-
-
 @pytest.mark.req("REQ-26")
 def test_the_navigation_links_to_config_swagger_and_the_inspector(ui: Page):
     text = ui.send("GET", "/").text  # type: ignore[attr-defined]
@@ -129,9 +126,6 @@ def test_the_container_takes_the_published_ports(tmp_path: Path, monkeypatch: py
 def test_a_port_that_is_no_port_is_ignored(port: str, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("OCR_READER_API_PORT", port)
     assert container_context(ReaderConfig(provider="none")).api_docs == DOCS
-
-
-# ------------------------------------------------------------------ config page
 
 
 @pytest.mark.req("REQ-26")
@@ -198,9 +192,6 @@ def test_doctor_without_a_model_says_so(tmp_path: Path):
     result = CliRunner().invoke(cli_app, ["doctor", "-c", str(file)])
     assert result.exit_code == 0, result.output
     assert "no model" in result.output
-
-
-# ------------------------------------------------------------------ actions
 
 
 @pytest.mark.req("REQ-26")
@@ -351,6 +342,7 @@ def test_a_post_that_is_too_large_or_odd_is_refused(ui: Page, switch: FakeSwitch
 
 @pytest.mark.req("REQ-26")
 def test_every_page_has_the_security_headers(ui: Page):
+    """The value no-referrer would send "Origin: null", so the policy is same-origin."""
     for reply in (ui.send("GET", "/"), ui.send("GET", "/swagger"), ui.send("GET", "/config"), ui.post("/inspector/on")):
         for name, value in SECURITY_HEADERS.items():
             assert reply.headers[name] == value
@@ -358,7 +350,7 @@ def test_every_page_has_the_security_headers(ui: Page):
     for part in ("default-src 'none'", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'"):
         assert part in csp
     assert "script-src" not in csp
-    assert SECURITY_HEADERS["Referrer-Policy"] == "same-origin"  # no-referrer would send "Origin: null"
+    assert SECURITY_HEADERS["Referrer-Policy"] == "same-origin"
 
 
 @pytest.mark.req("REQ-26")
@@ -383,9 +375,6 @@ def test_actions_are_logged_without_the_token(ui: Page, caplog: pytest.LogCaptur
     assert "inspector turned on" in messages
     assert "action refused" in messages
     assert token not in caplog.text
-
-
-# ------------------------------------------------------------------ the switch file
 
 
 def status(folder: Path, text: str) -> None:
@@ -452,10 +441,11 @@ def test_a_planted_link_or_pipe_is_not_followed(tmp_path: Path):
 
 @pytest.mark.req("REQ-26")
 def test_a_click_is_forgotten_when_the_service_restarts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """The state still shows the failure of the start before."""
     switch = FileSwitch(tmp_path)
     switch.turn_on()
     status(tmp_path, '{"state": "failed"}')
-    assert switch.state() == "starting"  # the failure of the start before
+    assert switch.state() == "starting"
     monkeypatch.setattr("adapters.container.inspector.RETRY_S", 0.0)
     assert switch.state() == "failed"
     status(tmp_path, '{"state": "off"}')

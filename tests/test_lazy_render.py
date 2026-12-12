@@ -34,7 +34,7 @@ class SpyReader(FileReader):
 def spy_service(ocr):  # type: ignore[no-untyped-def]
     svc, _, _ = service(ocr)
     reader = SpyReader(dpi=72)
-    svc.reader = reader  # pyright: ignore[reportAttributeAccessIssue]  # swap in the spy
+    svc.reader = reader  # type: ignore
     return svc, reader
 
 
@@ -70,11 +70,12 @@ def test_digital_pdf_with_good_tables_is_never_rasterised():
 
 @pytest.mark.req("REQ-05")
 def test_scanned_pdf_is_rendered_on_demand_and_dropped_after():
+    """Read, zoomed reading (1 band), balance repair."""
     ocr = FakeOCR([WRONG_MD, GOOD_MD])
     svc, reader = spy_service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert r.metadata.status == "ok"
-    assert len(ocr.calls) == 3  # read, zoomed reading (1 band), balance repair
+    assert len(ocr.calls) == 3
     assert all(c[2] > 0 for c in ocr.calls)
     assert reader.renders == [(1, None), (1, svc.settings.retry_dpi)]
     assert reader.bands == [1]

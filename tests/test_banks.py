@@ -106,9 +106,10 @@ def test_footer_iban_with_another_bank_code_is_not_the_account():
 @pytest.mark.req("REQ-09")
 @pytest.mark.parametrize("rules", [[], [BankRule(name="SEB", country="SE", names=["SEB"], iban_codes=["500"])]])
 def test_footer_iban_alone_cannot_vouch_for_itself(rules):
+    """The footer IBAN stays as evidence."""
     det = detect_bank(f"Kontoutdrag\n{ROW}\nIBAN {SE_IBAN}", [], rules)
     assert det.account.iban is None
-    assert bool(det.candidates) is bool(rules)  # still evidence
+    assert bool(det.candidates) is bool(rules)
 
 
 @pytest.mark.req("REQ-09")
@@ -171,8 +172,11 @@ def test_page_with_no_loose_rows_keeps_its_footer():
     assert detect_bank("<table><tr><td>x</td></tr></table>\nNordea Bank Abp", [], [NORDEA]).info.name == "Nordea"
 
 
-# A counterparty's number can look like the account's own: without a label to decide, none is reported.
 HB_OWN, HB_OTHER = "SE7160000000000123456789", "SE2360000000000987654321"
+"""
+A counterparty's number can look like the account's own. Without a label to decide, the reader
+reports none.
+"""
 
 
 def _iban(page: str) -> str | None:

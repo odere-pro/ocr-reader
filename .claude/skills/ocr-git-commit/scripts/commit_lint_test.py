@@ -16,7 +16,8 @@ spec = importlib.util.spec_from_file_location("commit_lint", SCRIPT)
 assert spec is not None
 assert spec.loader is not None
 lint = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = lint  # dataclasses look the module up
+sys.modules[spec.name] = lint
+"""Dataclasses look the module up."""
 spec.loader.exec_module(lint)
 
 GOOD = "feat(readers): read MT940 bank files\n\n- one reader module with tests\n- route by content\n"

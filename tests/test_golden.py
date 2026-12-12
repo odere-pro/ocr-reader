@@ -49,10 +49,11 @@ def render(path: Path, job_dir: Path) -> str:
 
 
 def parse(name: str, tmp: Path) -> dict[str, str]:
+    """Without a cassette, a model call fails loudly."""
     path = CORPUS / name
     cassette = CASSETTES / name
     truth = Path(f"{path}.truth.csv")
-    ocr = ReplayOCR.from_job(cassette) if cassette.is_dir() else ReplayOCR({})  # no cassette: a model call fails loudly
+    ocr = ReplayOCR.from_job(cassette) if cassette.is_dir() else ReplayOCR({})
     llm = ReplayLanguageModel.from_job(cassette) if cassette.is_dir() else ReplayLanguageModel([])
     config = ReaderConfig(out_dir=tmp, recipes_dir=tmp / "recipes", offline_guard=True, ocr_retries=False)
     service = build_service(config, ocr=ocr, llm=llm)

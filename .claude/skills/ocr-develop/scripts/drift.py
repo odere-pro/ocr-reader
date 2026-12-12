@@ -22,7 +22,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 M1_BUDGET = {"num_ctx": 8192, "model": "qwen3.5:latest", "max_concurrent_model_calls": 1}
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
-MODEL_FREE_READERS = ("camt053.py", "mt940.py", "ofx.py")  # deterministic formats: never reach a model
+MODEL_FREE_READERS = ("camt053.py", "mt940.py", "ofx.py")
+"""Deterministic formats: never reach a model."""
 MODEL_IMPORTS = ("adapters.models", "httpx")
 MAX_MODULE_LINES = 350
 RUNTIME_DEPS = {

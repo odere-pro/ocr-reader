@@ -64,6 +64,7 @@ def mode(path: Path) -> int:
 
 @pytest.mark.req("REQ-21")
 def test_start_writes_private_pid_and_log_and_stop_is_graceful(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A second start is a no-op."""
     srv = http_server("fake")
     assert start_one(srv, tmp_path, timeout=10)
     pid_file = tmp_path / "run" / "fake.pid"
@@ -71,7 +72,7 @@ def test_start_writes_private_pid_and_log_and_stop_is_graceful(tmp_path: Path, c
     assert mode(tmp_path / "run" / "fake.log") == 0o600
     assert servers._port_open(srv.port)
 
-    assert start_one(srv, tmp_path)  # second start is a no-op
+    assert start_one(srv, tmp_path)
     assert "already running" in capsys.readouterr().out
 
     stop_one(srv, tmp_path, grace=5)
@@ -103,11 +104,12 @@ def test_a_server_that_exits_at_once_reports_its_log(tmp_path: Path, capsys: pyt
 
 @pytest.mark.req("REQ-21")
 def test_a_taken_port_is_refused_and_its_holder_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """The holder is no ocr-reader, so the test never stops it."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         sock.listen()
         srv = Script("busy", sock.getsockname()[1], (), "")
-        assert not start_one(srv, tmp_path, take_over=True)  # it is no ocr-reader: never stopped
+        assert not start_one(srv, tmp_path, take_over=True)
     out = capsys.readouterr().out
     assert f"pid {os.getpid()}" in out
     assert "never stops a program that is not its own" in out
@@ -137,7 +139,10 @@ def test_dash_stops_gracefully_on_sigterm(tmp_path: Path, capsys: pytest.Capture
 
 @pytest.mark.req("REQ-21")
 def test_no_default_port_belongs_to_budget_buddy():
-    """A page Budget Buddy saved in the browser answers for its ports, whatever server runs there."""
+    """A page Budget Buddy saved in the browser answers for its ports, whatever server runs there.
+
+    Host and container dashboards run side by side.
+    """
     ports = {
         "dash command": inspect.signature(dash).parameters["port"].default,
         "dash server": inspect.signature(serve_dashboard).parameters["port"].default,
@@ -146,7 +151,7 @@ def test_no_default_port_belongs_to_budget_buddy():
     }
     assert not BUDGET_BUDDY_PORTS & set(ports.values()), ports
     assert ports["dash command"] == ports["dash server"] == ports["dash"] == ports["dash argument"]
-    assert ports["dash"] not in CONTAINER_PORTS.values()  # host and container dashboards run side by side
+    assert ports["dash"] not in CONTAINER_PORTS.values()
 
 
 @pytest.mark.req("REQ-21")
@@ -160,8 +165,9 @@ def test_servers_bind_loopback_only():
 
 @pytest.mark.req("REQ-21")
 def test_cli_status_and_unknown_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """This computer may serve on the real ports, so the test replaces them."""
     off = {name: Script(name, free_port(), (), "") for name in ("api", "mcp", "dash")}
-    monkeypatch.setattr(servers, "SERVERS", off)  # this computer may serve on the real ports
+    monkeypatch.setattr(servers, "SERVERS", off)
     runner = CliRunner()
     result = runner.invoke(app, ["servers", "status", "--out", str(tmp_path)])
     assert result.exit_code == 0, result.output
@@ -182,9 +188,6 @@ def test_cli_start_and_restart_report_failure(tmp_path: Path, monkeypatch: pytes
     assert runner.invoke(app, ["servers", "restart", "api", "--out", str(tmp_path)]).exit_code == 1
 
 
-# ------------------------------------------------------------------ a server that is off, or a port held by another
-
-
 def dash_server(port: int) -> Server:
     return Server("dash", port, ("dash", "--db", "{out}/ocr-reader.db", "--port", str(port)))
 
@@ -197,6 +200,7 @@ def wait_closed(port: int) -> None:
 def test_restart_starts_a_server_that_ended_by_itself_and_keeps_its_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
+    """A look at the state changes nothing."""
     srv = http_server("api")
     monkeypatch.setattr(servers, "SERVERS", {"api": srv})
     assert start_one(srv, tmp_path, timeout=10)
@@ -206,7 +210,7 @@ def test_restart_starts_a_server_that_ended_by_itself_and_keeps_its_log(
     os.killpg(pid, 9)
     wait_closed(srv.port)
     assert servers.state_of(srv, tmp_path)["state"] == "ended by itself"
-    assert servers.state_of(srv, tmp_path)["state"] == "ended by itself"  # a look changes nothing
+    assert servers.state_of(srv, tmp_path)["state"] == "ended by itself"
 
     result = CliRunner().invoke(app, ["servers", "restart", "--out", str(tmp_path)])
     assert result.exit_code == 0, result.output
@@ -250,10 +254,11 @@ def test_a_server_of_another_folder_is_named_and_taken_over_only_when_asked(
 
 @pytest.mark.req("REQ-21")
 def test_another_holder_is_never_signalled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """By now the port is held by something else."""
     sent: list[int] = []
     monkeypatch.setattr(port_owner.os, "kill", lambda pid, sig: sent.append(pid))
     other = Owner(OTHER, os.getpid())
-    changed = Owner(OCR_READER, os.getpid(), folder="x")  # by now the port is held by something else
+    changed = Owner(OCR_READER, os.getpid(), folder="x")
     monkeypatch.setattr(port_owner, "owner_of", lambda name, port: other)
     assert not port_owner.take_over(other, "api", 1, 0)
     assert not port_owner.take_over(changed, "api", 1, 0)
@@ -298,13 +303,14 @@ def test_only_the_same_ocr_reader_server_counts_as_one(command: str, name: str, 
 
 @pytest.mark.req("REQ-21")
 def test_a_container_is_named_with_both_commands(monkeypatch: pytest.MonkeyPatch):
+    """The container is not ours, or Docker does not answer."""
     answers = {"lsof": "p1\n", "ps": "/Applications/Docker.app/x/com.docker.backend services", "docker": "o-edge-1\n"}
     monkeypatch.setattr(port_owner, "_run", lambda *argv: answers[argv[0]])
     owner = port_owner.owner_of("api", 8000)
     assert (owner.kind, owner.container) == (DOCKER, "o-edge-1")
     assert "docker compose restart api" in owner.advice("api")
     assert "docker compose up -d --build --wait" in owner.advice("api")
-    answers["docker"] = ""  # a container that is not ours, or Docker does not answer
+    answers["docker"] = ""
     assert (port_owner.owner_of("api", 8000).kind, port_owner.owner_of("api", 8000).program) == (
         OTHER, "com.docker.backend",
     )  # fmt: skip

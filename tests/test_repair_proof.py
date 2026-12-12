@@ -57,9 +57,6 @@ def _proven(rows: list[list[str]], text: str = TEXT, header: list[str] = HEADER)
     return _run(rows, text, header)[0]
 
 
-# ------------------------------------------------------------------ which cells the chain proves
-
-
 @pytest.mark.req("REQ-05")
 def test_amount_between_two_printed_balances_is_proven():
     assert _proven(ROWS, TEXT.replace("-25,00", "-52,00")) == {(1, 2, AMOUNT)}
@@ -72,11 +69,14 @@ def test_balance_between_two_verified_links_is_proven():
 
 @pytest.mark.req("REQ-05")
 def test_row_one_amount_needs_the_printed_opening_balance():
+    """With no predecessor, nothing checks row 1. An opening balance that does not match proves
+    nothing. A misread opening can come from a transaction line.
+    """
     text = TEXT.replace("-100,00", "-10,00")
     assert _proven(ROWS, text) == {(1, 1, AMOUNT)}
-    assert _proven(ROWS[1:], text) == set()  # no predecessor: nothing to check row 1 against
-    assert _proven(_rows((0, 3, "2 000,00")), text) == set()  # opening does not match
-    misread = _rows((0, 3, "875,00"), (1, 2, "25,00"))  # opening taken from a transaction line
+    assert _proven(ROWS[1:], text) == set()
+    assert _proven(_rows((0, 3, "2 000,00")), text) == set()
+    misread = _rows((0, 3, "875,00"), (1, 2, "25,00"))
     assert _proven(misread) == set()
 
 
@@ -144,7 +144,9 @@ def test_a_minus_that_may_belong_elsewhere_confirms_nothing(printed):
 
 @pytest.mark.req("REQ-05")
 def test_a_printed_number_confirms_one_cell_in_its_own_column():
-    # Amount and balance swapped, or one number read twice: the digits stand on the line, the cells do not.
+    """Amount and balance can be swapped, or one number read twice. Then the digits stand on the line,
+    but the cells do not.
+    """
     rows = _read("2026-10-01|HYRA|-50,00|225,00", "2026-10-02|LÖN|225,00|450,00", closing="450,00")
     text = SIGNED.replace("LÖN 25,00 250,00", "LÖN 450,00 225,00").replace("saldo 250,00", "saldo 450,00")
     assert _proven(rows, text) == set()
@@ -241,6 +243,7 @@ def _misread(rng: random.Random, opening: Decimal, truth: list[tuple[str, Decima
 
 @pytest.mark.req("REQ-05")
 def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
+    """The readings leave a sign to the chain."""
     rng = random.Random(7)  # noqa: S311  seeded fuzz, not cryptography
     proven = 0
     for _ in range(1500):
@@ -256,12 +259,14 @@ def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
             t = next(t for t in transactions if t.source_row == row + 1)
             proven += 1
             assert (t.amount if col == AMOUNT else t.balance) == truth[row - 1][col - 1], (rows, truth)
-    assert proven  # readings that leave a sign to the chain
+    assert proven
 
 
 @pytest.mark.req("REQ-05")
 def test_balance_between_opposite_amounts_is_not_proven():
-    # Both signs flipped gives the same sum: only the balance, which the text layer contradicts, tells them apart.
+    """Both signs flipped give the same sum. Only the balance, which the text layer contradicts, tells
+    them apart.
+    """
     text = "2026-10-01 A -5,00 100,00 R1\n2026-10-02 B 10,00 110,00 R2\n2026-10-03 C -10,00 100,00 R3"
     rows = [
         ["2026-10-01", "A", "-5,00", "100,00", "R1"],
@@ -314,17 +319,15 @@ def test_check_numbers_skips_only_the_exempt_cell():
     assert "2 cell(s)" in check_numbers([table], "2026-10-01", {(1, 0, AMOUNT)})[0]
 
 
-# ------------------------------------------------------------------ whole parse
-
-
 def _gate(result) -> bool:
     return next(g.passed for g in result.metadata.quality.gates if g.name == "page_checks")
 
 
 def _repaired(md: str):
+    """It makes no extra model call."""
     ocr = FakeOCR([md])
     result = service(ocr)[0].parse(req("s.pdf", statement_pdf(md=WRONG_MD)))
-    assert len(ocr.calls) == 1  # no extra model call
+    assert len(ocr.calls) == 1
     assert result.metadata.extraction[0].method == "ocr+text_layer"
     return result
 

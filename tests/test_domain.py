@@ -23,8 +23,6 @@ from domain.values import (
     split_currency,
 )
 
-# ------------------------------------------------------------------ values
-
 
 @pytest.mark.req("REQ-08")
 @pytest.mark.parametrize(
@@ -33,18 +31,19 @@ from domain.values import (
         (["2026-09-28", "2026-10-01"], "%Y-%m-%d"),
         (["26-09-28", "26-10-01"], "%y-%m-%d"),
         (["28.09.2026", "01.10.2026"], "%d.%m.%Y"),
-        (["09/28/2026", "10/01/2026"], "%m/%d/%Y"),  # 28 > 12 forces month-first
+        (["09/28/2026", "10/01/2026"], "%m/%d/%Y"),
         (["28/09/2026", "01/10/2026"], "%d/%m/%Y"),
-        (["28 sep 2026", "1 okt 2026"], "%d %b %Y"),  # Swedish month abbreviations
+        (["28 sep 2026", "1 okt 2026"], "%d %b %Y"),
         (["3 mars 2026", "14 maj 2026"], "%d %B %Y"),
-        (["3 marzo 2026", "14 octubre 2026"], "%d %B %Y"),  # Spanish
-        (["3 février 2026", "14 août 2026"], "%d %B %Y"),  # French
-        (["3 maart 2026", "14 mei 2026"], "%d %B %Y"),  # Dutch
-        (["3 marca 2026", "14 października 2026"], "%d %B %Y"),  # Polish
-        (["3 березня 2026", "14 жовтня 2026"], "%d %B %Y"),  # Ukrainian
+        (["3 marzo 2026", "14 octubre 2026"], "%d %B %Y"),
+        (["3 février 2026", "14 août 2026"], "%d %B %Y"),
+        (["3 maart 2026", "14 mei 2026"], "%d %B %Y"),
+        (["3 marca 2026", "14 października 2026"], "%d %B %Y"),
+        (["3 березня 2026", "14 жовтня 2026"], "%d %B %Y"),
     ],
 )
 def test_infer_date_format(values, expected):
+    """28 > 12 forces month-first."""
     assert infer_date_format(values) == expected
 
 
@@ -56,7 +55,9 @@ def test_date_probe_tolerates_leading_non_date_rows():
 
 @pytest.mark.req("REQ-08")
 def test_ambiguous_dates_prefer_small_span_then_day_first():
-    # 01/02 .. 03/02: day-first gives 1-3 Feb (span 2 days); month-first gives Jan 2 - Mar 2.
+    """01/02 .. 03/02: day-first gives 1-3 Feb (span 2 days); month-first gives Jan 2 - Mar
+    2.
+    """
     assert infer_date_format(["01/02/2026", "02/02/2026", "03/02/2026"]) == "%d/%m/%Y"
     assert infer_date_format(["02/01/2026", "02/02/2026"], day_first=False) == "%m/%d/%Y"
 
@@ -68,11 +69,12 @@ def test_ambiguous_dates_prefer_small_span_then_day_first():
         (["-21 304,16", "1 000,00"], ","),
         (["-1,234.50", "99.00"], "."),
         (["1.234,56"], ","),
-        (["1,234", "5,678"], "."),  # thousands groups only → decimal is '.'
+        (["1,234", "5,678"], "."),
         (["100", "200"], None),
     ],
 )
 def test_infer_decimal_mark(values, expected):
+    """Thousands groups only → decimal is '.'."""
     assert infer_decimal_mark(values) == expected
 
 
@@ -101,9 +103,6 @@ def test_split_currency_and_text():
     assert normalize_text("  RÄNTA  TESTLÅN \n 0000 ") == "RÄNTA TESTLÅN 0000"
 
 
-# ------------------------------------------------------------------ mapping
-
-
 def _alias(header: list[str]) -> ColumnMapping:
     m = alias_mapping(header)
     assert m is not None
@@ -119,11 +118,12 @@ def test_alias_mapping_handelsbanken_with_category_extra():
 
 @pytest.mark.req("REQ-08")
 def test_alias_mapping_languages_and_valuta():
+    """Lone transaction date → booking date."""
     m = _alias(["Bokføringsdato", "Forklaring", "Ut", "Inn", "Saldo", "Valuta"])
     assert m.targets == ["booking_date", "description", "debit", "credit", "balance", "currency"]
     assert m.sign_convention == "debit_credit"
     m = _alias(["Transaktionsdatum", "Beskrivning", "Belopp (SEK)"])
-    assert m.targets == ["booking_date", "description", "amount"]  # lone transaction date → booking date
+    assert m.targets == ["booking_date", "description", "amount"]
     assert alias_mapping(["Item", "2024", "2023"]) is None
 
 
@@ -169,7 +169,6 @@ def test_no_duplicate_aliases():
 def test_substring_alias_matches_whole_words_only():
     m = _alias(["Date", "Mandate", "Kontext", "Text", "Amount"])
     assert m.targets == ["booking_date", "extra", "extra", "description", "amount"]
-    # containment still works on word boundaries
     assert _alias(["Booking date (UTC)", "Description text", "Belopp (SEK)"]).targets == [
         "booking_date",
         "description",
@@ -202,8 +201,6 @@ def test_apply_mapping_merges_wrapped_lines_and_skips_repeated_header():
     assert [r.values["description"] for r in applied.rows] == ["AUTOGIRO NORDIC CAR LEASE AB", "LÖN"]
     assert (applied.merged_lines, applied.repeated_headers) == (1, 1)
 
-
-# ------------------------------------------------------------------ normalise
 
 STATEMENT = [
     ["", "Utgående saldo", "", "84 758,08"],
@@ -281,6 +278,7 @@ def test_unsigned_amounts_get_sign_from_balance():
 
 @pytest.mark.req("REQ-08")
 def test_extra_columns_parse_errors_and_stable_ids():
+    """Same date/amount/text twice → occurrence number keeps them apart."""
     header = ["Reskontradatum", "Text", "Belopp", "Saldo", "Verifikationsnr", "Kategori"]
     rows = [
         ["2026-10-01", "ICA", "-10,00", "90,00", "V1", "Groceries"],
@@ -292,7 +290,7 @@ def test_extra_columns_parse_errors_and_stable_ids():
     assert len(n.parse_errors) == 1
     assert "2026-13-45" in n.parse_errors[0]
     ids = [t.transaction_id for t in n.transactions]
-    assert len(set(ids)) == 2  # same date/amount/text twice → occurrence number keeps them apart
+    assert len(set(ids)) == 2
     assert ids == [t.transaction_id for t in _norm(header, rows, account="A").transactions]
 
 
@@ -310,22 +308,17 @@ def test_section_headings_are_skipped_not_errors():
     assert len(n.skipped) == 2
 
 
-# ------------------------------------------------------------------ port
-
-
 @pytest.mark.req("REQ-12")
 def test_report_round_trips_through_json():
     n = _norm(["Bokföringsdag", "Beskrivning", "Belopp", "Saldo"], STATEMENT, default_currency="SEK")
     report = StatementReport(transactions=n.transactions, currency=n.currency, opening_balance=n.opening_balance)
     again = StatementReport.model_validate_json(report.model_dump_json())
     assert again == report
-    assert '"amount":"-21304.16"' in report.model_dump_json()  # decimals stay exact as strings
+    assert '"amount":"-21304.16"' in report.model_dump_json()
     schema = report_json_schema()
     assert "Transaction" in schema["$defs"]
     assert schema["properties"]["schema_version"]["default"] == SCHEMA_VERSION
 
-
-# ------------------------------------------------------------------ banks
 
 from adapters.banks.toml_registry import TomlBankRegistry  # noqa: E402
 from domain.banks import detect_bank, header_text, iban_valid  # noqa: E402
@@ -429,8 +422,6 @@ def test_transaction_lines_never_count_as_bank_evidence():
     assert detect_bank(layer, [], RULES).info.name is None
 
 
-# ------------------------------------------------------------------ benchmark-driven fixes
-
 from domain.banks import printed_bank_names  # noqa: E402
 from domain.date_checks import statement_period  # noqa: E402
 from domain.mapping import edit_distance  # noqa: E402
@@ -438,6 +429,7 @@ from domain.mapping import edit_distance  # noqa: E402
 
 @pytest.mark.req("REQ-08")
 def test_header_typos_from_ocr_still_map():
+    """Short or unrelated words are not "typos"."""
     m = _alias(["Reskontratum", "Transaktlonsdatum", "Text", "Belop", "Saldo"])
     assert m.targets == ["booking_date", "value_date", "description", "amount", "balance"]
     assert _alias(["Datum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]).targets[:2] == [
@@ -446,7 +438,7 @@ def test_header_typos_from_ocr_still_map():
     ]
     assert edit_distance("saldo", "saldo") == 0
     assert edit_distance("reskontratum", "reskontradatum") == 2
-    assert alias_mapping(["Item", "2024", "Kvar"]) is None  # short or unrelated words are not "typos"
+    assert alias_mapping(["Item", "2024", "Kvar"]) is None
 
 
 @pytest.mark.req("REQ-09")
@@ -460,20 +452,22 @@ def test_printed_bank_name_overrules_column_evidence():
     assert printed_bank_names("Norrsken Bank\nFiktiv bank – testdata") == ["Norrsken Bank"]
     assert printed_bank_names("Din bank\nFiktiv sparbank") == []
     footer = "TESTDOKUMENT – skapat från CSV. Inte ett riktigt kontoutdrag. Fiktiv bank."
-    assert printed_bank_names(footer) == []  # names never span a full stop
+    assert printed_bank_names(footer) == []
 
 
 @pytest.mark.req("REQ-08")
 def test_statement_period_parsing():
+    """End before start."""
     assert statement_period("Period: 2026-09-28 – 2026-11-27") == (date(2026, 9, 28), date(2026, 11, 27))
     assert statement_period("Periode: 28.09.2026 – 05.10.2026") == (date(2026, 9, 28), date(2026, 10, 5))
     assert statement_period("Period: 26-09-28 – 26-11-27") == (date(2026, 9, 28), date(2026, 11, 27))
     assert statement_period("Kontoutdrag") is None
-    assert statement_period("Period: 2026-11-27 – 2026-09-28") is None  # end before start
+    assert statement_period("Period: 2026-11-27 – 2026-09-28") is None
 
 
 @pytest.mark.req("REQ-11")
 def test_date_check_flags_what_the_balance_chain_cannot():
+    """Amounts are fine: only the dates are wrong."""
     header = ["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]
     rows = [
         ["2026-09-28", "2026-09-28", "A", "-1,00", "99,00"],
@@ -482,7 +476,7 @@ def test_date_check_flags_what_the_balance_chain_cannot():
         ["2026-10-01", "2026-12-24", "D far value date", "-1,00", "96,00"],
     ]
     n = _norm(header, rows, period=(date(2026, 9, 28), date(2026, 10, 5)))
-    assert n.balance_check.breaks == 0  # amounts are fine: only the dates are wrong
+    assert n.balance_check.breaks == 0
     assert n.date_check.flagged == 2
     assert n.date_check.checked == 4
     reasons = " ".join(n.date_check.details)

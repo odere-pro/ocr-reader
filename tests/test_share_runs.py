@@ -66,18 +66,19 @@ def test_parse_sends_nothing_unless_asked(api: Api, tmp_path: Path):
 @pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("how", ["option", "environment"])
 def test_parse_shares_its_run_without_content(how: str, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """What the endpoint demands. A hash still names its file."""
     if how == "environment":
         monkeypatch.setenv("OCR_READER_SHARE_RUN", "1")
     code, _ = parse(tmp_path, *(["--share-run"] if how == "option" else []))
 
     assert code == 0
     (body,) = api.bodies
-    meta = ProcessMetadata.model_validate(body)  # what the endpoint demands
+    meta = ProcessMetadata.model_validate(body)
     assert (meta.interface, meta.status, meta.quality.rows) == ("cli", "ok", 46)
     text = json.dumps(body)
     assert FILE.name not in text
     assert str(tmp_path) not in text
-    assert meta.input.sha256 == meta.idempotency_key == ""  # a hash still names its file
+    assert meta.input.sha256 == meta.idempotency_key == ""
 
 
 @pytest.mark.req("REQ-26")

@@ -229,11 +229,12 @@ def test_rebuild_into_its_own_job_folder_keeps_the_raw_file(tmp_path):
     ids=["ok", "needs_review", "failed"],
 )
 def test_rebuild_leaves_the_files_it_reads_as_they_are(tmp_path, md, exit_code):
+    """Its options are its own."""
     out, cfg = tmp_path / "out", tmp_path / "c.toml"
     first = _run(out, "always", GOOD_MD)
     _rebuild(out / first.job_id, out, cfg)
-    rebuilt = next(p.parent for p in out.glob("*/raw") if p.parent.name != first.job_id)  # its options are its own
-    assert "raw/p.png" in _inputs(rebuilt)  # an ok rebuild can be rebuilt again
+    rebuilt = next(p.parent for p in out.glob("*/raw") if p.parent.name != first.job_id)
+    assert "raw/p.png" in _inputs(rebuilt)
     (rebuilt / "debug" / "page-001.md").write_text(f"Konto {IBAN}\n\n{md}")
     (rebuilt / "debug" / "notes.txt").write_text("kept by hand")
     before = _inputs(rebuilt)

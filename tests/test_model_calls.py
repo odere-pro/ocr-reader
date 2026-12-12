@@ -147,6 +147,8 @@ def test_a_log_that_cannot_be_written_changes_no_answer(failing: bool):
 
 @pytest.mark.req("REQ-24")
 def test_a_refused_server_does_not_report_the_tokens_of_the_call_before():
+    """Fake."""
+
     class Refuses:
         calls = 0
 
@@ -155,7 +157,7 @@ def test_a_refused_server_does_not_report_the_tokens_of_the_call_before():
             if self.calls > 1:
                 raise UntrustedServer("ssh")
 
-    lm = LocalLanguageModel(UsageProvider({"a": 1}), guard=Refuses())  # pyright: ignore[reportArgumentType]  # fake
+    lm = LocalLanguageModel(UsageProvider({"a": 1}), guard=Refuses())  # type: ignore
     lm.complete_json(model="m", system="s", prompt="p", schema={})
     with pytest.raises(UntrustedServer):
         lm.complete_json(model="m", system="s", prompt="p", schema={})

@@ -73,13 +73,14 @@ def test_grounding_markup_removed():
 
 @pytest.mark.req("REQ-05")
 def test_prompt_profiles():
+    """OCR-specialist prompts are gone (docs/adr/0001)."""
     from adapters.models.prompts import get_profile
 
     assert get_profile("qwen3.5:latest").name == "default"
     assert "<untrusted_pdf_text_layer>" in get_profile("qwen3.5").user_prompt("text layer " * 20)
     assert get_profile("qwen3.5").user_prompt(None) == get_profile("qwen3.5").plain
     with pytest.raises(ValueError, match="Unknown prompt profile"):
-        get_profile("qwen3.5", "glm-ocr")  # OCR-specialist prompts are gone (docs/adr/0001)
+        get_profile("qwen3.5", "glm-ocr")
 
 
 @pytest.mark.req("REQ-05")
@@ -89,7 +90,7 @@ def test_tab_separated_model_output_is_a_table():
     assert t.header == ["Datum", "Text", "Belopp"]
     assert t.rows[1] == ["2026-09-29", "LIDL", "-2,00"]
     assert t.caption == "Kontoutdrag"
-    assert find_tables("a\tb\nc\td\n") == []  # two lines are not a table
+    assert find_tables("a\tb\nc\td\n") == []
 
 
 @pytest.mark.req("REQ-05")

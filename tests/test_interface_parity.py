@@ -45,10 +45,12 @@ class LocalClient(TestClient):
 
 
 class Outputs(NamedTuple):
+    """Field `summary` holds what the MCP parse_statement tool exposes of the report."""
+
     report: dict[str, Any]
     transactions: list[dict[str, Any]]
     csv: str
-    summary: dict[str, Any]  # what MCP parse_statement exposes of the report
+    summary: dict[str, Any]
 
 
 def normalise(value: Any) -> Any:
@@ -199,7 +201,10 @@ def test_date_order_and_currency_options_read_the_same_everywhere(tmp_path: Path
 
 @pytest.mark.req("REQ-06")
 def test_zip_bomb_fails_through_the_real_parse_path():
-    """A tiny xlsx-shaped zip that inflates past the ratio cap is refused before any sheet is read."""
+    """A tiny xlsx-shaped zip that inflates past the ratio cap is refused before any sheet is read.
+
+    The code reports unsupported_file (UnsupportedFile in readers/detect.py), not file_too_large.
+    """
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("xl/workbook.xml", b"\0" * (5 * 1024 * 1024))
@@ -207,7 +212,6 @@ def test_zip_bomb_fails_through_the_real_parse_path():
     assert len(bomb) < 20_000
     result = service().parse(ParseRequest(data=bomb, filename="bomb.xlsx"))
     assert result.metadata.status == "failed"
-    # The code reports unsupported_file (UnsupportedFile in readers/detect.py), not file_too_large.
     assert result.metadata.error_code == "unsupported_file"
     assert "zip bomb" in (result.metadata.error or "")
 

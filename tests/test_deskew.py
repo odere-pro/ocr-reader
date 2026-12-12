@@ -81,17 +81,19 @@ def _upright(name: str) -> Image.Image:
 
 @pytest.mark.req("REQ-05")
 def test_corpus_photos_are_tilted_one_to_two_degrees_and_agree() -> None:
+    """One generator tilt, whatever the size or EXIF turn."""
     angles = [estimate_skew(_upright(name)) for name in PHOTOS]
     assert all(1.0 <= abs(a) <= 2.0 for a in angles), angles
-    assert max(angles) - min(angles) <= TOL, angles  # one generator tilt, whatever the size or EXIF turn
+    assert max(angles) - min(angles) <= TOL, angles
 
 
 def _render(name: str, scale: float = 2.0) -> Image.Image:
+    """Pdfium accepts a float scale."""
     import pypdfium2 as pdfium
 
     pdf = pdfium.PdfDocument(str(CORPUS / name))
     try:
-        return pdf[0].render(scale=scale).to_pil()  # pyright: ignore[reportArgumentType]  # pdfium accepts a float scale
+        return pdf[0].render(scale=scale).to_pil()  # type: ignore
     finally:
         pdf.close()
 

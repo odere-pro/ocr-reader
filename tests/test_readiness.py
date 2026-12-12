@@ -60,11 +60,12 @@ def test_service_with_passing_checks_is_ready_and_closed_service_is_not():
 
 @pytest.mark.req("REQ-16")
 def test_sqlite_check_writes_and_reads_in_wal(tmp_path):
+    """The check is repeatable."""
     db = tmp_path / "runs.db"
     check = SqliteReadinessCheck(db)
     assert check.name == "run_db"
     assert "wal" in check.check()
-    assert check.check()  # repeatable
+    assert check.check()
     conn = sqlite3.connect(db)
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     conn.close()
@@ -129,6 +130,7 @@ def test_openai_check_lists_models():
 
 @pytest.mark.req("REQ-16")
 def test_wired_service_checks_run_db_and_model_server(tmp_path):
+    """Nothing listens on port 9."""
     cfg = ReaderConfig(
         out_dir=tmp_path, recipes_dir=tmp_path / "r", verify_model_server=False, base_url="http://127.0.0.1:9"
     )
@@ -137,5 +139,5 @@ def test_wired_service_checks_run_db_and_model_server(tmp_path):
     names = [c.name for c in got.checks]
     assert names == ["run_db", "model_server"]
     assert got.checks[0].ok is True
-    assert got.checks[1].ok is False  # nothing listens on port 9
+    assert got.checks[1].ok is False
     assert got.failing == ["model_server"]

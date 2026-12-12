@@ -50,9 +50,6 @@ def test_schema_version_is_three() -> None:
     assert SCHEMA_VERSION == "3.0"
 
 
-# ------------------------------------------------------------------ the report
-
-
 @pytest.mark.req("REQ-10")
 def test_the_report_holds_one_entry_per_account_in_file_order() -> None:
     report = _parse("two.xml", camt_doc(B_ONE, TWO)).report
@@ -124,9 +121,6 @@ def test_interleaved_statements_newest_first_join() -> None:
     assert [t.booking_date.day for t in result.report.transactions] == [1, 2, 3, 4, 1, 2]
 
 
-# ------------------------------------------------------------------ gates per account
-
-
 @pytest.mark.req("REQ-11")
 def test_gates_are_judged_per_account() -> None:
     result = _parse("two.xml", camt_doc(TWO, B_BROKEN))
@@ -192,9 +186,6 @@ def test_one_fee_that_two_accounts_pay_is_no_repeat() -> None:
     assert list(repeated_accounts([[named], [named]])) == [1]
 
 
-# ------------------------------------------------------------------ ids
-
-
 @pytest.mark.req("REQ-10")
 @pytest.mark.parametrize(
     ("name", "parts", "joined"),
@@ -253,9 +244,6 @@ def test_the_quality_of_an_account_quotes_no_document_text() -> None:
     assert broken.review_reasons == _failed(broken.gates)
     assert {g.detail for a in quality.accounts for g in a.gates} == {""}
     assert [a.balance_check.details + a.date_check.details for a in quality.accounts] == [[], []]
-
-
-# ------------------------------------------------------------------ what stays one report
 
 
 MIXED_MT = _mt("B", "OTHER", "C2401021,00", "240103C1,00", "C2401032,00").replace("62F:C240103EUR", "62F:C240103USD")
@@ -364,8 +352,9 @@ def test_an_account_without_a_letter_or_digit_is_unknown(written: str) -> None:
 
 @pytest.mark.req("REQ-10")
 def test_an_empty_account_of_another_format_is_unknown() -> None:
+    """It has a BANKID."""
     camt = camt_doc(ONE.replace(f"<IBAN>{IBAN_A}</IBAN>", "<Othr><Id>--</Id></Othr>"))
-    data = _ofx(("STMTRS", "-", "SEK", "-1.00"))  # it has a BANKID
+    data = _ofx(("STMTRS", "-", "SEK", "-1.00"))
     for name, content in (("a.xml", camt), ("a.ofx", data)):
         assert FileReader().read(content, name).document.pages[0].account is None
 
@@ -386,9 +375,6 @@ def test_a_file_with_more_accounts_than_the_limit_is_not_split() -> None:
 def test_pages_that_name_nothing_are_never_split() -> None:
     assert account_groups([_page(1, None, None), _page(2, None, None)]) == []
     assert account_groups([_page(1, None, "SEK"), _page(2, None, "EUR")]) == []
-
-
-# ------------------------------------------------------------------ outputs
 
 
 TWO_IBANS = camt_doc(ONE, TWO.replace(IBAN_A, IBAN_B))

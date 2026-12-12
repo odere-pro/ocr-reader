@@ -34,11 +34,12 @@ from wiring import ReaderConfig, build_service, build_worker_service
 
 ROOT = Path(__file__).resolve().parents[1]
 CANARY = "KANARIEFAGEL9876543210"
-BROKEN = (  # the balance chain breaks, so a gate detail quotes the row
+BROKEN = (
     f"Kontonummer;{CANARY[-10:]}\n\nReskontradatum;Transaktionsdatum;Text;Belopp;Saldo\n"
     f"2026-01-02;2026-01-02;{CANARY};-1,00;9,00\n2026-01-03;2026-01-03;{CANARY};-1,00;7777,00\n"
     "2026-01-04;2026-01-04;C;-1,00;7,00\n"
 ).encode()
+"""The balance chain breaks, so a gate detail quotes the row."""
 
 
 def config(tmp_path: Path) -> ReaderConfig:
@@ -59,9 +60,6 @@ def client(tmp_path: Path) -> TestClient:
 
 def database_bytes(tmp_path: Path) -> bytes:
     return b"".join(p.read_bytes() for p in (tmp_path / "data").iterdir())
-
-
-# --------------------------------------------------------------------------- content-free log
 
 
 @pytest.mark.req("REQ-24")
@@ -118,9 +116,6 @@ def test_only_the_newest_jobs_stay(tmp_path: Path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["b", "c"]
 
 
-# --------------------------------------------------------------------------- server logs
-
-
 def record(name: str, msg: object, args: tuple = (), exc: BaseException | None = None) -> logging.LogRecord:
     info = (type(exc), exc, None) if exc else None
     return logging.LogRecord(name, logging.WARNING, "x.py", 1, msg, args, info)  # type: ignore[arg-type]
@@ -166,9 +161,6 @@ def test_a_log_line_that_cannot_be_stored_breaks_nothing(capsys: pytest.CaptureF
     EventLogHandler(Full()).handle(record("any", "text"))
 
     assert capsys.readouterr().err == "log line not stored\n"
-
-
-# --------------------------------------------------------------------------- worker runs
 
 
 def worker_metadata() -> ProcessMetadata:
@@ -240,21 +232,23 @@ def test_a_run_record_never_replaces_a_run(tmp_path: Path):
 
 @pytest.mark.req("REQ-20")
 def test_a_known_run_leaves_the_database_free_for_other_writers(tmp_path: Path):
+    """The second writer gets an OperationalError while the first holds a transaction open."""
     first, other = SqliteRunStore(tmp_path / "x.db"), SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
     first.add_run(meta)
     first.add_run(meta)
     other._conn.execute("PRAGMA busy_timeout = 0")
 
-    other.emit("any")  # OperationalError while the first one holds a transaction open
+    other.emit("any")
     assert other._conn.execute("SELECT count(*) FROM events WHERE event = 'any'").fetchone()[0] == 1
 
 
 @pytest.mark.req("REQ-20")
 def test_a_run_that_fails_half_way_is_undone(tmp_path: Path):
+    """The page value has no SQLite type, so the second statement fails."""
     first, other = SqliteRunStore(tmp_path / "x.db"), SqliteRunStore(tmp_path / "x.db")
     meta = worker_metadata().model_dump(mode="json")
-    page = {"page": object(), "method": "sheet"}  # no SQLite type: the second statement fails
+    page = {"page": object(), "method": "sheet"}
     with pytest.raises(sqlite3.Error):
         first._write_run(meta | {"extraction": [page], "metadata_json": ""}, "REPLACE")
     other._conn.execute("PRAGMA busy_timeout = 0")
@@ -290,9 +284,6 @@ def test_script_in_a_run_record_is_escaped(tmp_path: Path):
     )
 
 
-# --------------------------------------------------------------------------- readiness and the dashboard
-
-
 @pytest.mark.req("REQ-20")
 def test_the_api_is_ready_without_a_model_server(tmp_path: Path):
     with client(tmp_path) as c:
@@ -324,6 +315,7 @@ def request(port: int, path: str, host: str = "127.0.0.1") -> tuple[int, str]:
 @pytest.mark.req("REQ-26")
 @pytest.mark.parametrize("state", ["missing", "garbage", "locked_out"])
 def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp_path: Path):
+    """In the state "missing", the test creates an empty file."""
     db = tmp_path / "x.db"
     if state == "garbage":
         db.write_bytes(b"not a database" * 100)
@@ -333,7 +325,7 @@ def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         port = server.server_address[1]
-        if state == "missing":  # created empty
+        if state == "missing":
             assert request(port, "/")[0] == request(port, "/health")[0] == 200
         else:
             assert request(port, "/")[0] == request(port, "/health")[0] == 503
@@ -370,9 +362,6 @@ def test_old_runs_and_events_are_pruned(tmp_path: Path):
 
     assert store._conn.execute("SELECT run_id FROM runs").fetchall()[0][0] == "new"
     assert store._conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
-
-
-# --------------------------------------------------------------------------- entry points
 
 
 class _Store:
@@ -475,6 +464,8 @@ def free_ports(count: int) -> list[int]:
 
 
 async def _through_edge(edge_for: int, requests: int = 1) -> list[bytes]:
+    """The connection closes while bytes of ours stay unread."""
+
     async def echo(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         writer.write(b"got " + await reader.read())
         writer.close()
@@ -489,7 +480,7 @@ async def _through_edge(edge_for: int, requests: int = 1) -> list[bytes]:
         writer.write_eof()
         try:
             out.append(await reader.read())
-        except ConnectionResetError:  # closed with bytes of ours unread
+        except ConnectionResetError:
             out.append(b"")
         writer.close()
     upstream.close()

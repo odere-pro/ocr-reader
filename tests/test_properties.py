@@ -79,10 +79,11 @@ UNAMBIGUOUS = ["%Y-%m-%d", "%y-%m-%d", "%d.%m.%Y", "%Y%m%d", "%d %b %Y", "%Y/%m/
         (date(2001, 1, 1), [0, 1, 2]),
         (date(2026, 1, 1), [0, 5, 10, 20, 31, 40, 59]),
         (date(2049, 12, 1), [0, 3, 6, 9, 12, 15, 18, 21]),
-        (date(2024, 2, 20), list(range(0, 15))),  # leap day inside
+        (date(2024, 2, 20), list(range(0, 15))),
     ],
 )
 def test_date_column_round_trip(start, offsets, fmt):
+    """Leap day inside."""
     dates = [start + timedelta(days=o) for o in offsets]
     column = [d.strftime(fmt) for d in dates]
     chosen = infer_date_format(column)

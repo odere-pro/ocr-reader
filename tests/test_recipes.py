@@ -80,9 +80,6 @@ def _got(store: FsRecipeStore | MemoryRecipeStore, recipe_id: str) -> tuple[Reci
     return found
 
 
-# ------------------------------------------------------------------ the engine: fixed operations only
-
-
 @pytest.mark.req("REQ-07")
 def test_apply_recipe_maps_and_normalises():
     run = _run([table()], recipe())
@@ -95,9 +92,10 @@ def test_apply_recipe_maps_and_normalises():
 
 @pytest.mark.req("REQ-07")
 def test_recipe_header_match_tolerates_a_near_miss_but_not_a_different_table():
+    """OCR typo."""
     mapping = to_mapping(recipe(), ["Datum", "Text", "Belop", "Saldo"])
     assert mapping is not None
-    assert mapping.targets[2] == "amount"  # OCR typo
+    assert mapping.targets[2] == "amount"
     assert apply_recipe([table(header=["Item", "2024", "2023"])], recipe()) is None
 
 
@@ -196,9 +194,6 @@ def test_replay_reproduces_sample_and_catches_drift():
     assert replay(r, truncated) == ["1 rows instead of 3"]
 
 
-# ------------------------------------------------------------------ gates
-
-
 @pytest.mark.req("REQ-11")
 def test_row_counter_reads_transaction_lines_only():
     text = (
@@ -253,11 +248,9 @@ def test_wrong_date_fails_the_dates_gate():
     assert [f.split(":")[0] for f in failures(evaluate(n))] == ["dates"]
 
 
-# ------------------------------------------------------------------ store
-
-
 @pytest.mark.req("REQ-07")
 def test_fs_store_is_private_and_learned_recipe_overrides_builtin(tmp_path):
+    """A broken file is skipped, never half-applied."""
     builtin_id, builtin_sample = next((r.id, s) for r, s in builtin_folder().items())
     store = FsRecipeStore(tmp_path / "recipes")
     assert _got(store, builtin_id)[2] == "builtin"
@@ -267,7 +260,7 @@ def test_fs_store_is_private_and_learned_recipe_overrides_builtin(tmp_path):
     assert where.endswith(builtin_id)
     assert oct(Path(where).stat().st_mode)[-3:] == "700"
     assert oct((Path(where) / "recipe.toml").stat().st_mode)[-3:] == "600"
-    (Path(where) / "recipe.toml").write_text("id = 'broken'")  # a broken file is skipped, never half-applied
+    (Path(where) / "recipe.toml").write_text("id = 'broken'")
     assert _got(store, builtin_id)[2] == "builtin"
 
 
@@ -301,9 +294,6 @@ def test_memory_store_learned_recipe_wins():
     store.save(recipe(id=builtin_id, description="mine"), None)
     assert _got(store, builtin_id)[0].description == "mine"
     assert sum(1 for r, _, _ in store.list() if r.id == builtin_id) == 1
-
-
-# ------------------------------------------------------------------ regression replay: every shipped and saved recipe
 
 
 def _all_recipes() -> list[tuple[str, Recipe, RecipeSample | None]]:
@@ -349,8 +339,6 @@ def test_every_fixture_format_runs_from_a_builtin_recipe_without_a_model(name):
     assert not llm.calls
     assert len(r.report.transactions) == len(truth(name))
 
-
-# ------------------------------------------------------------------ held-out format: unknown headers + preamble
 
 GERMAN_HEADER = ["Buchungstag", "Wertstellung", "Verwendungszweck", "Umsatz in EUR", "Kontostand"]
 GERMAN_RECIPE = {
@@ -401,7 +389,8 @@ def german_csv() -> bytes:
 
 @pytest.mark.req("REQ-07")
 def test_held_out_format_drafts_once_then_runs_without_a_model():
-    llm = FakeLLM([GERMAN_RECIPE])  # first sight of the format: the bank is found by rule, one recipe draft
+    """First sight of the format: the bank is found by rule, one recipe draft."""
+    llm = FakeLLM([GERMAN_RECIPE])
     svc = _builtin_service(llm)
     first = svc.parse(ParseRequest(data=german_csv(), filename="umsaetze.csv"))
     assert first.metadata.status == "ok", first.metadata.quality.review_reasons
@@ -409,7 +398,7 @@ def test_held_out_format_drafts_once_then_runs_without_a_model():
     assert first.metadata.recipe.saved
     assert len(llm.calls) == 1
     assert first.metadata.bank.name == "Revolut"
-    assert "Kontoauszug" in llm.calls[0]["prompt"]  # the preamble is context for the draft
+    assert "Kontoauszug" in llm.calls[0]["prompt"]
     second = svc.parse(ParseRequest(data=german_csv(), filename="umsaetze-2.csv"))
     assert second.metadata.recipe.method == "recipe"
     assert second.metadata.models.calls == 0

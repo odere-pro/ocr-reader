@@ -27,7 +27,8 @@ CIRKLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRKLE K 4711")
 CIRCLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRCLE K 4711")
 _ROWS = GOOD_MD.split("|---:|\n", 1)[1].splitlines(keepends=True)
 TOP_BAND = GOOD_MD.split("|---:|\n", 1)[0] + "|---:|\n" + "".join(_ROWS[:2])
-BOTTOM_BAND = "| " + _ROWS[1].strip()[2:] + "\n|---|---|---|---:|---:|\n" + _ROWS[2]  # no printed header
+BOTTOM_BAND = "| " + _ROWS[1].strip()[2:] + "\n|---|---|---|---:|---:|\n" + _ROWS[2]
+"""No printed header."""
 
 
 @dataclass
@@ -47,11 +48,14 @@ def _gate(r):  # type: ignore[no-untyped-def]
 
 @pytest.mark.req("REQ-05")
 def test_two_agreeing_readings_pass_and_the_second_is_a_zoomed_rendering():
+    """A small page reaches the zoom whole: one band. A larger bitmap than the first
+    reading.
+    """
     ocr = TagOCR([GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert len(ocr.calls) == 2  # a small page reaches the zoom whole: one band
-    assert ocr.calls[1][2] > ocr.calls[0][2]  # a larger bitmap than the first reading
+    assert len(ocr.calls) == 2
+    assert ocr.calls[1][2] > ocr.calls[0][2]
     assert ocr.tags == ["page", "band-0"]
     gate = _gate(r)
     assert (gate.passed, gate.applicable) == (True, True)
@@ -63,10 +67,13 @@ def test_two_agreeing_readings_pass_and_the_second_is_a_zoomed_rendering():
 @pytest.mark.req("REQ-05")
 def test_an_a4_page_is_read_in_two_overlapping_bands_and_rows_align_across_them():
     """The second band starts below the table header: the model turns its first data row into a header, which goes
-    back into the table; the row both bands hold is matched once."""
+    back into the table; the row both bands hold is matched once.
+
+    The normal read at 200 dpi: an A4 page needs two bands for twice the glyph size.
+    """
     ocr = TagOCR([GOOD_MD, TOP_BAND, BOTTOM_BAND])
     svc, _, _ = service(ocr)
-    svc.reader = FileReader()  # the normal read at 200 dpi: an A4 page needs two bands for twice the glyph size
+    svc.reader = FileReader()
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
     assert ocr.tags == ["page", "band-0", "band-1"]
     assert _gate(r).passed, _gate(r).detail
@@ -91,16 +98,18 @@ def test_a_misread_description_is_never_a_plain_ok():
 
 @pytest.mark.req("REQ-05")
 def test_a_value_date_off_by_one_fails():
+    """Voted, still fails."""
     other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 |", "| 2026-09-29 | 2026-09-27 |")
     svc, _, _ = service(FakeOCR([GOOD_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert "value_date: page '2026-09-28', zoom '2026-09-27'" in _gate(r).detail  # voted, still fails
+    assert "value_date: page '2026-09-28', zoom '2026-09-27'" in _gate(r).detail
     assert r.metadata.status == "needs_review"
 
 
 @pytest.mark.req("REQ-05")
 def test_money_is_left_out_when_the_balance_chain_verifies_it():
-    other = GOOD_MD.replace("-109,00", "-190,00")  # breaks its own chain; the kept reading's chain holds
+    """Breaks its own chain; the kept reading's chain holds."""
+    other = GOOD_MD.replace("-109,00", "-190,00")
     svc, _, _ = service(FakeOCR([GOOD_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert _gate(r).passed
@@ -109,10 +118,11 @@ def test_money_is_left_out_when_the_balance_chain_verifies_it():
 
 @pytest.mark.req("REQ-05")
 def test_money_is_compared_when_no_balance_chain_verifies_it():
+    """Money is part of the alignment key."""
     other = NO_BALANCE_MD.replace("-109,00", "-190,00")
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert "row 3: not in the zoomed reading" in _gate(r).detail  # money is part of the alignment key
+    assert "row 3: not in the zoomed reading" in _gate(r).detail
     assert "zoomed reading only: 2026-09-29 | 2026-09-28 | TEST & GRILL DEMO | -190,00" in _gate(r).detail
     assert r.metadata.status == "needs_review"
 
@@ -138,10 +148,11 @@ def test_no_zoomed_reading_fails_the_gate():
 
 @pytest.mark.req("REQ-05")
 def test_a_photo_is_read_in_zoomed_bands_from_its_own_pixels():
+    """205 dpi-equivalent: can end ok. The tie: one rescaled reading."""
     ocr = TagOCR([CIRKLE_MD, CIRCLE_MD])
     svc, _, _ = service(ocr)
-    r = svc.parse(req("p.jpg", corpus_file("photo_2400px.jpg")[1]))  # 205 dpi-equivalent: can end ok
-    assert ocr.tags == ["page", "band-0", "band-1", "retry"]  # the tie: one rescaled reading
+    r = svc.parse(req("p.jpg", corpus_file("photo_2400px.jpg")[1]))
+    assert ocr.tags == ["page", "band-0", "band-1", "retry"]
     assert all(c[2] > 0 for c in ocr.calls)
     assert r.metadata.status == "needs_review"
     assert "page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', retry 'CIRCLE K 4711'" in _gate(r).detail
@@ -166,7 +177,7 @@ def test_a_clean_300_dpi_page_whose_chain_verifies_is_still_zoomed():
     svc, _, _ = service(ocr)
     svc.reader = FileReader()
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
-    assert ocr.tags == ["page", "band-0", "band-1", "retry"]  # the tie: one rescaled reading
+    assert ocr.tags == ["page", "band-0", "band-1", "retry"]
     assert next(g for g in r.metadata.quality.gates if g.name == "balance_chain").passed
     assert not _gate(r).passed
     assert r.metadata.status == "needs_review"
@@ -208,10 +219,11 @@ C = ["2026-03-08", "ÅNGSTRÖM", "-100,00", "4 400,00"]
 
 @pytest.mark.req("REQ-05")
 def test_zoom_diffs_align_on_keys_and_forgive_only_whitespace():
+    """B in both bands. Aligned by key, not by order."""
     first = table(A, B, C)
-    same = [table(["2026-03-06", "CIRKLE K 4711 ", "-1000,00", "5000,00"], B), table(B, C)]  # B in both bands
+    same = [table(["2026-03-06", "CIRKLE K 4711 ", "-1000,00", "5000,00"], B), table(B, C)]
     assert zoom_diffs(first, same, MAPPING, ("amount", *TEXT_FIELDS)) == []
-    swapped = [table(C, A, B)]  # aligned by key, not by order
+    swapped = [table(C, A, B)]
     assert zoom_diffs(first, swapped, MAPPING, TEXT_FIELDS) == []
     misread = [table(A, B), table(B, ["2026-03-08", "ÄNGSTRÖM", "-100,00", "4 400,00"])]
     assert zoom_diffs(first, misread, MAPPING, TEXT_FIELDS) == ["row 3: description 'ÅNGSTRÖM' vs 'ÄNGSTRÖM'"]
@@ -248,38 +260,44 @@ def test_band_tables_put_a_data_row_made_header_back():
 
 
 def _lines_image() -> Image.Image:
+    """A text line: 14 px ink, 16 px gap."""
     img = Image.new("RGB", (1240, 1754), "white")
     draw = ImageDraw.Draw(img)
     for y in range(40, 1700, 30):
-        draw.rectangle((40, y, 1200, y + 14), fill="black")  # a text line: 14 px ink, 16 px gap
+        draw.rectangle((40, y, 1200, y + 14), fill="black")
     return img
 
 
 @pytest.mark.req("REQ-05")
 def test_band_edges_overlap_and_fall_between_text_lines():
+    """About 8% overlap."""
     img = _lines_image()
     (_, t0, _, b0), (_, t1, _, b1) = band_boxes(img, 2)
     assert (t0, b1) == (0, img.height)
-    assert 0.04 * img.height <= b0 - t1 <= 0.16 * img.height  # about 8% overlap
+    assert 0.04 * img.height <= b0 - t1 <= 0.16 * img.height
     grey = img.convert("L")
     for edge in (b0, t1):
-        assert grey.getpixel((600, edge)) == 255  # never through a text line
+        assert grey.getpixel((600, edge)) == 255
 
 
 @pytest.mark.req("REQ-05")
 def test_zoomed_bands_reach_the_budget_and_double_the_glyph_size():
+    """Glyphs about twice the size of a 2000 px full-page read (1.14x the source). The
+    whole page reaches 2x.
+    """
     budget = pixel_budget(8192)
     pngs = zoom_bands(_lines_image(), normal_side=2000, max_pixels=budget)
     assert len(pngs) == 2
     for png in pngs:
         w, h = Image.open(io.BytesIO(png)).size
         assert 0.97 * budget <= w * h <= budget
-        assert w / 1240 >= 1.9  # glyphs about twice the size of a 2000 px full-page read (1.14x the source)
-    assert len(zoom_bands(_lines_image(), normal_side=1000, max_pixels=budget)) == 1  # the whole page reaches 2x
+        assert w / 1240 >= 1.9
+    assert len(zoom_bands(_lines_image(), normal_side=1000, max_pixels=budget)) == 1
 
 
 @pytest.mark.req("REQ-05")
 def test_render_bands_of_a_format_without_a_bitmap_is_empty():
+    """A page with no scan: 300 dpi source."""
     assert FileReader().render_bands(b"a;b\n1;2\n", "x.csv", 1) == []
     assert FileReader().render_bands(corpus_file("photo_800px.jpg")[1], "p.jpg", 2) == []
-    assert len(FileReader().render_bands(statement_pdf(), "s.pdf", 1)) == 2  # a page with no scan: 300 dpi source
+    assert len(FileReader().render_bands(statement_pdf(), "s.pdf", 1)) == 2

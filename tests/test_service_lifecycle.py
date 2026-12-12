@@ -22,7 +22,9 @@ from .test_use_case import hb_csv, req, service
 
 
 def _cfg(tmp_path: Path, **kw: Any) -> ReaderConfig:
-    # provider "openai": version() makes no HTTP call, so building and parsing CSV needs no model server
+    """With provider "openai", version() makes no HTTP call, so building and parsing CSV needs no model
+    server.
+    """
     base = {"provider": "openai", "out_dir": tmp_path / "out", "recipes_dir": tmp_path / "recipes",
             "verify_model_server": False}  # fmt: skip
     return ReaderConfig(**(base | kw))
@@ -36,17 +38,15 @@ def _db_closed(conn: sqlite3.Connection) -> bool:
     return False
 
 
-# ------------------------------------------------------------------ close + context manager
-
-
 @pytest.mark.req("REQ-15")
 def test_close_releases_http_pool_and_run_store(tmp_path):
+    """A second close is idempotent."""
     svc = build_service(_cfg(tmp_path))
     vision, runs = cast(Any, svc.ocr).provider, cast(Any, svc.recorder)
     svc.close()
     assert vision._client.is_closed
     assert _db_closed(runs._conn)
-    svc.close()  # idempotent
+    svc.close()
     with pytest.raises(ConfigurationError):
         svc.parse(req(*hb_csv()))
 
@@ -61,16 +61,15 @@ def test_service_is_a_context_manager(tmp_path):
 
 @pytest.mark.req("REQ-15")
 def test_close_leaves_injected_adapters_alone(tmp_path):
+    """build_service wired nothing here, so nothing needs closing and no error occurs."""
     svc, store, _ = service()
-    svc.close()  # nothing wired by build_service: nothing to close, no error
+    svc.close()
     assert store.runs == []
-
-
-# ------------------------------------------------------------------ one HTTP pool, per-request timeouts
 
 
 @pytest.mark.req("REQ-15")
 def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
+    """The two models have different request options (max_tokens) but share one connection pool."""
     cfg = _cfg(tmp_path, model_timeout_s=120.0, text_timeout_s=45.0)
     seen: list[float | None] = []
 
@@ -83,9 +82,9 @@ def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
 
     with build_service(cfg) as svc:
         vision, text = cast(Any, svc.ocr).provider, cast(Any, svc.llm).provider
-        assert vision is not text  # different request options (max_tokens) ...
+        assert vision is not text
         pools = {id(getattr(p._client, "shared", p._client)) for p in (vision, text)}
-        assert len(pools) == 1  # ... but one connection pool
+        assert len(pools) == 1
         vision._client._transport = httpx.MockTransport(handler)
         vision.vision(model="m", prompt="p", image_png=b"x")
         text.complete_json(model="m", system="s", prompt="p", schema={})
@@ -93,11 +92,12 @@ def test_vision_and_text_share_one_client_with_own_timeouts(tmp_path):
     assert vision._client.is_closed
 
 
-# ------------------------------------------------------------------ cached default service
-
-
 @pytest.mark.req("REQ-15")
 def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_path, monkeypatch):
+    """The test patches only the name of ocr_reader for atexit. Patching atexit.register itself also
+    catches registrations by other libraries in the same worker, which made the len(hooks) == 1
+    check flaky.
+    """
     built: list[Any] = []
     hooks: list[Any] = []
     real_build = ocr_reader.build_service
@@ -108,8 +108,6 @@ def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_
         return svc
 
     monkeypatch.setattr(ocr_reader, "build_service", counting_build)
-    # patch only ocr_reader's own name for atexit: patching atexit.register itself also catches
-    # registrations by other libraries in the same worker (the flaky len(hooks) == 1 check)
     monkeypatch.setattr(ocr_reader, "atexit", SimpleNamespace(register=hooks.append))
     monkeypatch.setattr(ocr_reader, "_default_services", {})
     monkeypatch.setattr(ocr_reader, "_atexit_registered", False)
@@ -124,7 +122,7 @@ def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_
     ocr_reader.parse_statement(data, filename=name, config=other)
     assert len(built) == 2
     assert len(hooks) == 1
-    hooks[0]()  # what atexit runs
+    hooks[0]()
     assert all(_db_closed(s.recorder._conn) for s in built)
     assert ocr_reader._default_services == {}
 
@@ -136,17 +134,15 @@ def test_parse_statement_records_interface_library(tmp_path):
     assert result.metadata.interface == "library"
 
 
-# ------------------------------------------------------------------ use_cache (find_job)
-
-
 @pytest.mark.req("REQ-15")
 def test_use_cache_returns_stored_report_without_a_new_run():
+    """The run id comes from the stored metadata.json, not from a new run."""
     svc, store, events = service()
     first = svc.parse(req(*hb_csv()))
     runs = len(store.runs)
     cached = svc.parse(req(*hb_csv(), use_cache=True))
     assert cached.job_id == first.job_id
-    assert cached.metadata.run_id == first.metadata.run_id  # the stored metadata.json, not a new run
+    assert cached.metadata.run_id == first.metadata.run_id
     assert cached.report == first.report
     assert cached.csv == first.csv
     assert len(store.runs) == runs
@@ -190,11 +186,9 @@ def test_stores_load_text():
     assert mem.load_text("job", "nope") is None
 
 
-# ------------------------------------------------------------------ atomic writes, same job layout
-
-
 @pytest.mark.req("REQ-15")
 def test_fs_store_writes_via_temp_file_and_replace(tmp_path, monkeypatch):
+    """The layout is the one that `cli rebuild` and ReplayOCR read. No temp file stays."""
     calls: list[tuple[str, str]] = []
     real_replace = fs_module.os.replace
 
@@ -205,13 +199,13 @@ def test_fs_store_writes_via_temp_file_and_replace(tmp_path, monkeypatch):
     monkeypatch.setattr(fs_module.os, "replace", spy)
     store = FsArtifactStore(tmp_path)
     path = Path(store.save_text("job1", "debug/page-001.md", "hello"))
-    assert path == tmp_path / "job1" / "debug" / "page-001.md"  # layout read by `cli rebuild` / ReplayOCR
+    assert path == tmp_path / "job1" / "debug" / "page-001.md"
     assert path.read_text() == "hello"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert len(calls) == 1
     assert calls[0][1] == str(path)
     assert Path(calls[0][0]).parent == path.parent
-    assert sorted(p.name for p in path.parent.iterdir()) == ["page-001.md"]  # no temp file left
+    assert sorted(p.name for p in path.parent.iterdir()) == ["page-001.md"]
     assert Path(store.save_bytes("job1", "raw/st.pdf", b"%PDF")) == tmp_path / "job1" / "raw" / "st.pdf"
 
 

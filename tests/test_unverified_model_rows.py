@@ -34,7 +34,7 @@ def test_model_rows_without_balances_or_opening_and_closing_need_review():
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert _gate(r, "balance_chain").applicable is False
-    assert _gate(r, "ocr_cross_read").passed  # both readings agree: only the math is missing
+    assert _gate(r, "ocr_cross_read").passed
     gate = _gate(r)
     assert (gate.passed, gate.applicable) == (False, True)
     for part in ("3 row(s)", "page(s) 1", "no balance column", "opening and closing"):
@@ -42,7 +42,7 @@ def test_model_rows_without_balances_or_opening_and_closing_need_review():
     assert r.metadata.status == "needs_review"
     assert r.metadata.quality.data_verified is False
     assert any(x.startswith(f"{MODEL_ROWS}:") for x in r.metadata.quality.review_reasons)
-    assert len(r.report.transactions) == 3  # the rows are still returned, with the reason
+    assert len(r.report.transactions) == 3
 
 
 @pytest.mark.req("REQ-11")
@@ -76,8 +76,9 @@ def test_model_rows_whose_opening_and_closing_disagree_need_review():
 
 @pytest.mark.req("REQ-11")
 def test_a_sharp_scan_without_balances_needs_review():
+    """Sharp, high resolution: no input_quality hit."""
     svc, _, _ = service(FakeOCR([NO_BALANCE_MD]))
-    r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))  # sharp, high resolution: no input_quality hit
+    r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
     assert _gate(r, "input_quality").applicable is False
     assert not _gate(r).passed
     assert r.metadata.status == "needs_review"

@@ -93,9 +93,10 @@ def test_bank_reference_holds_the_banks_own_entry_id(data: bytes, name: str, ref
 
 @pytest.mark.req("REQ-12")
 def test_mt940_customer_reference_is_the_reference(tmp_path: Path):
+    """NONREF means "no reference"."""
     rows = _parse(MT940, "m.sta", tmp_path).report.transactions
 
-    assert [t.reference for t in rows] == ["CUSTREF1", None]  # NONREF says "no reference"
+    assert [t.reference for t in rows] == ["CUSTREF1", None]
 
 
 @pytest.mark.req("REQ-12")
@@ -145,12 +146,13 @@ def test_the_report_refuses_a_currency_that_is_no_code():
         (HANDELSBANKEN, "h.csv", "handelsbanken"),
         (SEB_SWEDISH, "s.csv", "seb"),
         (SEB_ENGLISH, "e.csv", "seb"),
-        (CAMT, "c.xml", "seb"),  # its account IBAN has SEB's bank code
+        (CAMT, "c.xml", "seb"),
         (CAMT.replace(b"SE3550000000054910000003", b"DE89370400440532013000"), "c.xml", None),
     ],
     ids=["handelsbanken", "seb_swedish", "seb_english", "camt_iban", "unknown"],
 )
 def test_bank_key_names_the_bank(data: bytes, name: str, key: str | None, tmp_path: Path):
+    """The account IBAN of the CAMT sample has the bank code of SEB."""
     assert _parse(data, name, tmp_path).report.bank.key == key
 
 
@@ -272,13 +274,16 @@ def test_amounts_in_the_report_are_decimals(tmp_path: Path):
     assert sum((t.amount for t in rows), Decimal(0)) == Decimal("904.90")
 
 
-# Ids a host app (Budget Buddy) gives these bytes with its own parser. It stores them for good: never edit a value.
 HOST_IDS = {
     "handelsbanken": (HANDELSBANKEN, "Handelsbanken", ["b98134aae282", "9a85579b2ca7", "bd02df17282f"]),
     "seb_swedish": (SEB_SWEDISH, "SEB", ["54545054b35d", "97937a9a7a0e"]),
     "seb_english": (SEB_ENGLISH, "SEB", ["343ece9a7994", "d2433753718c"]),
     "seb_plain": (SEB_PLAIN, "SEB", ["829f365eda15", "da44c58b7376"]),
 }
+"""
+A host app (Budget Buddy) gives these bytes these ids with its own parser. It stores them for good:
+never edit a value.
+"""
 
 
 @pytest.mark.req("REQ-12")

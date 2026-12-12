@@ -40,8 +40,8 @@ TOOLS = frozenset({"Edit", "Write"})
 SUFFIX = ".py"
 TOOL_SECONDS = 4
 WORST_CASE_SECONDS = 2 * TOOL_SECONDS
-# F401 stays unfixable so an import added before its use is not deleted between two edits.
 FIX_ARGS = ("check", "--fix", "--unfixable", "F401", "--quiet", "--no-cache", "--force-exclude")
+"""F401 stays unfixable so an import added before its use is not deleted between two edits."""
 FORMAT_ARGS = ("format", "--quiet", "--no-cache", "--force-exclude")
 BAD_PATH = "tool_input.file_path is not an absolute path"
 UNRESOLVABLE = "tool_input.file_path cannot be resolved"
@@ -88,11 +88,12 @@ def gather(tool: str, raw_path: str, root: Path) -> Facts:
 
 
 def answer(raw: str, env: Mapping[str, str]) -> Outcome:
+    """Report a bad path even when there is nothing to do."""
     event = read_event(raw)
     raw_path = event.text("tool_input", "file_path")
     if event.text("tool_name") not in TOOLS or not raw_path.endswith(SUFFIX):
         return SILENT
-    written_path(raw_path)  # a bad path is reported even when there is nothing to do
+    written_path(raw_path)
     root = project_root(event.text("cwd"), env)
     if root is None:
         return SILENT

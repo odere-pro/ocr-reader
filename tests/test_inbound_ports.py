@@ -33,9 +33,6 @@ def no_model_service() -> tuple[Any, FakeOCR, FakeLLM]:
     return svc, ocr, llm
 
 
-# ------------------------------------------------------------------ typed error taxonomy
-
-
 @pytest.mark.req("REQ-13")
 def test_every_error_code_has_one_mapping():
     codes = set(get_args(E.ErrorCode))
@@ -103,6 +100,7 @@ def test_pipeline_has_no_broad_except_outside_its_boundaries():
 
 @pytest.mark.req("REQ-13")
 def test_storage_failure_is_a_typed_storage_error():
+    """The in-memory result is kept."""
     from adapters.store.memory import MemoryArtifactStore
 
     class FullDisk(MemoryArtifactStore):
@@ -114,10 +112,7 @@ def test_storage_failure_is_a_typed_storage_error():
     r = svc.parse(req(*hb_csv()))
     assert r.metadata.status == "failed"
     assert r.metadata.error_code == "storage_error"
-    assert len(r.report.transactions) > 0  # the in-memory result is kept
-
-
-# ------------------------------------------------------------------ inspect
+    assert len(r.report.transactions) > 0
 
 
 @pytest.mark.req("REQ-15")
@@ -154,9 +149,6 @@ def test_inspect_without_a_table_has_no_header():
     r = svc.inspect(b"Hello\nno numbers here\n", "note.txt")
     assert r.header == []
     assert r.data_rows == 0
-
-
-# ------------------------------------------------------------------ validate_csv
 
 
 @pytest.mark.req("REQ-15")
@@ -196,9 +188,6 @@ def test_validate_csv_accepts_bank_header_csv_and_rejects_junk():
         svc.validate_csv("just,some\ncolumns,here\n")
 
 
-# ------------------------------------------------------------------ get_job_rows / get_run
-
-
 @pytest.mark.req("REQ-15")
 def test_get_job_rows_pages_the_stored_report():
     svc, _, _ = service()
@@ -222,9 +211,10 @@ def test_get_job_rows_pages_the_stored_report():
 
 @pytest.mark.req("REQ-15")
 def test_get_run_uses_the_run_lookup_port():
+    """The first check has no run lookup wired."""
     svc, store, _ = service()
     r = svc.parse(req(*hb_csv()))
-    assert svc.get_run(r.metadata.run_id) is None  # no run lookup wired
+    assert svc.get_run(r.metadata.run_id) is None
 
     class Runs:
         def get_run(self, run_id: str) -> dict[str, Any] | None:
@@ -256,11 +246,9 @@ def test_wired_service_reads_runs_back_from_sqlite(tmp_path):
         assert len(page.items) == 3
 
 
-# ------------------------------------------------------------------ interface + trace_id
-
-
 @pytest.mark.req("REQ-15")
 def test_interface_and_trace_id_reach_metadata_not_the_job_id():
+    """Caller context is not part of the idempotency key."""
     svc, store, _ = service()
     name, data = hb_csv()
     plain = svc.parse(req(name, data))
@@ -270,7 +258,7 @@ def test_interface_and_trace_id_reach_metadata_not_the_job_id():
     assert plain.metadata.trace_id != traced.metadata.trace_id
     assert traced.metadata.interface == "mcp"
     assert traced.metadata.trace_id == "00-abc-def-01"
-    assert traced.job_id == plain.job_id  # caller context is not part of the idempotency key
+    assert traced.job_id == plain.job_id
     loaded = store.load_text(traced.job_id, "metadata.json")
     assert loaded is not None
     stored = json.loads(loaded[0])

@@ -26,7 +26,8 @@ SAMPLES = ROOT / "samples"
 DIGITAL = ("branded_portrait", "classic", "compact_landscape", "landscape_panel", "sections")
 SCANS = ("landscape_panel", "sections")
 SCAN_SEED, SCAN_DPI, BLOCK = 7, 150, 8
-MAX_BLOCK = 20.0  # grey levels of 255: JPEG noise stays below
+MAX_BLOCK = 20.0
+"""Grey levels of 255. JPEG noise stays below this value."""
 
 
 def _generator() -> ModuleType:
@@ -116,20 +117,23 @@ def test_each_binary_sample_holds_exactly_the_generated_rows(service, name: str,
 def page_images(path: Path, scale: float) -> list[Image.Image]:
     pdf = pdfium.PdfDocument(path.read_bytes())
     try:
-        return [page.render(scale=scale).to_pil().convert("L") for page in pdf]  # pyright: ignore[reportArgumentType]  # takes a float
+        return [page.render(scale=scale).to_pil().convert("L") for page in pdf]  # type: ignore
     finally:
         pdf.close()
 
 
 def as_scans(pages: list[Image.Image]) -> list[Image.Image]:
-    """The same slight tilt, grey cast and speckle the committed scans were made with; the seed is part of it."""
+    """The same slight tilt, grey cast and speckle the committed scans were made with; the seed is part of it.
+
+    The grey value is drawn first, as in the script that made the scans.
+    """
     rng, out = random.Random(SCAN_SEED), []  # noqa: S311  # test data, not security
     for page in pages:
         img = page.rotate(rng.uniform(-0.8, 0.8), expand=False, fillcolor=255, resample=Image.Resampling.BICUBIC)
         img = img.filter(ImageFilter.GaussianBlur(0.4)).point(lambda v: int(v * 0.93 + 8))
         w, h = img.size
         for _ in range(w * h // 900):
-            grey = rng.choice((90, 140, 200))  # drawn first, as in the script that made the scans
+            grey = rng.choice((90, 140, 200))
             img.putpixel((rng.randrange(w), rng.randrange(h)), grey)
         out.append(img)
     return out
@@ -152,11 +156,12 @@ def embedded(path: Path) -> list[Image.Image]:
 @pytest.mark.parametrize("folder", ["bench", "statements"])
 @pytest.mark.parametrize("variant", SCANS)
 def test_each_scan_is_a_picture_of_its_digital_twin(folder: str, variant: str):
+    """The measure tells other rows apart."""
     expected = as_scans(page_images(SAMPLES / folder / f"{variant}.pdf", SCAN_DPI / 72))
     scans = embedded(SAMPLES / folder / f"{variant}_scan.pdf")
     assert [s.size for s in scans] == [e.size for e in expected]
     assert max(worst_block(e, s) for e, s in zip(expected, scans, strict=True)) < MAX_BLOCK
-    assert worst_block(expected[0], scans[1]) > 4 * MAX_BLOCK  # the measure tells other rows apart
+    assert worst_block(expected[0], scans[1]) > 4 * MAX_BLOCK
 
 
 @pytest.mark.req("REQ-29")

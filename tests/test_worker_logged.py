@@ -64,11 +64,12 @@ def _run(script: Path, port: int) -> subprocess.CompletedProcess[bytes]:
 
 @pytest.mark.req("REQ-24")
 def test_bytes_and_exit_code_go_through_and_only_the_metadata_is_sent(script: Path, posted) -> None:
+    """A refused run stops nothing."""
     port, bodies = posted
     done = _run(script, port)
 
     assert (done.stdout, done.returncode) == (_frame(REPLY) * 2, 7)
-    assert [json.loads(b) for b in bodies] == [REPLY["metadata"]] * 2  # a refused run stops nothing
+    assert [json.loads(b) for b in bodies] == [REPLY["metadata"]] * 2
     assert CANARY.encode() not in b"".join(bodies)
     assert done.stderr == b""
 

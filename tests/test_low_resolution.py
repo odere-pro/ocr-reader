@@ -44,7 +44,8 @@ NO_BALANCE_MD = """| Reskontradatum | Transaktionsdatum | Text | Belopp |
 """
 
 
-OPEN_MD = GOOD_MD.replace("|---:|\n", "|---:|\n| Ingående saldo |  |  |  | 117 000,00 |\n", 1)  # row 1 verifiable
+OPEN_MD = GOOD_MD.replace("|---:|\n", "|---:|\n| Ingående saldo |  |  |  | 117 000,00 |\n", 1)
+"""Row 1 is verifiable through the opening balance row."""
 
 
 def text_image(size: tuple[int, int]) -> Image.Image:
@@ -70,34 +71,34 @@ def side(data: bytes) -> int:
     return max(Image.open(io.BytesIO(data)).size)
 
 
-# ------------------------------------------------------------------ measure and upscale
-
-
 @pytest.mark.req("REQ-05")
 def test_small_photo_is_measured_and_upscaled_with_lanczos_to_the_ocr_target():
+    """The photo is about 68 dpi-equivalent on A4."""
     [frame] = decode_frames(png(text_image((576, 800))), 2000)
-    assert frame.dpi == pytest.approx(800 / 11.69)  # about 68 dpi-equivalent on A4
+    assert frame.dpi == pytest.approx(800 / 11.69)
     assert frame.upscaled_to == 2000
     assert side(frame.png) == 2000
 
 
 @pytest.mark.req("REQ-05")
 def test_large_photo_is_shrunk_not_upscaled_and_a_sharp_enough_one_is_left_alone():
+    """The size is just above the threshold and below max_side."""
     [big] = decode_frames(png(text_image((1728, 2400))), 2000)
     assert (big.upscaled_to, side(big.png)) == (0, 2000)
-    near = round(LOW_DPI * 11.69) + 10  # just above the threshold, below max_side
+    near = round(LOW_DPI * 11.69) + 10
     [ok] = decode_frames(png(text_image((near * 2 // 3, near))), 2000)
     assert (ok.upscaled_to, side(ok.png)) == (0, near)
 
 
 @pytest.mark.req("REQ-05")
 def test_photo_page_carries_its_quality_and_the_model_gets_the_upscaled_bitmap():
+    """The page measures quality, and the warning appears when the model reads it. Inspect stays light."""
     read = FileReader().read(*_swapped("photo_800px.jpg"))
     [img] = read.images
     assert img.quality.dpi == pytest.approx(68.4, abs=0.1)
     assert img.quality.upscaled_to == 2000
     assert side(img.image_png) == 2000
-    assert read.warnings == []  # measured on the page, reported when the model reads it (inspect stays light)
+    assert read.warnings == []
 
 
 @pytest.mark.req("REQ-05")
@@ -109,16 +110,17 @@ def test_exif_rotated_photo_is_upright_and_upscaled():
 
 @pytest.mark.req("REQ-05")
 def test_sharper_retry_of_a_low_resolution_photo_is_the_upscaled_bitmap():
-    """An 800 px photo has no more pixels of its own, but the retry still gets a larger (upscaled) one."""
+    """An 800 px photo has no more pixels of its own, but the retry still gets a larger (upscaled) one.
+
+    The value 2552 is the pixel budget at its aspect.
+    """
     data = corpus_file("photo_800px.jpg")[1]
     normal = FileReader().render_page(data, "p.jpg", 1)
     sharp = FileReader().render_page(data, "p.jpg", 1, dpi=300)
     assert normal is not None
     assert sharp is not None
     assert side(normal.image_png) == 2000
-    assert side(sharp.image_png) == min(
-        round(300 * 11.69), RETRY_MAX_SIDE, 2552
-    )  # 2552: the pixel budget at its aspect
+    assert side(sharp.image_png) == min(round(300 * 11.69), RETRY_MAX_SIDE, 2552)
     assert sharp.quality.upscaled_to == side(sharp.image_png)
 
 
@@ -139,11 +141,9 @@ def test_scanned_pdf_at_300_dpi_is_not_upscaled():
     assert page.quality.upscaled_to == 0
 
 
-# ------------------------------------------------------------------ blur score (Pillow only)
-
-
 @pytest.mark.req("REQ-05")
 def test_blur_score_drops_when_a_page_is_blurred():
+    """A blank page gives None: nothing to judge."""
     sharp = text_image((1200, 1700))
     scores = [sharpness(sharp.filter(ImageFilter.GaussianBlur(r))) for r in (0.1, 1, 2, 4)]
     sharp_score = sharpness(sharp)
@@ -154,11 +154,12 @@ def test_blur_score_drops_when_a_page_is_blurred():
     last = scores[-1]
     assert last is not None
     assert last < MIN_SHARPNESS
-    assert sharpness(Image.new("RGB", (100, 100), "white")) is None  # a blank page: nothing to judge
+    assert sharpness(Image.new("RGB", (100, 100), "white")) is None
 
 
 @pytest.mark.req("REQ-05")
 def test_blur_score_on_the_corpus():
+    """The faint scan is not blurred."""
     blur = FileReader().render_page(corpus_file("scan_blur.pdf")[1], "s.pdf", 1)
     clean = FileReader().render_page(corpus_file("scan_150dpi.pdf")[1], "s.pdf", 1)
     faint = FileReader().render_page(corpus_file("scan_lowcontrast.pdf")[1], "s.pdf", 1)
@@ -167,12 +168,15 @@ def test_blur_score_on_the_corpus():
     assert blur_s is not None
     assert clean_s is not None
     assert faint_s is not None
-    assert blur_s < MIN_SHARPNESS <= min(clean_s, faint_s)  # the faint scan is not blurred
+    assert blur_s < MIN_SHARPNESS <= min(clean_s, faint_s)
 
 
 @pytest.mark.req("REQ-05")
 def test_contrast_on_the_corpus():
-    """Paper minus ink (grey p90 - p0.2): the faint scan is the only corpus page below ``MIN_CONTRAST``."""
+    """Paper minus ink (grey p90 - p0.2): the faint scan is the only corpus page below ``MIN_CONTRAST``.
+
+    A blank page gives None: nothing to judge.
+    """
     faint = FileReader().render_page(corpus_file("scan_lowcontrast.pdf")[1], "s.pdf", 1)
     clean = FileReader().render_page(corpus_file("scan_150dpi.pdf")[1], "s.pdf", 1)
     assert faint is not None
@@ -181,7 +185,7 @@ def test_contrast_on_the_corpus():
     assert faint.quality.contrast < MIN_CONTRAST <= (clean.quality.contrast or 0)
     [photo] = FileReader().read(*_swapped("photo_800px.jpg")).images
     assert (photo.quality.contrast or 0) >= MIN_CONTRAST
-    assert contrast(Image.new("RGB", (50, 50), "white")) is None  # a blank page: nothing to judge
+    assert contrast(Image.new("RGB", (50, 50), "white")) is None
 
 
 @pytest.mark.req("REQ-05")
@@ -198,14 +202,12 @@ def test_quality_warnings():
     assert worst[3] == "page 4: tilted -1.4 degrees, straightened before the model read it"
 
 
-# ------------------------------------------------------------------ the gate
-
-
 @pytest.mark.req("REQ-05")
 def test_input_quality_gate():
+    """Page 2 has no rows. Verified and zoomed pages do not help a failed page."""
     clean, scan150 = PageQuality(300.0, 0.6, 220.0), PageQuality(150.0, 0.6, 211.0)
     assert input_quality_gate({1: clean}, {1}, set(), set()).applicable is False
-    assert input_quality_gate({1: clean, 2: scan150}, {1}, set(), set()).applicable is False  # no rows on page 2
+    assert input_quality_gate({1: clean, 2: scan150}, {1}, set(), set()).applicable is False
     ok = input_quality_gate({1: scan150}, {1}, {1}, {1})
     assert (ok.passed, ok.applicable) == (True, True)
     for verified, zoomed, why in (({1}, set(), "no zoomed reading"), (set(), {1}, "not balance-verified")):
@@ -215,7 +217,7 @@ def test_input_quality_gate():
     floor = PageQuality(LOW_DPI_FLOOR - 1, 0.6, 200.0)
     blurred, faint = PageQuality(150.0, 0.18, 200.0), PageQuality(150.0, 0.6, 89.0)
     for q, why in ((floor, "below 120"), (blurred, "blurred"), (faint, "low contrast 89")):
-        failed = input_quality_gate({1: q}, {1}, {1}, {1})  # verified and zoomed do not help
+        failed = input_quality_gate({1: q}, {1}, {1}, {1})
         assert not failed.passed
         assert why in failed.detail
     assert input_quality_gate({1: PageQuality(LOW_DPI_FLOOR, 0.6, 200.0)}, {1}, {1}, {1}).passed
@@ -224,7 +226,10 @@ def test_input_quality_gate():
 @pytest.mark.req("REQ-05")
 def test_zoom_is_skipped_only_where_input_quality_fails_whatever_the_readings_say():
     """The zoomed reading is made on every page that can still end ``ok`` (120 dpi and up, sharp, enough
-    contrast; also a clean 300 dpi page whose chain verifies), and skipped only where it cannot change the status."""
+    contrast; also a clean 300 dpi page whose chain verifies), and skipped only where it cannot change the status.
+
+    Verified and zoomed readings would not have helped.
+    """
     keep = (PageQuality(), PageQuality(300.0, 0.68, 220.0), PageQuality(150.0, 0.63, 217.0), PageQuality(120.0))
     assert [zoom_skip_reason(q) for q in keep] == [None] * len(keep)
     skip = {
@@ -234,7 +239,7 @@ def test_zoom_is_skipped_only_where_input_quality_fails_whatever_the_readings_sa
     }
     for q, why in skip.items():
         assert why in (zoom_skip_reason(q) or "")
-        assert not input_quality_gate({1: q}, {1}, {1}, {1}).passed  # verified and zoomed would not have helped
+        assert not input_quality_gate({1: q}, {1}, {1}, {1}).passed
 
 
 def _gate(r, name):  # type: ignore[no-untyped-def]
@@ -308,15 +313,19 @@ def test_sharp_high_resolution_page_has_no_quality_warning():
 
 @pytest.mark.req("REQ-05")
 def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_is_ok():
-    """The measured over-flag. Every row balance-verified and the zoomed reading agrees: ``ok``."""
+    """The measured over-flag. Every row balance-verified and the zoomed reading agrees: ``ok``.
+
+    The warning stays as information. The two calls are the read and the zoomed reading (one band,
+    because the test reader reads at 72 dpi).
+    """
     ocr = FakeOCR([OPEN_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("s.pdf", corpus_file("scan_150dpi.pdf")[1]))
     gate = _gate(r, "input_quality")
     assert (gate.passed, gate.applicable) == (True, True)
     assert _gate(r, "ocr_cross_read").passed
-    assert any(LOW_QUALITY_INPUT in w for w in r.metadata.quality.warnings)  # the warning stays, as information
-    assert len(ocr.calls) == 2  # the read and the zoomed reading (one band: the test reader reads at 72 dpi)
+    assert any(LOW_QUALITY_INPUT in w for w in r.metadata.quality.warnings)
+    assert len(ocr.calls) == 2
     assert r.metadata.status == "ok"
 
 
@@ -357,9 +366,6 @@ def test_a_tilted_scan_gets_a_warning_with_its_angle():
     assert any("tilted -2.2 degrees" in w for w in r.metadata.quality.warnings)
 
 
-# ------------------------------------------------------------------ Model pixel budget
-
-
 def tokens_in(data: bytes) -> int:
     """Prompt-token estimate of one bitmap: 32 px per visual token per side, plus the prompt."""
     w, h = Image.open(io.BytesIO(data)).size
@@ -368,18 +374,20 @@ def tokens_in(data: bytes) -> int:
 
 @pytest.mark.req("REQ-27")
 def test_pixel_budget_is_derived_from_num_ctx():
-    assert pixel_budget(8192) // 1024 == 8192 - PROMPT_TOKENS - OUTPUT_RESERVE_TOKENS  # ≈ 4.6k visual tokens
-    assert side_for_pixels((2100, 2970), pixel_budget(8192)) in range(2540, 2600)  # A4 long side
+    """The budget is about 4.6k visual tokens, and 2540 to 2600 is the long side of A4."""
+    assert pixel_budget(8192) // 1024 == 8192 - PROMPT_TOKENS - OUTPUT_RESERVE_TOKENS
+    assert side_for_pixels((2100, 2970), pixel_budget(8192)) in range(2540, 2600)
     assert pixel_budget(16384) > pixel_budget(8192)
 
 
 @pytest.mark.req("REQ-27")
 def test_retry_render_of_the_300_dpi_scan_fits_the_context():
+    """Before the fix, the render took 8393 visual tokens, and with 812 more it exceeded num_ctx."""
     data = corpus_file("scan_300dpi.pdf")[1]
     reader = FileReader(max_pixels=pixel_budget(8192))
     retry = reader.render_page(data, "s.pdf", 1, dpi=300)
     assert retry is not None
-    assert tokens_in(retry.image_png) + OUTPUT_RESERVE_TOKENS <= 8192  # was 8393 visual tokens + 812 > num_ctx
+    assert tokens_in(retry.image_png) + OUTPUT_RESERVE_TOKENS <= 8192
     normal = reader.render_page(data, "s.pdf", 1)
     assert normal is not None
     assert tokens_in(normal.image_png) + OUTPUT_RESERVE_TOKENS <= 8192
@@ -387,8 +395,11 @@ def test_retry_render_of_the_300_dpi_scan_fits_the_context():
 
 @pytest.mark.req("REQ-27")
 def test_every_bitmap_is_capped_by_the_budget_whatever_the_aspect_or_dpi():
-    budget = pixel_budget(4096)  # small budget: the images below stay small but still exceed it
-    reader = FileReader(max_side=4000, max_pixels=budget)  # a max_side above the budget must not win
+    """The budget is small, so the images stay small but still exceed it. A max_side above the budget
+    must not win.
+    """
+    budget = pixel_budget(4096)
+    reader = FileReader(max_side=4000, max_pixels=budget)
     for size in [(1500, 1500), (900, 2400), (500, 300)]:
         data = png(text_image(size))
         for dpi in (None, 300):

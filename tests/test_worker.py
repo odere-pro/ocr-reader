@@ -52,9 +52,6 @@ def run_worker(stdin: bytes, *, env: dict[str, str] | None = None, code: str | N
     )
 
 
-# --------------------------------------------------------------------------- frames
-
-
 @pytest.mark.req("REQ-19")
 @pytest.mark.parametrize(
     "raw",
@@ -103,9 +100,6 @@ def test_a_response_over_the_cap_is_refused(monkeypatch: pytest.MonkeyPatch):
 
     with pytest.raises(FrameError):
         write_response(io.BytesIO(), {"a": "x" * 20})
-
-
-# --------------------------------------------------------------------------- jobs
 
 
 def volatile_free(reply: dict[str, Any]) -> tuple[Any, ...]:
@@ -197,9 +191,6 @@ def test_the_worker_service_keeps_nothing_between_jobs():
     assert CANARY not in repr(vars(service))
 
 
-# --------------------------------------------------------------------------- the process
-
-
 @pytest.mark.req("REQ-24")
 def test_the_process_writes_frames_to_stdout_and_no_document_text_to_stderr(tmp_path: Path):
     alive = tmp_path / "alive"
@@ -240,7 +231,10 @@ def test_a_library_that_prints_cannot_break_a_frame():
 
 @pytest.mark.req("REQ-19")
 def test_native_code_that_never_returns_is_ended():
-    code = (  # sorted() over a big int range holds the interpreter lock: no Python signal handler would run
+    """The call sorted() over a big int range holds the interpreter lock, so no Python signal handler
+    would run.
+    """
+    code = (
         "import adapters.worker.serve as s, ctypes, signal\n"
         "s.KILL_GRACE_S = 0.2\n"
         "s._parse = lambda *a: ctypes.PyDLL(None).sleep(60)\n"
@@ -271,9 +265,6 @@ def test_a_job_limit_is_capped():
     request, _ = read_request(io.BytesIO(frame(CSV, options={"timeout_s": 10**6})), 10**6) or pytest.fail("no frame")
 
     assert serve_module._limit(request) == serve_module.MAX_TIMEOUT_S
-
-
-# --------------------------------------------------------------------------- reply: "csv"
 
 
 def reply_for(data: bytes, name: str, **options: Any) -> dict[str, Any]:

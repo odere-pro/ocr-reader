@@ -103,6 +103,8 @@ def test_metadata_resources_name_no_host_path(svc: Probe, root: Path, monkeypatc
 def test_a_resource_that_cannot_be_read_names_no_host_path(
     svc: Probe, root: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, uri: str
 ):
+    """The detail stays in the local log."""
+
     def denied(*args: object, **kwargs: object) -> Any:
         raise PermissionError(13, "Permission denied", "/Users/someone/private")
 
@@ -116,7 +118,7 @@ def test_a_resource_that_cannot_be_read_names_no_host_path(
     err = read(server, f"ocr-reader://{uri}")["error"]
     assert err == {"code": "internal", "message": "Unexpected error.", "retryable": err["retryable"],
                    "hint": ERROR_SPECS["internal"].hint}  # fmt: skip
-    assert "/Users/someone/private" in caplog.text  # the detail stays in the local log
+    assert "/Users/someone/private" in caplog.text
 
 
 @pytest.mark.req("REQ-18")

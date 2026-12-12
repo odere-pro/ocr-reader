@@ -27,7 +27,6 @@ sys.path.insert(0, str(ROOT / "src"))
 SKIP_DIRS = {".venv", "out", "tmp", "data", ".git", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache"}
 SOFT_LINES = 300
 
-# (label, module, attribute); "Class.field" reads a pydantic field default.
 LIMITS = [
     ("max_bytes (config default)", "wiring", "ReaderConfig.max_bytes"),
     ("max upload bytes (API)", "adapters.api.app", "DEFAULT_MAX_UPLOAD"),
@@ -54,6 +53,7 @@ LIMITS = [
     ("model connect timeout s", "adapters.models.http", "CONNECT_TIMEOUT_S"),
     ("dashboard max rows", "adapters.dashboard.server", "MAX_ROWS"),
 ]
+"""Each row is (label, module, attribute). "Class.field" reads a pydantic field default."""
 
 
 def table(header: list[str], rows: list[list[object]]) -> list[str]:
@@ -220,7 +220,7 @@ def section_limits() -> list[str]:
     for label, module, attr in LIMITS:
         try:
             value: object = f"`{_limit(module, attr)}`"
-        except Exception:  # a renamed constant must not stop the sheet
+        except Exception:
             value = "not found"
         rows.append([label, value, f"`{module}.{attr}`"])
     return table(["limit", "value", "where"], rows)
@@ -338,7 +338,7 @@ def main() -> int:
         print(f"## {name}\n")
         try:
             lines = SECTIONS[name]()
-        except Exception as exc:  # one broken section must not hide the rest
+        except Exception as exc:
             failed = True
             lines = [f"- error: {type(exc).__name__}: {exc}"]
         print("\n".join(lines) + "\n")

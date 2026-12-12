@@ -109,9 +109,6 @@ def sv(amount: str) -> str:
     return amount.replace(".", ",")
 
 
-# ------------------------------------------------------------------ happy path: spreadsheet-like input
-
-
 @pytest.mark.req("REQ-12")
 def test_csv_end_to_end_outputs_metadata_and_events():
     svc, store, events = service()
@@ -164,7 +161,7 @@ def test_idempotent_job_id_new_run_id():
     assert a.job_id == b.job_id
     assert a.metadata.run_id != b.metadata.run_id
     c = svc.parse(req(*hb_csv(), wide=True))
-    assert c.job_id != a.job_id  # options are part of the key
+    assert c.job_id != a.job_id
 
 
 @pytest.mark.req("REQ-13")
@@ -179,14 +176,15 @@ def test_accuracy_against_ground_truth(tmp_path):
     assert bad.metadata.quality.accuracy < 1.0
     assert bad.metadata.quality.accuracy_details is not None
     assert bad.metadata.quality.accuracy_details["mismatches"]
-    assert good.job_id == bad.job_id  # ground truth is not part of the job key
+    assert good.job_id == bad.job_id
 
 
 @pytest.mark.req("REQ-13")
 def test_options_take_no_file_path_for_ground_truth(tmp_path):
-    assert "expected_csv" not in ParseOptions.model_fields  # Callers can never make the core read a file
+    """Callers can never make the core read a file."""
+    assert "expected_csv" not in ParseOptions.model_fields
     with pytest.raises(ValidationError):
-        ParseOptions(expected_csv=tmp_path / "x.csv")  # pyright: ignore[reportCallIssue]  # unknown field on purpose
+        ParseOptions(expected_csv=tmp_path / "x.csv")  # type: ignore
 
 
 @pytest.mark.req("REQ-12")
@@ -206,9 +204,6 @@ def test_report_port_round_trip():
     svc, _, _ = service()
     r = svc.parse(req(*hb_csv()))
     assert StatementReport.model_validate_json(r.report.model_dump_json()) == r.report
-
-
-# ------------------------------------------------------------------ OCR inputs
 
 
 @pytest.mark.req("REQ-04")
@@ -231,7 +226,7 @@ def test_digital_pdf_uses_text_layer_without_any_model():
 def test_text_page_with_balance_break_is_reread_by_vision_model():
     ocr = FakeOCR([GOOD_MD])
     svc, _, _ = service(ocr)
-    r = svc.parse(req("s.pdf", statement_pdf(md=WRONG_MD)))  # the PDF itself prints a wrong amount
+    r = svc.parse(req("s.pdf", statement_pdf(md=WRONG_MD)))
     assert len(ocr.calls) == 1
     assert any("balance chain or date check fails" in a.reason for a in r.metadata.agent_actions)
     assert r.metadata.quality.balance_check.breaks == 0
@@ -240,10 +235,13 @@ def test_text_page_with_balance_break_is_reread_by_vision_model():
 
 @pytest.mark.req("REQ-05")
 def test_pdf_ocr_with_text_layer_and_rule_bank_detection():
+    """Unknown column names in the PDF: no text-layer table, so the vision model reads it
+    (text layer as a hint). The known export header is already strong evidence → rules
+    accept, no model call needed.
+    """
     ocr = FakeOCR([GOOD_MD])
     llm = FakeLLM([{"bank": "Handelsbanken", "country": "SE", "confidence": 0.9, "evidence": ["header"]}])
     svc, store, _ = service(ocr, llm, settings=EngineSettings(model="vis", keep_files="always"))
-    # Unknown column names in the PDF: no text-layer table, so the vision model reads it (text layer as a hint).
     r = svc.parse(req("s.pdf", statement_pdf(header=("Dag", "Dag 2", "Vad", "Kronor", "Kvar"))))
     m = r.metadata
     assert r.ok
@@ -251,7 +249,6 @@ def test_pdf_ocr_with_text_layer_and_rule_bank_detection():
     assert m.extraction[0].method == "ocr+text_layer"
     assert m.extraction[0].model == "vis"
     assert m.models.model == "vis"
-    # The known export header is already strong evidence → rules accept, no model call needed.
     assert m.bank.name == "Handelsbanken"
     assert m.bank.method == "rule"
     assert llm.calls == []
@@ -262,6 +259,7 @@ def test_pdf_ocr_with_text_layer_and_rule_bank_detection():
 
 @pytest.mark.req("REQ-09")
 def test_unknown_bank_goes_to_model():
+    """Not in registry → discounted."""
     md = GOOD_MD.replace("# Kontoutdrag", "# Fiktivbanken AB\nKontoutdrag").replace("Reskontradatum", "Datum")
     ocr = FakeOCR([md])
     llm = FakeLLM([{"bank": "Fiktivbanken", "country": "SE", "confidence": 0.7, "evidence": ["name in header"]}])
@@ -269,7 +267,7 @@ def test_unknown_bank_goes_to_model():
     r = svc.parse(req("p.png", _png()))
     assert r.metadata.bank.name == "Fiktivbanken"
     assert r.metadata.bank.method == "model"
-    assert r.metadata.bank.confidence == pytest.approx(0.56)  # not in registry → discounted
+    assert r.metadata.bank.confidence == pytest.approx(0.56)
     assert next(a.step for a in r.metadata.agent_actions if a.step != "ocr_cross_read") == "bank_detection"
     assert "Fiktivbanken AB" in llm.calls[0]["prompt"]
     assert "RÄNTA" not in llm.calls[0]["prompt"]
@@ -280,7 +278,7 @@ def test_ocr_retry_on_ragged_table():
     ocr = FakeOCR([RAGGED_MD, GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("s.pdf", statement_pdf(header=("Dag", "Dag 2", "Vad", "Kronor", "Kvar"))))
-    assert [c[1] for c in ocr.calls] == ["vis", "vis"]  # second call is the higher-DPI re-read
+    assert [c[1] for c in ocr.calls] == ["vis", "vis"]
     assert ocr.calls[1][2] > ocr.calls[0][2]
     assert r.metadata.extraction[0].attempts == 2
     assert r.metadata.agent_actions[0].step == "ocr_retry"
@@ -289,12 +287,12 @@ def test_ocr_retry_on_ragged_table():
 
 @pytest.mark.req("REQ-05")
 def test_image_page_failing_checks_is_reread_like_a_pdf_page():
+    """A photo larger than max_side has a sharper bitmap, so the page is re-read."""
     ocr = FakeOCR([RAGGED_MD, GOOD_MD])
     svc, _, _ = service(ocr)
-    # A photo larger than max_side has a sharper bitmap, so the page is re-read
     r = svc.parse(req("p.png", _png((2500, 200))))
     m = r.metadata
-    assert [c[1] for c in ocr.calls] == ["vis", "vis", "vis"]  # read, retry, 1 zoomed band
+    assert [c[1] for c in ocr.calls] == ["vis", "vis", "vis"]
     assert m.status == "ok"
     assert any(a.step == "ocr_retry" and not a.outcome.startswith("not retried") for a in m.agent_actions)
     assert [a.step for a in m.agent_actions if a.step in ("ocr_retry", "ocr_cross_read")] == [
@@ -308,7 +306,7 @@ def test_image_page_failing_checks_is_reread_like_a_pdf_page():
 def test_image_balance_break_needs_review_with_partial_output():
     ocr = FakeOCR([WRONG_MD])
     svc, _, _ = service(ocr)
-    r = svc.parse(req("s.png", _png()))  # image: no text layer, so only the balance chain can catch the error
+    r = svc.parse(req("s.png", _png()))
     m = r.metadata
     assert m.status == "needs_review"
     assert len(r.report.transactions) == 3
@@ -321,7 +319,7 @@ def test_scanned_pdf_balance_break_is_reread_once_at_higher_dpi():
     ocr = FakeOCR([WRONG_MD, GOOD_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert len(ocr.calls) == 3  # read, ocr_cross_read second reading, repair
+    assert len(ocr.calls) == 3
     assert ocr.calls[2][2] > ocr.calls[0][2]
     assert {c[1] for c in ocr.calls} == {"vis"}
     assert any("balance chain or date check fails" in a.reason for a in r.metadata.agent_actions)
@@ -334,7 +332,7 @@ def test_scanned_pdf_still_wrong_after_reread_needs_review():
     ocr = FakeOCR([WRONG_MD, WRONG_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert len(ocr.calls) == 3  # read, ocr_cross_read second reading, repair
+    assert len(ocr.calls) == 3
     assert r.metadata.status == "needs_review"
 
 
@@ -379,8 +377,6 @@ def test_image_without_ocr_adapter_is_configuration_error():
         svc.parse(ParseRequest())
 
 
-# ------------------------------------------------------------------ recipes: draft → run → gates → revise → save
-
 ODD_HEADER = ["Dag", "Vad", "Kronor", "Kvar"]
 
 
@@ -407,7 +403,8 @@ INVALID_RECIPE = GOOD_RECIPE | {"targets": ["booking_date", "booking_date", "amo
 
 @pytest.mark.req("REQ-07")
 def test_drafted_recipe_is_revised_saved_then_reused_without_the_model():
-    llm = FakeLLM([INVALID_RECIPE, SWAPPED_RECIPE, GOOD_RECIPE])  # bank printed in the preamble: no bank call
+    """Bank printed in the preamble: no bank call."""
+    llm = FakeLLM([INVALID_RECIPE, SWAPPED_RECIPE, GOOD_RECIPE])
     pre = ("Svenska Handelsbanken AB (publ)", "Kontoutdrag", "BIC HANDSESS")
     recipes = MemoryRecipeStore()
     svc, _, _ = service(llm=llm, recipes=recipes)
@@ -432,7 +429,7 @@ def test_drafted_recipe_is_revised_saved_then_reused_without_the_model():
     assert again.metadata.recipe.method == "recipe"
     assert again.metadata.models.calls == 0
     assert len(llm.calls) == 3
-    assert again.report.transactions == r.report.transactions  # identical output, no model
+    assert again.report.transactions == r.report.transactions
 
 
 @pytest.mark.req("REQ-07")
@@ -484,9 +481,10 @@ def test_stored_recipe_wins_over_aliases_and_learning_can_be_off():
 
 @pytest.mark.req("REQ-07")
 def test_unknown_bank_recipe_is_never_learned():
+    """No bank printed anywhere → slug "any"."""
     recipes = MemoryRecipeStore()
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE]), recipes=recipes)
-    r = svc.parse(req("odd.csv", odd_csv()))  # no bank printed anywhere → slug "any"
+    r = svc.parse(req("odd.csv", odd_csv()))
     assert r.metadata.status == "ok"
     assert r.metadata.bank.name is None
     assert not r.metadata.recipe.saved
@@ -544,7 +542,7 @@ def test_recipe_from_fewer_than_three_rows_is_not_learned():
     recipes = MemoryRecipeStore()
     svc, _, _ = service(recipes=recipes)
     name, data = hb_csv()
-    r = svc.parse(req(name, b"".join(data.splitlines(keepends=True)[:3])))  # header + 2 rows
+    r = svc.parse(req(name, b"".join(data.splitlines(keepends=True)[:3])))
     assert r.metadata.bank.name == "Handelsbanken"
     assert len(r.report.transactions) == 2
     assert not r.metadata.recipe.saved
@@ -553,7 +551,9 @@ def test_recipe_from_fewer_than_three_rows_is_not_learned():
 
 @pytest.mark.req("REQ-09")
 def test_bank_detection_reads_page_one_header_only():
-    # port fake (ReplayOCR) instead of patching detect_bank: a bank named only on page 2 must not be detected
+    """Port fake (ReplayOCR) instead of patching detect_bank: a bank named only on page 2
+    must not be detected. Page-1 header is what detection reads.
+    """
     page2 = GOOD_MD.replace("# Kontoutdrag", "# Nordea Bank Abp\nKontoutdrag")
     svc, _, _ = service(ReplayOCR({1: GOOD_MD, 2: page2}))
     bank = svc.parse(req("two.tiff", two_page_tiff())).metadata.bank
@@ -561,10 +561,7 @@ def test_bank_detection_reads_page_one_header_only():
     assert not any("Nordea" in e for e in bank.evidence)
     svc, _, _ = service(ReplayOCR({1: page2, 2: GOOD_MD}))
     bank = svc.parse(req("two.tiff", two_page_tiff())).metadata.bank
-    assert any("Nordea" in e for e in bank.evidence)  # page-1 header is what detection reads
-
-
-# ------------------------------------------------------------------ errors, limits, callbacks
+    assert any("Nordea" in e for e in bank.evidence)
 
 
 @pytest.mark.req("REQ-13")
@@ -581,7 +578,7 @@ def test_document_errors_become_failed_results(name, data, code):
     r = svc.parse(req(name, data))
     assert r.metadata.status == "failed"
     assert r.metadata.error_code == code
-    assert store.runs[-1]["error_code"] == code  # failures are recorded for the dashboard too
+    assert store.runs[-1]["error_code"] == code
 
 
 @pytest.mark.req("REQ-22")
@@ -677,8 +674,6 @@ def two_page_tiff() -> bytes:
     frames[0].save(buf, format="TIFF", save_all=True, append_images=frames[1:])
     return buf.getvalue()
 
-
-# ------------------------------------------------------------------ agent answers are verified deterministically
 
 from application.agents import DraftInput, draft_recipe  # noqa: E402
 from application.bank_id import identify_bank  # noqa: E402
@@ -802,7 +797,7 @@ def test_wrong_ocr_date_on_scanned_pdf_is_reread():
     svc, _, _ = service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
     q = r.metadata.quality
-    assert len(ocr.calls) == 3  # read, ocr_cross_read second reading, repair
+    assert len(ocr.calls) == 3
     assert any("date check" in a.reason for a in r.metadata.agent_actions)
     assert q.date_check.flagged == 0
     assert q.data_verified
@@ -811,8 +806,9 @@ def test_wrong_ocr_date_on_scanned_pdf_is_reread():
 
 @pytest.mark.req("REQ-09")
 def test_data_verified_and_bank_known_are_separate():
+    """Correct data, fictional bank."""
     svc, _, _ = service()
-    name, data = corpus_file("usbank_mdy.csv")  # correct data, fictional bank
+    name, data = corpus_file("usbank_mdy.csv")
     q = svc.parse(req(name, data)).metadata.quality
     assert q.data_verified
     assert not q.bank_known

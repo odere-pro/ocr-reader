@@ -128,9 +128,6 @@ def test_dashboard_on_new_database(tmp_path):
     assert "No runs yet" in Dashboard(tmp_path / "new.db").overview().decode()
 
 
-# ------------------------------------------------------------------ logs and stores
-
-
 @pytest.mark.req("REQ-24")
 def test_json_logging_and_sinks(tmp_path, caplog):
     log = tmp_path / "logs" / "ocr.jsonl"
@@ -155,7 +152,7 @@ def test_json_logging_and_sinks(tmp_path, caplog):
         def emit(self, event, **fields):
             raise RuntimeError("down")
 
-    MultiEventSink(Broken(), sink).emit("x", job_id="j")  # a broken sink doesn't stop the others
+    MultiEventSink(Broken(), sink).emit("x", job_id="j")
     assert json.loads((tmp_path / "events.jsonl").read_text())["event"] == "x"
 
 
@@ -205,19 +202,21 @@ def test_old_database_is_upgraded_in_place(tmp_path):
 
 @pytest.mark.req("REQ-24")
 def test_kpis_split_data_verified_and_bank_known(seeded):
+    """Both CSVs verified, the empty file not."""
     with open_read_only(seeded) as c:
         k = summary(c)
-    assert k["data_verified_rate"] == pytest.approx(2 / 3, abs=1e-3)  # both CSVs verified, the empty file not
+    assert k["data_verified_rate"] == pytest.approx(2 / 3, abs=1e-3)
     assert k["bank_known_rate"] == pytest.approx(1 / 3, abs=1e-3)
 
 
 @pytest.mark.req("REQ-24")
 def test_connection_pragmas(tmp_path):
+    """NORMAL."""
     store = SqliteRunStore(tmp_path / "p.db")
     try:
         pragma = lambda n: store._conn.execute(f"PRAGMA {n}").fetchone()[0]  # noqa: E731
         assert pragma("busy_timeout") == 5000
-        assert pragma("synchronous") == 1  # NORMAL
+        assert pragma("synchronous") == 1
         assert pragma("foreign_keys") == 1
         assert pragma("journal_mode") == "wal"
     finally:
@@ -257,8 +256,6 @@ def test_record_run_stores_optional_metadata_with_defaults(tmp_path):
     assert rows["r1"] == ("r1", None, None, None, None)
     assert rows["r2"] == ("r2", 10, 4, "t-1", "api")
 
-
-# ------------------------------------------------------------------ log correlation and redaction
 
 IBAN = "SE4550000000058398257466"
 PAYEE = "ACME KONSULT AB"
@@ -315,7 +312,7 @@ def test_trace_filename_and_host_logging_fields_are_redacted(caplog):
     assert IBAN not in str(caplog.records[0].fields)
     assert PAYEE not in str(caplog.records[0].fields)
     assert PAYEE not in JsonFormatter().format(caplog.records[0])
-    assert redact_fields(redact_fields(fields)) == redact_fields(fields)  # idempotent
+    assert redact_fields(redact_fields(fields)) == redact_fields(fields)
 
 
 @pytest.mark.req("REQ-24")
@@ -350,7 +347,7 @@ def test_every_event_line_carries_the_request_trace_id(tmp_path):
     lines = [json.loads(x) for x in path.read_text().splitlines()]
     assert {"job.started", "job.finished"} <= {x["event"] for x in lines}
     assert [x["event"] for x in lines if x["trace_id"] != "t1"] == []
-    svc.parse(ParseRequest(data=data, filename=name, trace_id="t2", options=ParseOptions(use_cache=True)))  # cache hit
+    svc.parse(ParseRequest(data=data, filename=name, trace_id="t2", options=ParseOptions(use_cache=True)))
     cached = [json.loads(x) for x in path.read_text().splitlines()][len(lines) :]
     assert [x["event"] for x in cached] == ["job.cached"]
     assert cached[0]["trace_id"] == "t2"
@@ -380,6 +377,7 @@ def _lock_db(path):
 
 @pytest.mark.req("REQ-24")
 def test_async_store_emit_does_not_block_on_locked_db_and_flushes_on_close(tmp_path):
+    """Sync writes would wait out busy_timeout (5 s) on the first event."""
     import time
 
     from adapters.telemetry.sqlite import AsyncRunStore
@@ -390,7 +388,7 @@ def test_async_store_emit_does_not_block_on_locked_db_and_flushes_on_close(tmp_p
     t0 = time.monotonic()
     for i in range(20):
         store.emit("stage.done", run_id=f"r{i}", n=i)
-    assert time.monotonic() - t0 < 1.0  # sync writes would wait out busy_timeout (5 s) on the first event
+    assert time.monotonic() - t0 < 1.0
     other.execute("ROLLBACK")
     other.close()
     store.close()
@@ -419,6 +417,7 @@ def test_async_store_drops_and_counts_on_overflow(tmp_path):
 
 @pytest.mark.req("REQ-24")
 def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
+    """After close: dropped silently, never raises."""
     from adapters.telemetry.sqlite import AsyncRunStore
 
     db = tmp_path / "rr.db"
@@ -429,7 +428,7 @@ def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
     assert svc.parse(ParseRequest(data=data, filename=name)).ok
     store.close()
     store.close()
-    store.emit("late")  # after close: dropped silently, never raises
+    store.emit("late")
     with open_read_only(db) as c:
         assert c.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 1
         assert c.execute("SELECT COUNT(*) FROM events").fetchone()[0] > 0
@@ -437,6 +436,7 @@ def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
 
 @pytest.mark.req("REQ-24")
 def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
+    """No sleep: the async writer must not leave a gap."""
     import time
 
     from ocr_reader import ReaderConfig
@@ -444,7 +444,8 @@ def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
 
     real = SqliteRunStore.record_run
 
-    def slow(self, meta):  # a busy disk: the writer lags behind parse
+    def slow(self, meta):
+        """A busy disk: the writer lags behind parse."""
         time.sleep(0.005)  # lint-tests: ok a slow disk is the condition under test
         real(self, meta)
 
@@ -453,7 +454,7 @@ def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
     with build_service(ReaderConfig(out_dir=tmp_path / "out")) as svc:
         for _ in range(12):
             res = svc.parse(ParseRequest(data=data, filename=name))
-            run = svc.get_run(res.metadata.run_id)  # no sleep: the async writer must not leave a gap
+            run = svc.get_run(res.metadata.run_id)
             assert run is not None
             assert run["run_id"] == res.metadata.run_id
 

@@ -17,7 +17,8 @@ FORBIDDEN = {
     "application": ("adapters", "wiring", *INFRASTRUCTURE),
 }
 NO_IO_CALLS = {"open", "print", "input"}
-INTERFACES = ("cli", "api", "mcp", "worker")  # the driving adapters: each is independent of the others
+INTERFACES = ("cli", "api", "mcp", "worker")
+"""The driving adapters: each is independent of the others."""
 
 
 def imports(path: Path) -> list[str]:

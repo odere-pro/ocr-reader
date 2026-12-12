@@ -22,12 +22,16 @@ PORT = os.environ.get("OCR_READER_API_PORT", "8000")
 CHUNK = 64 * 1024
 MAX_ANSWER_BYTES = 256 * 1024 * 1024
 SEND_S = 2.0
-STOP_S = 5.0  # for a worker that is told to end
-WAIT_S = 3.0  # at the end, for the runs not sent yet
+STOP_S = 5.0
+"""Seconds to wait for a worker that receives the end signal."""
+WAIT_S = 3.0
+"""Seconds to wait at the end for the runs not sent yet."""
 
 
 def send(runs: "queue.Queue[bytes | None]") -> None:
-    # No proxy of the environment: the address is this computer's own.
+    """It ignores the proxy settings of the environment, because the address is this computer's own. A
+    run that fails to send is only not shown.
+    """
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     while (body := runs.get()) is not None:
         request = urllib.request.Request(
@@ -36,17 +40,18 @@ def send(runs: "queue.Queue[bytes | None]") -> None:
         try:
             opener.open(request, timeout=SEND_S).close()
         except (OSError, ValueError):
-            continue  # the run is only not shown
+            continue
 
 
 def copy_in(sink: BinaryIO) -> None:
+    """When the worker ended, its exit code says why."""
     try:
         while chunk := os.read(0, CHUNK):
             sink.write(chunk)
             sink.flush()
         sink.close()
     except OSError:
-        return  # the worker ended; its exit code says why
+        return
 
 
 def frames(stream: BinaryIO) -> Iterator[bytes]:

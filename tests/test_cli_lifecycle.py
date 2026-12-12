@@ -33,8 +33,9 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
 
 
 def run(tmp_path: Path, *args: str) -> Any:
+    """The rebuild command needs the raw config file."""
     cfg = tmp_path / "c.toml"
-    cfg.write_text(f'recipes_dir = "{tmp_path / "recipes"}"\nkeep_files = "always"\n')  # rebuild needs the raw file
+    cfg.write_text(f'recipes_dir = "{tmp_path / "recipes"}"\nkeep_files = "always"\n')
     return CliRunner().invoke(cli_app, [*args, "--out", str(tmp_path / "out"), "-c", str(cfg)])
 
 

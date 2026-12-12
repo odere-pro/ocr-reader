@@ -33,11 +33,11 @@ SERVERS = ("api", "mcp", "dash")
 DIGEST_ROWS, MAX_RUN_EVENTS, MAX_FILES, MAX_LINES = 3, 500, 12, 1000
 
 
-# Control characters except tab and newline: a file name or a log line must not drive the terminal.
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
 def printable(text: str) -> str:
+    """Drop control characters except tab and newline, so a file name or log line cannot drive the terminal."""
     return _CONTROL.sub("", text)
 
 
@@ -111,9 +111,6 @@ def cmd_run(out: Path, ident: str | None) -> int:
     return 0
 
 
-# ------------------------------------------------------------------ the run database
-
-
 def cell(value: object) -> str:
     value = round(value, 4) if isinstance(value, float) else value
     return "" if value is None else str(value).replace("|", "\\|").replace("\n", " ")
@@ -139,8 +136,9 @@ def print_events(events: list[dict[str, Any]], *, as_json: bool) -> None:
 
 
 def server_log(out: Path, server: str, n: int, *, previous: bool = False) -> int:
+    """When the server did not start again since, the log is still the last one."""
     log = out / "run" / (f"{server}.log.1" if previous else f"{server}.log")
-    if previous and not log.is_file():  # not started again since: the log is still the last one
+    if previous and not log.is_file():
         log = log.with_suffix("")
     if not log.is_file():
         print(f"No log {log}. Start it: uv run ocr-reader servers start {server}")

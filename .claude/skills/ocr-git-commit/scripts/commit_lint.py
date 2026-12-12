@@ -22,9 +22,9 @@ SUBJECT_WORDS = 20
 BODY_WORDS = 40
 HEADER = re.compile(r"^(?P<type>[a-z]+)\((?P<scope>[a-z0-9-]+)\): (?P<subject>\S.*)$")
 TRAILER = re.compile(r"^[A-Za-z][A-Za-z0-9-]*: \S")
-# Imperative verbs that end like a past tense, a gerund or a third person.
 NOT_TENSE = frozenset({"bring", "embed", "exceed", "feed", "need", "proceed", "seed", "shed", "speed", "string",
                        "succeed", "address", "pass", "process", "focus", "bias"})  # fmt: skip
+"""Imperative verbs that end like a past tense, a gerund or a third person."""
 PLAN_ID = re.compile(r"\b(TODO-\d|(?:QA-)?(?:W\d|R\d+b?|RF|G|H|M|L)-\d+[a-z]?)\b")
 PII = re.compile(r"[\w.+-]+@(?!example\.com\b)[\w-]+\.[\w.]+|/Users/\w+|/home/\w+|\b\d{6}(?:\d{2})?[-+]\d{4}\b")
 

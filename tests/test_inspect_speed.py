@@ -103,12 +103,15 @@ def test_preview_read_of_a_broken_image_is_still_unsupported():
 def test_inspect_stays_within_its_time_budget(name: str):
     """Median of 7 runs after one warm-up (imports). The alias caches are emptied before each run, as for a new
     file. Under coverage tracing the pure-Python parts run slower, so the bound is doubled there.
-    Achieved on the dev machine: 1-7 ms for CSV/TXT/XLSX, 7-11 ms for 2-3 page digital PDFs, < 1 ms photos."""
+    Achieved on the dev machine: 1-7 ms for CSV/TXT/XLSX, 7-11 ms for 2-3 page digital PDFs, < 1 ms photos.
+
+    A first call warms the imports.
+    """
     from domain import mapping
 
     banks, reader = TomlBankRegistry(), FileReader()
     data = (DATA / name).read_bytes()
-    inspect_document(reader, banks, data, name)  # warm imports
+    inspect_document(reader, banks, data, name)
     runs = []
     for _ in range(7):
         mapping._alias_targets.cache_clear()
@@ -118,9 +121,6 @@ def test_inspect_stays_within_its_time_budget(name: str):
         runs.append((time.perf_counter() - start) * 1000)
     traced = sys.gettrace() is not None or "coverage" in sys.modules
     assert statistics.median(runs) < BUDGET_MS * (2 if traced else 1)
-
-
-# ------------------------------------------------------------------ alias matching
 
 
 EDIT_STRINGS = ["", "a", "abc", "abcde", "abdce", "bcd", "é1 a", "abcdeé1 abcd", "abcdeé1 ", "xyz", "abcdeé1 abcdx"]

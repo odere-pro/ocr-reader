@@ -37,7 +37,8 @@ from domain.errors import ERROR_SPECS, InvalidRequest
 MCP_DIR = Path(__file__).parents[1] / "src" / "adapters" / "mcp"
 
 
-Row = tuple[str, str, Decimal, Decimal]  # date, text, amount, running balance
+Row = tuple[str, str, Decimal, Decimal]
+"""Date, text, amount, running balance."""
 
 
 def txns(n: int = 6) -> list[Row]:
@@ -148,9 +149,6 @@ def csv_name(root: Path) -> str:
     return next(root.iterdir()).name
 
 
-# ------------------------------------------------------------------ surface
-
-
 @pytest.mark.req("REQ-18")
 def test_lists_the_documented_tools_and_resources(server):
     async def go() -> tuple[set[str], set[str], set[str]]:
@@ -168,13 +166,11 @@ def test_lists_the_documented_tools_and_resources(server):
 
 @pytest.mark.req("REQ-18")
 def test_module_exposes_a_server_object_for_mcp_dev():
+    """`mcp dev` looks for `mcp`, `server` or `app`."""
     from adapters.mcp import server as module
 
-    assert module.mcp.name == "ocr-reader"  # `mcp dev` looks for `mcp`, `server` or `app`
+    assert module.mcp.name == "ocr-reader"
     assert module.server is module.mcp
-
-
-# ------------------------------------------------------------------ path sandbox
 
 
 @pytest.mark.req("REQ-18")
@@ -213,9 +209,6 @@ def test_tool_refuses_path_outside_roots_with_hint(server, tmp_path: Path):
     assert err["code"] == "invalid_request"
     assert err["hint"] == ERROR_SPECS["invalid_request"].hint
     assert err["retryable"] is False
-
-
-# ------------------------------------------------------------------ inspect / parse
 
 
 @pytest.mark.req("REQ-18")
@@ -344,9 +337,6 @@ def test_oversized_file_is_refused(svc: Probe, root: Path):
     assert error_of(call(srv, "inspect_statement", file_path=str(root / csv_name(root))))["code"] == "file_too_large"
 
 
-# ------------------------------------------------------------------ transactions / validate
-
-
 def parsed_job(server, root: Path) -> str:
     return data_of(call(server, "parse_statement", file_path=str(root / csv_name(root)), preview_rows=0))["job_id"]
 
@@ -418,9 +408,6 @@ def test_validate_statement_csv(server, root: Path):
     assert error_of(call(server, "validate_statement_csv", csv_text="  "))["code"] == "empty_file"
 
 
-# ------------------------------------------------------------------ resources
-
-
 @pytest.mark.req("REQ-18")
 def test_banks_resource(server):
     banks = read(server, "ocr-reader://banks")
@@ -448,9 +435,6 @@ def test_run_resources_without_a_run_store(svc: Probe):
     srv = create_server(as_service(svc), allowed_roots=[])
     assert read(srv, "ocr-reader://runs/recent")["runs"] == []
     assert read(srv, "ocr-reader://runs/nope/metadata")["error"]["code"] == "not_found"
-
-
-# ------------------------------------------------------------------ transports and lifecycle
 
 
 @pytest.mark.req("REQ-18")
@@ -487,9 +471,6 @@ def test_lifespan_builds_and_closes_the_service_once():
     assert len(built) == 1
     with pytest.raises(Exception, match="closed"):
         built[0].inspect(b"a,b\n1,2\n", "x.csv")
-
-
-# ------------------------------------------------------------------ CLI commands
 
 
 @pytest.mark.req("REQ-18")
@@ -548,9 +529,6 @@ def test_serve_commands_explain_missing_extra(monkeypatch: pytest.MonkeyPatch, c
     assert f"ocr-reader[{extra}]" in res.output
 
 
-# ------------------------------------------------------------------ architecture
-
-
 @pytest.mark.req("REQ-28")
 def test_mcp_adapter_does_not_import_other_driving_adapters():
     bad: list[str] = []
@@ -582,7 +560,10 @@ def test_cancelled_mcp_call_cancels_a_running_job(svc: Probe, root: Path, server
     svc.parse = polling_parse  # type: ignore[method-assign]
 
     async def go() -> None:
-        import anyio  # the MCP server cancels a call with an anyio scope, which a thread shield holds back
+        """The MCP server cancels a call with an anyio scope, which a thread shield holds
+        back.
+        """
+        import anyio
 
         async with anyio.create_task_group() as tg:
             tg.start_soon(lambda: server.call_tool("parse_statement", {"file_path": csv_name(root)}))
@@ -591,9 +572,6 @@ def test_cancelled_mcp_call_cancels_a_running_job(svc: Probe, root: Path, server
 
     run_async(go())
     assert saw_cancel.wait(3)
-
-
-# ------------------------------------------------------------------ No filesystem paths in outputs
 
 
 @pytest.mark.req("REQ-18")

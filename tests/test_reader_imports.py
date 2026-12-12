@@ -54,8 +54,8 @@ def test_reading_still_loads_the_library_it_needs():
     assert "PIL" in _loaded(code)
 
 
-# A 1x1 RGB PNG after its 8-byte signature.
 _PNG_TAIL = (
     "0000000d4948445200000001000000010802000000907753de0000000c49444154789c63606060000000040001f6"
     "1738550000000049454e44ae426082"
 )
+"""A 1x1 RGB PNG after its 8-byte signature."""

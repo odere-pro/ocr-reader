@@ -37,8 +37,8 @@ IMAGES = {
     "photo_800px.jpg": 1,
 }
 SCANNED_PDFS = ["scan_100dpi.pdf", "scan_150dpi.pdf", "scan_300dpi.pdf"]
-# Below 120 dpi input_quality fails whatever the readings say, so no zoomed reading is made.
 NOT_ZOOMED = {"scan_multi.tiff", "photo_800px.jpg", "scan_100dpi.pdf"}
+"""Below 120 dpi input_quality fails whatever the readings say, so no zoomed reading is made."""
 KINDS = {
     "scan_150dpi.png": "image/png",
     "scan_150dpi.webp": "image/webp",
@@ -124,9 +124,10 @@ def test_multi_page_tiff_gives_one_page_per_frame() -> None:
 @pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", list(IMAGES))
 def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
+    """A frame costs one read, then 2 zoomed bands (none below 120 dpi). Each call reads its own page."""
     rows = truth(name)
-    per_page = 1 if name in NOT_ZOOMED else 3  # the read, then the 2 zoomed bands (none below 120 dpi)
-    script = [md for md in ocr_script(rows, IMAGES[name]) for _ in range(per_page)]  # each call reads its own page
+    per_page = 1 if name in NOT_ZOOMED else 3
+    script = [md for md in ocr_script(rows, IMAGES[name]) for _ in range(per_page)]
     ocr = FakeOCR(script)
     result = run_with_ocr(name, ocr)
     assert [c[0] for c in ocr.calls] == [n for n in range(1, IMAGES[name] + 1) for _ in range(per_page)]
@@ -138,16 +139,19 @@ def test_image_goes_to_ocr_one_call_per_frame(name: str) -> None:
 @pytest.mark.req("REQ-05")
 @pytest.mark.parametrize("name", SCANNED_PDFS)
 def test_scanned_pdf_has_no_text_layer_and_goes_to_ocr(name: str) -> None:
+    """The calls are the read and its zoomed reading (one band, because the test reader reads at 72
+    dpi); none below 120 dpi.
+    """
     result = read(name)
     assert [bool(i.text_layer) for i in result.images] == [False]
     ocr = FakeOCR(ocr_script(truth(name), 1))
     run_with_ocr(name, ocr)
-    # the read and its zoomed reading (one band: the test reader reads at 72 dpi); none below 120 dpi
     assert [c[0] for c in ocr.calls] == ([1] if name in NOT_ZOOMED else [1, 1])
 
 
 @pytest.mark.req("REQ-05")
 def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -> None:
+    """Only the scanned page goes to the model, and it is read twice (ocr_cross_read)."""
     name = "mixed_digital_scan.pdf"
     result = read(name)
     assert [bool(i.text_layer) for i in result.images] == [True, False]
@@ -157,7 +161,7 @@ def test_mixed_pdf_digital_page_uses_text_layer_and_scanned_page_goes_to_ocr() -
     assert on_text_layer
     ocr = FakeOCR([markdown(rows[len(on_text_layer) :])])
     second = run_with_ocr(name, ocr)
-    assert [c[0] for c in ocr.calls] == [2, 2]  # only the scanned page; read twice (ocr_cross_read)
+    assert [c[0] for c in ocr.calls] == [2, 2]
     assert {t.source_page: t.extraction_method for t in second.report.transactions}.get(1) == "text"
     assert as_truth(second.csv, ["booking_date", "description", "amount", "balance"]) == [
         {k: r[k] for k in ("booking_date", "description", "amount", "balance")} for r in rows

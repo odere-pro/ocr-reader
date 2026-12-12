@@ -9,12 +9,12 @@ import pytest
 
 from adapters.readers.ofx import GRID_HEADER, read_ofx, sniff
 
-# (posted, user date, amount, fitid, name, memo)
 TXNS = [
     ("20260928120000[0:GMT]", "20260927", "-21304.16", "T001", "RÄNTA TESTLÅN", ""),
     ("20260929", "", "150000.00", "T002", "LÖN PROVBOLAGET EXEMPEL AB", "Lön sep"),
     ("20260930000000", "20260930", "-109.00", "T003", "TEST & GRILL DEMO", "Kort 1234"),
 ]
+"""Each row holds: posted date, user date, amount, fitid, name, memo."""
 GOLDEN_CSV = """booking_date,value_date,description,amount,currency,balance,reference
 2026-09-28,2026-09-27,RÄNTA TESTLÅN,-21304.16,SEK,,T001
 2026-09-29,,LÖN PROVBOLAGET EXEMPEL AB Lön sep,150000.00,SEK,,T002
@@ -108,8 +108,8 @@ def test_sgml_and_xml_agree() -> None:
 
 @pytest.mark.req("REQ-03")
 def test_currency_override_and_no_transactions() -> None:
+    """A CURRENCY aggregate inside a transaction overrides CURDEF for that row only."""
     sgml = build_sgml().replace(b"<TRNAMT>-109.00", b"<CURRENCY><CURRATE>1<CURSYM>EUR\n<TRNAMT>-109.00")
-    # a CURRENCY aggregate inside a transaction overrides CURDEF for that row only
     grid = read_ofx(sgml)
     assert [r[GRID_HEADER.index("Currency")] for r in grid[1:]] == ["SEK", "SEK", "EUR"]
     assert read_ofx(b"<OFX><CURDEF>SEK</CURDEF></OFX>") == [GRID_HEADER]
@@ -117,6 +117,7 @@ def test_currency_override_and_no_transactions() -> None:
 
 @pytest.mark.req("REQ-13")
 def test_malformed_input_never_raises() -> None:
+    """The reader keeps the row, so the file needs review."""
     [header, row] = read_ofx(b"<OFX><STMTTRN><DTPOSTED>x<TRNAMT></STMTTRN></OFX>")
     assert header == GRID_HEADER
-    assert row[0].endswith("unreadable: x")  # kept, so the file needs review
+    assert row[0].endswith("unreadable: x")

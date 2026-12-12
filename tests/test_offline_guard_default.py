@@ -55,9 +55,10 @@ def run_mcp(server: Any) -> bool:
 
 
 def from_env(interface: str, path: Path, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """The guard is lazy: building the server installs nothing."""
     if interface == "mcp":
         server = build_from_env(str(path), [])
-        assert not network_guard_active()  # lazy: building the server installs nothing
+        assert not network_guard_active()
         return run_mcp(server)
     monkeypatch.setenv("OCR_READER_CONFIG", str(path))
     app = app_from_env()
@@ -83,7 +84,8 @@ def test_an_explicit_false_wins(interface: str, tmp_path: Path, monkeypatch: pyt
 @pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("interface", ["api", "mcp"])
 def test_no_config_file_is_guarded_too(interface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.chdir(tmp_path)  # the default out_dir is relative
+    """The default out_dir is relative."""
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("OCR_READER_CONFIG", raising=False)
     assert run_mcp(build_from_env(None, [])) if interface == "mcp" else run_api(app_from_env())
 

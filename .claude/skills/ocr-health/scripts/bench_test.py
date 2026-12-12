@@ -20,7 +20,7 @@ def corpus(tmp_path: Path) -> Path:
     src = bench.ROOT / "tests" / "corpus"
     for name in ("hb_export.csv", "hb_export.csv.truth.csv"):
         shutil.copy(src / name, tmp_path / name)
-    shutil.copy(src / "hb_export.csv", tmp_path / "no_truth.csv")  # no truth file: skipped
+    shutil.copy(src / "hb_export.csv", tmp_path / "no_truth.csv")
     return tmp_path
 
 

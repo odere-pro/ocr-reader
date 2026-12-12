@@ -129,7 +129,10 @@ def test_a_rerun_that_writes_while_the_cache_reads_is_a_miss():
         raced = False
 
         def load_text(self, job_id, name):
-            if name == "report.json" and not self.raced:  # another process: new report and metadata, csv to come
+            """It simulates another process that writes a new report and metadata first; the csv
+            follows later.
+            """
+            if name == "report.json" and not self.raced:
                 self.raced = True
                 _edit_meta(self, job_id, '"run_id": "', '"run_id": "x')
             return super().load_text(job_id, name)

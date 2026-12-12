@@ -13,14 +13,17 @@ import sys
 import tomllib
 from pathlib import Path
 
-# Only what no library imports. ``pydoc`` and ``xmlrpc`` stay: defusedxml loads both.
 STDLIB_UNUSED = (
     *("test", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3", "pydoc_data", "site-packages"),
     *("turtle.py", "venv"),
 )
-# Codecs and text drawing of Pillow that no reader uses: AVIF, and fonts with the libraries only they link.
+"""Only what no library imports. The `pydoc` and `xmlrpc` modules stay, because defusedxml loads both."""
 PILLOW_UNUSED = ("PIL/_avif*.so", "PIL/_imagingft*.so", "pillow.libs/libavif*", "pillow.libs/libharfbuzz*",
                  "pillow.libs/libfreetype*")  # fmt: skip
+"""
+Codecs and text drawing of Pillow that no reader uses: AVIF, and fonts with the libraries only they
+link.
+"""
 DROP_DIRS = frozenset({"tests", "test", "__pycache__"})
 DROP_SUFFIXES = frozenset({".pyi", ".c", ".h", ".pxd", ".pyx", ".a"})
 DROP_NAMES = frozenset({"RECORD", "INSTALLER", "REQUESTED", "direct_url.json"})
@@ -42,6 +45,7 @@ def compile_only(folder: Path) -> None:
 
 
 def prune_python(home: Path) -> None:
+    """It removes Tcl, Tk and a shared libpython, which the static binary does not load."""
     for path in home.iterdir():
         if path.name not in ("bin", "lib"):
             remove(path)
@@ -49,7 +53,7 @@ def prune_python(home: Path) -> None:
         if path.name != "python3.12":
             remove(path)
     for path in (home / "lib").iterdir():
-        if path.name != "python3.12":  # Tcl, Tk, and a shared libpython the static binary does not load
+        if path.name != "python3.12":
             remove(path)
     lib = home / "lib" / "python3.12"
     for path in [
@@ -66,11 +70,14 @@ def prune_python(home: Path) -> None:
 
 
 def prune_site(site: Path, project: Path, unused: list[str]) -> None:
+    """A wrong name fails the build, and so does a pattern that matches nothing. The version comes from
+    the dist-info folder, which importlib.metadata reads.
+    """
     for name in unused:
-        shutil.rmtree(site / name)  # a wrong name fails the build
+        shutil.rmtree(site / name)
     for pattern in PILLOW_UNUSED:
         for path in [*site.glob(pattern)] or [site / pattern]:
-            path.unlink()  # so does a pattern that matches nothing
+            path.unlink()
     for path in sorted(site.rglob("*"), reverse=True):
         if (path.is_dir() and path.name in DROP_DIRS) or (
             path.is_file() and (path.suffix in DROP_SUFFIXES or path.name in DROP_NAMES)
@@ -78,7 +85,7 @@ def prune_site(site: Path, project: Path, unused: list[str]) -> None:
             remove(path)
     remove(site / "bin")
     version = tomllib.loads(project.read_text())["project"]["version"]
-    info = site / f"ocr_reader-{version}.dist-info"  # what importlib.metadata reads the version from
+    info = site / f"ocr_reader-{version}.dist-info"
     info.mkdir()
     (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: ocr-reader\nVersion: {version}\n")
     compile_only(site)

@@ -165,9 +165,6 @@ def test_main_prints_summary_and_exit_code(tmp_path: Path, capsys: pytest.Captur
     assert capsys.readouterr().out.strip().splitlines()[-1] == "1 findings in 2 files"
 
 
-# ---------------------------------------------------------------- docs_check
-
-
 def _check(tmp_path: Path, text: str) -> list[str]:
     path = tmp_path / "doc.md"
     path.write_text(text, encoding="utf-8")

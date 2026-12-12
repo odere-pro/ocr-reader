@@ -23,8 +23,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "tests" / "corpus"
 PYTHON = "/opt/python/bin/python3.12"
-# Another port base and tag let two checkouts run this file at the same time.
 BASE = int(os.environ.get("OCR_READER_TEST_PORTS", "10000"))
+"""Another port base and tag let two checkouts run this file at the same time."""
 PORTS = {"api": str(BASE + 8000), "mcp": str(BASE + 8090), "dash": str(BASE + 8770)}
 INSPECTOR_PORT = str(BASE + 6274)
 TAG = os.environ.get("OCR_READER_TAG", "latest")
@@ -35,7 +35,8 @@ NODE = "/nodejs/bin/node"
 CANARY = "KANARIEFAGEL9876543210"
 CSV = f"Date;Description;Amount;Balance\n2026-01-02;{CANARY};-1,00;9,00\n2026-01-03;TWO;-1,00;777,00\n".encode()
 MAX_WORKER_MB, MAX_SERVER_MB, MAX_INSPECTOR_MB = 135, 180, 320
-MAX_READY_S, MAX_WARM_CSV_MS, MAX_WORKER_MEMORY_MB = 20.0, 250.0, 300.0  # room for a loaded machine
+MAX_READY_S, MAX_WARM_CSV_MS, MAX_WORKER_MEMORY_MB = 20.0, 250.0, 300.0
+"""Room for a loaded machine."""
 PROBE = (
     "import socket\n"
     "for host, port in (('1.1.1.1', 443), ('8.8.8.8', 53), ('host.docker.internal', 11434), ('192.168.65.254', 80)):\n"
@@ -116,9 +117,6 @@ def upload(data: bytes, name: str) -> tuple[int, dict[str, Any]]:
     return status, json.loads(reply)
 
 
-# --------------------------------------------------------------------------- what is in the images
-
-
 @pytest.mark.req("REQ-20")
 @pytest.mark.parametrize(
     ("image", "limit"), [(WORKER, MAX_WORKER_MB), (SERVER, MAX_SERVER_MB), (INSPECTOR, MAX_INSPECTOR_MB)]
@@ -154,9 +152,6 @@ def test_the_worker_image_holds_no_server_or_client():
         "'adapters.dashboard','adapters.models') if u.find_spec(m)])"
     )
     assert docker("run", "--rm", "--network", "none", "--entrypoint", PYTHON, WORKER, "-c", code).strip() == "[]"
-
-
-# --------------------------------------------------------------------------- worker
 
 
 @pytest.mark.req("REQ-20")
@@ -290,6 +285,7 @@ def test_the_worker_says_nothing_about_a_document():
 
 @pytest.mark.req("REQ-22")
 def test_a_stuck_parser_is_killed_in_the_container():
+    """SIGALRM, seen through init."""
     code = (
         "import ctypes, adapters.worker.serve as s\ns.KILL_GRACE_S = 0.2\n"
         "s._parse = lambda *a: ctypes.PyDLL(None).sleep(120)\nraise SystemExit(s.main())\n"
@@ -300,11 +296,8 @@ def test_a_stuck_parser_is_killed_in_the_container():
         input=frame(CSV, options={"timeout_s": 0.2}), capture_output=True, timeout=90,
     )  # fmt: skip
 
-    assert done.returncode == 128 + 14  # SIGALRM, seen through init
+    assert done.returncode == 128 + 14
     assert time.monotonic() - start < 60
-
-
-# --------------------------------------------------------------------------- servers
 
 
 @pytest.mark.req("REQ-20")
@@ -506,7 +499,7 @@ def test_a_planted_pipe_does_not_hang_the_switch(stack: None):
         "f.rmSync('/control/inspector.json');n.createServer().listen('/control/inspector.json',()=>process.exit())"
     )
     compose("exec", "-T", "inspector", NODE, "-e", plant)
-    assert wait_for("It is o")  # it answers: off until the next start, or on again after it
+    assert wait_for("It is o")
     turn_on()
 
 

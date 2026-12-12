@@ -19,6 +19,9 @@ def _ollama(client: httpx.Client, timeout: float = 30.0) -> OllamaProvider:
 
 @pytest.mark.req("REQ-23")
 def test_injected_client_is_used_and_not_closed_by_provider():
+    """Swapped after the provider's checks ran. Per-request timeout from the provider, not
+    the client default.
+    """
     seen: list[float | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -27,12 +30,12 @@ def test_injected_client_is_used_and_not_closed_by_provider():
 
     shared = new_http_client("http://127.0.0.1:11434")
     provider = _ollama(shared, timeout=7.0)
-    shared._transport = httpx.MockTransport(handler)  # swapped after the provider's checks ran
+    shared._transport = httpx.MockTransport(handler)
     assert provider._client is shared
     provider.list_models()
     provider.close()
-    assert not shared.is_closed  # the owner closes a shared client
-    assert seen == [7.0]  # per-request timeout from the provider, not the client default
+    assert not shared.is_closed
+    assert seen == [7.0]
     shared.close()
 
 

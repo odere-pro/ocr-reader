@@ -326,9 +326,10 @@ class ToolTest(SpecTest):
 
     @pytest.mark.req("REQ-31")
     def test_finds_a_path_tool_by_its_absolute_path_outside_the_project(self) -> None:
+        """The PATH variable holds a dot, so the tool name resolves against the current folder."""
         for found, wanted in (
             ("/usr/bin/mytool", Path("/usr/bin/mytool")),
-            ("./mytool", None),  # PATH holds "."
+            ("./mytool", None),
             ("/project/.venv/bin/mytool", None),
             (None, None),
         ):

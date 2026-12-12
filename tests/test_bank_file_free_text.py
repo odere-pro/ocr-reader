@@ -13,8 +13,6 @@ from .test_bank_file_report import _parse
 
 OTHER_TXN = _ofx_txn("-6.00")
 
-# ------------------------------------------------------------------ OFX comments and CDATA
-
 
 def _ofx_rows(*txns: str) -> list[tuple[str, str]]:
     """(description, amount) per row."""
@@ -71,10 +69,10 @@ def test_ofx_cdata_is_text(name: str, shown: str) -> None:
 @pytest.mark.parametrize(
     ("head", "tail"),
     [
-        ("<!-- ", ""),  # no end
+        ("<!-- ", ""),
         ("<![CDATA[", ""),
         ("<!-- <![CDATA[ ]]>", ""),
-        ("<![CDATA[", "]]>"),  # entries as text
+        ("<![CDATA[", "]]>"),
         ("<STMTTRN><DTPOSTED>20260901<TRNAMT>-5.00<NAME>a <!-- b</STMTTRN>", "<STMTTRN><NAME> --> c</STMTTRN>"),
         ("<STMTTRN><DTPOSTED>20260901<TRNAMT>-5.00<NAME>a <![CDATA[ b</STMTTRN>", "<STMTTRN><NAME> ]]> c</STMTTRN>"),
         ("<STMTTRN><DTPOSTED>20260901<TRNAMT>-5.00<NAME>a <!-- b</STMTTRN>", " --> c"),
@@ -82,6 +80,7 @@ def test_ofx_cdata_is_text(name: str, shown: str) -> None:
     ],
 )
 def test_ofx_markup_that_may_hide_entries_needs_review(head: str, tail: str) -> None:
+    """No end. Entries as text."""
     result = _needs_review("a.ofx", _ofx_txns(GOOD_TXN, head, OTHER_TXN, tail, _ofx_txn("-7.00")))
     assert "no_parse_errors" in _failed(result)
 
@@ -95,11 +94,9 @@ def test_ofx_markup_without_an_end_still_shows_the_entries() -> None:
 @pytest.mark.req("REQ-03")
 @pytest.mark.parametrize("piece", ["<!--", "<![CDATA[", "<!-- -->", "<![CDATA[]]>", "<!--<STMTTRN>-->", "<!", "-->"])
 def test_ofx_markup_cost_grows_with_the_size_only(piece: str) -> None:
-    plain, _ = ofx._plain_text(piece * 200_000)  # a quadratic scan would take hours
+    """A quadratic scan would take hours."""
+    plain, _ = ofx._plain_text(piece * 200_000)
     assert len(plain) <= 5 * len(piece) * 200_000
-
-
-# ------------------------------------------------------------------ MT940
 
 
 def _mt940(details: str, *, closing: str = "90,00", after: str = "") -> bytes:
@@ -139,8 +136,9 @@ def test_mt940_details_line_that_may_be_an_entry_or_balance_needs_review(line: s
 
 @pytest.mark.req("REQ-03")
 def test_mt940_blank_details_line_is_read_in_linear_time() -> None:
+    """A quadratic scan takes 20 s."""
     started = time.perf_counter()
-    result = _parse("a.sta", _mt940(f":86:order\n{' ' * 100_000}x\n"))  # a quadratic scan takes 20 s
+    result = _parse("a.sta", _mt940(f":86:order\n{' ' * 100_000}x\n"))
     assert result.metadata.status == "ok", result.metadata.quality.gates
     assert time.perf_counter() - started < 3
 

@@ -26,15 +26,14 @@ def _page(**kw) -> PageImage:
 
 
 def _hash(**kw) -> str | None:
-    ocr = LocalVisionOCR(_Provider())  # pyright: ignore[reportArgumentType]  # partial fake provider
+    """Partial fake provider."""
+    ocr = LocalVisionOCR(_Provider())  # type: ignore
     return ocr.transcribe(_page(**kw.pop("page", {})), model="qwen3.5:latest", **kw).prompt_hash
 
 
 def _ext(method: str) -> PageExtraction:
-    return PageExtraction(page=1, method=method)  # pyright: ignore[reportArgumentType]  # tests pass odd methods
-
-
-# ------------------------------------------------------------------ the adapter
+    """Tests pass odd methods."""
+    return PageExtraction(page=1, method=method)  # type: ignore
 
 
 @pytest.mark.req("REQ-24")
@@ -89,9 +88,6 @@ def test_the_model_request_is_unchanged():
     assert user == prompts.VISION_SCAN_USER
 
 
-# ------------------------------------------------------------------ execution_summary
-
-
 @pytest.mark.req("REQ-24")
 @pytest.mark.parametrize(
     ("methods", "path", "vlm"),
@@ -111,9 +107,6 @@ def test_execution_summary(methods, path, vlm):
 def test_old_reports_still_load():
     m = ModelsInfo.model_validate({"model": "m", "used": [], "calls": 0})
     assert (m.prompt_hash, m.pages_vlm, m.execution_path) == (None, 0, None)
-
-
-# ------------------------------------------------------------------ the pipeline
 
 
 @pytest.mark.req("REQ-24")

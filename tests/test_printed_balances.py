@@ -69,11 +69,11 @@ def test_unsigned_rows_with_two_openings_that_both_explain_row_one_stay_unverifi
 
 @pytest.mark.req("REQ-11")
 def test_without_a_balance_column_repeated_lines_stay_unproven():
+    """Nothing proves which lines count."""
     bare = [[d, t, a, ""] for d, t, a, _ in ROWS]
     assert failed(_norm([opening("1000,00"), *bare, closing("930,00")])) == []
     assert failed(_norm([opening("1000,00"), *bare, closing("999,00")])) == ["opening_plus_sum_is_closing"]
     carried = [opening("1000,00"), bare[0], closing("900,00"), opening("900,00"), *bare[1:], closing("930,00")]
-    # nothing proves which lines count
     assert failed(_norm(carried)) == ["opening_plus_sum_is_closing", "printed_balances"]
 
 
@@ -86,7 +86,8 @@ def test_errors_that_cancel_between_two_statements_still_fail():
 
 @pytest.mark.req("REQ-11")
 def test_a_misread_first_row_cannot_hide_behind_a_carried_balance():
-    rows = [["2026-10-01", "A", "-50,00", "900,00"], *ROWS[1:]]  # truth: -100,00 from 1000,00
+    """Truth: -100,00 from 1000,00."""
+    rows = [["2026-10-01", "A", "-50,00", "900,00"], *ROWS[1:]]
     lines = [opening("1000,00"), *rows[:2], opening("950,00"), rows[2]]
     assert failed(_norm(lines)) == ["printed_balances"]
 

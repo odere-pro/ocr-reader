@@ -94,10 +94,11 @@ def test_successful_run_debug_is_not_masked(tmp_path):
 
 @pytest.mark.req("REQ-05")
 def test_reread_page_rows_are_stamped_with_the_model_method():
+    """Text page, re-read by the vision model."""
     from .test_use_case import WRONG_MD, statement_pdf
 
     svc = service(FakeOCR([GOOD_MD]))[0]
-    r = svc.parse(req("s.pdf", statement_pdf(md=WRONG_MD)))  # text page, re-read by the vision model
+    r = svc.parse(req("s.pdf", statement_pdf(md=WRONG_MD)))
     assert r.report.transactions
     assert r.metadata.extraction[0].method == "ocr+text_layer"
     assert r.metadata.extraction[0].model == "vis"
@@ -120,8 +121,6 @@ def test_balance_verified_per_row_and_old_reports_load():
     old = {"transactions": [{"transaction_id": "a", "booking_date": "2026-01-01", "description": "d", "amount": "1"}]}
     assert StatementReport.model_validate(old).transactions[0].balance_verified is None
 
-
-# ------------------------------------------------------------------ Agent (text model) I/O saved and replayed
 
 PREAMBLE = ("Kontoutdrag", f"Konto {IBAN}", "Kort 4111 1111 1111 1111")
 
@@ -206,13 +205,10 @@ def test_cli_rebuild_replays_saved_agent_io_offline(tmp_path):
     finally:
         if not guarded:
             uninstall_network_guard()
-    assert result.exit_code == spec_for(first.metadata.error_code).exit_code != 0, result.output  # as `parse` exits
+    assert result.exit_code == spec_for(first.metadata.error_code).exit_code != 0, result.output
     assert "failed" in result.output
     rebuilt = next((tmp_path / "again").glob("*/debug/agent-03.json"))
     assert rebuilt.exists()
-
-
-# ------------------------------------------------------------------ The agent call log belongs to one job
 
 
 class _FailingCsvStore(FsArtifactStore):
@@ -224,12 +220,13 @@ class _FailingCsvStore(FsArtifactStore):
 
 @pytest.mark.req("REQ-24")
 def test_a_job_that_misses_its_debug_write_does_not_leak_prompts_into_the_next_job(tmp_path):
+    """Same thread, another service; known header, so no model call of its own."""
     svc, _, _ = service(llm=FakeLLM([GOOD_RECIPE]))
     svc.store = _FailingCsvStore(tmp_path / "one")
     first = svc.parse(req("odd.csv", odd_csv(preamble=PREAMBLE)))
     assert first.metadata.error_code == "storage_error"
     assert first.metadata.agent_actions
-    other, _, _ = service()  # same thread, another service; known header, so no model call of its own
+    other, _, _ = service()
     other.store = FsArtifactStore(tmp_path / "two")
     second = other.parse(req(*hb_csv()))
     assert not second.metadata.agent_actions

@@ -24,9 +24,11 @@ from adapters.store.memory import MemoryArtifactStore  # noqa: E402
 from application.pipeline import ParseStatementService  # noqa: E402
 from application.ports import ParseOptions, ParseRequest  # noqa: E402
 
-MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}  # may need the model
+MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}
+"""Files with these suffixes may need the model."""
 OPTIONS = ParseOptions(use_agents=False, learn_recipes=False)
-BUDGET_MS = 50  # median per file; the row in docs/limits.md
+BUDGET_MS = 50
+"""Median time per file in milliseconds. It matches the row in docs/limits.md."""
 
 
 def fixtures(root: Path) -> list[Path]:
@@ -46,8 +48,9 @@ def parse_once(data: bytes, name: str) -> tuple[float, str, int]:
 
 
 def bench(path: Path, runs: int) -> tuple[float, float, str, int]:
+    """A warm-up parse first absorbs the first-use imports."""
     data = path.read_bytes()
-    parse_once(data, path.name)  # warm-up: first-use imports
+    parse_once(data, path.name)
     times, status, rows = [], "?", 0
     for _ in range(runs):
         ms, status, rows = parse_once(data, path.name)

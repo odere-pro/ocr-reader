@@ -50,9 +50,6 @@ def add_runs(store: SqliteRunStore, n: int) -> None:
     store._conn.commit()
 
 
-# ------------------------------------------------------------------ logs
-
-
 @pytest.mark.req("REQ-26")
 def test_pager_links_keep_the_filters(store, dash):
     for _ in range(60):
@@ -159,9 +156,6 @@ def test_a_long_filter_value_is_cut():
     assert len(EventFilter.of({"text": "x" * 5000})[0].text) == MAX_FILTER_CHARS
 
 
-# ------------------------------------------------------------------ json
-
-
 @pytest.mark.req("REQ-26")
 def test_json_view_colors_each_kind_of_value():
     text = json_html({"s": "ä<", "n": 1.5, "t": True, "z": None, "e": {}, "l": [1, []]})
@@ -176,9 +170,6 @@ def test_json_view_colors_each_kind_of_value():
 def test_text_that_is_no_json_is_shown_as_it_is(text):
     shown = stored_json(text)
     assert html.escape(text) in shown
-
-
-# ------------------------------------------------------------------ runs and progress
 
 
 @pytest.mark.req("REQ-26")
@@ -223,9 +214,6 @@ def test_duration():
     assert (duration(5.9), duration(125)) == ("5 s", "2 min 5 s")
 
 
-# ------------------------------------------------------------------ metric kinds and help texts
-
-
 @pytest.mark.req("REQ-26")
 def test_each_metric_shows_its_kind(dash):
     page = dash.overview().decode()
@@ -265,9 +253,6 @@ def test_help_text_ids_are_unique_on_a_page(store, dash):
     for page in (dash.overview(), dash.logs(), dash.runs(), dash.progress()):
         ids = re.findall(r' id="([^"]+)"', page.decode())
         assert len(ids) == len(set(ids))
-
-
-# ------------------------------------------------------------------ over HTTP
 
 
 @pytest.mark.req("REQ-26")

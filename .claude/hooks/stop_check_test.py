@@ -26,9 +26,9 @@ HOOK = Path(__file__).with_name("stop_check.py")
 REPORT = "Report it to the hook's owner"
 STOP = {"hook_event_name": "Stop", "cwd": ROOT}
 PROJECT = {**REAL_PATH, "CLAUDE_PROJECT_DIR": ROOT}
-# Any planted program writes to the marker; `after` reads it back.
 MARKER = {"marker.txt": "clean"}
 PLANT = "echo run > {root}/marker.txt\n"
+"""Any planted program writes to the marker file. The `after` step reads the marker back."""
 EXECUTABLE = ("sh", "-c", "chmod 700 $(find . -name '*.sh' -o -path '*/.venv/bin/*' -type f)")
 BAD = "import os\n"
 GOOD = "x = 1\n"

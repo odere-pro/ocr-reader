@@ -20,7 +20,8 @@ from domain.errors import JobCancelled, JobTimeout
 
 from .test_use_case import hb_csv, req, service
 
-WAIT_S = 10.0  # generous: only a hang may reach it
+WAIT_S = 10.0
+"""Generous: only a hang may reach it."""
 JOB = "0123456789abcdef"
 HOLDER = """
 import sys
@@ -92,6 +93,7 @@ def platform(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
 
 @pytest.mark.req("REQ-22")
 def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
+    """All of one run, then all of the other."""
     first = runs.pause_first()
     second = runs.start("second")
     second.join(0.3)
@@ -100,7 +102,7 @@ def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
     first.join(WAIT_S)
     second.join(WAIT_S)
     writers = [thread for thread, _ in runs.store.log]
-    assert writers == sorted(writers)  # all of one run, then all of the other
+    assert writers == sorted(writers)
     assert {r.job_id for r in runs.results.values()} == {runs.results["first"].job_id}
     assert [r.metadata.status for r in runs.results.values()] == ["ok", "ok"]
     metadata = runs.store.load_text(runs.results["first"].job_id, "metadata.json")
@@ -114,8 +116,9 @@ def test_two_runs_of_one_job_never_mix_their_files(runs: Runs, platform: str):
 
 @pytest.mark.req("REQ-22")
 def test_another_job_is_not_held_up(runs: Runs):
+    """Another option: another job id."""
     runs.pause_first()
-    other = runs.start("other", wide=True)  # another option: another job id
+    other = runs.start("other", wide=True)
     other.join(WAIT_S)
     assert runs.results["other"].metadata.status == "ok"
 
@@ -191,15 +194,16 @@ def _scope(error: Exception | None) -> JobScope:
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("error", [JobCancelled("stop"), JobTimeout("late")])
 def test_a_lock_of_another_process_holds_until_it_dies(tmp_path: Path, error: Exception):
+    """No cleanup code runs: the kernel releases it. Free: the scope is not asked."""
     store, process = FsArtifactStore(tmp_path), _holder(tmp_path)
     try:
         with pytest.raises(type(error)), job_scope.activate(_scope(error)), store.lock(JOB):
             pytest.fail("two holders")
     finally:
-        process.kill()  # no cleanup code runs: the kernel releases it
+        process.kill()
         process.communicate()
     assert (tmp_path / f".{JOB}.lock").exists()
-    with job_scope.activate(_scope(error)), store.lock(JOB):  # free: the scope is not asked
+    with job_scope.activate(_scope(error)), store.lock(JOB):
         pass
     assert list(tmp_path.iterdir()) == []
 
@@ -212,9 +216,6 @@ def test_the_lock_file_is_never_a_link(tmp_path: Path):
     with pytest.raises(OSError, match="symbolic links"), FsArtifactStore(tmp_path).lock(JOB):
         pytest.fail("followed the link")
     assert target.read_text() == "x"
-
-
-# ------------------------------------------------------------------ what a crashed run left
 
 
 def _crash_leftovers(root: Path, job_id: str) -> dict[str, Path]:
@@ -247,10 +248,11 @@ def test_a_new_run_removes_the_temp_files_of_a_crashed_one(tmp_path: Path):
 
 @pytest.mark.req("REQ-22")
 def test_the_stores_own_temp_names_match_the_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Killed: nothing cleans up."""
     store = FsArtifactStore(tmp_path)
     with monkeypatch.context() as m:
         m.setattr("adapters.store.fs.os.replace", lambda a, b: (_ for _ in ()).throw(KeyboardInterrupt))
-        m.setattr("adapters.store.fs.os.unlink", lambda path: None)  # killed: nothing cleans up
+        m.setattr("adapters.store.fs.os.unlink", lambda path: None)
         with pytest.raises(KeyboardInterrupt):
             store.save_text(JOB, "raw/kvitto (1) å.txt", "half")
     assert len(list((tmp_path / JOB / "raw").iterdir())) == 1

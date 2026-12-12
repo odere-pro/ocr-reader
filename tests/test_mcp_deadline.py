@@ -54,7 +54,8 @@ def test_an_explicit_timeout_wins(tmp_path: Path, timeout_s: float):
 
 @pytest.mark.req("REQ-18")
 def test_a_parse_past_the_default_limit_ends_as_a_timeout(tmp_path: Path):
-    server, _, _, path = _served(tmp_path, FakeClock(step=DEFAULT_TIMEOUT_S / 5))  # per look at the clock
+    """Per look at the clock."""
+    server, _, _, path = _served(tmp_path, FakeClock(step=DEFAULT_TIMEOUT_S / 5))
     error = error_of(call(server, "parse_statement", file_path=path))
     assert error["code"] == "timeout"
     assert error["message"].startswith("job exceeded ")

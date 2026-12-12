@@ -22,7 +22,8 @@ from .test_use_case import GOOD_MD, RAGGED_MD, WRONG_MD, FakeOCR, req, scan_pdf,
 
 URL = "http://127.0.0.1:11434"
 PAGE = PageImage(number=1, image_png=b"x")
-WAIT_S = 10.0  # generous: only a hang may reach it
+WAIT_S = 10.0
+"""Seconds to wait. The value is generous: only a hang reaches it."""
 
 
 @dataclass
@@ -134,17 +135,15 @@ def run_call(job: Job | None, provider: Vision, out: list[Any]) -> threading.Thr
     return thread
 
 
-# ------------------------------------------------------------------ the gate
-
-
 @pytest.mark.req("REQ-22")
 def test_a_job_cancelled_while_it_queues_leaves_the_gate_without_a_call(busy_gate):
+    """The waiter queues behind the other job, which still holds the slot."""
     job, provider, out = Job(), Vision(), []
     waiter = run_call(job, provider, out)
     waiter.join(0.1)
-    assert waiter.is_alive()  # queued
+    assert waiter.is_alive()
     job.token.cancel()
-    waiter.join(WAIT_S)  # the slot is still held by the other job
+    waiter.join(WAIT_S)
     assert [type(e) for e in out] == [JobCancelled]
     assert provider.calls == 0
 
@@ -161,9 +160,10 @@ def test_a_job_past_its_deadline_while_it_queues_times_out(busy_gate):
 
 @pytest.mark.req("REQ-22")
 def test_a_cancelled_waiter_takes_no_slot_and_no_wakeup_from_the_next_one(busy_gate):
+    """The first waiter has no job scope, so it waits as long as it takes."""
     job, other, out, result = Job(), Vision(), [], []
     cancelled = run_call(job, Vision(), out)
-    waiting = run_call(None, other, result)  # no job scope: waits as long as it takes
+    waiting = run_call(None, other, result)
     waiting.join(0.1)
     job.token.cancel()
     busy_gate()
@@ -187,11 +187,11 @@ def test_a_cancelled_job_does_not_start_a_call_on_a_free_gate():
     assert local._gate._active == 0
 
 
-# ------------------------------------------------------------------ the HTTP call
-
-
 @pytest.mark.req("REQ-22")
 def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
+    """The provider's own limit can be shorter than the time left. With nothing left, the timeout is a
+    small positive floor. Without a deadline or a job, the timeout stays as set.
+    """
     seen: list[dict[str, float]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -201,12 +201,12 @@ def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
     job = Job(deadline=30)
     with job_scope.activate(job.scope()):
         ollama(handler).list_models()
-        ollama(handler, timeout=7).list_models()  # the provider's own limit is shorter
+        ollama(handler, timeout=7).list_models()
         job.clock.t = 30.0
-        ollama(handler).list_models()  # nothing left: a small positive floor
+        ollama(handler).list_models()
     with job_scope.activate(Job().scope()):
-        ollama(handler).list_models()  # no deadline
-    ollama(handler).list_models()  # no job
+        ollama(handler).list_models()
+    ollama(handler).list_models()
     assert [t["read"] for t in seen] == [30, 7, 0.1, 120, 120]
     assert {t["connect"] for t in seen} == {http.CONNECT_TIMEOUT_S}
 
@@ -282,21 +282,20 @@ def test_a_failed_call_of_a_live_job_still_fails_only_the_page():
         local.LocalVisionOCR(Vision(slow)).transcribe(PAGE, model="m")
 
 
-# ------------------------------------------------------------------ the whole job
-
-
 def parse_with(act: Callable[[int], str], clock: Clock, token: CancelToken | None = None, llm: Any = None) -> Any:
     provider = Vision(act)
     svc, _, _ = service(local.LocalVisionOCR(provider), llm, monotonic=clock)
     return svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60), cancel=token), provider
 
 
-# Call 1 reads the page, then: the zoomed band; the re-read of a ragged table and the band; the band and the repair.
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize(
     ("markdown", "last"), [(GOOD_MD, 1), (GOOD_MD, 2), (RAGGED_MD, 2), (RAGGED_MD, 3), (WRONG_MD, 3)]
 )
 def test_the_clamped_timeout_ends_the_job_as_timeout_not_as_a_failed_page(markdown, last):
+    """Call 1 reads the page. The later calls are: the zoomed band; the re-read of a ragged table and
+    the band; the band and the repair.
+    """
     clock = Clock()
 
     def act(n: int) -> str:
@@ -333,8 +332,9 @@ _UNKNOWN = (
 
 
 @pytest.mark.req("REQ-22")
-@pytest.mark.parametrize("call", [1, 2])  # bank identification, then recipe drafting
+@pytest.mark.parametrize("call", [1, 2])
 def test_the_text_model_tasks_do_not_swallow_the_jobs_timeout(call):
+    """The call numbers are bank identification, then recipe drafting."""
     clock = Clock()
 
     def late(n: int) -> str:
@@ -360,9 +360,6 @@ def test_a_parse_queued_behind_another_job_stops_on_cancel(busy_gate):
     assert provider.calls == 0
 
 
-# ------------------------------------------------------------------ scope lifetime
-
-
 @pytest.mark.req("REQ-22")
 def test_parse_sets_the_scope_for_its_stages_and_clears_it():
     seen: list[float | None] = []
@@ -382,7 +379,8 @@ def test_parse_sets_the_scope_for_its_stages_and_clears_it():
 
 @pytest.mark.req("REQ-22")
 def test_the_scope_is_cleared_when_parse_raises():
-    svc, _, _ = service(None)  # an image with no model wired is a ConfigurationError
+    """An image with no model wired raises a ConfigurationError."""
+    svc, _, _ = service(None)
     with pytest.raises(ConfigurationError):
         svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60))
     with pytest.raises(ConfigurationError):
@@ -392,9 +390,10 @@ def test_the_scope_is_cleared_when_parse_raises():
 
 @pytest.mark.req("REQ-22")
 def test_a_nested_scope_restores_the_outer_one():
+    """With no scope, check() never raises."""
     with job_scope.activate(Job(deadline=10).scope()):
         with job_scope.activate(Job(deadline=3).scope()):
             assert job_scope.remaining() == 3
         assert job_scope.remaining() == 10
     assert job_scope.remaining() is None
-    job_scope.check()  # no scope: never raises
+    job_scope.check()

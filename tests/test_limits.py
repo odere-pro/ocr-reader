@@ -21,9 +21,14 @@ from .test_use_case import req, service
 
 ROOT = Path(__file__).resolve().parent.parent
 
-CLI_HELP_SECONDS = 3.0  # measured 0.21 s median
-PARSE_SECONDS = 1.0  # one model-free parse in process; measured 10-16 ms, PDF text layer 87-139 ms
-PEAK_RSS_MB = 300  # build_service plus repeated parses; measured 51 MB idle, 111 MB peak after 294 parses
+CLI_HELP_SECONDS = 3.0
+"""Measured 0.21 s median."""
+PARSE_SECONDS = 1.0
+"""One model-free parse in process; measured 10-16 ms, PDF text layer 87-139 ms."""
+PEAK_RSS_MB = 300
+"""Build_service plus repeated parses; measured 51 MB idle, 111 MB peak after 294
+parses.
+"""
 STRUCTURED = sorted(
     p.name
     for p in CORPUS.iterdir()
@@ -51,9 +56,10 @@ def test_structured_corpus_is_listed() -> None:
 @pytest.mark.timing
 @pytest.mark.parametrize("name", STRUCTURED)
 def test_structured_file_parses_with_no_model_within_budget(name: str) -> None:
+    """Warm imports and caches."""
     svc, _, _ = service(ForbiddenModel(), ForbiddenModel())
     data = (CORPUS / name).read_bytes()
-    svc.parse(req(name, data))  # warm imports and caches
+    svc.parse(req(name, data))
     start = time.perf_counter()
     result = svc.parse(req(name, data))
     elapsed = time.perf_counter() - start
@@ -96,12 +102,13 @@ def test_peak_memory_stays_under_budget(tmp_path: Path) -> None:
 
 @pytest.mark.req("REQ-27")
 def test_m1_budget_defaults() -> None:
+    """Docs/limits.md: an M1 needs up to 300 s for a page, more under load."""
     cfg = ReaderConfig()
     assert cfg.model == "qwen3.5:latest"
     assert cfg.num_ctx == 8192
     assert cfg.max_concurrent_model_calls == 1
     assert cfg.max_bytes == 50 * 1024 * 1024
-    assert cfg.model_timeout_s >= 2 * 300  # docs/limits.md: an M1 needs up to 300 s for a page, more under load
+    assert cfg.model_timeout_s >= 2 * 300
 
 
 @pytest.mark.req("REQ-28")

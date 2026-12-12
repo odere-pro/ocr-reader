@@ -168,7 +168,7 @@ class SpecTest(unittest.TestCase):
         sentence = self.sentences.get(name) or name.removeprefix("test_").replace("_", " ")
         return f"{type(self).__name__}: {sentence}"
 
-    def shortDescription(self) -> None:  # unittest's name
+    def shortDescription(self) -> None:
         return None
 
 

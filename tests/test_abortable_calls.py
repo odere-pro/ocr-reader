@@ -19,7 +19,8 @@ from application.job_scope import JobScope
 from application.ports import CancelToken, PageImage
 from domain.errors import JobCancelled, JobTimeout
 
-WAIT_S = 10.0  # generous: only a hang may reach it
+WAIT_S = 10.0
+"""Seconds to wait. The value is generous: only a hang reaches it."""
 READ_TIMEOUT_S = 60.0
 PAGE = PageImage(number=1, image_png=b"x" * 300_000)
 ANSWER = json.dumps({"message": {"content": "| a |"}, "done_reason": "stop"}).encode()
@@ -46,6 +47,9 @@ class Server:
             threading.Thread(target=self._talk, args=(conn,), daemon=True).start()
 
     def _talk(self, conn: socket.socket) -> None:
+        """The server first answers the request that asks where the model runs. That request comes
+        before each call.
+        """
         with conn:
             data = b""
             while b"\r\n\r\n" not in data:
@@ -54,7 +58,7 @@ class Server:
             length = next(int(x.split(b":")[1]) for x in head.split(b"\r\n") if x.lower().startswith(b"content-length"))
             while len(body) < length:
                 body += conn.recv(65536)
-            if head.startswith(b"POST /api/show "):  # where the model runs, asked before each call
+            if head.startswith(b"POST /api/show "):
                 return conn.sendall(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}")
             self.requests.append(body)
             self.received.set()
@@ -103,13 +107,14 @@ def scope(token: CancelToken, late: threading.Event | None = None) -> JobScope:
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("shared", [False, True], ids=["own_client", "shared_client"])
 def test_a_cancel_closes_the_call_in_flight(server: Server, shared: bool):
+    """The server sees the closed call and can stop the model."""
     token, client = CancelToken(), new_http_client(server.url) if shared else None
     threading.Thread(target=lambda: server.received.wait(WAIT_S) and token.cancel(), daemon=True).start()
     start = time.monotonic()
     with job_scope.activate(scope(token)), pytest.raises(JobCancelled):
         local.LocalVisionOCR(provider(server, client=client)).transcribe(PAGE, model="m")
     assert time.monotonic() - start < READ_TIMEOUT_S / 2
-    assert server.hung_up.wait(WAIT_S)  # the server sees it and can stop the model
+    assert server.hung_up.wait(WAIT_S)
     assert local._gate._active == 0
 
 
@@ -132,9 +137,10 @@ def test_a_call_after_an_aborted_one_gets_its_own_answer(server: Server):
 
 @pytest.mark.req("REQ-22")
 def test_a_slow_answer_in_pieces_is_read_whole(server: Server):
+    """The delay of 0.8 seconds is longer than one poll."""
     whole = server.chunks[0]
     server.chunks = [whole[:30], whole[30:60], whole[60:]]
-    threading.Timer(0.8, server.answer.set).start()  # longer than one poll
+    threading.Timer(0.8, server.answer.set).start()
     with job_scope.activate(scope(CancelToken())):
         result = local.LocalVisionOCR(provider(server)).transcribe(PAGE, model="m")
     assert result.markdown == "| a |\n"

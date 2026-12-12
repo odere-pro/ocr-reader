@@ -30,9 +30,6 @@ def _key(name: str, data: bytes) -> str | None:
     return _parse(name, data).report.bank.key
 
 
-# ------------------------------------------------------------------ the bank
-
-
 @pytest.mark.req("REQ-09")
 @pytest.mark.parametrize(
     ("name", "data", "key"),
@@ -250,7 +247,7 @@ def test_a_doubtful_file_still_fails_multi_account_with_its_bank() -> None:
     gate = _gate(result)
     assert gate is not None
     assert "statement of an unknown account" in gate.detail
-    assert result.report.account == AccountInfo(currency="SEK")  # no account is right for all of its rows
+    assert result.report.account == AccountInfo(currency="SEK")
 
 
 @pytest.mark.req("REQ-09")
@@ -259,9 +256,6 @@ def test_no_recipe_is_learned_from_a_bank_file() -> None:
 
     rows = [("5.00", "CRDT", f"2024-03-0{d}") for d in range(1, 5)]
     assert not _parse("a.xml", camt_doc(_camt("10.00", rows, "30.00"))).metadata.recipe.saved
-
-
-# ------------------------------------------------------------------ the account
 
 
 @pytest.mark.req("REQ-09")
@@ -309,10 +303,12 @@ def test_a_file_of_one_account_names_it(name: str, data: bytes, expected: tuple)
     ids=["camt053", "mt940", "mt940_iban", "ofx"],
 )
 def test_ids_are_the_same_in_a_file_of_one_account_and_of_several(name: str, parts: list[bytes], whole: bytes) -> None:
+    """The fixture numbers names and days by place."""
+
     def key(t) -> tuple:
         return (t.account_index, t.amount, t.transaction_id)
 
-    if name == "a.ofx":  # the fixture numbers names and days by place
+    if name == "a.ofx":
         parts = [parts[0], parts[1].replace(b"2026090" + b"1", b"20260902").replace(b"N1", b"N2").replace(b"T1", b"T2")]
     alone = [(i, t.amount, t.transaction_id) for i, p in enumerate(parts) for t in _parse(name, p).report.transactions]
     assert [key(t) for t in _parse(name, whole).report.transactions] == alone

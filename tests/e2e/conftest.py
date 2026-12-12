@@ -19,14 +19,15 @@ ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "tests" / "corpus"
 REPORT = ROOT / "out" / "model-run.md"
 MODEL = "qwen3.5:latest"
-MAX_WORKERS = 1  # one Ollama: two processes would queue while the read clock runs
+MAX_WORKERS = 1
+"""One Ollama: two processes would queue while the read clock runs."""
 MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".pdf"}
-MODEL_FREE = {"digital.pdf", "protected.pdf"}  # text layer / no truth: no model call
-# Degraded = below LOW_DPI_FLOOR (120 dpi, domain/input_quality.py) or damaged on purpose. Shared list.
+MODEL_FREE = {"digital.pdf", "protected.pdf"}
+"""Text layer / no truth: no model call."""
 DEGRADED = {
     "scan_100dpi.pdf",
-    "scan_multi.tiff",  # 100 dpi
-    "photo_800px.jpg",  # 800 px photos are about 68 dpi
+    "scan_multi.tiff",
+    "photo_800px.jpg",
     "photo_exif3.jpg",
     "photo_exif6.jpg",
     "photo_exif8.jpg",
@@ -36,6 +37,10 @@ DEGRADED = {
     "scan_lowcontrast.pdf",
     "mixed_digital_scan.pdf",
 }
+"""Files below LOW_DPI_FLOOR (120 dpi, domain/input_quality.py) or damaged on purpose.
+
+A 100 dpi scan and an 800 px photo (about 68 dpi) belong here. Another list shares this one.
+"""
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -61,10 +66,13 @@ def ollama_problem() -> str | None:
 
 
 def run_one(path: Path, record: bool) -> dict[str, Any]:
+    """A cassette is recorded from a verified run's debug files. No metadata: the CLI
+    crashed before writing a job.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         config = out / "config.toml"
-        config.write_text('keep_files = "always"\n')  # a cassette is recorded from a verified run's debug files
+        config.write_text('keep_files = "always"\n')
         t0 = time.monotonic()
         argv = [
             "uv", "run", "ocr-reader", "parse", str(path), "--out", str(out), "--model", MODEL,
@@ -84,7 +92,7 @@ def run_one(path: Path, record: bool) -> dict[str, Any]:
     return {
         "file": path.name,
         "exit": proc.returncode,
-        "status": meta.get("status") or "error",  # no metadata: the CLI crashed before writing a job
+        "status": meta.get("status") or "error",
         "error": None if meta else first_err,
         "rows_expected": expected,
         "rows_exact": d.get("exact_rows", 0),

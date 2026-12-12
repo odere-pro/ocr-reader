@@ -56,6 +56,7 @@ def test_an_unknown_user_is_a_config_error():
 
 @pytest.mark.req("REQ-32")
 def test_default_service_pins_relative_paths_to_the_folder_of_the_call(tmp_path, monkeypatch):
+    """The same folder spelled differently is the same service."""
     built: list[Any] = []
     real_build = ocr_reader.build_service
 
@@ -82,7 +83,7 @@ def test_default_service_pins_relative_paths_to_the_folder_of_the_call(tmp_path,
         ocr_reader.parse_statement(
             data, filename=name, config=cfg.model_copy(update={"out_dir": folders[1] / "x" / ".." / "out"})
         )
-        assert len(built) == 2  # the same folder spelled differently is the same service
+        assert len(built) == 2
         assert cfg.out_dir == Path("out")
     finally:
         ocr_reader._close_default_services()

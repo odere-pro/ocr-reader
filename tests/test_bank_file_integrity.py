@@ -46,9 +46,6 @@ def _ofx_txn(amount: str, posted: str = "20260902", extra: str = "") -> str:
     return f"<STMTTRN><DTPOSTED>{posted}<TRNAMT>{amount}<FITID>X{amount}<NAME>BAD{extra}</STMTTRN>"
 
 
-# ------------------------------------------------------------------ MT940
-
-
 @pytest.mark.req("REQ-03")
 @pytest.mark.parametrize(
     "entry",
@@ -86,15 +83,18 @@ def test_mt940_unreadable_balance_needs_review(tag: str, value: str) -> None:
 @pytest.mark.parametrize(
     "block",
     [
-        ":20:A\n:25:ACC\n:60F:C240101EUR10,00\n:61:240102D5,00NTRF\n:62F:C240102USD5,00\n",  # closing currency
-        MT_ONE.replace(":20:A", ":20:A\n:25:OTHER"),  # two accounts in one message
-        MT_ONE + MT_TWO.replace(":20:B\n", "").replace("D240102EUR15,00\n:61", "D240102EUR99,00\n:61"),  # gap, no :20:
-        MT_ONE + ":62F:D240102EUR16,00\n",  # two closings
-        MT_ONE.replace(":86:A", ":86:A\n :61 :240102D7,00NTRF"),  # a broken tag
-        ":20:A\n:25:ACC\n:60F:C240101EUR10,00\n:62F:C240102EUR5,00\n" + MT_ONE,  # balance moves without entries
+        ":20:A\n:25:ACC\n:60F:C240101EUR10,00\n:61:240102D5,00NTRF\n:62F:C240102USD5,00\n",
+        MT_ONE.replace(":20:A", ":20:A\n:25:OTHER"),
+        MT_ONE + MT_TWO.replace(":20:B\n", "").replace("D240102EUR15,00\n:61", "D240102EUR99,00\n:61"),
+        MT_ONE + ":62F:D240102EUR16,00\n",
+        MT_ONE.replace(":86:A", ":86:A\n :61 :240102D7,00NTRF"),
+        ":20:A\n:25:ACC\n:60F:C240101EUR10,00\n:62F:C240102EUR5,00\n" + MT_ONE,
     ],
 )
 def test_mt940_ambiguous_message_needs_review(block: str) -> None:
+    """Closing currency. Two accounts in one message. Gap, no :20:. Two closings. A broken
+    tag. Balance moves without entries.
+    """
     assert not _ends_ok("a.sta", block.encode())
 
 
@@ -110,9 +110,6 @@ def test_mt940_entries_are_found_whatever_wraps_them() -> None:
         assert [r for t in mt940.read_mt940(text.encode()).tables for r in t.rows] == plain
     early = mt940.read_mt940(b":61:240101C5,00NTRF\n:20:A\n:25:ACC\n:61:240102C6,00NTRF\n")
     assert [r[3] for t in early.tables for r in t.rows] == ["5.00", "6.00"]
-
-
-# ------------------------------------------------------------------ OFX
 
 
 @pytest.mark.req("REQ-03")
@@ -194,8 +191,6 @@ def test_ofx_only_the_currency_aggregate_sets_the_currency(aggregate: str, curre
     assert ofx.read_ofx(_ofx_txns(_ofx_txn("-1.00", extra=aggregate)))[1][4] == currency
 
 
-# ------------------------------------------------------------------ CAMT.053
-
 ENTRY = _ntry("10.00", "CRDT", "2024-03-01", "2024-03-01", "Good")
 ACCT = f"<Acct><Id><IBAN>{IBAN_A}</IBAN></Id></Acct>"
 
@@ -235,7 +230,7 @@ def test_camt_entry_that_is_not_booked_does_not_count(status: str, form: str) ->
     assert result.metadata.status == "ok", result.metadata.quality.gates
     assert [w for w in result.metadata.quality.warnings if f"1 entry not booked ({status})" in w]
     assert len(result.metadata.quality.warnings) == 2
-    _needs_review("a.xml", camt_doc(ACCT + pending))  # nothing is booked
+    _needs_review("a.xml", camt_doc(ACCT + pending))
 
 
 @pytest.mark.req("REQ-03")
@@ -265,9 +260,6 @@ def test_camt_balance_that_moves_without_entries_needs_review() -> None:
     assert _parse("a.xml", camt_doc(ONE, still, TWO)).metadata.status == "ok"
 
 
-# ------------------------------------------------------------------ joining statements
-
-
 def _one(opening: str, amount: str, ind: str, day: int, closing: str) -> str:
     return _camt(opening, [(amount, ind, f"2024-01-{day:02}")], closing)
 
@@ -277,7 +269,7 @@ OUT, BACK = _one("100.00", "50.00", "DBIT", 3, "50.00"), _one("50.00", "50.00", 
 
 @pytest.mark.req("REQ-11")
 def test_statements_that_chain_both_ways_join_by_date() -> None:
-    result = _parse("a.xml", camt_doc(OUT, BACK))  # newest first
+    result = _parse("a.xml", camt_doc(OUT, BACK))
     assert (result.report.opening_balance, result.report.closing_balance) == (50, 50)
     assert [t.amount for t in result.report.transactions] == [50, -50]
     oldest_first = _parse("a.xml", camt_doc(BACK, OUT))
@@ -302,13 +294,11 @@ def test_a_chain_against_the_dates_is_not_joined() -> None:
 
 @pytest.mark.req("REQ-11")
 def test_a_gap_hidden_by_a_statement_that_nets_to_zero_needs_review() -> None:
+    """The sums do not tell."""
     flat = _camt("100.00", [("5.00", "CRDT", "2024-01-01"), ("5.00", "DBIT", "2024-01-01")], "100.00")
     result = _needs_review("a.xml", camt_doc(flat, _one("500.00", "50.00", "CRDT", 2, "550.00")))
-    assert _closing_gate(result).passed  # the sums do not tell
+    assert _closing_gate(result).passed
     assert _failed(result) == {"statements_distinct", "printed_balances"}
-
-
-# ------------------------------------------------------------------ gates over several statements
 
 
 @pytest.mark.req("REQ-11")
@@ -330,13 +320,14 @@ FLAT = [("5.00", "CRDT", "2024-01-01"), ("5.00", "DBIT", "2024-01-01")]
     ("name", "data"),
     [
         ("a.xml", camt_doc(*[_camt("100.00", FLAT, "100.00")] * 2)),
-        ("a.xml", camt_doc(*[ACCT + ENTRY] * 2)),  # no balances
+        ("a.xml", camt_doc(*[ACCT + ENTRY] * 2)),
         ("a.ofx", _ofx(("STMTRS", "1", "SEK", "-1.00")).replace(b"</OFX>", b"") * 2),
         ("a.ofx", _ofx_txns(GOOD_TXN, _ofx_txn("-6.00")) + _ofx_txns(GOOD_TXN, _ofx_txn("-7.00")).split(b"<OFX>")[1]),
         ("a.sta", b":20:A\n:25:ACC\n:61:240102D5,00NTRF\n:86:X\n" * 2),
     ],
 )
 def test_repeated_statements_need_review(name: str, data: bytes) -> None:
+    """No balances."""
     result = _needs_review(name, data)
     assert "statements_distinct" in _failed(result)
 

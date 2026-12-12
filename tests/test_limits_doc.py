@@ -34,7 +34,7 @@ assert _BENCH.loader is not None
 bench = importlib.util.module_from_spec(_BENCH)
 _BENCH.loader.exec_module(bench)
 
-VALUES = {  # row label -> the value in the code
+VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),
     "Core coverage (domain, application)": f"{test_make_targets.CORE_COV_MIN} %",
     "Adapter coverage (adapters, security, wiring)": f"{test_make_targets.ADAPTER_COV_MIN} %",
@@ -77,6 +77,7 @@ VALUES = {  # row label -> the value in the code
     "Model endpoint host": ", ".join(f"`{h}`" for h in CFG.allowed_model_hosts),
     "Server bind address": f"`{servers.HOST}`",
 }
+"""Row label -> the value in the code."""
 
 
 def rows() -> list[tuple[str, str, str]]:

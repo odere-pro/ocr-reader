@@ -20,7 +20,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 FIXTURES = Path("tests/corpus")
-SKIP_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}  # need the model
+SKIP_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}
+"""Need the model."""
 
 
 def parse(path: Path, out: Path) -> tuple[int, dict]:

@@ -40,9 +40,6 @@ EXIT = ERROR_SPECS["configuration"].exit_code
 Show = Callable[[], httpx.Response]
 
 
-# ------------------------------------------------------------------ the name
-
-
 @pytest.mark.req("REQ-23")
 @pytest.mark.parametrize("name", CLOUD)
 def test_a_cloud_tag_is_refused_everywhere_a_name_enters(name: str):
@@ -103,9 +100,6 @@ def test_doctor_refuses_a_cloud_tag(tmp_path: Path):
     file.write_text('model = "x:cloud"\n')
     result = CliRunner().invoke(cli_app, ["doctor", "-c", str(file)])
     assert result.exit_code == EXIT
-
-
-# ------------------------------------------------------------------ what the server says
 
 
 class Server:
@@ -250,11 +244,12 @@ def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
 
 @pytest.mark.req("REQ-23")
 def test_cli_parse_stops_on_a_model_that_runs_elsewhere(cli: Any, tmp_path: Path):
+    """A message, not a traceback."""
     file, server = tmp_path / "a.png", Server(says(REMOTE))
     file.write_bytes(_png())
     result = cli(server, "parse", str(file), "--out", str(tmp_path / "out"))
     assert result.exit_code == EXIT, result.output
-    assert isinstance(result.exception, SystemExit)  # a message, not a traceback
+    assert isinstance(result.exception, SystemExit)
     assert "alias" in result.output
     assert server.chats == []
 
@@ -264,9 +259,6 @@ def test_doctor_fails_a_model_that_runs_elsewhere(cli: Any):
     result = cli(Server(says(REMOTE)), "doctor")
     assert result.exit_code == 1
     assert "alias runs on another server" in " ".join(result.output.split())
-
-
-# ------------------------------------------------------------------ the dashboard's button
 
 
 @pytest.fixture

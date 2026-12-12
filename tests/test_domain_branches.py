@@ -20,21 +20,25 @@ RULES = TomlBankRegistry().rules()
 @pytest.mark.parametrize(
     ("raw", "decimal", "expected"),
     [
-        ("1,23,456", ".", None),  # three or more groups must all be three digits
-        ("1.234.567", ".", Decimal("1234567")),  # thousands groups only
-        ("1.234,5,6", ",", None),  # the decimal mark twice after dropping thousands marks
+        ("1,23,456", ".", None),
+        ("1.234.567", ".", Decimal("1234567")),
+        ("1.234,5,6", ",", None),
         ("1'234.50", ".", Decimal("1234.50")),
         ("12a", ".", None),
-        (".50", ".", None),  # must start with a digit
+        (".50", ".", None),
         ("+", ".", None),
         ("45.00 DR", ".", Decimal("-45.00")),
         ("45.00 c", ".", Decimal("45.00")),
-        ("1,234", ".", Decimal("1234")),  # three digits after the other mark: thousands
+        ("1,234", ".", Decimal("1234")),
         ("1,234", ",", Decimal("1.234")),
         ("12-", ".", Decimal("-12")),
     ],
 )
 def test_parse_amount_branches(raw, decimal, expected):
+    """Three or more groups must all hold three digits. Thousands groups only are valid. A decimal mark
+    twice after dropping thousands marks gives None. An amount must start with a digit. Three digits
+    after the other mark mean thousands.
+    """
     assert parse_amount(raw, decimal) == expected
 
 
@@ -137,10 +141,11 @@ def test_find_table_alias_header_beats_higher_base_score_and_pads_rows():
 
 @pytest.mark.req("REQ-08")
 def test_alias_mapping_lone_value_date_becomes_booking_date_and_typos_match():
+    """The last check has no date column, so no mapping results."""
     m = alias_mapping(["Transaktlonsdatum", "Beskrivning", "Belopp (SEK)", "Kategori", ""])
     assert m is not None
     assert m.targets == ["booking_date", "description", "amount", "extra", "ignore"]
-    assert alias_mapping(["Text", "Belopp"]) is None  # no date column
+    assert alias_mapping(["Text", "Belopp"]) is None
 
 
 @pytest.mark.req("REQ-09")

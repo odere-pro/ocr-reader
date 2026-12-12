@@ -122,9 +122,6 @@ def test_a_foreign_host_is_refused(client, config):
     assert count(config, "runs") == 1
 
 
-# ------------------------------------------------------------------ the store
-
-
 @pytest.fixture
 def store(tmp_path: Path) -> Iterator[SqliteRunStore]:
     s = SqliteRunStore(tmp_path / "x.db")
@@ -227,9 +224,6 @@ def test_a_file_that_cannot_be_emptied_is_told(store, tmp_path):
 @pytest.mark.req("REQ-24")
 def test_a_missing_event_file_is_fine(store, tmp_path):
     assert resetter(store, event_files=[tmp_path / "none.jsonl"]).reset("events").events == 0
-
-
-# ------------------------------------------------------------------ the service
 
 
 @pytest.mark.req("REQ-24")

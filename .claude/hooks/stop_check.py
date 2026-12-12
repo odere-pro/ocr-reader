@@ -42,8 +42,8 @@ CHECK_SECONDS = 4
 WORST_CASE_SECONDS = 2 * GIT_SECONDS + CHECK_SECONDS
 MAX_FILES = 200
 MAX_LINES = 40
-# A repository's config can name programs git starts by itself.
 NO_PROGRAMS = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
+"""A repository config can name programs that git starts by itself. These options turn off two of them."""
 TOP = (*NO_PROGRAMS, "rev-parse", "--show-toplevel")
 STATUS = (
     *NO_PROGRAMS,

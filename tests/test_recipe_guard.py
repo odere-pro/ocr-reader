@@ -70,7 +70,8 @@ def test_varying_extra_and_single_row_tables_are_kept():
 
 @pytest.mark.req("REQ-07")
 def test_footer_row_does_not_keep_a_constant_label_column_as_extra():
-    rows = [*ROWS, ["", "Summa", "87,50", "", ""]]  # footer has no booking date and no label
+    """Footer has no booking date and no label."""
+    rows = [*ROWS, ["", "Summa", "87,50", "", ""]]
     rows[0][3] = rows[1][3] = "[+]"
     fixed, _ = guard_recipe(_recipe(["booking_date", "description", "amount", "extra", "ignore"]), [_table(rows)])
     assert fixed is not None
@@ -79,8 +80,9 @@ def test_footer_row_does_not_keep_a_constant_label_column_as_extra():
 
 @pytest.mark.req("REQ-07")
 def test_text_column_mapped_to_amount_debit_or_credit_is_rejected():
+    """Text column holds words."""
     for field in ("amount", "debit", "credit"):
-        fields = ["booking_date", field, "ignore", "description", "ignore"]  # Text column holds words
+        fields = ["booking_date", field, "ignore", "description", "ignore"]
         _, problems = guard_recipe(_recipe(fields), [_table(ROWS)])
         assert any(field in p and "no numeric" in p for p in problems), field
 

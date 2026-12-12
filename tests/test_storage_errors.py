@@ -30,7 +30,7 @@ def test_storage_failure_names_only_the_exception_type(error):
     r = svc.parse(req(*hb_csv()))
     assert (r.metadata.status, r.metadata.error_code) == ("failed", "storage_error")
     assert r.metadata.error == f"could not store outputs: {type(error).__name__}"
-    assert r.report.transactions  # the in-memory result is kept
+    assert r.report.transactions
     detail = next(fields for name, fields in events.events if name == "store.error")
     assert HOST_PATH in detail["error"]
 

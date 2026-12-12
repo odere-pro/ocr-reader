@@ -85,7 +85,7 @@ def test_model_json_repair():
     from adapters.models import ProviderError
     from adapters.models.ollama import _parse_json, repair_json
 
-    assert _parse_json('{"bank": "Nordbank Test AB"') == {"bank": "Nordbank Test AB"}  # cut off
+    assert _parse_json('{"bank": "Nordbank Test AB"') == {"bank": "Nordbank Test AB"}
     assert _parse_json('{"bank": "Nordbank Test AB (fiktiv)\\\'}**}') == {"bank": "Nordbank Test AB (fiktiv)"}
     assert _parse_json('```json\n{"targets": ["a", "b"], "x": 1}\n```') == {"targets": ["a", "b"], "x": 1}
     assert _parse_json('Sure! {"bank": null, "confidence": 0.1} hope that helps') == {"bank": None, "confidence": 0.1}
@@ -94,9 +94,6 @@ def test_model_json_repair():
         _parse_json("no json at all")
     with pytest.raises(ProviderError):
         _parse_json("[1, 2]")
-
-
-# ------------------------------------------------------------------ the model port must be a local model server
 
 
 @pytest.mark.req("REQ-23")
@@ -143,6 +140,7 @@ def test_allowed_model_servers(command, ok):
 
 @pytest.mark.req("REQ-23")
 def test_server_guard_checks_before_calls_and_caches(monkeypatch):
+    """Cache expired: the port changed hands (e.g. Ollama quit, a tunnel took over)."""
     from adapters.models import local
     from domain.errors import UntrustedServer
 
@@ -157,10 +155,10 @@ def test_server_guard_checks_before_calls_and_caches(monkeypatch):
     monkeypatch.setattr(local, "check_model_server", fake_check)
     guard = local.ServerGuard("http://127.0.0.1:11434")
     guard.check()
-    guard.check()  # cached: no second lookup
+    guard.check()
     assert guard.owner == "/opt/homebrew/bin/ollama"
     assert len(calls) == 1
-    guard._checked = -1e9  # cache expired: the port changed hands (e.g. Ollama quit, a tunnel took over)
+    guard._checked = -1e9
     with pytest.raises(UntrustedServer):
         guard.check()
     assert local.ServerGuard("http://127.0.0.1:1", enabled=False).check() is None
@@ -225,6 +223,7 @@ def test_every_concurrent_guard_check_refuses_a_known_bad_owner(monkeypatch):
 
 @pytest.mark.req("REQ-23")
 def test_a_guard_check_waits_for_a_stuck_lookup_at_most_the_lookup_timeout(monkeypatch):
+    """Does its own lookup; it never skips the check."""
     import threading
 
     from adapters.models import local
@@ -243,13 +242,13 @@ def test_a_guard_check_waits_for_a_stuck_lookup_at_most_the_lookup_timeout(monke
     guard = local.ServerGuard("http://127.0.0.1:11434")
     first, _ = _check_in_threads(guard, 1)
     assert entered.wait(10)
-    guard.check()  # does its own lookup; it never skips the check
+    guard.check()
     assert len(calls) == 2
     assert first[0].is_alive()
     release.set()
     _join(first)
     guard._checked = -1e9
-    guard.check()  # the lock is free again
+    guard.check()
     assert len(calls) == 3
 
 
@@ -294,9 +293,10 @@ def test_a_known_port_owner_logs_no_warning(monkeypatch, caplog):
 
 @pytest.mark.req("REQ-23")
 def test_real_port_owner_is_local_or_unknown():
+    """Raises if anything but a model server holds the port."""
     from security import check_model_server
 
-    owner = check_model_server("http://127.0.0.1:11434")  # raises if anything but a model server holds the port
+    owner = check_model_server("http://127.0.0.1:11434")
     assert owner is None or "ollama" in owner.lower()
 
 
@@ -358,7 +358,7 @@ def test_build_service_defuses_stdlib_xml():
     bomb = '<?xml version="1.0"?><!DOCTYPE l [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;&a;">]><l>&b;</l>'
     external = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>'
     build_service(ocr=object(), llm=object())
-    build_service(ocr=object(), llm=object())  # idempotent
+    build_service(ocr=object(), llm=object())
     for payload in (bomb, external):
         with pytest.raises(DefusedXmlException):
             stdlib_et.fromstring(payload)  # noqa: S314  # asserting the stdlib parser is defused
@@ -394,10 +394,11 @@ _FILLERS = [0x3164, 0x115F, 0x1160, 0xFFA0, 0x34F, 0x301, 0x20DD, 0x17B4, 0x2800
 @pytest.mark.parametrize("lead", _INVISIBLE + _FILLERS)
 @pytest.mark.parametrize("start", ["=", "+", "-", "@", chr(0xFF1D), chr(0xFF0B), chr(0xFF0D), chr(0xFF20), chr(0xFE66)])
 def test_csv_safe_text_sees_through_invisible_and_fullwidth_starts(lead, start):
+    """Only the quote is added."""
     from domain.export import _safe_text
 
     for value in (f"{start}1+1", f"{chr(lead)}{start}1+1", f"{chr(lead)} {chr(lead)}{start}1+1"):
-        assert _safe_text(value) == f"'{value}"  # only the quote is added
+        assert _safe_text(value) == f"'{value}"
     plain = f"{chr(lead)}kaffe{start}"
     assert _safe_text(plain) == plain
     assert _safe_text(chr(lead)) == chr(lead)
@@ -452,5 +453,5 @@ def test_csv_plain_text_leaves_a_cell_it_did_not_quote(cell):
 def test_csv_plain_text_passes_non_strings():
     from domain.export import plain_text
 
-    assert plain_text(None) is None  # pyright: ignore[reportArgumentType]
-    assert plain_text(5) == 5  # pyright: ignore[reportArgumentType]
+    assert plain_text(None) is None  # type: ignore
+    assert plain_text(5) == 5  # type: ignore

@@ -210,7 +210,7 @@ def run(hook: str, event_name: str, answer: Answer, on_failure: OnFailure) -> in
     try:
         raw = sys.stdin.buffer.read().decode("utf-8", errors="surrogateescape")
         out = render(answer(raw, os.environ), event_name)
-    except Exception as caught:  # every failure gets the same report
+    except Exception as caught:
         sys.stderr.write(failure_line(hook, diagnose(caught)) + "\n")
         if os.environ.get(DEBUG_ENV) == "1":
             sys.stderr.write(f"{hook}: {keep_traceback(hook, caught)}\n")

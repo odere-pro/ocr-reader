@@ -15,7 +15,8 @@ from domain import safe_pattern
 
 from .test_safe_pattern import _random_pattern
 
-CHARS = 12  # the text cut for this test: an exhaustive backtracking run stays short
+CHARS = 12
+"""The text is cut for this test, so an exhaustive backtracking run stays short."""
 ATOMS = ["a", ".", r"\w", r"\s", r"\W", "[ab]", "[^b]", r"\d", "$", "^", r"\b", "", "X", "1", " ", "-"]
 ALPHABETS = ["a", "ab", "a ", "a1", "1-", "ab1 -X\n", "a\n"]
 _WORD = re.compile(r"\w")
@@ -94,13 +95,14 @@ class _Matcher:
 
 @pytest.mark.req("REQ-25")
 def test_no_search_takes_more_steps_than_its_bound(monkeypatch):
+    """Odd but valid syntax raises a warning."""
     monkeypatch.setattr(safe_pattern, "MAX_MATCH_CHARS", CHARS)
     monkeypatch.setattr(safe_pattern, "STEP_BUDGET", 5_000)
     parser: Any = import_module("re._parser")
     rng, checked = random.Random(11), 0  # noqa: S311  # test data, not security
     while checked < 1_500:
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # odd but valid syntax warns
+            warnings.simplefilter("ignore")
             pattern = _random_pattern(rng, ATOMS, ["(", "(?:"])
             try:
                 tree = parser.parse(pattern, re.I)
