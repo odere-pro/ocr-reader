@@ -9,7 +9,7 @@ resolution-markers = [
 [[package]]
 name = "agentic-dev-kit"
 version = "0.3.0"
-source = { git = "https://github.com/odere-pro/agentic-dev-kit?tag=v0.3.0#a612fd7cef40395b582a8988a24bcc8b4156ffff" }
+source = { git = "https://github.com/odere-pro/agentic-dev-kit?rev=3bc1f08eead8f240b9c72fd1a50e1b3bcd8f6b56#3bc1f08eead8f240b9c72fd1a50e1b3bcd8f6b56" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -832,7 +832,7 @@ provides-extras = ["heic", "api", "mcp"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "agentic-dev-kit", git = "https://github.com/odere-pro/agentic-dev-kit?tag=v0.3.0" },
+    { name = "agentic-dev-kit", git = "https://github.com/odere-pro/agentic-dev-kit?rev=3bc1f08eead8f240b9c72fd1a50e1b3bcd8f6b56" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.6.0,<2" },
     { name = "pyright", specifier = ">=1.1.414" },
