@@ -1,0 +1,50 @@
+# Settings for the agentic-dev-kit plugins (see .claude/settings.json).
+
+[project]
+apps = ["."]
+
+[lints]
+# 0 keeps docs/STYLE.md (S1-S8) as the one writing rule set.
+ste_level = 0
+skip = [".venv", ".uv-cache", "out", "worktrees", "tmp", "htmlcov"]
+
+[privacy]
+# Pairs of path parts where the PII guards do not scan. All data here is synthetic (ADR 0008).
+# samples/statements is left out: a real file put there by mistake stays guarded.
+allowed_dirs = [
+  ["samples", "csv"],
+  ["samples", "bench"],
+  ["samples", "formats"],
+  ["samples", "generator.py"],
+  ["tests", "corpus"],
+  ["tests", "golden"],
+  ["tests", "snapshots"],
+  ["tests", "cassettes"],
+  ["tests", "fixtures.baseline"],
+  # Code and tests that hold synthetic ids, numbers and the test personal number.
+  ["readers", "bank_files.py"],
+  ["application", "untrusted.py"],
+  ["swagger", "swagger-ui-bundle.js"],
+  ["ocr-git-commit", "SKILL.md"],
+  ["scripts", "commit_lint_test.py"],
+  ["tests", "test_bank_file_bank.py"],
+  ["tests", "test_bank_file_integrity.py"],
+  ["tests", "test_bank_file_statements.py"],
+  ["tests", "test_banks.py"],
+  ["tests", "test_domain.py"],
+  ["tests", "test_model_calls.py"],
+  ["tests", "test_prompt_guardrails.py"],
+  ["tests", "test_provenance.py"],
+  ["tests", "test_readers.py"],
+  ["tests", "test_share_runs.py"],
+  ["tests", "test_use_case.py"],
+]
+
+[regcheck]
+# Same hosts as allowed_model_hosts in src/wiring.py.
+allowed_hosts = ["127.0.0.1", "::1", "localhost"]
+gateway_factory = "src/adapters/models/http.py"
+
+[imports]
+# Local HTTP to our own servers, not model calls.
+http_client_exempt_paths = ["src/adapters/cli/share.py", "src/adapters/container/health.py"]
