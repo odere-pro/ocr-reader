@@ -23,12 +23,14 @@ from domain.statement_gates import MULTI_ACCOUNT, STATEMENTS_DISTINCT, distinct_
 if TYPE_CHECKING:
     from domain.recipe import RecipeRun
 
-_TXN_DATE = re.compile(r"(?<!\d)\d{2,4}[-./]\d{1,2}[-./]\d{1,4}(?!\d)")
+# Up to two leading tokens with a digit (a reference like "2021-123456") may stand before the date; words may not.
+_TXN_DATE = re.compile(r"(?:\S*\d\S*\s+){0,2}?(?<!\d)\d{2,4}[-./]\d{1,2}[-./]\d{1,4}(?!\d)")
 _TXN_AMOUNT = re.compile(r"[-−]?\d[\d  .,']*[.,]\d{2}(?!\d)")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
 
 
 def count_transaction_lines(text: str) -> int:
-    """Lines in a PDF text layer that look like a transaction: start with a date and carry an amount."""
+    """Lines in a PDF text layer that look like a transaction: start with a date (or a reference and a date) and
+    carry an amount after it."""
     count = 0
     for line in text.splitlines():
         s = line.strip()

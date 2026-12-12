@@ -255,7 +255,7 @@
    "value_date": "2026-09-28",
    "description": "RÄNTA TESTLÅN 0000 000 000",
    "amount": "-21304.16",
-   "currency": "",
+   "currency": "SEK",
    "balance": "42695.84",
    "counterparty": "",
    "reference": ""
@@ -265,7 +265,7 @@
    "value_date": "2026-09-27",
    "description": "AMORTERING PROVLÅN",
    "amount": "-7000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "35695.84",
    "counterparty": "",
    "reference": ""
@@ -275,7 +275,7 @@
    "value_date": "2026-09-28",
    "description": "TEST & GRILL DEMO",
    "amount": "-137.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "35558.84",
    "counterparty": "",
    "reference": ""
@@ -285,7 +285,7 @@
    "value_date": "2026-09-28",
    "description": "SWISH BETALNING Prov Aa",
    "amount": "-480.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "35078.84",
    "counterparty": "",
    "reference": ""
@@ -295,7 +295,7 @@
    "value_date": "2026-09-29",
    "description": "LÖN PROVBOLAGET EXEMPEL AB",
    "amount": "120000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "155078.84",
    "counterparty": "",
    "reference": "Hyra okt"
@@ -305,7 +305,7 @@
    "value_date": "2026-09-28",
    "description": "LIVS NÄRA EXEMPEL-VI",
    "amount": "-2345.67",
-   "currency": "",
+   "currency": "SEK",
    "balance": "152733.17",
    "counterparty": "",
    "reference": ""
@@ -315,7 +315,7 @@
    "value_date": "2026-09-30",
    "description": "ÖVERFÖRING SPARKONTO",
    "amount": "-4000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "148733.17",
    "counterparty": "",
    "reference": ""
@@ -325,7 +325,7 @@
    "value_date": "2026-09-29",
    "description": "PROVHANDLAREN; SICKTA",
    "amount": "-713.05",
-   "currency": "",
+   "currency": "SEK",
    "balance": "148020.12",
    "counterparty": "",
    "reference": ""
@@ -335,7 +335,7 @@
    "value_date": "2026-09-30",
    "description": "TESTBIL K, MALLA",
    "amount": "-0.75",
-   "currency": "",
+   "currency": "SEK",
    "balance": "148019.37",
    "counterparty": "",
    "reference": ""
@@ -345,7 +345,7 @@
    "value_date": "2026-09-30",
    "description": "BUTIK \"LILLA\"",
    "amount": "15.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "148034.37",
    "counterparty": "",
    "reference": ""
@@ -355,7 +355,7 @@
    "value_date": "2026-10-01",
    "description": "RÄNTA TESTLÅN 0000 000 000",
    "amount": "-21304.16",
-   "currency": "",
+   "currency": "SEK",
    "balance": "126730.21",
    "counterparty": "",
    "reference": ""
@@ -365,7 +365,7 @@
    "value_date": "2026-09-30",
    "description": "AMORTERING PROVLÅN",
    "amount": "-7000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "119730.21",
    "counterparty": "",
    "reference": ""
@@ -375,7 +375,7 @@
    "value_date": "2026-10-02",
    "description": "TEST & GRILL DEMO",
    "amount": "-137.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "119593.21",
    "counterparty": "",
    "reference": ""
@@ -385,7 +385,7 @@
    "value_date": "2026-10-01",
    "description": "SWISH BETALNING Prov Aa",
    "amount": "-480.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "119113.21",
    "counterparty": "",
    "reference": ""
@@ -395,7 +395,7 @@
    "value_date": "2026-10-02",
    "description": "LÖN PROVBOLAGET EXEMPEL AB",
    "amount": "120000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "239113.21",
    "counterparty": "",
    "reference": ""
@@ -405,7 +405,7 @@
    "value_date": "2026-10-02",
    "description": "LIVS NÄRA EXEMPEL-VI",
    "amount": "-2345.67",
-   "currency": "",
+   "currency": "SEK",
    "balance": "236767.54",
    "counterparty": "",
    "reference": ""
@@ -415,7 +415,7 @@
    "value_date": "2026-10-03",
    "description": "ÖVERFÖRING SPARKONTO",
    "amount": "-4000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "232767.54",
    "counterparty": "",
    "reference": ""
@@ -425,7 +425,7 @@
    "value_date": "2026-10-02",
    "description": "PROVHANDLAREN; SICKTA",
    "amount": "-713.05",
-   "currency": "",
+   "currency": "SEK",
    "balance": "232054.49",
    "counterparty": "",
    "reference": ""
@@ -435,7 +435,7 @@
    "value_date": "2026-10-04",
    "description": "TESTBIL K, MALLA",
    "amount": "-0.75",
-   "currency": "",
+   "currency": "SEK",
    "balance": "232053.74",
    "counterparty": "",
    "reference": ""
@@ -445,7 +445,7 @@
    "value_date": "2026-10-03",
    "description": "BUTIK \"LILLA\"",
    "amount": "15.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "232068.74",
    "counterparty": "",
    "reference": ""
@@ -455,7 +455,7 @@
    "value_date": "2026-10-04",
    "description": "RÄNTA TESTLÅN 0000 000 000",
    "amount": "-21304.16",
-   "currency": "",
+   "currency": "SEK",
    "balance": "210764.58",
    "counterparty": "",
    "reference": ""
@@ -465,7 +465,7 @@
    "value_date": "2026-10-04",
    "description": "AMORTERING PROVLÅN",
    "amount": "-7000.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "203764.58",
    "counterparty": "",
    "reference": ""
@@ -475,7 +475,7 @@
    "value_date": "2026-10-05",
    "description": "TEST & GRILL DEMO",
    "amount": "-137.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "203627.58",
    "counterparty": "",
    "reference": ""
@@ -485,7 +485,7 @@
    "value_date": "2026-10-04",
    "description": "SWISH BETALNING Prov Aa",
    "amount": "-480.00",
-   "currency": "",
+   "currency": "SEK",
    "balance": "203147.58",
    "counterparty": "",
    "reference": ""

@@ -61,6 +61,11 @@ def test_footer_codes_still_count_and_survive_a_second_pass():
     assert det.account.currency == "SEK"
 
 
+@pytest.mark.parametrize("header", ["Bokf dag Valutadag Saldo SEK", "Bokf dag Valuta dag Belopp"])
+def test_date_column_header_is_no_currency(header):
+    assert detect_bank(f"Kontoutdrag\n{header}\n{ROW}", [], []).account.currency is None
+
+
 def test_footer_bic_that_spells_a_bank_name_is_no_name_evidence():
     swedbank = BankRule(name="Swedbank", names=["Swedbank"])
     assert detect_bank(header_text(f"{ROW}\nUTLANDSBETALNING SWIFT\nSWEDBANK"), [], [swedbank]).candidates == []

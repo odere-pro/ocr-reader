@@ -152,6 +152,15 @@ def test_fingerprint_needs_kind_header_and_required_phrases():
     assert not matches(r, "xlsx", HEADER, "Nordbank")
 
 
+def test_replay_accepts_a_currency_found_where_the_sample_had_none():
+    sample = make_sample(table(), recipe())
+    assert sample is not None
+    assert {e["currency"] for e in sample.expected} == {""}
+    assert replay(recipe(default_currency="SEK"), sample) == []
+    eur = sample.model_copy(update={"expected": [{**e, "currency": "EUR"} for e in sample.expected]})
+    assert "row 1 currency: expected 'EUR', got 'SEK'" in replay(recipe(default_currency="SEK"), eur)
+
+
 def test_toml_round_trip_is_exact():
     r = recipe(skip_patterns=[r"^summa"], bank="Nordbank", default_currency="SEK")
     assert load_recipe(dump_recipe(r)) == r
@@ -185,6 +194,16 @@ def test_row_counter_reads_transaction_lines_only():
         "2026-10-02 LÖN 1 000,00\nSida 1 av 2\n01.10.2026 KORT 12.00\n"
     )
     assert count_transaction_lines(text) == 3
+
+
+def test_row_counter_reads_a_reference_before_the_date():
+    text = (
+        "Trans referens Bokf dag Trans dag Text Belopp Saldo\n"
+        "2021-123456 2021-10-18 2021-10-18 ICA - 123,50 10 876,50 2021-10-18 2021-10-18\n"
+        "2021-AB 2021-10-19 2021-10-19 1 000,00 11 876,50 2021-10-19 2021-10-19\n"
+        "Period: 2021-10-01 - 2021-12-31\nUtgående saldo 2021-12-31 11 876,50\n"
+    )
+    assert count_transaction_lines(text) == 2
 
 
 def test_gates_pass_on_clean_data_and_name_every_failure():

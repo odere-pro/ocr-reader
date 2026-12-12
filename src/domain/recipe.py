@@ -333,7 +333,8 @@ def make_sample(table: SourceTable, recipe: Recipe, *, max_rows: int = MAX_SAMPL
 
 
 def replay(recipe: Recipe, sample: RecipeSample) -> list[str]:
-    """Differences between what the recipe produces from its sample now and what was recorded (empty = pass)."""
+    """Differences between what the recipe produces from its sample now and what was recorded (empty = pass). A
+    currency found where the sample recorded none is no difference: samples saved before it was read stay valid."""
     run = apply_recipe([SourceTable(page=1, index=1, header=sample.header, rows=sample.rows)], recipe)
     got = sample_rows(run.normalised.transactions) if run else []
     if len(got) != len(sample.expected):
@@ -341,6 +342,6 @@ def replay(recipe: Recipe, sample: RecipeSample) -> list[str]:
     diffs = []
     for i, (g, e) in enumerate(zip(got, sample.expected, strict=True), start=1):
         for k in SAMPLE_FIELDS:
-            if g.get(k, "") != e.get(k, ""):
+            if g.get(k, "") != e.get(k, "") and (k != "currency" or e.get(k)):
                 diffs.append(f"row {i} {k}: expected {e.get(k, '')!r}, got {g.get(k, '')!r}")
     return diffs

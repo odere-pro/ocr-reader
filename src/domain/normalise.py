@@ -78,6 +78,9 @@ class _Row:
     currency: str | None
 
 
+_MONEY_FIELDS = ("amount", "debit", "credit", "balance")
+
+
 def _column(rows: list[RawRow], f: str) -> list[str]:
     return [r.values.get(f, "") for r in rows if r.values.get(f, "").strip()]
 
@@ -100,7 +103,7 @@ def normalise(
         for f in ("booking_date", "value_date")
     }
     info.date_formats = {f: v for f, v in date_fmt.items() if v}
-    money_values = [v for f in ("amount", "debit", "credit", "balance") for v in _column(rows, f)]
+    money_values = [v for f in _MONEY_FIELDS for v in _column(rows, f)]
     decimal = mapping.decimal_mark or infer_decimal_mark(money_values) or "."
     info.decimal_mark = decimal
     info.sign_convention = mapping.sign_convention
@@ -110,7 +113,8 @@ def normalise(
     for r in rows:
         if (t := _typed_row(r, fmt, out, len(typed))) is not None:
             typed.append(t)
-    _set_currency(typed, out, amount_currency(money_values), default_currency)
+    headers = [h for h, t in zip(mapping.header, mapping.targets, strict=False) if t in _MONEY_FIELDS]
+    _set_currency(typed, out, amount_currency(money_values), default_currency, amount_currency(headers))
     fix_unsigned(typed, out)
     _order(typed, out)
     settle_printed(typed, out)
@@ -161,15 +165,19 @@ def _typed_row(r: RawRow, fmt: _Formats, out: Normalised, at: int) -> _Row | Non
     return _Row(r, booking, value, money(amount), None if balance is None else money(balance), currency)
 
 
-def _set_currency(typed: list[_Row], out: Normalised, embedded: str | None, default: str | None) -> None:
-    """Currency: column → amounts → caller default (statement header / bank registry)."""
+def _set_currency(
+    typed: list[_Row], out: Normalised, embedded: str | None, default: str | None, header: str | None
+) -> None:
+    """Currency: column → amounts → money column headers ("Saldo SEK") → caller default (statement / bank registry)."""
     if any(t.currency for t in typed):
         out.info.currency_source = "column"
     elif embedded:
         out.info.currency_source = "amount"
+    elif header:
+        out.info.currency_source = "header"
     elif default:
         out.info.currency_source = "statement"
-    out.currency = embedded or default
+    out.currency = embedded or header or default
     codes = {t.currency for t in typed if t.currency}
     if len(codes) == 1:
         out.currency = codes.pop()
