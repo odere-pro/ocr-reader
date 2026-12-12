@@ -2,7 +2,7 @@
 
 Most bank files need no model. One local model, `qwen3.5:latest`, reads scans and photos, names unknown banks and drafts recipes.
 
-Decision record: [ADR 0001](adr/0001-model-and-architecture.md). Config keys: [ocr-reader.toml.example](../ocr-reader.toml.example).
+Decision record: [ADR 0001](adr/0001-model-and-architecture.md). Config keys: [configuration.md](configuration.md).
 
 ## Quickstart
 

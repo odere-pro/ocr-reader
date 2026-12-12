@@ -1,5 +1,3 @@
-"""docs/limits.md is a contract: every row names a real test, and listed values match the code."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -23,7 +21,7 @@ from adapters.worker import serve as worker
 from domain import input_quality, safe_pattern, values
 from ocr_reader import ReaderConfig
 
-from . import test_limits, test_make_targets, test_size_limits, test_suite_budget
+from . import test_limits, test_make_targets, test_no_free_text, test_size_limits, test_suite_budget
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "limits.md"
@@ -36,6 +34,7 @@ _BENCH.loader.exec_module(bench)
 
 VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),
+    "Docstrings and comments in code, config and build files": str(test_no_free_text.MAX_FREE_TEXT),
     "Core coverage (domain, application)": f"{test_make_targets.CORE_COV_MIN} %",
     "Adapter coverage (adapters, security, wiring)": f"{test_make_targets.ADAPTER_COV_MIN} %",
     "Amount digits": str(values.MAX_AMOUNT_DIGITS),
@@ -77,7 +76,6 @@ VALUES = {
     "Model endpoint host": ", ".join(f"`{h}`" for h in CFG.allowed_model_hosts),
     "Server bind address": f"`{servers.HOST}`",
 }
-"""Row label -> the value in the code."""
 
 
 def rows() -> list[tuple[str, str, str]]:

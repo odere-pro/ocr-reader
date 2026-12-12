@@ -24,6 +24,8 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 ## Operation and rules
 
 - [docs/models.md](docs/models.md): local model setup and settings
+- [docs/configuration.md](docs/configuration.md): every `ocr-reader.toml` key with its default
+- [docs/make-targets.md](docs/make-targets.md): every `make` target and the facts behind it
 - [docs/security.md](docs/security.md): local-only rules and input limits
 - [docs/limits.md](docs/limits.md): every limit and access rule with the test that holds it
 - [docs/requirements.md](docs/requirements.md): requirement IDs that each test carries

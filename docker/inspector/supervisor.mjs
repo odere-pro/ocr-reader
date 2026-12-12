@@ -1,7 +1,3 @@
-// Starts and stops the MCP Inspector as the dashboard asks, through two small files on a volume of these two only.
-// On when the container starts, unless the dashboard turned it off before: that request outlives a restart. Turning off
-// ends this process, and with it the container: Docker kills whatever the Inspector started, and starts it again.
-// The Inspector makes its own random token at each start; its output is dropped, because its first lines name that token.
 import { spawn } from "node:child_process";
 import {
   closeSync, constants, lstatSync, mkdirSync, openSync, readSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
@@ -23,7 +19,6 @@ const START_TIMEOUT_MS = Number(env.START_TIMEOUT_MS ?? 30_000);
 const POLL_MS = Number(env.POLL_MS ?? 1_000);
 const STATUS_MAX_AGE_MS = 10_000;
 
-// A plain address of this container. Every interface would need the Inspector's own safety check switched off.
 const address = () =>
   env.BIND_ADDRESS ??
   Object.values(networkInterfaces()).flat().find((n) => n.family === "IPv4" && !n.internal)?.address ??
@@ -34,7 +29,6 @@ const write = (path, value) => {
   renameSync(`${path}.new`, path);
 };
 
-// Only a plain file is read: a planted pipe would never answer, and the switch would hang.
 const read = () => {
   if (!lstatSync(REQUEST).isFile()) throw new Error("no plain file");
   const fd = openSync(REQUEST, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
@@ -56,7 +50,6 @@ const request = () => {
   }
 };
 
-// A request that cannot be read is none: only a whole "off" keeps it off at a start.
 const turnedOff = () => {
   try {
     return read()?.on === false;
@@ -74,9 +67,8 @@ const listens = (host) =>
 
 const killGroup = (child, signal) => {
   try {
-    process.kill(-child.pid, signal); // the commands it started, too
+    process.kill(-child.pid, signal);
   } catch {
-    // already gone
   }
 };
 
@@ -113,18 +105,17 @@ const start = (id) => {
 };
 
 const fail = (gone, id) => {
-  if (child !== gone) return; // stopped on purpose
+  if (child !== gone) return;
   child = null;
   state = "failed";
   failedRequest = id;
   console.log("inspector: ended by itself");
 };
 
-// The whole container: a program that left the process group would live on.
 const end = (why) => {
   console.log(`inspector: ${why}`);
   if (child) killGroup(child, "SIGKILL");
-  rmSync(STATUS, { recursive: true, force: true }); // an old "on" would send the dashboard to a closed port
+  rmSync(STATUS, { recursive: true, force: true });
   process.exit(0);
 };
 
@@ -138,7 +129,7 @@ const step = async () => {
   } else if (child && state === "starting") {
     if (await listens(host)) state = child ? "on" : state;
     else if (child && Date.now() - startedAt > START_TIMEOUT_MS) {
-      killGroup(child, "SIGKILL"); // its exit is noted as a failure
+      killGroup(child, "SIGKILL");
     }
   }
   write(STATUS, { state });

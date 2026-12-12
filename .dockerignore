@@ -1,4 +1,3 @@
-# Deny all, then name what the image needs: no document, test, sample, secret or git data can get in.
 *
 !pyproject.toml
 !uv.lock

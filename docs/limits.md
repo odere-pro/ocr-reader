@@ -15,6 +15,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 |---|---|---|
 | Module lines | 350 | `tests/test_size_limits.py::test_every_module_is_within_the_size_limits` |
 | Function complexity | 10 | `tests/test_limits.py::test_complexity_limit_is_enforced_by_ruff` |
+| Docstrings and comments in code, config and build files | 0 | `tests/test_no_free_text.py::test_code_and_config_have_no_free_text` |
 | Core coverage (domain, application) | 90 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
 | Adapter coverage (adapters, security, wiring) | 92 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
 | `make test` wall time | 60 s | `tests/test_suite_budget.py::test_make_test_times_the_suite_and_enforces_the_budget` |
@@ -116,5 +117,4 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 - **Change a rule:** change the code, the test and this row in one commit.
 
 ## See also
-- **Guides:** [security.md](security.md), [servers.md](servers.md)
-- **Decision:** [ADR 0007](adr/0007-quality-limits-as-tests.md).
+- **Guides and decision:** [security.md](security.md), [servers.md](servers.md), [ADR 0007](adr/0007-quality-limits-as-tests.md).

@@ -29,6 +29,7 @@ uv run pytest -q tests/test_security.py tests/test_local_model.py   # network an
 
 - **Worker:** no network, no volume, nothing kept after a job.
 - **Servers:** no route out. See [container.md](container.md).
+- **Image contents:** `.dockerignore` denies all files, then names what the image needs. No document, test, sample, secret or git data gets in.
 - **Wildcard bind:** only `adapters/container/run.py` binds `0.0.0.0`. It refuses to start without `OCR_READER_CONTAINER=1`.
 - **Host check:** the API, MCP and the dashboard refuse a foreign `Host` on every bind.
 - **MCP Inspector:** starts with the containers, without data or a route out. Any program of this user can use it while it is on. The dashboard turns it off. The MCP server takes the one name `mcp:8090` there, see [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).

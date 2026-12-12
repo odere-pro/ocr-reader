@@ -1,4 +1,3 @@
-# The model list for the regulation checks. tests/model_list.py ties it to the code defaults.
 models:
   local/qwen:
     route: ollama

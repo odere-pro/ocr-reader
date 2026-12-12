@@ -39,6 +39,10 @@ make image-scan                                  # trivy, and one SBOM per image
 - **Switch:** the dashboard writes `/control/inspector.json`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again with the Inspector off.
 - **Contained:** it can run any command. So it has no `/data` and no route out, and it reaches `mcp` only. `mcp` can reach it too.
 - **Token:** the Inspector makes a new one at each start and puts it in its own page. Any program of this user can read it while it is on.
+- **Address:** the Inspector binds a plain address of its container. To bind every interface, the Inspector must turn off its own safety check.
+- **Control volume:** a tmpfs of 1 MB and 64 files. The Inspector can write any file there, so the volume has a size limit.
+- **Control files:** the supervisor reads a plain file only, because a planted pipe never answers. A request that it cannot read counts as none. Only a whole `off` keeps the Inspector off at a start.
+- **Output:** the supervisor drops the output of the Inspector, because its first lines name the token. Turning off kills the whole process group.
 - **Pinned:** `docker/inspector/package-lock.json` names each package by hash. Install scripts never run.
 
 ## Worker protocol

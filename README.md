@@ -142,6 +142,8 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 | [docs/budget-buddy.md](docs/budget-buddy.md) | How the Budget Buddy app reads files through the worker |
 | [docs/errors.md](docs/errors.md) | Error codes with exit code and HTTP status |
 | [docs/models.md](docs/models.md) | Local model setup and settings |
+| [docs/configuration.md](docs/configuration.md) | Every `ocr-reader.toml` key with its default |
+| [docs/make-targets.md](docs/make-targets.md) | Every `make` target and the facts behind it |
 | [docs/security.md](docs/security.md) | Local-only rules and input limits |
 | [docs/limits.md](docs/limits.md) | Limits and access rules, each with its test |
 | [docs/requirements.md](docs/requirements.md) | Requirement IDs that each test carries |
@@ -164,10 +166,7 @@ make typecheck   # pyright over src, tests, docker and .claude/skills
 make check       # test + lint
 make ci          # lint, typecheck, test; stops at first failure
 make start       # api, mcp and dash in the background; make stop ends them
-make dash        # local dashboard on port 8771
 make test-model  # real local model tests (slow, opt-in)
-make dev-api     # FastAPI with auto-reload
-make dev-mcp     # MCP Inspector
 UPDATE_SNAPSHOTS=1 uv run pytest tests/test_contract.py   # after a deliberate schema change
 ```
 

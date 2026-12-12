@@ -44,7 +44,6 @@ only-include = ["src"]
 sources = ["src"]
 
 [dependency-groups]
-# What the container images install, locked in uv.lock (Dockerfile). They change no install of the package itself.
 image-worker = [
     "defusedxml>=0.7.1",
     "pdfplumber>=0.11.11",
@@ -91,17 +90,13 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "securit
 
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]
-"tests/**" = ["S101", "S105", "S106"]  # pytest uses plain assert; test fixtures hold fake passwords and tokens
-# Intentional non-ASCII text: multilingual bank headers/months (Cyrillic, accents), typographic dashes and minus signs in
-# the amounts and dates being parsed, and fixtures that contain them on purpose.
+"tests/**" = ["S101", "S105", "S106"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
-# Needs Docker: runs the docker command, asserts, and holds one-line programs for the containers.
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
 "src/adapters/dashboard/markup.py" = ["RUF001"]
 "tests/test_domain.py" = ["RUF001"]
 "tests/test_recipes.py" = ["RUF001"]
-".claude/skills/**/*_test.py" = ["S101"]  # skill script tests live beside their script
-# Hook scripts guard the Python version before they import; their specs use unittest asserts and run tools.
+".claude/skills/**/*_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", ".claude/skills"]
