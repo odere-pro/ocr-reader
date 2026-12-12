@@ -50,7 +50,8 @@ _BIC_RE = re.compile(r"\b([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b")
 _CLEARING_RE = re.compile(r"(?i)clearing(?:nummer|nr|\.? ?nr\.?|number)?\s*[:.]?\s*(\d{4})(?:-\d)?")
 _ACCOUNT_RE = re.compile(r"(?i)(?:konto(?:nummer|nr)?|account(?: number| no\.?)?)\s*[:.]?\s*([\d][\d \-]{5,24}\d)")
 _BARE_ACCOUNT_RE = re.compile(r"(?m)^(\d{9,20})(?=\s|$)")  # 8 digits may be a date
-_CURRENCY_RE = re.compile(r"(?i)\b(?:valuta|currency)\s*[:.]?\s*([A-Z]{3})\b")
+# A known code after the whole word: "Valutadag" and "Valuta dag" are date column headers, not currency DAG.
+_CURRENCY_RE = re.compile(r"(?i)\b(?:valuta|currency)\b\s*[:.]?\s*(" + "|".join(sorted(CURRENCY_CODES)) + r")\b")
 
 
 _TXN_DATE_RE = re.compile(r"\b\d{2,4}[-./]\d{1,2}[-./]\d{1,4}\b")

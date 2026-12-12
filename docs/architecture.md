@@ -98,7 +98,7 @@ Every result passes the same checks. `domain/gates.py` joins them. A failed gate
 - **Dates:** ISO, `28.09.2026`, `09/28/2026`, month names, short years (`26-09-28`). Day-first or month-first comes from values above 12 and the smallest date span.
 - **Amounts:** decimal mark (`1.234,56` or `1,234.56`) and thousands separators (space, NBSP, `.`, `,`, `'`).
 - **Signs:** minus (Unicode minus and dashes too), trailing minus, parentheses, `CR/DR`, debit and credit columns, direction column. Unsigned amounts are fixed from the balance chain.
-- **Currency:** column, amount text, statement header, bank default, then the `default_currency` option.
+- **Currency:** column, amount text, money column headers ("Saldo SEK"), statement header, bank default, then the `default_currency` option.
 - **Lines:** wrapped text is merged and repeated headers are dropped. Subtotal lines are not transactions. Opening and closing balance lines become report fields.
 
 ## Bank Detection

@@ -78,6 +78,16 @@ def test_normalise_currency_sources_and_period_flags():
     assert normalise(plain, m).info.currency_source is None
 
 
+def test_normalise_currency_from_the_money_column_headers():
+    header = ["Bokf dag", "Text", "Trans belopp SEK", "Saldo SEK"]
+    m = ColumnMapping(header=header, targets=["booking_date", "description", "amount", "balance"])
+    plain = [_row(1, booking_date="2026-10-01", description="A", amount="-5,00", balance="95,00")]
+    n = normalise(plain, m, default_currency="EUR")
+    assert (n.info.currency_source, n.currency) == ("header", "SEK")
+    mixed = m.model_copy(update={"header": ["Bokf dag", "Text", "Belopp SEK", "Saldo EUR"]})
+    assert (normalise(plain, mixed).info.currency_source, normalise(plain, mixed).currency) == (None, None)
+
+
 def test_normalise_debit_credit_with_explicit_formats():
     m = ColumnMapping(header=["Date", "Description", "Debit", "Credit"],
                       targets=["booking_date", "description", "debit", "credit"],
