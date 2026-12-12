@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Run store, metric views, logs and the dashboard."""
 
 from __future__ import annotations

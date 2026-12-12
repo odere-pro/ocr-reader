@@ -12,7 +12,7 @@ Offline tests and quality gates. Rules in [ADR 0007](../docs/adr/0007-quality-li
   - `test_readers.py`: ZIP entry, ratio and size caps.
   - `test_tables.py`: hidden HTML is dropped.
   - `test_interface_parity.py`: library, CLI, API and MCP return the same report for the parity fixtures.
-  - `test_size_limits.py`: 350 lines per module.
+  - `test_size_limits.py`: 350 lines per module and complexity 10, through the kit lint `lint_size`.
   - **Path traversal:** `test_api.py` (upload name `../../etc/`), `test_inbound_ports.py` (`get_job_rows("../../etc")`), `test_recipes.py` (recipe id `../../etc`), `test_interface_parity.py::test_mcp_refuses_a_path_outside_the_allowed_roots`.
 - **Clocks:** mark a wall-clock budget `timing`. `make test` runs those alone, without coverage.
 - **Coverage:** `make test` runs `cov-gate`. It fails under 90% for `domain` and `application`, and under 92% for `adapters`, `security.py`, `wiring.py` and `ocr_reader.py` (`CORE_COV_MIN`, `ADAPTER_COV_MIN` in the `Makefile`). A bare `pytest --cov` reports but does not gate.

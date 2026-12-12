@@ -39,28 +39,15 @@ def _words(n: int) -> str:
 
 
 @pytest.mark.req("REQ-31")
-def test_long_sentence_is_flagged(tmp_path: Path) -> None:
+def test_long_sentence_is_left_to_the_kit_lint(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """S1 moved to the kit: the local lint is silent, and `lint_style` reports ST-01 for the same sentence."""
+    from devkit_lints import lint_style
+
     _, findings = _lint(tmp_path, "a.md", f"{_words(30)}.\n")
-    assert any("S1" in f and "30 words" in f for f in findings)
-
-
-@pytest.mark.req("REQ-31")
-def test_short_sentence_is_not_flagged(tmp_path: Path) -> None:
-    _, findings = _lint(tmp_path, "a.md", f"{_words(20)}.\n")
+    code = lint_style.main(["--root", str(tmp_path)])
     assert findings == []
-
-
-@pytest.mark.req("REQ-31")
-def test_long_list_item_is_flagged(tmp_path: Path) -> None:
-    _, findings = _lint(tmp_path, "a.md", f"- {_words(30)}.\n")
-    assert any("S1" in f for f in findings)
-
-
-@pytest.mark.req("REQ-31")
-def test_link_counts_as_its_text_and_code_as_one_word(tmp_path: Path) -> None:
-    text = f"[{_words(3)}](https://example.com/{_words(40).replace(' ', '/')}) `a b c d e f g h` {_words(20)}.\n"
-    _, findings = _lint(tmp_path, "a.md", text)
-    assert findings == []
+    assert code == 1
+    assert "ST-01" in capsys.readouterr().out
 
 
 @pytest.mark.req("REQ-31")
@@ -132,7 +119,7 @@ def test_off_directive_in_code_does_not_switch_a_rule_off(tmp_path: Path) -> Non
 def test_off_directive_switches_a_rule_off(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "a.md", "<!-- style-lint: off S8 -->\nUses text_model.\n")
     assert findings == []
-    _, findings = _lint(tmp_path, "b.md", "<!-- style-lint: off S1, S8 -->\ntext_model\n" + _words(30) + ".\n")
+    _, findings = _lint(tmp_path, "b.md", "<!-- style-lint: off S2, S8 -->\ntext_model\none.\ntwo.\nthree.\nfour.\n")
     assert findings == []
 
 
@@ -172,23 +159,20 @@ def _check(tmp_path: Path, text: str) -> list[str]:
 
 
 @pytest.mark.req("REQ-31")
-def test_broken_link_is_flagged(tmp_path: Path) -> None:
-    problems = _check(tmp_path, "[x](missing.md)\n")
-    assert len(problems) == 1
-    assert "D1" in problems[0]
+def test_links_fences_and_generic_commands_are_left_to_the_kit_lint(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """D1, D2 and the make, module and extra checks moved to the kit: `lint_links` reports each one."""
+    from devkit_lints import lint_links
 
-
-@pytest.mark.req("REQ-31")
-def test_good_links_pass(tmp_path: Path) -> None:
-    (tmp_path / "other.md").write_text("x\n", encoding="utf-8")
-    text = "[a](other.md#top) [b](https://example.com/x.md) [c](#here) [d](mailto:a@b.c)\n"
-    assert _check(tmp_path, text) == []
-
-
-@pytest.mark.req("REQ-31")
-def test_unbalanced_fence_is_flagged(tmp_path: Path) -> None:
-    problems = _check(tmp_path, "```bash\nmake test\n")
-    assert any("D2" in p for p in problems)
+    (tmp_path / "Makefile").write_text("test:\n\ttrue\n", encoding="utf-8")
+    text = "[x](missing.md)\n\n```bash\nmake nosuchtarget\nuv run python -m no_such_mod_xyz\nmake test\n"
+    local = _check(tmp_path, text)
+    code = lint_links.main(["--root", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert local == []
+    assert code == 1
+    assert [c for c in ("D1", "D2", "nosuchtarget", "no_such_mod_xyz") if c not in out] == []
 
 
 @pytest.mark.req("REQ-31")
@@ -212,19 +196,6 @@ def test_unknown_cli_subcommand_is_flagged(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-31")
-def test_make_targets(tmp_path: Path) -> None:
-    assert any("D3" in p for p in _check(tmp_path, "```bash\nmake nosuchtarget\n```\n"))
-    assert _check(tmp_path, "```bash\nmake test\n```\n") == []
-
-
-@pytest.mark.req("REQ-31")
-def test_python_module_and_extra_checks(tmp_path: Path) -> None:
-    assert _check(tmp_path, "```bash\nuv run python -m json.tool\nuv sync --extra api\n```\n") == []
-    assert any("D3" in p for p in _check(tmp_path, "```bash\nuv run python -m no_such_mod_xyz\n```\n"))
-    assert any("D3" in p for p in _check(tmp_path, "```bash\nuv sync --extra nosuchextra\n```\n"))
-
-
-@pytest.mark.req("REQ-31")
 def test_inline_repo_paths(tmp_path: Path) -> None:
     assert _check(tmp_path, "See `.claude/skills/ocr-docs/SKILL.md`, `pyproject.toml` and `tests/test_*.py`.\n") == []
     problems = _check(tmp_path, "See `src/nope/missing.py` and `docs/nope.md`.\n")
@@ -241,7 +212,7 @@ def test_git_show_span_must_exist(tmp_path: Path) -> None:
 @pytest.mark.req("REQ-31")
 def test_main_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "doc.md"
-    path.write_text("[x](missing.md)\n", encoding="utf-8")
+    path.write_text("`src/nope/missing.py`\n", encoding="utf-8")
     assert docs_check.main([str(path)]) == 1
     assert capsys.readouterr().out.strip().splitlines()[-1] == "1 problems in 1 files"
 

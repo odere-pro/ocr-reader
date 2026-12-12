@@ -3,7 +3,16 @@
 apps = ["ocr-reader"]
 
 [lints]
-skip = ["cassettes", "samples", ".claude/worktrees"]
+skip = ["cassettes", "samples", "templates", ".claude/worktrees"]
+code_comments = "ban"
+max_module_lines = 350
+max_complexity = 10
+link_checks = ["links", "fences", "commands"]
+
+[commit]
+scope_required = true
+subject_words = 20
+forbid_trailers = ["*"]
 
 [regcheck]
 regulations = "docs/compliance/regulations.yaml"
@@ -27,5 +36,6 @@ eval_dir = "eval"
 http_client_exempt_paths = ["src/wiring.py", "src/adapters/container/run.py", "src/adapters/models/check.py"]
 
 [privacy]
-# Synthetic data folders (owner-confirmed 2026-12-12): test fixtures, the test corpus, sample files, vendored Swagger UI.
-allowed_dirs = [["tests", "fixtures"], ["tests", "corpus"], ["samples", "formats"], ["api", "swagger"]]
+# Synthetic data: test fixtures, the test corpus, recorded model answers, sample files, vendored Swagger UI.
+allowed_dirs = []
+allowed_paths = ["tests/fixtures/*", "tests/corpus/*", "tests/cassettes/*", "samples/formats/*", "src/adapters/api/swagger/*"]

@@ -1,4 +1,4 @@
-.PHONY: kit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
 TEST_BUDGET ?= 60
@@ -64,12 +64,21 @@ lint:
 
 # agentic-dev-kit checks (devkit.toml): test rules, no code comments, writing style, PII scan, regulations.
 # Every check runs and prints its last line, or its last 20 lines on a failure. The target fails if one failed.
-KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_privacy.scan devkit_regcheck
+KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_privacy.scan devkit_regcheck
 kit-lint:
 	@fail=0; for m in $(KIT_CHECKS); do \
 	  args=""; [ $$m = devkit_regcheck ] && args="--app ocr-reader"; \
 	  out=$$(uv run python -m $$m $$args 2>&1) && printf '%s\n' "$$out" | tail -1 || { printf '%s\n' "$$out" | tail -20; fail=1; }; \
 	done; exit $$fail
+
+# Commit messages: the kit shape lint, the kit STE lint, then the ocr-reader rules. Give RANGE=main..HEAD or FILE=msg.
+OCR_COMMIT_LINT = uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py
+commit-lint:
+	@if [ -n "$(RANGE)" ]; then \
+	  uv run python -m devkit_lints.commit_lint --range $(RANGE) && uv run python -m devkit_lints.ste_commit --range $(RANGE) && $(OCR_COMMIT_LINT) --range $(RANGE); \
+	elif [ -n "$(FILE)" ]; then \
+	  uv run python -m devkit_lints.commit_lint --file $(FILE) && uv run python -m devkit_lints.ste_check --commit-msg $(FILE) && $(OCR_COMMIT_LINT) --file $(FILE); \
+	else echo "commit-lint: give RANGE=main..HEAD or FILE=tmp/commit-msg.txt" >&2; exit 2; fi
 
 # Simplified Technical English check of the docs, one profile per kind of file. Terms come from docs/glossary.md.
 STE = uv run python -m devkit_lints.ste_check --glossary docs/glossary.md

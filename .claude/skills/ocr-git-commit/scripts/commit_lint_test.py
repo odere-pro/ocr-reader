@@ -1,5 +1,5 @@
 # pii-scan: synthetic
-"""commit_lint.py: header, body, trailer, plan id and PII rules; range mode checks identity."""
+"""commit_lint.py: the ocr-reader subject case, body, plan id and identity rules. The kit lints hold the rest."""
 
 from __future__ import annotations
 
@@ -41,21 +41,11 @@ def test_header_only_passes():
 @pytest.mark.parametrize(
     ("text", "code"),
     [
-        ("Add a reader\n", "bad_header"),
-        ("feature(readers): add a reader\n", "bad_type"),
-        ("feat(readers): add a reader.\n", "subject_period"),
         ("feat(readers): Add a reader\n", "subject_case"),
-        ("feat(readers): added a reader\n", "not_imperative"),
-        ("feat(readers): adds a reader\n", "not_imperative"),
-        ("feat(readers): " + "word " * 21 + "\n", "subject_too_long"),
-        ("feat(readers): add a reader\nbody\n", "no_blank_line"),
         ("feat(readers): add a reader\n\nplain prose\n", "body_not_items"),
         ("feat(readers): add a reader\n\n- " + "word " * 41 + "\n", "body_too_long"),
-        ("feat(readers): add a reader\n\n- item\n\nCo-Authored-By: A <a@b.org>\n", "trailer"),
         ("fix(api): close row R4-8\n", "plan_id"),
         ("fix(api): close TODO-2 items\n", "plan_id"),
-        ("fix(api): drop the path /Users/someone/x\n", "pii"),
-        ("fix(api): mask 121212-1212 in logs\n", "pii"),
     ],
 )
 def test_rule(text, code):
@@ -63,8 +53,28 @@ def test_rule(text, code):
 
 
 @pytest.mark.req("REQ-31")
-def test_imperative_exceptions_pass():
-    assert codes("fix(api): proceed on an empty body\n") == []
+def test_rules_the_kit_lints_hold_are_left_to_them():
+    assert codes("Add a reader\n\n- item\n\nCo-Authored-By: A <a@b.org>\n") == []
+
+
+@pytest.mark.req("REQ-31")
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("Add a reader\n", "bad-header"),
+        ("feature(readers): add a reader\n", "bad-type"),
+        ("feat(readers): " + "word " * 21 + "\n", "subject-words"),
+        ("feat(readers): add a reader\nbody\n", "no-blank-line"),
+        ("feat(readers): add a reader\n\n- item\n\nCo-Authored-By: A <a@b.org>\n", "trailer"),
+        ("fix(api): drop the path /Users/someone/x\n", "pii"),
+    ],
+)
+def test_kit_commit_lint_holds_the_shape_rules(text, code):
+    """The kit lint reads `[commit]` in devkit.toml: a scope, 20 subject words, no trailer at all."""
+    from devkit_lints import commit_lint
+
+    settings = commit_lint.Settings.for_root(SCRIPT.parents[4])
+    assert code in [p.code for p in commit_lint.lint_message(text, settings)]
 
 
 OWNER = ("Owner", "owner@example.com")
@@ -118,5 +128,6 @@ def test_range_needs_a_configured_identity(tmp_path, capsys, monkeypatch):
 def test_file_mode(tmp_path, capsys):
     msg = tmp_path / "msg.txt"
     msg.write_text("Bad header\n")
+    msg.write_text("fix(api): close row R4-8\n")
     assert lint.main(["--file", str(msg)]) == 1
-    assert json.loads(capsys.readouterr().out)["problems"][0]["code"] == "bad_header"
+    assert json.loads(capsys.readouterr().out)["problems"][0]["code"] == "plan_id"

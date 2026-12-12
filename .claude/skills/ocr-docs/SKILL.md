@@ -12,16 +12,16 @@ Copy the template's headings, fill them with facts, lint until 0. Rules: `docs/S
 ## Run
 
 ```bash
-uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE.md                 # S1 S2 S4 S5 S8 ADR SKILL; --rules S1,S8; --allow TERM
-uv run python .claude/skills/ocr-docs/scripts/docs_check.py FILE.md                 # links, fences, commands, paths
+uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE.md                 # S2 S4 S5 S8 ADR SKILL; --rules S2,S8; --allow TERM
+uv run python .claude/skills/ocr-docs/scripts/docs_check.py FILE.md                 # ocr-reader commands, repo paths
 ```
 
 ## Sample
 
 ```text
-docs/x.md:7: S1 sentence has 31 words (max 25)
+docs/x.md:7: S2 prose block of 4 lines (max 3), use a list
 1 findings in 1 files                    # exit 1; clean: "0 findings in 1 files"
-docs/x.md:3: D1 broken link 'docs/missing.md'
+docs/x.md:3: D4 path 'docs/missing.md' does not exist
 1 problems in 1 files                    # exit 1; clean: "0 problems in 1 files"
 ```
 

@@ -9,9 +9,9 @@ uv run python .claude/skills/ocr-docs/scripts/style_lint.py README.md docs/STYLE
 uv run python .claude/skills/ocr-docs/scripts/docs_check.py README.md docs/STYLE.md
 ```
 
-- **Style lint:** checks S1, S2, S4, S5, S8, the ADR rule and the SKILL rule. Prints `path:line: Sx message`, exits 1 on any finding.
-- **Docs check:** checks links, fences, shell commands and repo paths. Prints `path:line: Dx message`.
-- **Options:** `--rules S1,S8` runs a subset. `--allow TERM` lets one stale term through.
+- **Style lint:** checks S2, S4, S5, S8, the ADR rule and the SKILL rule. The kit lint `devkit_lints.lint_style` checks S1. Prints `path:line: Sx message`, exits 1 on any finding.
+- **Docs check:** checks `ocr-reader` commands and repo paths. Prints `path:line: Dx message`. The kit lint `devkit_lints.lint_links` checks links, fences, make targets and Python modules.
+- **Options:** `--rules S2,S8` runs a subset. `--allow TERM` lets one stale term through.
 - **Switch a rule off:** put `<!-- style-lint: off S8 -->` anywhere in the file. Use it only for files that list stale terms on purpose.
 - **Fix loop:** run, fix the listed lines, rerun. Stop after two rounds and report what is left.
 
@@ -112,7 +112,7 @@ Keep the headings and their order.
 - **Skill calls:** Claude and a person both start every skill. Never set `disable-model-invocation: true` or `user-invocable: false`; add an `argument-hint`. The `SKILL` lint rule checks this.
 
 ## Review
-- **Lint covers:** S1, S2, S4, S5, S8, ADR, SKILL.
+- **Lint covers:** S1 (kit `lint_style`), S2, S4, S5, S8, ADR, SKILL.
 - **Self-check covers:** S3, S6, S7. Quote each failing line.
 - **Self-check S3:** every bullet in a list starts with a bold label.
 - **Self-check S6:** search for "careful", "where possible" and the modal verbs. Replace each with a name or value.

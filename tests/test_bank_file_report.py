@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """CAMT.053 / OFX / MT940 files go through the real pipeline to a report; no model is ever called."""
 
 from __future__ import annotations

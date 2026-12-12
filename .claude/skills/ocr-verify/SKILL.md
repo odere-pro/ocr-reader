@@ -28,7 +28,7 @@ make check     # full: pytest with the core (90%) and adapter (92%) coverage gat
 | `tests/test_*.py` | `pytest -q -p no:cacheprovider` on that file |
 | A skill's `scripts/` | `make test-skills SKILL=ocr-map`, with that skill's name |
 | `src/adapters/readers/**` | also `qa_fixtures.py` against `tests/fixtures.baseline` |
-| `*.md` | `style_lint.py`, `docs_check.py` |
+| `*.md` | `style_lint.py`, `docs_check.py`, then `make kit-lint` for `lint_style` and `lint_links` |
 | Many files, or before a commit | `make check` |
 
 ## Sample

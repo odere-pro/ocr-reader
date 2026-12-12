@@ -13,7 +13,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 ## Limits
 | Limit | Value | Test |
 |---|---|---|
-| Module lines | 350 | `tests/test_size_limits.py::test_module_within_line_limit` |
+| Module lines | 350 | `tests/test_size_limits.py::test_every_module_is_within_the_size_limits` |
 | Function complexity | 10 | `tests/test_limits.py::test_complexity_limit_is_enforced_by_ruff` |
 | Core coverage (domain, application) | 90 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
 | Adapter coverage (adapters, security, wiring) | 92 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |

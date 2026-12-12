@@ -1,7 +1,9 @@
-"""Lint Markdown files against the mechanical style rules S1, S2, S4, S5, S8, ADR and SKILL.
+"""Lint Markdown files against the mechanical style rules S2, S4, S5, S8, ADR and SKILL.
+
+The kit lint `devkit_lints.lint_style` checks S1 as ST-01 (25 words).
 
 Usage: uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE...
-       [--rules S1,S2,S4,S5,S8,ADR,SKILL] [--allow TERM ...]
+       [--rules S2,S4,S5,S8,ADR,SKILL] [--allow TERM ...]
 The rules are defined in `docs/STYLE.md`.
 """
 
@@ -14,8 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-ALL_RULES = ("S1", "S2", "S4", "S5", "S8", "ADR", "SKILL")
-MAX_WORDS = 25
+ALL_RULES = ("S2", "S4", "S5", "S8", "ADR", "SKILL")
 MAX_PROSE_LINES = 3
 CODE_WITHIN_LINES = 40
 STALE_TERMS = (
@@ -39,9 +40,7 @@ STALE_TERMS = (
 FENCE_RE = re.compile(r"^(`{3,}|~{3,})")
 HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
 LIST_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
-LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 CODE_SPAN_RE = re.compile(r"(`+).+?\1")
-SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 GIT_REF_RE = re.compile(r"git\s+show\s+[0-9a-fA-F]{4,40}:\S+")
 DIRECTIVE_RE = re.compile(r"<!--\s*style-lint:\s*off\s+([^>]*?)\s*-->", re.IGNORECASE)
 
@@ -162,49 +161,6 @@ def rel_path(path: Path) -> str:
         return "/" + resolved.relative_to(ROOT).as_posix()
     except ValueError:
         return resolved.as_posix()
-
-
-def units(lines: list[Line]) -> list[tuple[int, str]]:
-    """Group lines into paragraphs and list items. Return (start line, text)."""
-    found: list[tuple[int, str]] = []
-    current: list[str] = []
-    start = 0
-    for line in lines:
-        if line.kind == "prose" and current and not current[0].startswith("\0"):
-            current.append(line.text.strip())
-            continue
-        if line.kind == "cont" and current:
-            current.append(line.text.strip())
-            continue
-        if current:
-            found.append((start, " ".join(current).lstrip("\0")))
-            current = []
-        if line.kind == "prose":
-            start, current = line.no, [line.text.strip()]
-        elif line.kind == "list":
-            start, current = line.no, ["\0" + LIST_RE.sub("", line.text, count=1).strip()]
-    if current:
-        found.append((start, " ".join(current).lstrip("\0")))
-    return found
-
-
-def word_count(sentence: str) -> int:
-    return len(sentence.split())
-
-
-def clean_for_words(text: str) -> str:
-    text = LINK_RE.sub(r"\1", text)
-    return CODE_SPAN_RE.sub("X", text)
-
-
-def check_s1(path: str, lines: list[Line]) -> list[str]:
-    out = []
-    for start, text in units(lines):
-        for sentence in SENTENCE_SPLIT_RE.split(clean_for_words(text)):
-            count = word_count(sentence)
-            if count > MAX_WORDS:
-                out.append(f"{path}:{start}: S1 sentence has {count} words (max {MAX_WORDS})")
-    return out
 
 
 def check_s2(path: str, lines: list[Line]) -> list[str]:
@@ -355,8 +311,6 @@ def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:
     rel = rel_path(path)
     lines = scan(raw_lines)
     out: list[str] = []
-    if "S1" in rules:
-        out += check_s1(label, lines)
     if "S2" in rules:
         out += check_s2(label, lines)
     if "S4" in rules:
@@ -371,7 +325,7 @@ def lint_file(path: Path, rules: set[str], allow: set[str]) -> list[str]:
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Lint Markdown against style rules S1, S2, S4, S5, S8, ADR, SKILL.")
+    parser = argparse.ArgumentParser(description="Lint Markdown against style rules S2, S4, S5, S8, ADR, SKILL.")
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--rules", default=",".join(ALL_RULES), help="comma list, default all")
     parser.add_argument("--allow", nargs="*", action="extend", default=[], help="stale terms to allow")

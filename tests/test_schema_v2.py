@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Schema 2.0 and later: the fields a host app needs for its own permanent ids, pending and drift checks."""
 
 from __future__ import annotations

@@ -1,4 +1,9 @@
-"""Lint ocr-reader commit messages and history: `type(scope): subject`, `- item` body, no trailers, no plan ids or PII.
+"""Lint the ocr-reader rules of commit messages that the kit lints do not hold.
+
+The kit `devkit_lints.commit_lint` checks the header, type, scope, subject words, blank line 2, trailers and PII.
+The kit `devkit_lints.ste_commit` checks the subject mood and full stop. This script adds: a lower-case subject,
+a body of `- item` lines with 40 words in all, no plan ids, and in a range the author and committer identity
+from `git config`. `make commit-lint` runs all three.
 
 Usage:
   uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py --file tmp/commit-msg.txt
@@ -17,16 +22,10 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-TYPES = ("feat", "fix", "docs", "refactor", "test", "chore", "build", "ci", "perf", "revert")
-SUBJECT_WORDS = 20
 BODY_WORDS = 40
-HEADER = re.compile(r"^(?P<type>[a-z]+)\((?P<scope>[a-z0-9-]+)\): (?P<subject>\S.*)$")
+HEADER = re.compile(r"^[a-z]+(?:\([^)]*\))?!?: (?P<subject>\S.*)$")
 TRAILER = re.compile(r"^[A-Za-z][A-Za-z0-9-]*: \S")
-NOT_TENSE = frozenset({"bring", "embed", "exceed", "feed", "need", "proceed", "seed", "shed", "speed", "string",
-                       "succeed", "address", "pass", "process", "focus", "bias"})  # fmt: skip
-"""Imperative verbs that end like a past tense, a gerund or a third person."""
 PLAN_ID = re.compile(r"\b(TODO-\d|(?:QA-)?(?:W\d|R\d+b?|RF|G|H|M|L)-\d+[a-z]?)\b")
-PII = re.compile(r"[\w.+-]+@(?!example\.com\b)[\w-]+\.[\w.]+|/Users/\w+|/home/\w+|\b\d{6}(?:\d{2})?[-+]\d{4}\b")
 
 
 @dataclass(frozen=True)
@@ -38,46 +37,21 @@ class Problem:
 
 
 def lint_message(text: str, commit: str = "message") -> list[Problem]:
-    """Every problem with one message, or none."""
+    """Every ocr-reader problem with one message, or none. A header the kit rejects is left to the kit."""
     lines = text.rstrip("\n").split("\n")
-    out = _header(lines[0], commit)
-    if len(lines) > 1 and lines[1].strip():
-        out.append(Problem(commit, "no_blank_line", "line 2 is not blank", "leave one blank line after the header"))
-    body = [line for line in lines[2:] if line.strip()]
-    for line in body:
-        if TRAILER.match(line):
-            out.append(Problem(commit, "trailer", f"trailer {line!r}", "drop it: commits carry no trailers"))
-        elif not line.startswith("- "):
-            out.append(Problem(commit, "body_not_items", f"body line {line!r}", "write each body line as '- item'"))
+    out: list[Problem] = []
+    match = HEADER.match(lines[0])
+    if match and match["subject"][0].isupper():
+        out.append(Problem(commit, "subject_case", "subject starts upper case", "start with a lower-case verb"))
+    body = [line for line in lines[2:] if line.strip() and not TRAILER.match(line)]
+    out += [Problem(commit, "body_not_items", f"body line {line!r}", "write each body line as '- item'")
+            for line in body if not line.startswith("- ")]  # fmt: skip
     if sum(len(line.split()) for line in body) > BODY_WORDS:
         out.append(Problem(commit, "body_too_long", f"body over {BODY_WORDS} words", "keep one short item per change"))
-    for rx, code, fix in ((PLAN_ID, "plan_id", "describe the change, not the plan row"),
-                          (PII, "pii", "remove the address, path or national id")):  # fmt: skip
-        if match := rx.search(text):
-            out.append(Problem(commit, code, f"{match.group(0)!r} in the message", fix))
-    return out
-
-
-def _header(header: str, commit: str) -> list[Problem]:
-    match = HEADER.match(header)
-    if not match:
-        fix = "write it as 'feat(readers): add the MT940 reader'"
-        return [Problem(commit, "bad_header", f"header {header!r}", fix)]
-    out: list[Problem] = []
-    if match["type"] not in TYPES:
-        out.append(Problem(commit, "bad_type", f"type {match['type']!r}", f"use one of {', '.join(TYPES)}"))
-    subject = match["subject"]
-    words = subject.split()
-    if len(words) > SUBJECT_WORDS:
-        out.append(Problem(commit, "subject_too_long", f"{len(words)} words", f"keep it to {SUBJECT_WORDS} words"))
-    if subject.endswith("."):
-        out.append(Problem(commit, "subject_period", "subject ends with a period", "drop the final period"))
-    first = words[0]
-    if first[0].isupper():
-        out.append(Problem(commit, "subject_case", f"subject starts with {first!r}", "start with a lower-case verb"))
-    elif first not in NOT_TENSE and re.search(r"(ed|ing|s)$", first):
-        fix = "start with a command: add, fix"
-        out.append(Problem(commit, "not_imperative", f"subject starts with {first!r}", fix))
+    if found := PLAN_ID.search(text):
+        out.append(
+            Problem(commit, "plan_id", f"{found.group(0)!r} in the message", "describe the change, not the plan row")
+        )
     return out
 
 
@@ -102,7 +76,7 @@ def lint_range(rev_range: str, root: Path) -> list[Problem]:
     expected = configured_identity(root)
     fmt = "%H%x1f%an <%ae>%x1f%cn <%ce>%x1f%B%x1e"
     raw = subprocess.run(  # noqa: S603  # fixed argv, no shell
-        ["git", "-C", str(root), "log", f"--format={fmt}", rev_range],  # noqa: S607
+        ["git", "-C", str(root), "log", "--no-merges", f"--format={fmt}", rev_range],  # noqa: S607
         capture_output=True,
         text=True,
         check=True,

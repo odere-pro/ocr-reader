@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """MT940 reader: zero-LLM parse of :60F: / :61: / :86: / :62F: blocks into a SourceTable."""
 
 from __future__ import annotations

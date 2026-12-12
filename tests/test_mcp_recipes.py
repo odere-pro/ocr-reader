@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """``ocr-reader://recipes``: a bounded summary per recipe, nothing learned from a document beyond cleaned labels."""
 
 from __future__ import annotations
