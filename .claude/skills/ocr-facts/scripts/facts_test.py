@@ -42,7 +42,7 @@ def test_full_run_exits_zero_with_no_section_error(full: subprocess.CompletedPro
 @pytest.mark.req("REQ-31")
 @pytest.mark.parametrize(
     "fact",
-    ["`/v1/statements/parse`", "`qwen3.5:latest`", "`parse_statement`", "SCHEMA_VERSION:** `3.0`"],
+    ["`/v1/statements/parse`", "`qwen3.5:latest`", "`parse_statement`", "SCHEMA_VERSION:** `3.1`"],
 )
 def test_known_facts_present(full: subprocess.CompletedProcess[str], fact: str) -> None:
     assert fact in full.stdout

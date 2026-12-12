@@ -25,7 +25,7 @@ uv run python -m devkit_lints.lint_tests | grep TL-05          # no output: no t
 | REQ-09 | The bank comes from evidence in the file. A statement points at one bank or at none. | docs/architecture.md | test |
 | REQ-10 | Each account in a file gets its own result. | ADR 0011 | test |
 | REQ-11 | Gates check the balance chain, the sums, the dates and the row count. A failed gate gives `needs_review` with its reasons. A wrong file never ends `ok`. | docs/architecture.md | test |
-| REQ-12 | A run emits a `StatementReport` (schema `3.0`), a formula-safe CSV and `ProcessMetadata`. A schema change needs a new version. | ADR 0005 | test |
+| REQ-12 | A run emits a `StatementReport` (schema `3.1`), a formula-safe CSV and `ProcessMetadata`. A schema change needs a new version. | ADR 0005 | test |
 | REQ-13 | A bad document gives `status="failed"` and a stable `error_code`. Only a configuration error raises. | AGENTS.md rule 3 | test |
 | REQ-14 | The raw file stays only for `failed` and `needs_review` runs, unless `keep_files` says otherwise. | README.md | test |
 | REQ-15 | The library, the CLI, the REST API and the MCP server use one service and give the same result. | ADR 0006 | test |
@@ -46,3 +46,4 @@ uv run python -m devkit_lints.lint_tests | grep TL-05          # no output: no t
 | REQ-30 | With the real model, clean files reach row accuracy 0.985 with no silent error. | docs/limits.md | test |
 | REQ-31 | The agent hooks and skill scripts do what their specs say, and fail open. | ADR 0009 | test |
 | REQ-32 | Settings are checked when they load. A bad setting raises `ConfigurationError` with its name. | AGENTS.md rule 3 | test |
+| REQ-33 | Each report row says who read it: `source` is `"ai"` when the vision model read its page, else `"code"`. | AI Act Art 50 | test |

@@ -2,7 +2,7 @@
 
 > Local-first bank statement parser: CSV, TXT, Excel/XLSX, ODS, SpreadsheetML/HTML-XLS, PDF, photos, MT940, OFX and CAMT.053 to one standard schema (CLI, API, MCP).
 
-ocr-reader turns one bank file into a `StatementReport` (schema 3.0), a formula-safe CSV and run metadata. It runs offline: structured files never call a model, and scans or photos use one local model on loopback. Python 3.12, ports and adapters (`domain` <- `application` <- `adapters`), one composition root in `src/wiring.py`.
+ocr-reader turns one bank file into a `StatementReport` (schema 3.1), a formula-safe CSV and run metadata. It runs offline: structured files never call a model, and scans or photos use one local model on loopback. Python 3.12, ports and adapters (`domain` <- `application` <- `adapters`), one composition root in `src/wiring.py`.
 
 Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent must follow before it edits code.
 

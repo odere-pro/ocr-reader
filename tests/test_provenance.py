@@ -28,6 +28,7 @@ def test_old_report_without_provenance_fields_still_loads():
     assert tx.source_page is None
     assert tx.source_row is None
     assert tx.extraction_method is None
+    assert tx.source is None
 
 
 @pytest.mark.req("REQ-12")
@@ -36,6 +37,7 @@ def test_rows_carry_page_row_and_method_for_sheet():
     tx = r.report.transactions
     assert tx
     assert all(t.extraction_method == "sheet" and t.source_page == 1 for t in tx)
+    assert {t.source for t in tx} == {"code"}
     rows = [t.source_row for t in tx]
     assert all(r is not None for r in rows)
     assert rows == sorted(r for r in rows if r is not None)
@@ -47,6 +49,15 @@ def test_rows_carry_method_ocr():
     r = service(FakeOCR([GOOD_MD]))[0].parse(req("p.png", _png()))
     assert r.report.transactions
     assert {t.extraction_method for t in r.report.transactions} == {"ocr"}
+
+
+@pytest.mark.req("REQ-33")
+def test_rows_a_model_read_are_labelled_ai():
+    """A row read by the vision model carries ``source="ai"`` in the report (AI Act Art 50)."""
+    r = service(FakeOCR([GOOD_MD]))[0].parse(req("p.png", _png()))
+    assert r.report.transactions
+    assert {t.source for t in r.report.transactions} == {"ai"}
+    assert r.report.schema_version == "3.1"
 
 
 @pytest.mark.req("REQ-24")
@@ -104,6 +115,7 @@ def test_reread_page_rows_are_stamped_with_the_model_method():
     assert r.metadata.extraction[0].model == "vis"
     assert r.metadata.extraction[0].attempts == 2
     assert {t.extraction_method for t in r.report.transactions} == {"ocr+text_layer"}
+    assert {t.source for t in r.report.transactions} == {"ai"}
 
 
 @pytest.mark.req("REQ-11")

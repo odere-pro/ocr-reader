@@ -22,7 +22,7 @@ from application.model_calls import OnCall, Role, timed
 from application.ports import LanguageModel
 from application.settings import KeepFiles
 from application.untrusted import mask_numbers
-from domain.report import PageExtraction, StatementReport
+from domain.report import VLM_METHODS, PageExtraction, StatementReport
 
 _LONG_DIGITS = re.compile(r"\d{9,}")
 MAX_AGENT_CALLS = 50
@@ -30,11 +30,16 @@ MAX_AGENT_CALLS = 50
 
 
 def stamp_methods(report: StatementReport, extraction: Sequence[PageExtraction]) -> StatementReport:
-    """Fill ``extraction_method`` on each row from its page's extraction record (rows keep an explicit value)."""
+    """Fill ``extraction_method`` and ``source`` on each row from its page's extraction record.
+
+    A row keeps an explicit method. ``source`` is ``"ai"`` when the vision model read the page, else ``"code"``.
+    """
     methods: dict[int, Literal["text", "ocr", "ocr+text_layer", "sheet"]] = {p.page: p.method for p in extraction}
     for t in report.transactions:
         if t.extraction_method is None and t.source_page in methods:
             t.extraction_method = methods[t.source_page]
+        if t.extraction_method is not None:
+            t.source = "ai" if t.extraction_method in VLM_METHODS else "code"
     return report
 
 

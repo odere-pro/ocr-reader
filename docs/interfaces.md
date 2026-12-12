@@ -1,6 +1,6 @@
 # Interfaces: library, REST API, MCP server
 
-All interfaces call the same service and return the same `3.0` contract ([ADR 0006](adr/0006-one-service-three-interfaces.md)).
+All interfaces call the same service and return the same `3.1` contract ([ADR 0006](adr/0006-one-service-three-interfaces.md)).
 
 ## Quickstart
 
@@ -111,7 +111,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 - **Amounts:** exact, at least two decimals.
 - **Currency:** three capital letters or null.
 - **Worker:** a host process can parse over stdio. See [container.md](container.md).
-- **JSON Schemas:** `report_json_schema()` and `metadata_json_schema()`. Version `SCHEMA_VERSION` is `3.0`.
+- **JSON Schemas:** `report_json_schema()` and `metadata_json_schema()`. Version `SCHEMA_VERSION` is `3.1`.
 
 ## See also
 

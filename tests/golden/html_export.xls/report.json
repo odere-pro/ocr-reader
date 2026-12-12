@@ -39,7 +39,7 @@
  "pending_rows": 0,
  "period_end": "2026-04-10",
  "period_start": "2026-03-03",
- "schema_version": "3.0",
+ "schema_version": "3.1",
  "source_columns": [
   "Bokföringsdatum",
   "Text",
@@ -67,6 +67,7 @@
     "47849,72"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 2,
    "transaction_id": "d35a0ba2dcd77fec",
@@ -92,6 +93,7 @@
     "46807,18"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 3,
    "transaction_id": "7580bd4f03a138a4",
@@ -117,6 +119,7 @@
     "46235,07"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 4,
    "transaction_id": "abeb192eae15979b",
@@ -142,6 +145,7 @@
     "45126,53"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 5,
    "transaction_id": "cf7495935c7d101a",
@@ -167,6 +171,7 @@
     "44904,40"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 6,
    "transaction_id": "b7fadc5f39e895b2",
@@ -192,6 +197,7 @@
     "43450,75"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 7,
    "transaction_id": "f177f26ac37ac80d",
@@ -217,6 +223,7 @@
     "41998,79"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 8,
    "transaction_id": "3c27b7005ed1f045",
@@ -242,6 +249,7 @@
     "66891,91"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 9,
    "transaction_id": "5a797f3d1ed646a0",
@@ -267,6 +275,7 @@
     "66235,56"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 10,
    "transaction_id": "7ddfda076c923963",
@@ -292,6 +301,7 @@
     "66004,93"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 11,
    "transaction_id": "96a8f78a48f51afb",
@@ -317,6 +327,7 @@
     "65341,01"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 12,
    "transaction_id": "88a14b86f82d8643",
@@ -342,6 +353,7 @@
     "64189,06"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 13,
    "transaction_id": "43511b90d737109b",
@@ -367,6 +379,7 @@
     "62585,67"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 14,
    "transaction_id": "97422d9e30219402",
@@ -392,6 +405,7 @@
     "61173,15"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 15,
    "transaction_id": "66ddac35558bf05b",
@@ -417,6 +431,7 @@
     "59490,35"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 16,
    "transaction_id": "cca0747f605063f1",
@@ -442,6 +457,7 @@
     "57134,37"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 17,
    "transaction_id": "c2e7c95378ebbc6f",
@@ -467,6 +483,7 @@
     "55108,47"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 18,
    "transaction_id": "7d101b7c4719d86c",
@@ -492,6 +509,7 @@
     "52934,80"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 19,
    "transaction_id": "136d9a52e41e8eb1",
@@ -517,6 +535,7 @@
     "52236,90"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 20,
    "transaction_id": "6aef1af1546f548b",
@@ -542,6 +561,7 @@
     "50212,56"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 21,
    "transaction_id": "e0d6d92164c8ee63",
@@ -567,6 +587,7 @@
     "49196,52"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 22,
    "transaction_id": "59470a827d296dd9",
@@ -592,6 +613,7 @@
     "47400,63"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 23,
    "transaction_id": "b1ceeccbef6df1b4",
@@ -617,6 +639,7 @@
     "74179,73"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 24,
    "transaction_id": "4528757023745d5c",
@@ -642,6 +665,7 @@
     "73955,84"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 25,
    "transaction_id": "7aeeecf82e4465d7",
@@ -667,6 +691,7 @@
     "71468,08"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 26,
    "transaction_id": "db81a04630568271",
@@ -692,6 +717,7 @@
     "70071,53"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 27,
    "transaction_id": "d26611f9abe97343",
@@ -717,6 +743,7 @@
     "68329,24"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 28,
    "transaction_id": "f1ce5940d79c362b",
@@ -742,6 +769,7 @@
     "68089,97"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 29,
    "transaction_id": "8da74f8aca18d233",
@@ -767,6 +795,7 @@
     "66577,65"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 30,
    "transaction_id": "0e7888a44a4d3c78",
@@ -792,6 +821,7 @@
     "65201,78"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 31,
    "transaction_id": "cb1242fdbcda1274",
@@ -817,6 +847,7 @@
     "64520,90"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 32,
    "transaction_id": "4eecd396f37d5c52",
@@ -842,6 +873,7 @@
     "62430,56"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 33,
    "transaction_id": "7d4461fd849c6ded",
@@ -867,6 +899,7 @@
     "61276,49"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 34,
    "transaction_id": "2515b882b8f01b57",
@@ -892,6 +925,7 @@
     "61123,42"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 35,
    "transaction_id": "1f9897a8202ba690",
@@ -917,6 +951,7 @@
     "60122,87"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 36,
    "transaction_id": "b06aba63bfa977ff",
@@ -942,6 +977,7 @@
     "59227,75"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 37,
    "transaction_id": "655610c31598728e",
@@ -967,6 +1003,7 @@
     "58706,33"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 38,
    "transaction_id": "31329091b8310157",
@@ -992,6 +1029,7 @@
     "85032,73"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 39,
    "transaction_id": "682cfaea476cc2e1",
@@ -1017,6 +1055,7 @@
     "83709,25"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 40,
    "transaction_id": "412694a60845ac2a",
@@ -1042,6 +1081,7 @@
     "82625,10"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 41,
    "transaction_id": "8092ccf8b410d9e5",
@@ -1067,6 +1107,7 @@
     "80465,40"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 42,
    "transaction_id": "10f5289a6c509451",
@@ -1092,6 +1133,7 @@
     "78779,39"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 43,
    "transaction_id": "95ab0f5733e59fbb",
@@ -1117,6 +1159,7 @@
     "76730,33"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 44,
    "transaction_id": "beac475406696ced",
@@ -1142,6 +1185,7 @@
     "76253,07"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 45,
    "transaction_id": "c2bbfe405d9fd6c3",
@@ -1167,6 +1211,7 @@
     "74770,66"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 46,
    "transaction_id": "da92a613e9ecdd29",
@@ -1192,6 +1237,7 @@
     "72980,59"
    ],
    "reference": null,
+   "source": "code",
    "source_page": 1,
    "source_row": 47,
    "transaction_id": "4d0c631c51c265ea",

@@ -1,7 +1,7 @@
 # AGENTS.md: ocr-reader
 
 ## Goal
-`ocr-reader` turns a bank file (CSV, TXT, Excel, ODS, HTML-XLS, CAMT.053, OFX, MT940, PDF, photo) into one `StatementReport` (schema `3.0`). It also makes a formula-safe CSV and `ProcessMetadata`. It runs offline on a MacBook Pro M1 (32 GB RAM).
+`ocr-reader` turns a bank file (CSV, TXT, Excel, ODS, HTML-XLS, CAMT.053, OFX, MT940, PDF, photo) into one `StatementReport` (schema `3.1`). It also makes a formula-safe CSV and `ProcessMetadata`. It runs offline on a MacBook Pro M1 (32 GB RAM).
 
 ## Core Architecture
 - **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`.

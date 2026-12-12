@@ -46,8 +46,8 @@ def _is_merged(result) -> bool:
 
 
 @pytest.mark.req("REQ-12")
-def test_schema_version_is_three() -> None:
-    assert SCHEMA_VERSION == "3.0"
+def test_schema_version_is_three_one() -> None:
+    assert SCHEMA_VERSION == "3.1"
 
 
 @pytest.mark.req("REQ-10")

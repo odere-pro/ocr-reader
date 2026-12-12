@@ -22,7 +22,7 @@ from domain.run_info import ReportModel as _Model
 from domain.run_info import Timings as Timings
 from domain.run_info import execution_summary as execution_summary
 
-SCHEMA_VERSION = "3.0"
+SCHEMA_VERSION = "3.1"
 
 CSV_COLUMNS = (
     "transaction_id",
@@ -70,6 +70,10 @@ class Transaction(_Model):
     source_row: int | None = Field(default=None, description="1-based row within the source table.")
     extraction_method: Literal["text", "ocr", "ocr+text_layer", "sheet"] | None = Field(
         default=None, description="How the source page was read; None in reports written before this field existed."
+    )
+    source: Literal["ai", "code"] | None = Field(
+        default=None,
+        description='Who read the row: "ai" = the vision model, "code" = a parser. None in reports before 3.1.',
     )
     balance_verified: bool | None = Field(
         default=None,

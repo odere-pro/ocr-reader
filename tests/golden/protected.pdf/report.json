@@ -23,7 +23,7 @@
  "pending_rows": 0,
  "period_end": null,
  "period_start": null,
- "schema_version": "3.0",
+ "schema_version": "3.1",
  "source_columns": [],
  "transactions": []
 }

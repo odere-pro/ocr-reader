@@ -30,7 +30,8 @@ Turn any bank statement file into one verified standard report and CSV, fully of
 
 - **Inputs:** CSV, TXT (delimited or fixed-width), Excel (`.xlsx`, `.xlsm`, `.xlsb`, `.xls`), `.ods`, SpreadsheetML 2003, HTML tables saved as `.xls`, CAMT.053 XML, OFX/QFX, MT940.
 - **Page inputs:** digital PDFs, scanned PDFs, and photos (`PNG`, `JPG`, `TIFF` (multi-page too), `WebP`, `GIF`, `BMP`, `HEIC`).
-- **Outputs:** `StatementReport` JSON (schema `3.0`), standard CSV, and `metadata.json` with timings, gates, and model calls.
+- **Outputs:** `StatementReport` JSON (schema `3.1`), standard CSV, and `metadata.json` with timings, gates, and model calls.
+- **AI label:** each report row has `source`. The value is `ai` when the vision model read the row, else `code`.
 - **Kept files:** the raw file stays only for `failed` and `needs_review` runs. The setting `keep_files` changes that.
 - **Interfaces:** Python library, CLI, REST API (FastAPI), MCP server, and a stdio worker for host apps. A local dashboard shows every run.
 - **Privacy:** local model servers only. No document leaves your machine.
@@ -103,7 +104,7 @@ docker compose up -d --wait   # API :8000, MCP :8090, dashboard :8770
 
 ## Output Schema
 
-Schema version `3.0`. Standard CSV columns:
+Schema version `3.1`. Standard CSV columns:
 
 ```text
 transaction_id, booking_date, value_date, description, amount, currency, balance,
