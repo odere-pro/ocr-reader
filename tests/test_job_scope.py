@@ -339,7 +339,7 @@ def test_a_parse_queued_behind_another_job_stops_on_cancel(busy_gate):
     svc, _, _ = service(local.LocalVisionOCR(provider))
     worker = threading.Thread(target=lambda: out.append(svc.parse(req("scan.pdf", scan_pdf()), cancel=token)))
     worker.start()
-    time.sleep(0.2)
+    time.sleep(0.2)  # lint-tests: ok lets the second job queue behind the busy gate
     token.cancel()
     worker.join(WAIT_S)
     assert out[0].metadata.error_code == "cancelled"

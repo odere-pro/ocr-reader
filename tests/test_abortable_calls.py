@@ -69,7 +69,7 @@ class Server:
                     return self.hung_up.set()
             for chunk in self.chunks:
                 conn.sendall(chunk)
-                time.sleep(0.3)
+                time.sleep(0.3)  # lint-tests: ok the fake server drips chunks to test a slow body
 
 
 @pytest.fixture

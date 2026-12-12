@@ -400,11 +400,11 @@ def click(path: str) -> int:
     return http("dash", path, data=f"csrf={token[1]}".encode(), headers=headers)[0]
 
 
-def wait_for(text: str) -> None:
+def wait_for(text: str) -> bool:
     for _ in range(80):
         if text in http("dash", "/inspector")[1].decode():
-            return
-        time.sleep(0.5)
+            return True
+        time.sleep(0.5)  # lint-tests: ok polls a real container
     raise AssertionError(f"never: {text}; {compose('logs', 'inspector')}")
 
 
@@ -427,7 +427,7 @@ def turn_on() -> str:
         if token := re.search(r'TOKEN__ = "(\w{32,})"', inspector()[1]):
             wait_for("It is on.")
             return token[1]
-        time.sleep(0.5)
+        time.sleep(0.5)  # lint-tests: ok polls a real container
     raise AssertionError(f"never on; {compose('logs', 'inspector')}")
 
 
@@ -459,7 +459,7 @@ def test_turning_off_ends_what_the_inspector_started(stack: None):
     escape = f"require('child_process').spawn(process.execPath, ['-e', {json.dumps(listen)}], {{detached: true, stdio: 'ignore'}}).unref()"
     compose("exec", "-T", "inspector", NODE, "-e", escape)
     up = "require('net').connect(6299, '127.0.0.1').on('connect', () => {console.log('up'); process.exit()}).on('error', () => {})"
-    time.sleep(1)
+    time.sleep(1)  # lint-tests: ok polls a real container
     assert compose("exec", "-T", "inspector", NODE, "-e", up).strip() == "up"
     click("/inspector/off")
     wait_for("It is off.")
@@ -482,7 +482,7 @@ def test_a_planted_pipe_does_not_hang_the_switch(stack: None):
         "f.rmSync('/control/inspector.json');n.createServer().listen('/control/inspector.json',()=>process.exit())"
     )
     compose("exec", "-T", "inspector", NODE, "-e", plant)
-    wait_for("It is o")  # it answers: off until the next start, or on again after it
+    assert wait_for("It is o")  # it answers: off until the next start, or on again after it
     turn_on()
 
 
@@ -523,7 +523,7 @@ def test_parse_dashboard_logs_and_worker_runs_work_together(stack: None):
 def test_no_document_content_is_kept_or_logged(stack: None):
     upload(CSV, f"{CANARY}.csv")
     upload(b"%PDF-1.7 " + CANARY.encode(), "b.pdf")
-    time.sleep(1)
+    time.sleep(1)  # lint-tests: ok polls a real container
     code = "import pathlib, sys; sys.stdout.write(''.join(p.read_bytes().decode('latin-1') for p in pathlib.Path('/data').iterdir()))"
     stored = compose("exec", "-T", "dash", PYTHON, "-c", code)
 
@@ -540,7 +540,7 @@ def test_the_run_log_survives_a_restart_and_job_files_do_not(stack: None):
     for _ in range(60):
         if http_ready():
             break
-        time.sleep(1)
+        time.sleep(1)  # lint-tests: ok polls a real container
 
     assert http("api", f"/v1/runs/{reply['run_id']}")[0] == 200
     assert http("api", f"/v1/jobs/{reply['job_id']}/transactions")[0] == 404

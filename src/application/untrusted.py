@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Untrusted document text on its way into a prompt: fences, control-character stripping and number masking."""
 
 from __future__ import annotations

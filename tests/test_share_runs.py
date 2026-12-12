@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """``share-runs`` and ``parse --share-run``: host runs on the container dashboard, without any document content."""
 
 from __future__ import annotations

@@ -255,13 +255,14 @@ def test_pages_over_http(store):
     port = server.server_address[1]
     try:
         for path in ("/logs?level=info&text=%25%27&before=abc", "/runs?page=-1&since=x", "/progress", "/progress.json"):
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}") as resp:
+            url = f"http://127.0.0.1:{port}{path}"
+            with urllib.request.urlopen(url) as resp:  # lint-tests: ok loopback test server
                 assert resp.status == 200
                 assert "script-src" not in resp.headers["Content-Security-Policy"]
                 assert "default-src 'none'" in resp.headers["Content-Security-Policy"]
         store._conn.execute("DROP TABLE events")
         with pytest.raises(urllib.error.HTTPError) as err:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/logs")
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/logs")  # lint-tests: ok loopback test server
         assert err.value.code == 503
     finally:
         server.shutdown()

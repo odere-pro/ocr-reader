@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """ParseStatement use case with fake ports: every path, no model server needed."""
 
 from __future__ import annotations

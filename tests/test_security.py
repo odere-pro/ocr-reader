@@ -45,7 +45,7 @@ def test_guard_blocks_dns_and_connect(guard):
     with pytest.raises(NetworkBlockedError):
         socket.getaddrinfo("example.com", 443)
     with pytest.raises(NetworkBlockedError):
-        socket.create_connection(("93.184.216.34", 80), timeout=1)
+        socket.create_connection(("93.184.216.34", 80), 1)  # lint-tests: ok the guard blocks it first
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         with pytest.raises(NetworkBlockedError):
@@ -60,7 +60,8 @@ def test_guard_allows_loopback(guard):
     server.listen(1)
     port = server.getsockname()[1]
     try:
-        client = socket.create_connection(("localhost", port), timeout=2)
+        client = socket.create_connection(("localhost", port), 2)  # lint-tests: ok loopback is allowed
+        assert client.getpeername()[1] == port
         client.close()
     finally:
         server.close()

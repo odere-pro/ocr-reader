@@ -32,12 +32,13 @@ def client(svc: api.Probe):
         yield c
 
 
-def refused(r: Any, field: str) -> None:
+def refused(r: Any, field: str) -> bool:
     assert r.status_code == 400
     error = r.json()["error"]
     assert error["code"] == "invalid_request"
     assert field in error["message"]
     assert set(error) == {"code", "message", "hint", "retryable"}
+    return True
 
 
 @pytest.mark.parametrize("currency", BAD_CURRENCIES)
@@ -63,14 +64,14 @@ def test_api_parse_keeps_good_values(client: api.LocalClient, svc: api.Probe):
 @pytest.mark.parametrize("currency", BAD_CURRENCIES)
 def test_api_validate_refuses_a_bad_currency_in_json_and_query(client: api.LocalClient, currency: str):
     text = api.csv_file()[1].decode()
-    refused(
+    assert refused(
         client.post("/v1/statements/validate", json={"csv": text, "default_currency": currency}), "default_currency"
     )
     raw = client.post(
         "/v1/statements/validate",
         params={"default_currency": currency}, content=text.encode(), headers={"Content-Type": "text/csv"},
     )  # fmt: skip
-    refused(raw, "default_currency")
+    assert refused(raw, "default_currency")
 
 
 def test_mcp_validate_refuses_a_bad_currency(tmp_path: Path):

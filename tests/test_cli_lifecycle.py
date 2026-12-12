@@ -50,7 +50,7 @@ def slow_writes(monkeypatch: pytest.MonkeyPatch) -> None:
     real = SqliteRunStore.record_run
 
     def record_run(self: SqliteRunStore, meta: dict[str, Any]) -> None:
-        time.sleep(0.3)
+        time.sleep(0.3)  # lint-tests: ok a slow disk is the condition under test
         real(self, meta)
 
     monkeypatch.setattr(SqliteRunStore, "record_run", record_run)

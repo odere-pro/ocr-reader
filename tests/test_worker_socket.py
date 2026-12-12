@@ -9,7 +9,6 @@ import struct
 import subprocess
 import sys
 import tempfile
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -17,6 +16,7 @@ from typing import Any
 import pytest
 
 from adapters.worker.serve import EXIT_CONFIGURATION
+from tests.waiting import wait_until
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV = b"Date;Description;Amount;Balance\n2026-01-02;ONE;-1,00;9,00\n2026-01-03;TWO;-1,00;8,00\n"
@@ -40,18 +40,27 @@ def start(*args: str) -> subprocess.Popen[bytes]:
     )
 
 
+def _try_connect(path: Path) -> socket.socket | None:
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.connect(str(path))
+    except OSError:
+        client.close()
+        return None
+    return client
+
+
 def connect(path: Path) -> socket.socket:
-    end = time.monotonic() + WAIT_S
-    while True:
-        client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        try:
-            client.connect(str(path))
-            return client
-        except OSError:
-            client.close()
-            if time.monotonic() > end:
-                raise
-            time.sleep(0.05)
+    found: list[socket.socket] = []
+
+    def connected() -> bool:
+        client = _try_connect(path)
+        if client is not None:
+            found.append(client)
+        return client is not None
+
+    assert wait_until(connected, WAIT_S), path
+    return found[0]
 
 
 def ask(client: socket.socket, data: bytes = b"", **header: Any) -> dict[str, Any]:
@@ -80,9 +89,7 @@ def test_only_the_owner_and_the_group_may_connect_and_an_old_socket_is_replaced(
         old.bind(str(path))
     worker = start("--listen", str(path))
     first = path.stat().st_ino
-    end = time.monotonic() + WAIT_S
-    while (not path.exists() or path.stat().st_ino == first) and time.monotonic() < end:
-        time.sleep(0.05)
+    assert wait_until(lambda: path.exists() and path.stat().st_ino != first, WAIT_S)
 
     mode = path.stat().st_mode & 0o777
     connect(path).close()

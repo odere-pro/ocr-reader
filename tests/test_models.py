@@ -160,7 +160,7 @@ def test_gate_serialises_model_calls():
             with lock:
                 active += 1
                 peak = max(peak, active)
-            time.sleep(0.05)
+            time.sleep(0.05)  # lint-tests: ok overlapping calls are the condition under test
             with lock:
                 active -= 1
             return http.VisionResult(text="x")

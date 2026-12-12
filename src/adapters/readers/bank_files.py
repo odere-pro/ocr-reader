@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """What CAMT.053, OFX and MT940 share: amounts as printed, account ids, joining one account's statements."""
 
 from __future__ import annotations

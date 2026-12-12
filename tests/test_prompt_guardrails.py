@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Bank-statement prompts, untrusted-data fences, garbage text layers, targeted break
 repair, PII masking before the text model, and [UNCLEAR] cells."""
 

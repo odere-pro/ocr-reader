@@ -543,7 +543,7 @@ def test_disconnect_cancels_a_running_job(svc: Probe):
                 sent = True
                 return {"type": "http.request", "body": body, "more_body": False}
             if not started.is_set():  # is_disconnected() polls with a zero timeout: never block here
-                await asyncio.sleep(10)
+                await asyncio.sleep(10)  # lint-tests: ok a client that stays connected until the test ends
             return {"type": "http.disconnect"}
 
         async def send(message: MutableMapping[str, Any]) -> None:

@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Readers + domain on every non-OCR format: exact match with ground truth, no model involved (golden tests)."""
 
 from __future__ import annotations

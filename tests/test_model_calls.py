@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """One ``model.call`` record per call of the model: who was asked, how many tokens, how long, how it ended."""
 
 from __future__ import annotations
@@ -206,7 +207,8 @@ def test_an_event_that_is_no_json_does_not_break_the_view(tmp_path: Path):
     store._conn.commit()
     store.close()
     with open_read_only(tmp_path / "x.db") as c:
-        c.execute("SELECT * FROM v_model_calls").fetchall()
+        rows = c.execute("SELECT * FROM v_model_calls").fetchall()
+    assert len(rows) == 1
 
 
 def test_the_dashboard_shows_tokens_time_and_the_calls_of_a_run(tmp_path: Path):

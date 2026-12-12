@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """The one source of every transaction in ``samples/``: invented words and a fixed seed, nothing read from anywhere.
 
     uv run python samples/generator.py          # write the text samples again

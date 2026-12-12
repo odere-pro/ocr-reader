@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Bank files: the bank and the account come from the statements' own facts, never from a counterparty's."""
 
 from __future__ import annotations

@@ -96,9 +96,9 @@ def test_stored_text_that_is_no_json_breaks_nothing(tmp_path: Path):
     store._conn.execute(
         "INSERT INTO runs (run_id, job_id, created, status, metadata_json) VALUES ('r', 'j', '2999', 'failed', '{NaN')"
     )
-    for insight in INSIGHTS:
-        run_insight(store._conn, insight)
+    answers = [run_insight(store._conn, insight) for insight in INSIGHTS]
     store.close()
+    assert all(columns for columns, _ in answers)
 
 
 @pytest.mark.parametrize("days", [0, -1, MAX_DAYS + 1])

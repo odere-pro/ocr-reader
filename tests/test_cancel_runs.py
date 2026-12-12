@@ -28,6 +28,7 @@ from application import job_scope
 from application.cancel_runs import CancelRuns
 from application.ports import OCRResult, PageImage, ParseRequest, ParseResult
 from domain.errors import ConfigurationError, StorageFailed
+from tests.waiting import wait_until
 from wiring import ReaderConfig, build_service, build_worker_service
 
 from .test_api import LocalClient
@@ -47,7 +48,7 @@ class SlowOCR:
         end = time.monotonic() + WAIT_S
         while time.monotonic() < end:
             job_scope.check()
-            time.sleep(0.02)
+            time.sleep(0.02)  # lint-tests: ok the fake model stays busy until the job is cancelled
         return OCRResult(markdown=GOOD_MD, model=model, seconds=0.0)
 
 
@@ -84,10 +85,7 @@ def jobs(db: Path):
 
 
 def wait_for(check: Callable[[], object]) -> None:
-    end = time.monotonic() + WAIT_S
-    while not check():
-        assert time.monotonic() < end, "never happened"
-        time.sleep(0.02)
+    assert wait_until(check, WAIT_S), "never happened"
 
 
 class Running:

@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Bank files with several statements: accounts are never mixed, one account's continuous statements join up."""
 
 from __future__ import annotations

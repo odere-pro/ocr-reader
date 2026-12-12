@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Per-row provenance in the report, and masked model I/O saved on failed runs for offline replay."""
 
 from __future__ import annotations

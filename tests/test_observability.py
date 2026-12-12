@@ -105,10 +105,11 @@ def test_dashboard_server_loopback_only(seeded):
     thread.start()
     try:
         port = server.server_address[1]
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as resp:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as resp:  # lint-tests: ok loopback test server
             assert resp.status == 200
             assert "default-src 'none'" in resp.headers["Content-Security-Policy"]
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics.json") as resp:
+        url = f"http://127.0.0.1:{port}/metrics.json"
+        with urllib.request.urlopen(url) as resp:  # lint-tests: ok loopback test server
             assert json.loads(resp.read())["jobs"] == 3
     finally:
         server.shutdown()
@@ -385,7 +386,7 @@ def test_async_store_drops_and_counts_on_overflow(tmp_path):
     other = _lock_db(db)
     for i in range(10):
         store.emit("e", run_id=f"r{i}")
-    time.sleep(0.05)
+    time.sleep(0.05)  # lint-tests: ok lets the writer meet the locked database
     other.execute("ROLLBACK")
     other.close()
     store.close()
@@ -419,7 +420,7 @@ def test_get_run_sees_the_run_immediately_after_parse(tmp_path, monkeypatch):
     real = SqliteRunStore.record_run
 
     def slow(self, meta):  # a busy disk: the writer lags behind parse
-        time.sleep(0.005)
+        time.sleep(0.005)  # lint-tests: ok a slow disk is the condition under test
         real(self, meta)
 
     monkeypatch.setattr(SqliteRunStore, "record_run", slow)

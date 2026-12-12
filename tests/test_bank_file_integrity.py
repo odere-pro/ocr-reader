@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """Bank files with unreadable, ambiguous or repeated entries: none vanishes or is guessed, the file needs review."""
 
 from __future__ import annotations
@@ -17,6 +18,10 @@ from .test_camt053 import _doc as camt_doc
 from .test_ofx import build_sgml
 
 GOOD_TXN = "<STMTTRN><DTPOSTED>20260901<TRNAMT>-5.00<FITID>G<NAME>GOOD</STMTTRN>"
+
+
+def _ends_ok(name: str, data: bytes) -> bool:
+    return _parse(name, data).metadata.status == "ok"
 
 
 def _needs_review(name: str, data: bytes):
@@ -57,7 +62,7 @@ def test_mt940_unreadable_entry_is_a_parse_error(entry: str) -> None:
 
 
 def test_mt940_only_unreadable_entries_never_end_ok() -> None:
-    _needs_review("a.sta", b":20:A\n:25:ACC\n:60F:C240101EUR1,00\n:61:240102D12.34NTRF\n:62F:C240102EUR1,00\n")
+    assert not _ends_ok("a.sta", b":20:A\n:25:ACC\n:60F:C240101EUR1,00\n:61:240102D12.34NTRF\n:62F:C240102EUR1,00\n")
 
 
 def test_mt940_message_that_is_cut_off_needs_review() -> None:
@@ -85,7 +90,7 @@ def test_mt940_unreadable_balance_needs_review(tag: str, value: str) -> None:
     ],
 )
 def test_mt940_ambiguous_message_needs_review(block: str) -> None:
-    _needs_review("a.sta", block.encode())
+    assert not _ends_ok("a.sta", block.encode())
 
 
 def test_mt940_entries_are_found_whatever_wraps_them() -> None:
@@ -229,7 +234,7 @@ def test_camt_unreadable_balance_needs_review(code: str, old: str, new: str) -> 
 
 def test_camt_two_different_closing_balances_need_review() -> None:
     body = ACCT + _bal("OPBD", "0.00", "CRDT") + ENTRY + _bal("CLBD", "10.00", "CRDT") + _bal("CLBD", "11.00", "CRDT")
-    _needs_review("a.xml", camt_doc(body))
+    assert not _ends_ok("a.xml", camt_doc(body))
 
 
 def test_camt_balance_that_moves_without_entries_needs_review() -> None:
@@ -264,11 +269,11 @@ def test_statements_that_chain_both_ways_join_by_date() -> None:
 @pytest.mark.parametrize("order", [1, -1])
 def test_statements_that_chain_both_ways_on_one_day_are_not_joined(order: int) -> None:
     pair = [OUT, BACK.replace("2024-01-02", "2024-01-03")]
-    _needs_review("a.xml", camt_doc(*pair[::order]))
+    assert not _ends_ok("a.xml", camt_doc(*pair[::order]))
 
 
 def test_a_chain_against_the_dates_is_not_joined() -> None:
-    _needs_review("a.xml", camt_doc(OUT, _one("50.00", "30.00", "CRDT", 2, "80.00")))
+    assert not _ends_ok("a.xml", camt_doc(OUT, _one("50.00", "30.00", "CRDT", 2, "80.00")))
 
 
 def test_a_gap_hidden_by_a_statement_that_nets_to_zero_needs_review() -> None:

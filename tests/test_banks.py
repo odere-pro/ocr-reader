@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 from datetime import date
 
 import pytest

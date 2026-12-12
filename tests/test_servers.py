@@ -9,7 +9,6 @@ import socket
 import stat
 import subprocess
 import sys
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +21,7 @@ from adapters.cli.port_owner import DOCKER, OCR_READER, OTHER, Owner
 from adapters.cli.servers import Server, start_one, stop_one
 from adapters.container.health import PORTS as CONTAINER_PORTS
 from adapters.dashboard import serve as serve_dashboard
+from tests.waiting import wait_until
 
 BUDGET_BUDDY_PORTS = {8765, 8766}
 
@@ -180,9 +180,7 @@ def dash_server(port: int) -> Server:
 
 
 def wait_closed(port: int) -> None:
-    deadline = time.monotonic() + 5
-    while servers._port_open(port) and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_until(lambda: not servers._port_open(port), 5)
 
 
 def test_restart_starts_a_server_that_ended_by_itself_and_keeps_its_log(
@@ -255,9 +253,7 @@ def test_a_server_that_does_not_stop_is_not_killed(
     srv = http_server("api", STUBBORN)
     proc = subprocess.Popen([sys.executable, "-c", srv.code])  # noqa: S603  # fixed test program
     try:
-        deadline = time.monotonic() + 10
-        while not servers._port_open(srv.port) and time.monotonic() < deadline:
-            time.sleep(0.05)
+        assert wait_until(lambda: servers._port_open(srv.port), 10)
         monkeypatch.setattr(port_owner, "_is_server", lambda command, name: True)
         monkeypatch.setattr(servers, "STOP_GRACE", 0.3)
         assert not start_one(srv, tmp_path, take_over=True)

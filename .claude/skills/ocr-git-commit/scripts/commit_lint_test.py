@@ -1,3 +1,4 @@
+# pii-scan: synthetic
 """commit_lint.py: header, body, trailer, plan id and PII rules; range mode checks identity."""
 
 from __future__ import annotations

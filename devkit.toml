@@ -19,3 +19,7 @@ ai_inventory = "docs/compliance/ai-inventory.md"
 
 [imports]
 http_client_exempt_paths = ["src/wiring.py", "src/adapters/container/run.py", "src/adapters/models/check.py"]
+
+[privacy]
+# Synthetic data folders (owner-confirmed 2026-12-12): test fixtures, the test corpus, sample files, vendored Swagger UI.
+allowed_dirs = [["tests", "fixtures"], ["tests", "corpus"], ["samples", "formats"], ["api", "swagger"]]

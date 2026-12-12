@@ -1,4 +1,5 @@
 ---
+# pii-scan: synthetic
 name: ocr-git-commit
 description: 'Write and lint ocr-reader commit messages (type(scope) subject, item body, no trailers) and check a commit range for plan ids, PII and the configured identity. Use before any git commit, or to check history before a push.'
 argument-hint: '[--file PATH | --range REV..REV] [--root PATH]'

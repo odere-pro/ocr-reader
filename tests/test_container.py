@@ -29,6 +29,7 @@ from adapters.telemetry.private import without_content
 from adapters.telemetry.sqlite import SqliteRunStore
 from application.ports import ParseOptions, ParseRequest
 from domain.report import ProcessMetadata
+from tests.waiting import wait_until
 from wiring import ReaderConfig, build_service, build_worker_service
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -232,6 +233,7 @@ def test_a_known_run_leaves_the_database_free_for_other_writers(tmp_path: Path):
     other._conn.execute("PRAGMA busy_timeout = 0")
 
     other.emit("any")  # OperationalError while the first one holds a transaction open
+    assert other._conn.execute("SELECT count(*) FROM events WHERE event = 'any'").fetchone()[0] == 1
 
 
 def test_a_run_that_fails_half_way_is_undone(tmp_path: Path):
@@ -484,7 +486,8 @@ def test_the_edge_drops_a_connection_that_stays_silent(monkeypatch: pytest.Monke
     monkeypatch.setattr(edge, "IDLE_S", 0.1)
 
     async def silent() -> bytes:
-        upstream = await asyncio.start_server(lambda r, w: asyncio.sleep(30), "127.0.0.1", 0)
+        never = asyncio.Event()
+        upstream = await asyncio.start_server(lambda r, w: never.wait(), "127.0.0.1", 0)
         port = upstream.sockets[0].getsockname()[1]
         front = await asyncio.start_server(edge.Edge("127.0.0.1", port).handle, "127.0.0.1", 0)
         reader, _ = await asyncio.open_connection(*front.sockets[0].getsockname())
@@ -505,8 +508,7 @@ def test_the_edge_listens_until_sigterm(monkeypatch: pytest.MonkeyPatch):
 
     async def run_edge() -> bool:
         task = asyncio.create_task(edge.serve(ports))
-        await asyncio.sleep(0.2)
-        up = await asyncio.to_thread(health.healthy, "edge")
+        up = await asyncio.to_thread(wait_until, lambda: health.healthy("edge"), 5)
         os.kill(os.getpid(), signal.SIGTERM)
         await asyncio.wait_for(task, 10)
         return up
@@ -540,10 +542,9 @@ def test_a_service_starts_answers_its_probe_and_stops_on_sigterm(service: str, t
     kept = health.PORTS[service]
     health.PORTS[service] = port
     try:
-        deadline = time.monotonic() + 60
-        while not (up := health.healthy(service)) and time.monotonic() < deadline and process.poll() is None:
-            time.sleep(0.2)
+        up = wait_until(lambda: health.healthy(service) or process.poll() is not None, 60, poll_s=0.2)
         assert up, process.poll()
+        assert health.healthy(service), process.poll()
         bad_host = request(port, "/mcp" if service == "mcp" else "/", host="evil.example")[0]
         assert bad_host in (403, 404, 405, 421)
         assert service != "mcp" or bad_host == 421
