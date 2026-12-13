@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from domain import input_quality
+from domain.gates import input_quality
 from ocr_reader import ReaderConfig
 from security import is_loopback_host
 

@@ -10,7 +10,7 @@ pytest.importorskip("multipart")
 
 from adapters.api.app import create_app
 from adapters.store.fs import FsArtifactStore
-from application.public_view import public_error, public_metadata
+from application.runs.public_view import public_error, public_metadata
 from domain.errors import ERROR_SPECS
 
 from .test_api import LocalClient, Probe, RunsStub, as_service, csv_file, make_service, upload

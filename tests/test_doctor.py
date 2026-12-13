@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 
 from adapters.cli.app import app as cli_app
 from adapters.models.ollama import OllamaProvider
-from application.settings import DEFAULT_MODEL
+from application.ports.settings import DEFAULT_MODEL
 
 URL = "http://127.0.0.1:11434"
 Show = httpx.Response | Exception

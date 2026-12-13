@@ -62,8 +62,8 @@ response  4-byte big-endian length | JSON
 - **Reply:** `protocol`, `id`, `schema_version`, `ok`. A parse adds `report`, `metadata` and `csv`. A refused job adds `error` with a code of [errors.md](errors.md).
 - **CSV reply:** with `reply` `csv`, a parse adds `csv`, `metadata`, `source_columns` and `pending_rows`. It has no `report`.
 - **CSV columns:** the standard columns. Then come `bank_key`, `description_raw`, `account_number` and `raw`. `raw` is a JSON list with one cell per `source_columns` entry.
-- **Quote rule:** `_safe_text` in `src/domain/export.py` quotes a text cell. It puts one `'` in front when the text, after any leading `'` characters, runs as a formula. The test skips whitespace and invisible characters, and reads a fullwidth sign as its plain form. The signs are `=`, `+`, `-`, `@`, and a tab, carriage return or newline at the start.
-- **Undo the quote:** drop one leading `'`, and only when quoting the rest gives the cell back. The function `plain_text` in `src/domain/export.py` does this. A text that starts with `'` and has no formula behind it stays as it is.
+- **Quote rule:** `_safe_text` in `src/domain/export/export.py` quotes a text cell. It puts one `'` in front when the text, after any leading `'` characters, runs as a formula. The test skips whitespace and invisible characters, and reads a fullwidth sign as its plain form. The signs are `=`, `+`, `-`, `@`, and a tab, carriage return or newline at the start.
+- **Undo the quote:** drop one leading `'`, and only when quoting the rest gives the cell back. The function `plain_text` in `src/domain/export/export.py` does this. A text that starts with `'` and has no formula behind it stays as it is.
 - **Failed file:** `ok` is `false` and `metadata.error_code` names the reason. The worker goes on.
 - **Bad frame:** the worker ends with exit code 65. It never looks for the next frame.
 - **Deadline:** 5 s after the job limit the process ends, native code included. The host sees the end of the stream.

@@ -6,7 +6,7 @@
 ## Core Architecture
 - **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`.
 - **Composition root:** only `wiring.py` builds `ParseStatementService`.
-- **Feature folders:** each adapter folder holds its code, `AGENTS.md`, `TODO.md` and `tests/` ([ADR 0013](docs/adr/0013-feature-folders.md)). [src/AGENTS.md](src/AGENTS.md) has the map. Read the `AGENTS.md` and `TODO.md` of a folder before you edit there.
+- **Feature folders:** each folder in a layer is one feature. It holds its code, `AGENTS.md`, `TODO.md` and tests ([ADR 0013](docs/adr/0013-feature-folders.md)). [src/AGENTS.md](src/AGENTS.md) has the map. Read the `AGENTS.md` and `TODO.md` of a folder before you edit there.
 - **Docs:** the map is in the root [README.md](README.md#documentation-map); decisions in `docs/adr/` ([0002](docs/adr/0002-ports-and-adapters.md), [0003](docs/adr/0003-deterministic-first.md), [0004](docs/adr/0004-local-only-security.md), [0007](docs/adr/0007-quality-limits-as-tests.md), [0009](docs/adr/0009-agent-context-and-docs.md)).
 
 ## Non-Negotiable Rules

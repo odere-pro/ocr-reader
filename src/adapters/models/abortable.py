@@ -8,7 +8,7 @@ from typing import Any
 import httpcore
 import httpx
 
-from application import job_scope
+from application.runs import job_scope
 
 POLL_S = 0.25
 MIN_SLICE_S = 0.001

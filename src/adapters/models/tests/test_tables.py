@@ -1,7 +1,7 @@
 import pytest
 
 from adapters.models.local import clean_markdown
-from domain.markdown_tables import find_tables, split_row
+from domain.document.markdown_tables import find_tables, split_row
 from tests.fakes import EXPECTED_MD
 
 

@@ -9,7 +9,7 @@ from adapters.store.memory import MemoryArtifactStore
 from adapters.telemetry.sinks import RecordingEventSink
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest
-from application.settings import EngineSettings
+from application.ports.settings import EngineSettings
 
 from .corpus_files import corpus_file
 

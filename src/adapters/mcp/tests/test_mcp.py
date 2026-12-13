@@ -29,7 +29,7 @@ from adapters.telemetry.run_lookup import SqliteRunLookup
 from adapters.telemetry.sqlite import SqliteRunStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest, ParseResult
-from application.settings import EngineSettings
+from application.ports.settings import EngineSettings
 from domain.errors import ERROR_SPECS, InvalidRequest
 
 MCP_DIR = Path(__file__).parents[4] / "src" / "adapters" / "mcp"

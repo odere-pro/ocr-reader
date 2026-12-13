@@ -35,12 +35,12 @@ src/wiring.py:212 def build_service
 | Task | Code (`src/`) | Test |
 |---|---|---|
 | New file format | `adapters/readers/`, `adapters/readers/detect.py` | `src/adapters/readers/tests/test_readers.py`, `tests/corpus/` |
-| New bank | `adapters/banks/registry.toml`, `domain/banks.py` | `src/adapters/banks/tests/test_banks.py` |
-| Recipe engine | `domain/recipe.py`, `adapters/recipes/` | `src/adapters/recipes/tests/test_recipes.py` |
-| Quality gate | `domain/gates.py`, `domain/table_checks.py` | `tests/test_domain.py` |
+| New bank | `adapters/banks/registry.toml`, `domain/banks/banks.py` | `src/adapters/banks/tests/test_banks.py` |
+| Recipe engine | `domain/recipe/recipe.py`, `adapters/recipes/` | `src/adapters/recipes/tests/test_recipes.py` |
+| Quality gate | `domain/gates/gates.py`, `domain/document/table_checks.py` | `tests/test_domain.py` |
 | Model prompt | `adapters/models/prompts.py` | `src/adapters/models/tests/test_prompt_guardrails.py` |
-| Pipeline stage | `application/pipeline.py`, `application/stage_*.py` | `tests/test_use_case.py` |
-| Output schema | `domain/report.py` | `tests/test_contract.py`, `tests/snapshots/` |
+| Pipeline stage | `application/pipeline/pipeline.py`, `application/stage_*.py` | `tests/test_use_case.py` |
+| Output schema | `domain/report/report.py` | `src/domain/report/tests/test_contract.py`, `tests/snapshots/` |
 | Config field | `wiring.py` (`ReaderConfig`) | `src/adapters/cli/tests/test_cli.py` |
 | CLI command | `adapters/cli/app.py` | `src/adapters/cli/tests/test_cli.py` |
 | API route | `adapters/api/routes.py` | `src/adapters/api/tests/test_api.py` |

@@ -8,7 +8,7 @@ from adapters.recipes import MemoryRecipeStore
 from adapters.store.memory import MemoryArtifactStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseRequest
-from application.settings import EngineSettings
+from application.ports.settings import EngineSettings
 
 HEADER = "Date;Description;Amount\n"
 BALANCES = "Date;Description;Amount;Balance\n"

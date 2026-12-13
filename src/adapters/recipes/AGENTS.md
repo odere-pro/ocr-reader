@@ -20,7 +20,7 @@ A saved recipe makes the next file of a layout deterministic ([ADR 0003](../../.
 | `__init__.py` | `load_recipe` and `dump_recipe`: read and write a recipe file |
 
 - **Learned recipes:** they live in `recipes_dir` (`~/.ocr-reader/recipes`, `wiring.ReaderConfig`), not in this folder.
-- **Learn rule:** `application/stage_transform.py` decides when to save a recipe.
+- **Learn rule:** `application/pipeline/transform/stage_transform.py` decides when to save a recipe.
 - **Imports:** this folder imports only `domain`.
 - **Run:** `uv run pytest src/adapters/recipes`: runs the tests of this folder.
 - **Tests:** `src/adapters/recipes/tests/`. Tests of several features sit in `tests/`.

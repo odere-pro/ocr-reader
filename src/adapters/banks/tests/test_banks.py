@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 from domain.banks import BankRule, detect_bank, header_text
-from domain.date_checks import statement_period
+from domain.values.date_checks import statement_period
 
 NORDEA = BankRule(name="Nordea", country="SE", names=["Nordea"])
 NORDEA_BIC = BankRule(name="Nordea", country="SE", names=["Nordea"], bic=["NDEASESS"], clearing=[(3300, 3300)])

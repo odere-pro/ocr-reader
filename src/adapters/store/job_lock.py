@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from application import job_scope
+from application.runs import job_scope
 
 try:
     import fcntl

@@ -8,11 +8,11 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import NamedTuple
 
-from domain.account_split import account_groups
+from domain.banks.account_split import account_groups
+from domain.banks.statement_gates import OPENING_LABEL, accounts_named
 from domain.document import DocPage, SourceTable
-from domain.ibans import iban_valid
-from domain.statement_gates import OPENING_LABEL, accounts_named
 from domain.values import CURRENCY_CODES, parse_amount
+from domain.values.ibans import iban_valid
 
 OPENING, CLOSING = OPENING_LABEL, "Closing balance"
 _THREE_DECIMALS = re.compile(r"\.\d{3}$")

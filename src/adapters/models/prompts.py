@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 
-from application.agents import fence_text
+from application.model_calls.agents import fence_text
 from application.ports import RepairContext
 
 MAX_TEXT_LAYER_CHARS = 20_000
@@ -85,7 +85,7 @@ MAX_BREAK_HINTS = 10
 
 
 def text_agent_templates() -> tuple[str, ...]:
-    from application import agents, bank_id
+    from application.model_calls import agents, bank_id
 
     return (
         bank_id.BANK_ID_SYSTEM,

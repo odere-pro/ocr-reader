@@ -47,7 +47,7 @@ def symbol_nodes(tree: ast.Module) -> list[tuple[ast.AST, str]]:
 
 
 def test_modules() -> list[Path]:
-    in_src = sorted(p for p in SRC.glob("adapters/*/tests/*.py") if p.name != "__init__.py")
+    in_src = sorted(p for p in SRC.glob("**/tests/*.py") if p.name != "__init__.py")
     return modules(TESTS, None) + in_src
 
 

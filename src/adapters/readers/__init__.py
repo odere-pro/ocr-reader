@@ -23,7 +23,7 @@ from application.ports import PageImage, ReadResult
 from domain.document import DocPage, SourceTable
 from domain.errors import EmptyFile, EncryptedFile, FileTooLarge, InvalidRequest, UnsupportedFile
 from domain.gates import LOW_DPI, PageQuality
-from domain.layout import find_table
+from domain.mapping.layout import find_table
 
 BANK_FORMATS = {"camt053", "ofx", "mt940"}
 SHEET_READERS = {"xlsx": read_xlsx, "xlsb": read_xlsb, "xls": read_xls, "ods": read_ods}
@@ -256,7 +256,7 @@ class FileReader:
             result.warnings.append(f"no transactions in {file_type} file")
 
     def _read_html(self, data: bytes, result: ReadResult) -> None:
-        from domain.markdown_tables import find_tables
+        from domain.document.markdown_tables import find_tables
 
         text, result.encoding = decode(data)
         for i, t in enumerate(find_tables(text), start=1):

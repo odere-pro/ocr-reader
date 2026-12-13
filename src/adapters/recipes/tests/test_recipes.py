@@ -19,7 +19,7 @@ from adapters.recipes import FsRecipeStore, MemoryRecipeStore, builtin_folder, d
 from adapters.store.memory import MemoryArtifactStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest
-from application.settings import EngineSettings
+from application.ports.settings import EngineSettings
 from domain.document import SourceTable
 from domain.gates import count_transaction_lines, evaluate, failures
 from domain.mapping import norm_header

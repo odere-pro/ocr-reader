@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from application.parse_options import checked_options
+from application.pipeline.parse_options import checked_options
 from application.ports import ParseOptions
 from domain.errors import InvalidRequest
 

@@ -23,7 +23,7 @@ from adapters.recipes import MemoryRecipeStore
 from adapters.store.memory import MemoryArtifactStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseRequest, ParseResult
-from application.settings import EngineSettings
+from application.ports.settings import EngineSettings
 from domain.errors import ERROR_SPECS
 
 API = Path(__file__).parents[4] / "src" / "adapters" / "api"

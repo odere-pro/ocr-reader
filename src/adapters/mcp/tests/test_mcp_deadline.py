@@ -10,8 +10,8 @@ pytest.importorskip("mcp")
 from adapters.mcp.server import create_server
 from adapters.mcp.tools import DEFAULT_TIMEOUT_S
 from adapters.readers import FileReader
-from application import job_scope
 from application.ports import ParseOptions
+from application.runs import job_scope
 from tests.test_use_case import FakeClock, req, service
 
 from .test_mcp import Probe, as_service, call, csv_file, data_of, error_of, make_service

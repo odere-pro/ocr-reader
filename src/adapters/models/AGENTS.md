@@ -25,7 +25,7 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 | `replay.py` | Cassette record and replay for tests |
 
 - **Client:** keep `trust_env=False` and `follow_redirects=False` on the `httpx.Client` (`http.py`).
-- **Gate:** gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/job_scope.py`).
+- **Gate:** gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/runs/job_scope.py`).
 - **Prompts:** keep separate prompts for `VISION_SCAN`, `PHOTO`, `DIGITAL_HYBRID` and `BALANCE_REPAIR` (`prompts.py`).
 - **Hosts:** a model URL must be on `allowed_model_hosts`: `127.0.0.1`, `::1` or `localhost`.
 - **Run:** `uv run pytest src/adapters/models`: runs the tests of this folder.

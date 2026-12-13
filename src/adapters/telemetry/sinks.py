@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from application.untrusted import mask_numbers
+from application.model_calls.untrusted import mask_numbers
 
 logger = logging.getLogger("ocr_reader")
 logger.addHandler(logging.NullHandler())

@@ -11,9 +11,9 @@ import pytest
 
 from adapters.store import job_lock as lock_module
 from adapters.store.fs import FsArtifactStore
-from application import job_scope
-from application.job_scope import JobScope
 from application.ports import CancelToken
+from application.runs import job_scope
+from application.runs.job_scope import JobScope
 from domain.errors import JobCancelled, JobTimeout
 from tests.test_use_case import hb_csv, req, service
 

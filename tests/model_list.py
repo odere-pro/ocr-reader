@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 import yaml
 
 from adapters.models import DEFAULT_ALLOWED_HOSTS, DEFAULT_URLS
-from application.settings import DEFAULT_MODEL
+from application.ports.settings import DEFAULT_MODEL
 from domain.audit import ModelRole
 
 ROLES = set(get_args(ModelRole))

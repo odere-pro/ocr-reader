@@ -6,7 +6,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 # TODO: src
 
-**Bottom line:** 8 open items. Remove an item when it is done.
+**Bottom line:** 9 open items. Remove an item when it is done.
 
 | Item | Why it is open | Who decides |
 |---|---|---|
@@ -18,3 +18,4 @@ timestamp: 2026-12-12T12:00:00Z
 | Find unittest asserts in kit lint_tests | TL-04 misses `self.assert*` | owner |
 | Check comments outside Python in the kit | The kit has no check for comments in a Dockerfile, a Makefile, YAML, TOML, shell or JS. `tests/test_no_free_text.py` holds the rule | owner |
 | Decide on the 108 pydantic field descriptions | `Field(description=...)` strings are runtime schema text. The free-text gate keeps them. The owner decides if they move to docs | owner |
+| Support nested roots in the kit structure lint | In `tests = "folder"` mode a folder that is a feature and a root needs `tests/`, and the lint then takes `tests/` for a feature (FS-01). `devkit.toml` uses `tests = "beside"` for the `application/pipeline` root | owner |

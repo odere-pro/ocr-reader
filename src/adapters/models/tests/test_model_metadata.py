@@ -7,7 +7,7 @@ import pytest
 
 from adapters.models import prompts
 from adapters.models.local import LocalVisionOCR
-from application import agents
+from application.model_calls import agents
 from application.ports import OCRResult, PageImage, RepairContext
 from domain.report import ModelsInfo, PageExtraction, execution_summary
 from tests.test_use_case import GOOD_MD, FakeLLM, FakeOCR, _png, req, scan_pdf, service, statement_pdf

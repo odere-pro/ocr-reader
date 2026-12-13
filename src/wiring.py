@@ -21,9 +21,9 @@ from adapters.store.fs import RUNS_FILE, FsArtifactStore
 from adapters.telemetry.private import ContentFreeRunStore
 from adapters.telemetry.sinks import JsonlEventSink, LoggingEventSink, MultiEventSink
 from application.pipeline import ParseStatementService
-from application.settings import DEFAULT_MODEL, EngineSettings, KeepFiles
+from application.ports.settings import DEFAULT_MODEL, EngineSettings, KeepFiles
 from domain.errors import ConfigurationError
-from domain.local_model import LocalModelName
+from domain.errors.local_model import LocalModelName
 from domain.report import EnvironmentInfo
 from security import install_network_guard, is_loopback_host, network_guard_active
 

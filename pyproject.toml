@@ -42,7 +42,7 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 only-include = ["src"]
 sources = ["src"]
-exclude = ["src/adapters/*/tests"]
+exclude = ["src/**/tests"]
 
 [dependency-groups]
 image-worker = [
@@ -92,7 +92,7 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "securit
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]
 "tests/**" = ["S101", "S105", "S106"]
-"src/adapters/*/tests/**" = ["S101", "S105", "S106"]
+"src/**/tests/**" = ["S101", "S105", "S106"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
 "src/adapters/dashboard/markup.py" = ["RUF001"]
@@ -114,7 +114,7 @@ markers = [
 
 [tool.coverage.run]
 source = ["src"]
-omit = ["src/adapters/*/tests/*"]
+omit = ["src/**/tests/*"]
 branch = true
 
 [tool.coverage.report]

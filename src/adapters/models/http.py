@@ -8,9 +8,9 @@ from urllib.parse import urlparse
 import httpx
 
 from adapters.models.abortable import abortable_transport
-from application import job_scope
+from application.runs import job_scope
 from domain.errors import ConfigurationError
-from domain.local_model import require_local_model
+from domain.errors.local_model import require_local_model
 from security import NetworkBlockedError, require_loopback_url
 
 DEFAULT_ALLOWED_HOSTS: tuple[str, ...] = ("127.0.0.1", "::1", "localhost")

@@ -17,7 +17,7 @@ from adapters.readers.images import (
     side_for_pixels,
 )
 from domain.errors import ModelCallFailed
-from domain.input_quality import (
+from domain.gates.input_quality import (
     LOW_DPI,
     LOW_DPI_FLOOR,
     LOW_QUALITY_INPUT,

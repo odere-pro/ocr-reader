@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 
 from adapters.models import VisionResult, local, prompts
-from application import agents
+from application.model_calls import agents
+from application.pipeline.extract.stage_extract import garbage_ratio, page_problems, repair_context
 from application.ports import OCRResult, PageImage, RepairContext
-from application.stage_extract import garbage_ratio, page_problems, repair_context
 from domain.banks import detect_bank
 from domain.normalise import Normalised
 from domain.report import Transaction
