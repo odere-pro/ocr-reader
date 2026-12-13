@@ -13,16 +13,20 @@ MAX_LINES = 350
 @pytest.mark.req("REQ-28")
 @pytest.mark.parametrize("name", MODULES)
 def test_stage_module_exists_and_is_small(name: str) -> None:
-    path = APP / f"{name}.py"
-    assert path.is_file(), f"{path} is missing"
+    found = sorted(APP.rglob(f"{name}.py"))
+    assert len(found) == 1, f"{name}.py is missing or not unique"
+    path = found[0]
     lines = len(path.read_text(encoding="utf-8").splitlines())
     assert lines <= MAX_LINES, f"{name}.py has {lines} lines (max {MAX_LINES})"
-    importlib.import_module(f"application.{name}")
+    importlib.import_module(".".join(path.relative_to(APP.parent).with_suffix("").parts))
 
 
 @pytest.mark.req("REQ-28")
 def test_each_stage_owns_its_methods() -> None:
-    from application import pipeline, stage_export, stage_extract, stage_transform
+    from application.pipeline import pipeline
+    from application.pipeline.extract import stage_extract
+    from application.pipeline.output import stage_export
+    from application.pipeline.transform import stage_transform
 
     owners = {
         pipeline: ("parse", "_load", "_stage", "_check", "_progress", "_fail", "_quality"),

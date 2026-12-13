@@ -16,8 +16,7 @@ from pydantic import ValidationError
 
 from adapters.mcp.resources import NOT_FOUND_HINT, public_error
 from adapters.mcp.sandbox import PathSandbox
-from application import job_scope
-from application.parse_options import checked_currency, checked_options
+from application.pipeline.parse_options import checked_currency, checked_options
 from application.ports import (
     CancelToken,
     GetRunMetadata,
@@ -27,6 +26,7 @@ from application.ports import (
     ParseStatement,
     ValidateStatement,
 )
+from application.runs import job_scope
 from domain.errors import FileTooLarge, InvalidRequest, OcrReaderError, spec_for
 from domain.report import Transaction
 

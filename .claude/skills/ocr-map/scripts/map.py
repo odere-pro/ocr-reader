@@ -11,6 +11,8 @@ TESTS = ROOT / "tests"
 
 def modules(base: Path, layer: str | None) -> list[Path]:
     paths = sorted(p for p in base.rglob("*.py") if "__pycache__" not in p.parts)
+    if base == SRC:
+        paths = [p for p in paths if "tests" not in p.relative_to(base).parts]
     if layer:
         prefix = layer.strip("/")
         paths = [p for p in paths if p.relative_to(base).as_posix().startswith(prefix)]
@@ -44,17 +46,21 @@ def symbol_nodes(tree: ast.Module) -> list[tuple[ast.AST, str]]:
     return found
 
 
+def test_modules() -> list[Path]:
+    in_src = sorted(p for p in SRC.glob("**/tests/*.py") if p.name != "__init__.py")
+    return modules(TESTS, None) + in_src
+
+
 def symbol_lines(term: str, with_tests: bool) -> list[str]:
     needle = term.lower()
-    bases = [SRC, TESTS] if with_tests else [SRC]
+    paths = modules(SRC, None) + (test_modules() if with_tests else [])
     out: list[str] = []
-    for base in bases:
-        for path in modules(base, None):
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-            for node, kind in symbol_nodes(tree):
-                name = getattr(node, "name", "")
-                if needle in name.lower():
-                    out.append(f"{path.relative_to(ROOT)}:{getattr(node, 'lineno', 0)} {kind} {name}")
+    for path in paths:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node, kind in symbol_nodes(tree):
+            name = getattr(node, "name", "")
+            if needle in name.lower():
+                out.append(f"{path.relative_to(ROOT)}:{getattr(node, 'lineno', 0)} {kind} {name}")
     return out
 
 

@@ -82,7 +82,7 @@ def rebuild(
 
 
 def _print_build(client: Any, model: str) -> None:
-    from application.settings import DEFAULT_MODEL
+    from application.ports.settings import DEFAULT_MODEL
 
     build = client.build(model)
     verdict = build.verdict(default_model=model in (DEFAULT_MODEL, DEFAULT_MODEL.removesuffix(":latest")))

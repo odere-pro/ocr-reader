@@ -1,4 +1,4 @@
-.PHONY: kit-lint commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint lint-structure commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
 TEST_BUDGET ?= 60
@@ -51,12 +51,15 @@ lint:
 	uv run ruff format --check .
 	uv run pyright
 
-KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_privacy.scan devkit_regcheck
+KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_lints.lint_structure devkit_privacy.scan devkit_regcheck
 kit-lint:
 	@fail=0; for m in $(KIT_CHECKS); do \
 	  args=""; [ $$m = devkit_regcheck ] && args="--app ocr-reader"; \
 	  out=$$(uv run python -m $$m $$args 2>&1) && printf '%s\n' "$$out" | tail -1 || { printf '%s\n' "$$out" | tail -20; fail=1; }; \
 	done; exit $$fail
+
+lint-structure:
+	uv run python -m devkit_lints.lint_structure
 
 OCR_COMMIT_LINT = uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py
 commit-lint:
@@ -75,7 +78,7 @@ ste-docs:
 	for f in docs/adr/0*.md; do $(STE) --profile adr $$f || fail=1; done; \
 	exit $$fail
 
-check: test lint
+check: test lint lint-structure
 
 typecheck:
 	uv run pyright

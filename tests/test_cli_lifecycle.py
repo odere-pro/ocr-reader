@@ -10,10 +10,9 @@ from typer.testing import CliRunner
 
 import ocr_reader
 from adapters.cli.app import app as cli_app
+from adapters.cli.tests.test_cli import CSV
 from adapters.telemetry.sqlite import SqliteRunStore
 from domain.errors import ConfigurationError
-
-from .test_cli import CSV
 
 
 @pytest.fixture

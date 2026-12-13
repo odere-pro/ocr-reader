@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from adapters.telemetry.sqlite import open_read_only
+from application.model_calls.untrusted import MAX_CELL_CHARS, fence_text, mask_numbers
 from application.ports import BankRegistry, GetRunMetadata, RecipeStore
-from application.public_view import public_error as public_error
-from application.public_view import public_metadata
-from application.untrusted import MAX_CELL_CHARS, fence_text, mask_numbers
+from application.runs.public_view import public_error as public_error
+from application.runs.public_view import public_metadata
 from domain.errors import OcrReaderError
 
 log = logging.getLogger("ocr_reader.mcp")

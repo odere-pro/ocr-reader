@@ -26,7 +26,7 @@ $ uv run python .claude/skills/ocr-develop/scripts/drift.py
 PASS m1-budget num_ctx=8192 model=qwen3.5:latest max_concurrent_model_calls=1
 PASS local-only allowed_model_hosts=['127.0.0.1', '::1', 'localhost']
 PASS model-free-readers camt053.py, mt940.py, ofx.py import no model client
-PASS module-size largest src/application/ports.py=350 (max 350)
+PASS module-size largest src/application/ports/ports.py=350 (max 350)
 PASS schema-version code=3.0 AGENTS.md=3.0
 PASS composition-root only src/wiring.py builds the service
 PASS runtime-deps 10 runtime dependencies, as expected

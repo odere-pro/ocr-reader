@@ -152,6 +152,7 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 | [docs/STYLE.md](docs/STYLE.md) | Writing rules for every Markdown file |
 | [samples/README.md](samples/README.md) | Synthetic sample files and ground truth |
 | [AGENTS.md](AGENTS.md) | Rules and commands for coding agents |
+| [src/AGENTS.md](src/AGENTS.md) | Map of the feature folders, each with its `AGENTS.md` and `TODO.md` |
 | [llms.txt](llms.txt) | Index of these docs for other agents, in the llms.txt format |
 
 ## Development
@@ -167,7 +168,7 @@ make check       # test + lint
 make ci          # lint, typecheck, test; stops at first failure
 make start       # api, mcp and dash in the background; make stop ends them
 make test-model  # real local model tests (slow, opt-in)
-UPDATE_SNAPSHOTS=1 uv run pytest tests/test_contract.py   # after a deliberate schema change
+UPDATE_SNAPSHOTS=1 uv run pytest src/domain/report/tests/test_contract.py   # after a deliberate schema change
 ```
 
 ## License

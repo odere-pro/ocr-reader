@@ -20,7 +20,7 @@ from adapters.store.memory import MemoryArtifactStore
 from adapters.telemetry.sinks import RecordingEventSink
 from application.pipeline import ParseStatementService
 from application.ports import CancelToken, OCRResult, PageImage, ParseOptions, ParseRequest
-from application.settings import EngineSettings
+from application.ports.settings import EngineSettings
 from domain.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
 from domain.export import standard_csv
 from domain.recipe import MAX_SAMPLE_ROWS
@@ -651,8 +651,8 @@ def two_page_tiff() -> bytes:
     return buf.getvalue()
 
 
-from application.agents import DraftInput, draft_recipe  # noqa: E402
-from application.bank_id import identify_bank  # noqa: E402
+from application.model_calls.agents import DraftInput, draft_recipe  # noqa: E402
+from application.model_calls.bank_id import identify_bank  # noqa: E402
 from domain.banks import detect_bank  # noqa: E402
 from domain.mapping import ColumnMapping  # noqa: E402
 

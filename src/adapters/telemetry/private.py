@@ -5,7 +5,7 @@ from functools import cache
 from typing import Any, Protocol
 
 from adapters.banks.toml_registry import TomlBankRegistry
-from application.untrusted import mask_numbers
+from application.model_calls.untrusted import mask_numbers
 
 EVENT_FIELDS = frozenset(
     {"stage", "seconds", "status", "error_code", "rows", "data_verified", "straight_through", "recipe", "method"}

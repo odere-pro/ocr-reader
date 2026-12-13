@@ -1,6 +1,6 @@
 # Error codes
 
-Every error has a stable code in `ERROR_SPECS` (`src/domain/errors.py`). All interfaces map the code from this one table ([ADR 0005](adr/0005-output-contract-and-errors.md)).
+Every error has a stable code in `ERROR_SPECS` (`src/domain/errors/errors.py`). All interfaces map the code from this one table ([ADR 0005](adr/0005-output-contract-and-errors.md)).
 
 ## Quickstart
 

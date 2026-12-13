@@ -19,14 +19,13 @@ from mcp.shared.memory import create_connected_server_and_client_session
 from typer.testing import CliRunner
 
 from adapters.api.app import create_app
+from adapters.api.tests.test_api import RunsStub, csv_file, make_service
 from adapters.cli.app import app as cli_app
 from adapters.mcp.server import create_server
+from adapters.readers.tests.test_bank_file_statements import IBAN_A, IBAN_B, ONE, TWO
+from adapters.readers.tests.test_camt053 import _doc as camt_doc
 from application.ports import ParseRequest
 from ocr_reader import ReaderConfig, parse_statement
-
-from .test_api import RunsStub, csv_file, make_service
-from .test_bank_file_statements import IBAN_A, IBAN_B, ONE, TWO
-from .test_camt053 import _doc as camt_doc
 
 RUN_SPECIFIC = {"run_id", "job_id", "trace_id", "interface", "created", "timings", "idempotency_key", "location"}
 SUMMARY = (

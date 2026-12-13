@@ -10,8 +10,8 @@ from typing import Any
 
 from adapters.models.http import Provider, ProviderError, ProviderTimeout
 from adapters.models.prompts import get_profile
-from application import job_scope
 from application.ports import OCRResult, PageImage, RepairContext
+from application.runs import job_scope
 from domain.errors import ModelCallFailed, ModelUnavailable
 from security import DEFAULT_ALLOWED_SERVERS, LOOKUP_TIMEOUT_S, check_model_server
 

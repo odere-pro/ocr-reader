@@ -18,10 +18,19 @@ from adapters.store import capped
 from adapters.telemetry import progress, queries, sqlite
 from adapters.worker import frames
 from adapters.worker import serve as worker
-from domain import input_quality, safe_pattern, values
+from domain.gates import input_quality
+from domain.recipe import safe_pattern
+from domain.values import values
 from ocr_reader import ReaderConfig
 
-from . import test_limits, test_make_targets, test_no_free_text, test_size_limits, test_suite_budget
+from . import (
+    test_feature_folders,
+    test_limits,
+    test_make_targets,
+    test_no_free_text,
+    test_size_limits,
+    test_suite_budget,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "limits.md"
@@ -35,6 +44,7 @@ _BENCH.loader.exec_module(bench)
 VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),
     "Docstrings and comments in code, config and build files": str(test_no_free_text.MAX_FREE_TEXT),
+    "Feature folders without AGENTS.md, TODO.md or tests": str(test_feature_folders.MAX_FOLDERS_WITHOUT_DOCS),
     "Core coverage (domain, application)": f"{test_make_targets.CORE_COV_MIN} %",
     "Adapter coverage (adapters, security, wiring)": f"{test_make_targets.ADAPTER_COV_MIN} %",
     "Amount digits": str(values.MAX_AMOUNT_DIGITS),
@@ -82,7 +92,7 @@ def rows() -> list[tuple[str, str, str]]:
     found = []
     for line in DOC.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 3 and cells[2].startswith(("`tests/", "`.claude/skills/")):
+        if len(cells) == 3 and cells[2].startswith(("`tests/", "`src/", "`.claude/skills/")):
             found.append((cells[0], cells[1], cells[2].strip("`")))
     return found
 

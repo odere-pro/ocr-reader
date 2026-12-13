@@ -60,7 +60,7 @@ def write_out(text: str) -> None:
 
 
 def _options(**given: Any) -> ParseOptions:
-    from application.parse_options import checked_options
+    from application.pipeline.parse_options import checked_options
 
     try:
         return checked_options(**given)

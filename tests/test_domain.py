@@ -416,8 +416,8 @@ def test_transaction_lines_never_count_as_bank_evidence():
 
 
 from domain.banks import printed_bank_names  # noqa: E402
-from domain.date_checks import statement_period  # noqa: E402
 from domain.mapping import edit_distance  # noqa: E402
+from domain.values.date_checks import statement_period  # noqa: E402
 
 
 @pytest.mark.req("REQ-08")
