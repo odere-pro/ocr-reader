@@ -28,8 +28,10 @@ def config(tmp_path: Path) -> ReaderConfig:
 
 @pytest.fixture
 def client(config: ReaderConfig) -> Iterator[LocalClient]:
-    with LocalClient(create_app(config=config)) as c:
+    app = create_app(config=config)
+    with LocalClient(app) as c:
         c.post("/v1/statements/parse", files={"file": csv_file()})
+        app.state.service.recorder.flush()
         yield c
 
 
