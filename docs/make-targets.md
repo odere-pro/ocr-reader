@@ -22,7 +22,7 @@ make kit-lint
 | `test-fast` | No coverage. Stop at the first failure. Skip the slow, timing and model tests. |
 | `test-skills` | Run the skill script tests. `make test-skills SKILL=ocr-map` runs one skill. |
 | `typecheck` | Run pyright over the folders of `[tool.pyright]` in `pyproject.toml`. |
-| `lint-structure` | Run the kit `lint_structure` from the local kit branch `KIT_STRUCTURE_REF` in `KIT_REPO`. The released kit pin does not have it yet. |
+| `lint-structure` | Run the kit `lint_structure`: each feature folder has `AGENTS.md`, `TODO.md` and tests. `devkit.toml [structure]` sets the roots. |
 | `kit-lint` | Run each agentic-dev-kit check in `KIT_CHECKS`. Print the last line of each, or the last 20 lines of a failure. Fail if one check fails. |
 | `commit-lint` | Run the kit shape lint, the kit STE lint, then the ocr-reader rules. Give `RANGE=main..HEAD` or `FILE=msg`. |
 | `ste-docs` | Check the docs for Simplified Technical English, one profile for each kind of file. The terms come from `docs/glossary.md`. |

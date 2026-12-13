@@ -51,21 +51,15 @@ lint:
 	uv run ruff format --check .
 	uv run pyright
 
-KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_privacy.scan devkit_regcheck
+KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_lints.lint_structure devkit_privacy.scan devkit_regcheck
 kit-lint:
 	@fail=0; for m in $(KIT_CHECKS); do \
 	  args=""; [ $$m = devkit_regcheck ] && args="--app ocr-reader"; \
 	  out=$$(uv run python -m $$m $$args 2>&1) && printf '%s\n' "$$out" | tail -1 || { printf '%s\n' "$$out" | tail -20; fail=1; }; \
 	done; exit $$fail
 
-KIT_REPO ?= $(HOME)/Git/agentic-dev-kit
-KIT_STRUCTURE_REF ?= claude/no-free-text-structure-022cb1
-KIT_STRUCTURE_DIR := out/kit-structure
 lint-structure:
-	@mkdir -p $(KIT_STRUCTURE_DIR) && for f in lint_structure structure_shape; do \
-	  git -C $(KIT_REPO) show $(KIT_STRUCTURE_REF):plugins/house-rules/src/devkit_lints/$$f.py > $(KIT_STRUCTURE_DIR)/$$f.py || exit 2; \
-	done
-	@uv run python -c "import sys, devkit_lints; devkit_lints.__path__.append('$(KIT_STRUCTURE_DIR)'); from devkit_lints.lint_structure import main; sys.exit(main())"
+	uv run python -m devkit_lints.lint_structure
 
 OCR_COMMIT_LINT = uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py
 commit-lint:
