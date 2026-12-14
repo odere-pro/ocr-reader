@@ -18,7 +18,7 @@ The layers keep the rules testable without I/O ([ADR 0002](../docs/adr/0002-port
 |---|---|---|
 | [domain/](domain/AGENTS.md) | `report`, `errors`, `audit`, `values`, `document`, `mapping`, `normalise`, `recipe`, `banks`, `gates`, `export` | domain features only |
 | [application/](application/AGENTS.md) | `ports`, `validate`, `model_calls`, `runs`, `pipeline` (with `extract`, `transform`, `output`) | core features only |
-| [adapters/](adapters/AGENTS.md) | `readers`, `models`, `banks`, `recipes`, `store`, `telemetry`, `dashboard`, `cli`, `api`, `mcp`, `worker`, `container` | core, and the features that each guide names |
+| [adapters/](adapters/AGENTS.md) | `readers`, `models`, `no_model`, `banks`, `recipes`, `store`, `telemetry`, `dashboard`, `cli`, `api`, `mcp`, `worker`, `container` | core, and the features that each guide names |
 
 - **Call order of one parse:** a reader makes a table or page images. The pipeline in `application/` finds the bank and the recipe. It calls the model through `models/` only when no recipe fits. The domain gates check the result, and `store/` and `telemetry/` keep it.
 - **Import rules:** a domain feature imports only domain features. An application feature imports only core features. The core never imports `adapters` or `wiring`, and the core features have no import cycle. The entry points `cli`, `api`, `mcp` and `worker` never import each other at load time. `tests/test_architecture.py` holds these rules.
