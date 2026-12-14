@@ -47,7 +47,7 @@ uv run ocr-reader recipes test
 | Output | `temperature 0`, `think: false`, JSON for bank and column tasks |
 | Roles | Vision, bank detection, column mapping, recipe drafting |
 
-- **No fallback model:** a failed page is re-read once by the same model at `retry_dpi = 300`. Then it is flagged `needs_review`.
+- **No fallback model:** the same model re-reads a failed page once at `retry_dpi = 300`. Then the service flags the page `needs_review`.
 - **Gates:** every model output passes the same gates as a rules-only result. See [architecture](architecture.md).
 
 ## M1 32 GB Memory Guidelines
@@ -66,7 +66,7 @@ All numbers come from one benchmark. Machine: MacBook Pro **M4 Pro, 48 GB**, not
 
 - **Test set:** 13 image documents, 114 pages. Five 465-row statements, three scan resolutions, five degraded scans.
 - **Silent error:** a wrong amount or balance that the balance check did not flag. The limit is 0.
-- **Source:** the November 2026 image benchmark. Its scripts and raw notes are not kept.
+- **Source:** the November 2026 image benchmark. The repo does not keep its scripts and raw notes.
 
 | Metric | `qwen3.5:latest` | `qwen3.5:9b-nvfp4` | `qwen3.5:9b-mlx` | `gemma4:26b` |
 |---|---:|---:|---:|---:|

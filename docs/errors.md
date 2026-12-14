@@ -43,7 +43,7 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 {"error": {"code": "empty_file", "message": "...", "hint": "...", "retryable": false}}
 ```
 
-- **Status:** taken from `ERROR_SPECS`. `Retry-After` is set when `retry_after_s` is set.
+- **Status:** taken from `ERROR_SPECS`. The API sets `Retry-After` when the spec has a `retry_after_s` value.
 - **Failed parse:** a run that ends `failed` returns the `ProcessMetadata` plus a `problem` object with the same four fields.
 - **No detail:** `internal`, `storage_error` and `untrusted_server` runs carry the message "The run failed." on REST and MCP.
 - **Validation errors:** a bad request returns `invalid_request` with the field name in `message`.

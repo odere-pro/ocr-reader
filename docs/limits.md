@@ -1,6 +1,6 @@
 # System limits and access rules
 
-What `ocr-reader` allows and how far it goes, each row held by a test. No history notes: a new measurement becomes a row here and a test.
+This file lists what `ocr-reader` allows and how far it goes. A test holds each row. Write no history notes: a new measurement becomes a row here and a test.
 
 ## Quickstart
 ```bash
@@ -69,7 +69,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Progress page refresh | 2 s | `src/adapters/dashboard/tests/test_dashboard_logs.py::test_progress_shows_the_page_being_read` |
 | Server stop grace | 10.0 s | `tests/test_servers.py::test_stop_kills_a_server_that_ignores_sigterm` |
 
-- **Low input quality:** a page below a floor ends `needs_review`, never `ok`. The zoomed second reading is skipped for it.
+- **Low input quality:** a page below a floor ends `needs_review`, never `ok`. The app skips the zoomed second reading for it.
 - **Below the gate:** `XFAIL_CLEAN` in `tests/e2e/test_model_e2e.py` lists the files below 0.985, with the reason.
 - **Model latency:** a photo or scan page takes about 50 to 300 s on the M1. The first run after a model load is the slowest.
 

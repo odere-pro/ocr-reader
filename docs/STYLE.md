@@ -1,7 +1,7 @@
 <!-- style-lint: off S8 -->
 # Writing style: Gemini Neo
 
-The full guide for every Markdown file in this repo. Rule 6 of the root `AGENTS.md` points every session here.
+This file is the full guide for every Markdown file in this repo. Rule 6 of the root `AGENTS.md` points every session here.
 
 ## Quickstart
 ```bash

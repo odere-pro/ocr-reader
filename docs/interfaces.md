@@ -23,7 +23,7 @@ with build_service(config) as service:
     result = service.parse(ParseRequest(data=raw, filename="a.pdf", options=ParseOptions(pages="1-3")))
 ```
 
-- **`parse_statement(source, *, filename, config, **options)`:** takes a path or bytes. Options are `ParseOptions` fields. One service per configuration is reused and closed at exit.
+- **`parse_statement(source, *, filename, config, **options)`:** takes a path or bytes. Options are `ParseOptions` fields. It reuses one service per configuration and closes it at exit.
 - **`build_service(config, ...)`:** custom wiring (store, telemetry, fakes). Use it as a context manager to close it at a known point.
 - **`ParseRequest`:** `path` or `data`, `filename`, `options`, `interface`, `trace_id`.
 - **`ParseOptions`:** `model`, `dialects`, `wide`, `expected_csv_text`, `pages`, `day_first`, `default_currency`, `use_agents`, `learn_recipes`, `timeout_s`, `keep_debug`, `force_ocr`, `use_cache`.
@@ -34,7 +34,7 @@ with build_service(config) as service:
 - **Progress:** `service.parse(request, progress=fn, cancel=token)` calls `fn(stage, fraction)` at the start of each stage, after each page and at the end. The CLI spinner and the dashboard show it. REST and MCP replies come at the end only.
 - **Run time:** a file takes milliseconds (spreadsheet, CSV, digital PDF with a known recipe) to minutes (scanned PDF, see [models.md](models.md)). Call parse from a background worker.
 - **Failures:** document problems return `status` `failed` with an `error_code`. A misconfiguration or a model that does not run on this computer raises `ConfigurationError`. Another wrong option raises pydantic's `ValidationError`.
-- **Control:** `CancelToken` and `timeout_s` stop long jobs, also while they wait for the model. A model call already sent is closed. MCP `parse_statement` without `timeout_s` stops after 3600 s.
+- **Control:** `CancelToken` and `timeout_s` stop long jobs, also while they wait for the model. The service closes a model call that it already sent. MCP `parse_statement` without `timeout_s` stops after 3600 s.
 
 ## REST API
 
@@ -61,10 +61,10 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 - **Reset scope:** `events` (default) deletes the event log and empties `events.jsonl`. `all` also deletes runs and pages and empties `runs.jsonl`.
 - **Reset keeps:** job folders, recipes, service health and server log files. It also keeps the events of jobs heard of in the last 660 s.
 - **Reset response:** `scope`, `events`, `runs`, `pages`, `wiped`. `wiped` is `false` when a reader kept old bytes in the database file.
-- **Reset refusals:** 400 without `confirm=reset`, 403 for a page of another host. Nothing is deleted.
+- **Reset refusals:** 400 without `confirm=reset`, 403 for a page of another host. The API deletes nothing.
 - **JSON response:** `job_id`, `run_id`, `status`, `report`, `metadata`, `csv`.
 - **No host paths:** the MCP rules below hold for REST errors and metadata too.
-- **Validate body:** JSON `{"csv": "..."}`, `{"transactions": [...]}` or a bare array, plus `default_currency`. Or the CSV as `text/csv`. Rows of several accounts are checked per account.
+- **Validate body:** JSON `{"csv": "..."}`, `{"transactions": [...]}` or a bare array, plus `default_currency`. Or the CSV as `text/csv`. The API checks rows of several accounts per account.
 - **Tracing:** `X-Request-ID` or `traceparent` becomes the run's `trace_id`.
 - **Concurrency:** 4 service calls at once. Health checks are exempt.
 - **Docs:** `/docs` is Swagger UI from the package (`adapters/api/swagger/`). It loads nothing from another host. `/openapi.json` is the schema.
@@ -77,7 +77,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 - **stdio:** `uv run ocr-reader serve-mcp --transport stdio` for local agents.
 - **streamable-http:** `uv run ocr-reader serve-mcp --transport streamable-http --port 8090`. Endpoint `/mcp`, loopback only.
 - **Sandbox:** `file_path` inputs read only under `allowed_roots`. Set them with `--root` (repeatable) for `serve-mcp`, or `OCR_READER_MCP_ROOTS` (`os.pathsep`-separated) for `mcp dev`.
-- **No roots:** `file_path` is refused. Send `content_base64`.
+- **No roots:** the server refuses `file_path`. Send `content_base64`.
 - **Configuration:** `serve-mcp` reads only `--config`. `mcp dev` reads `OCR_READER_CONFIG`. Run as a script, the module reads `OCR_READER_MCP_TRANSPORT` too. Size limit is `max_bytes` (50 MiB). 4 jobs at once.
 
 | Tool | Key parameters | Purpose |

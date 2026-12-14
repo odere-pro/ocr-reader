@@ -1,6 +1,6 @@
 # Glossary
 
-The abbreviations that the ocr-reader docs use. The STE check reads this file. Each term here counts as explained. `[lints] ste_glossary` in `devkit.toml` holds the same terms for the `lint_style` gate. A test keeps the two lists equal.
+This file lists the abbreviations that the ocr-reader docs use. The STE check reads this file. Each term here counts as explained. `[lints] ste_glossary` in `devkit.toml` holds the same terms for the `lint_style` gate. A test keeps the two lists equal.
 
 ## Terms
 | Term | Meaning |

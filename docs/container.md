@@ -56,7 +56,7 @@ response  4-byte big-endian length | JSON
 - **Socket:** `docker compose -f compose.worker.yaml up -d` serves the same frames on `/run/reader/reader.sock` of the volume `reader-socket`, for a host app in a container.
 - **One connection:** the container ends with each connection, and Docker starts a clean one. The socket is gone while a connection is open. A host app tries again for some seconds.
 - **Socket access:** the owner and group 65532. The host app mounts the volume read-only. The container has no network.
-- **Header:** `protocol` (`1`), `id`, `op` (`hello` or `parse`), `size`, `filename`, `options`. Unknown fields are refused.
+- **Header:** `protocol` (`1`), `id`, `op` (`hello` or `parse`), `size`, `filename`, `options`. The worker refuses unknown fields.
 - **Options:** `pages`, `day_first`, `default_currency`, `timeout_s` (default 60, at most 300), `reply`. `reply` is `report` (default) or `csv`.
 - **Older image:** it does not know `reply` and refuses the header. A host sends `reply` only to an image that has it.
 - **Reply:** `protocol`, `id`, `schema_version`, `ok`. A parse adds `report`, `metadata` and `csv`. A refused job adds `error` with a code of [errors.md](errors.md).
@@ -73,13 +73,13 @@ response  4-byte big-endian length | JSON
 ## Logs
 
 - **Database:** runs, events, server logs and health notes are in SQLite on the volume `runs` (`/data/ocr-reader.db`).
-- **No document content:** `adapters/telemetry/private.py` names what it can write. A new field stays out until it is named.
+- **No document content:** `adapters/telemetry/private.py` names what it can write. A new field stays out until that file names it.
 - **Log lines:** the message template without its arguments. An access line has method, path without query, and status. A crash is its class only. See `adapters/telemetry/logs.py`.
 - **Host tool:** `ocr-reader servers status` names a port that a container holds, and the command to restart it.
 - **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
 - **Retention:** 30 days.
 - **Job files:** the newest 20 jobs on a tmpfs, gone at a restart.
-- **Worker runs:** the worker keeps nothing. Start `docker/run-worker-logged.py` in place of `run-worker.sh`. It sends each reply's `metadata` to `POST /v1/runs` on this machine. The dashboard shows the run. At most 10000 runs are taken.
+- **Worker runs:** the worker keeps nothing. Start `docker/run-worker-logged.py` in place of `run-worker.sh`. It sends each reply's `metadata` to `POST /v1/runs` on this machine. The dashboard shows the run. The run store takes at most 10000 of these runs.
 - **Host runs:** `ocr-reader parse --share-run` sends a run of the host, scans included. `ocr-reader share-runs` sends the earlier ones. Set `OCR_READER_SHARE_RUN=1` to share every run.
 - **Not encrypted:** the database file is plain. The rules above are what keeps it harmless.
 
