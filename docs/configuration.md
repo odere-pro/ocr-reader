@@ -40,7 +40,7 @@ The model server must run on this machine.
 | `record_runs` | `true` | Write each run to the SQLite runs database. |
 | `run_db` | file `ocr-reader.db` in `out_dir` | The runs database. |
 | `events_file` | file `events.jsonl` in `out_dir` | The events log. |
-| `content_free_log` | `false` | `true` keeps document content out of the runs database. The containers set it. |
+| `content_free_log` | `false` | `true` drops file names, turns off the event file and keeps few jobs. The containers set it. The runs database never holds document text. |
 | `extra_bank_registries` | `[]` | More bank registry TOML files. |
 | `keep_files` | `"problems"` | Keep the raw upload and the debug files of failed and `needs_review` runs. The other values are `"always"` and `"never"`. |
 | `learn_recipes` | `true` | Save a recipe that the model drafted and the gates passed. |

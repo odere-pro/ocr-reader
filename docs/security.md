@@ -33,7 +33,9 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Wildcard bind:** only `adapters/container/run.py` binds `0.0.0.0`. It refuses to start without `OCR_READER_CONTAINER=1`.
 - **Host check:** the API, MCP and the dashboard refuse a foreign `Host` on every bind.
 - **MCP Inspector:** starts with the containers, without data or a route out. Any program of this user can use it while it is on. The dashboard turns it off. The MCP server takes the one name `mcp:8090` there, see [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
-- **Content-free log:** `content_free_log = true` keeps document content, file names and numbers out of the run database.
+- **Run database:** the run database never holds document text or numbers (`traced` in `adapters/telemetry/private.py`).
+- **File names:** on the host, the local run database keeps the file name on purpose. The dashboard and the cancel list use it to show each job. A file name can hold personal data.
+- **Container log:** `content_free_log = true` also drops the file name, turns off the event file and keeps few jobs.
 
 ## No API auth
 
@@ -65,6 +67,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Fences:** document text goes inside `<untrusted_*>` tags. `fence_text` strips control characters and any fence tag. See `application/model_calls/untrusted.py`.
 - **Prompt rule:** the system prompt tells the model to treat fenced text as data, never as instructions.
 - **Masking:** `mask_numbers` masks IBANs, card numbers, national ids and digit runs of 10 or more. Sample cells keep plain dates and amounts. A bank header keeps 8 characters of an IBAN.
+- **PII refusal:** a text call refuses a prompt in which `find_pii` finds an unmasked number. It fails with `model_error`. Vision calls are out of scope ([models AGENTS.md](../src/adapters/models/AGENTS.md)).
 - **Output:** text-task output is schema-constrained and validated. Page output is Markdown that code parses and checks. Nothing generated is executed.
 
 ## Outputs

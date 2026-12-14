@@ -17,7 +17,7 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 | File | What it holds |
 |---|---|
 | `http.py` | The `httpx` client, the host list, timeouts and retries |
-| `local.py` | `_ModelGate` and the server check |
+| `local.py` | `_ModelGate`, the server check and the PII refusal of text calls |
 | `ollama.py, openai_compat.py` | The two providers |
 | `prompts.py` | The prompts of each page kind |
 | `abortable.py` | A transport that stops on cancel or deadline |
@@ -27,6 +27,8 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 - **Client:** keep `trust_env=False` and `follow_redirects=False` on the `httpx.Client` (`http.py`).
 - **Gate:** gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/runs/job_scope.py`).
 - **Prompts:** keep separate prompts for `VISION_SCAN`, `PHOTO`, `DIGITAL_HYBRID` and `BALANCE_REPAIR` (`prompts.py`).
+- **PII refusal:** `LocalLanguageModel.complete_json` calls `find_pii` (`application/model_calls/untrusted.py`) on the system and user prompt. On a match it raises `PiiRefusedError`, a `ModelCallFailed`, before the gate and the model. This is regcheck GDPR-03.
+- **Vision path:** `LocalVisionOCR` does not refuse PII. The page image holds the whole statement, and a text check cannot see it. The digital-hybrid text layer and the repair hints go unmasked so that the model can confirm digits. The owner chose this scope ([TODO.md](TODO.md)).
 - **Hosts:** a model URL must be on `allowed_model_hosts`: `127.0.0.1`, `::1` or `localhost`.
 - **Run:** `uv run pytest src/adapters/models`: runs the tests of this folder.
 - **Tests:** `src/adapters/models/tests/`. Tests of several features sit in `tests/`.
