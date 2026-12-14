@@ -44,7 +44,9 @@ _BENCH.loader.exec_module(bench)
 
 VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),
-    "Docstrings and comments in code, config and build files": str(test_no_free_text.MAX_FREE_TEXT),
+    "Docstrings, comments and lint directive reasons in code, config, script and build files": str(
+        test_no_free_text.MAX_FREE_TEXT
+    ),
     "Feature folders without AGENTS.md, TODO.md or tests": str(test_feature_folders.MAX_FOLDERS_WITHOUT_DOCS),
     "STE findings in Markdown files, at `ste_level` 1 or more": str(test_docs_style.MAX_STE_FINDINGS),
     "Core coverage (domain, application)": f"{test_make_targets.CORE_COV_MIN} %",

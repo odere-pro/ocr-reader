@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-git-commit: write and lint commit messages, and check a commit range before a push."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-git-commit
 
 Write and lint ocr-reader commit messages, and check a commit range before a push.

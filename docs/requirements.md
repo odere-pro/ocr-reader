@@ -1,3 +1,9 @@
+---
+description: "Requirements: one ID for each requirement and the tests that prove it."
+tags: [spec, docs]
+timestamp: 2026-12-12T00:53:55Z
+---
+
 # Requirements
 
 Each requirement has one ID. Each test carries the ID of the requirement that it proves, as `@pytest.mark.req("REQ-NN")`.

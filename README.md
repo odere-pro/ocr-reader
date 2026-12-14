@@ -164,7 +164,7 @@ make test        # parallel suite, timing tests, two coverage gates, 360 s CPU b
 make test-fast   # no coverage, stops at first failure, skips slow, timing and model tests
 make lint        # ruff check, ruff format --check and pyright
 make typecheck   # pyright over src, tests, docker and .claude/skills
-make check       # test + lint
+make check       # test, lint, structure, code and context lints
 make ci          # lint, typecheck, test; stops at first failure
 make start       # api, mcp and dash in the background; make stop ends them
 make test-model  # real local model tests (slow, opt-in)

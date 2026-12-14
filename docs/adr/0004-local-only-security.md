@@ -1,3 +1,9 @@
+---
+description: "ADR 0004: the local-only security model."
+tags: [adr, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # ADR 0004: Local-only security model
 
 ## Status

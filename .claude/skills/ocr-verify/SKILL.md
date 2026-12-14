@@ -17,7 +17,7 @@ uv run ruff format --check FILE.py
 uv run pytest -q -p no:cacheprovider tests/test_X.py
 uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE.md
 uv run python .claude/skills/ocr-verify/scripts/qa_fixtures.py --dir tests/corpus --baseline tests/fixtures.baseline
-make check     # full: pytest with the core (90%) and adapter (92%) coverage gates, then ruff and pyright
+make check     # full: pytest with the core (90%) and adapter (92%) coverage gates, ruff, pyright, then the structure, code and context lints
 ```
 
 ## Which check

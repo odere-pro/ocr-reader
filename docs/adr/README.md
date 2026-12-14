@@ -1,3 +1,9 @@
+---
+description: "Index of the architecture decision records, one decision for each file."
+tags: [readme, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Architecture decision records
 
 One decision per file, in the Nygard format.

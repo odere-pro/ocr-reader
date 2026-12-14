@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-map: find where code lives and where a change goes."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-map
 
 Find where ocr-reader code lives and where a change goes.

@@ -1,3 +1,9 @@
+---
+description: "Agent rules of the synthetic samples: the generator, the seed and the scoring files."
+tags: [agents, samples]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # AGENTS.md: samples
 
 Committed synthetic statements for manual scoring. Guide: [README.md](README.md). Policy: [ADR 0008](../docs/adr/0008-test-data-and-evidence.md).

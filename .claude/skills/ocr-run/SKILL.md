@@ -7,7 +7,7 @@ allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader *), Bash(uv run --all-ex
 
 # ocr-run
 
-Run ocr-reader locally. Servers run in the background. Their pids and logs are in `out/run/`.
+Run ocr-reader locally. Servers run in the background. Their pids and logs are in the folder `run/` in `out/`.
 
 ## Run
 
@@ -31,11 +31,11 @@ api: Docker (ocr-reader-edge-1); same code: docker compose restart api; new code
 
 ## Servers
 
-| Server | Port | Check | Log |
+| Server | Port | Check | Log in `out/` |
 |---|---|---|---|
-| `api` | 8000 | `curl -s http://127.0.0.1:8000/health/live` | `out/run/api.log` |
-| `mcp` | 8090 | `servers status mcp` | `out/run/mcp.log` |
-| `dash` | 8771 (Docker 8770) | open `http://127.0.0.1:8771` | `out/run/dash.log` |
+| `api` | 8000 | `curl -s http://127.0.0.1:8000/health/live` | `run/api.log` |
+| `mcp` | 8090 | `servers status mcp` | `run/mcp.log` |
+| `dash` | 8771 (Docker 8770) | open `http://127.0.0.1:8771` | `run/dash.log` |
 
 ## What to do
 

@@ -1,3 +1,9 @@
+---
+description: "ADR 0012: guarded dashboard actions and an inspector in its own container."
+tags: [adr, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # ADR 0012: Guarded dashboard actions and a contained inspector
 
 ## Status

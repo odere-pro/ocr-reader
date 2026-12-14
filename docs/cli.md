@@ -1,3 +1,9 @@
+---
+description: "CLI reference: the commands, the dashboard, the metrics and the logs."
+tags: [spec, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # CLI, dashboard, metrics and logs
 
 The `ocr-reader` command parses statements, manages recipes and starts the local servers.
@@ -33,7 +39,7 @@ uv run ocr-reader dash --db out/ocr-reader.db
 | `doctor` | `--config/-c`, `--m1-32gb` | Check the model server is local, has the model and runs it on this computer. Warn about its build. Replay every recipe. |
 | `serve-api` | `--host` (`127.0.0.1`), `--port` (`8000`), `--config/-c`, `--reload` | Start the REST API. See [interfaces.md](interfaces.md). |
 | `serve-mcp` | `--transport` (`stdio`), `--host`, `--port` (`8090`), `--root`, `--config/-c` | Start the MCP server. See [interfaces.md](interfaces.md). |
-| `dash` | `--db` (`out/ocr-reader.db`), `--port` (`8771`), `--config/-c` | Local dashboard. Stops on Ctrl+C or SIGTERM. |
+| `dash` | `--db` (`ocr-reader.db` in `out/`), `--port` (`8771`), `--config/-c` | Local dashboard. Stops on Ctrl+C or SIGTERM. |
 | `servers start\|stop\|restart\|status` | `names` (`api mcp dash`), `--out/-o` (`out`), `--take-over` (`start`, `restart`), `--grace` (`10.0`, `stop`), `--json` (`status`) | Run the servers in the background. See [servers.md](servers.md). |
 
 - **Share run:** `parse --share-run` sends the run to `127.0.0.1:$OCR_READER_API_PORT` (default 8000). It sends no file name, hash or document text. A server that is down is a note, never a failed file.

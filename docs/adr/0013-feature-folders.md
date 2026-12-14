@@ -1,3 +1,9 @@
+---
+description: "ADR 0013: feature folders inside the layers."
+tags: [adr, docs]
+timestamp: 2026-12-12T01:57:28Z
+---
+
 # ADR 0013: Feature folders inside the layers
 
 ## Status

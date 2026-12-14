@@ -139,6 +139,15 @@ def test_frontmatter_lines_do_not_count_for_s4_or_s5(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("REQ-31")
+def test_the_blank_line_after_the_front_matter_does_not_count_for_s5(tmp_path: Path) -> None:
+    front = '---\ndescription: "x."\ntags: [agents]\ntimestamp: 2026-12-14T00:00:00Z\n---\n\n'
+    _, ok = _lint(tmp_path, "sub/AGENTS.md", front + "# x\n" + "- a\n" * 39)
+    assert ok == []
+    _, findings = _lint(tmp_path, "sub/AGENTS.md", front + "# x\n" + "- a\n" * 40)
+    assert any("S5" in f and "41 lines" in f for f in findings)
+
+
+@pytest.mark.req("REQ-31")
 def test_main_prints_summary_and_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     good = tmp_path / "good.md"
     good.write_text("- fine\n", encoding="utf-8")

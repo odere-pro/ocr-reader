@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-health: check that the suite is stable across runs and in its time budgets."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-health
 
 Check that ocr-reader is stable across runs and within its time budgets.

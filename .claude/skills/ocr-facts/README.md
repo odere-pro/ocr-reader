@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-facts: print exact facts from the live code in one read-only command."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-facts
 
 Exact ocr-reader facts from the live code, in one read-only command.

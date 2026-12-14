@@ -1,3 +1,9 @@
+---
+description: "Writing style of every Markdown file: the rules S1 to S8, the limits and the templates."
+tags: [spec, docs]
+timestamp: 2026-12-01T01:03:13Z
+---
+
 <!-- style-lint: off S8 -->
 # Writing style: Gemini Neo
 

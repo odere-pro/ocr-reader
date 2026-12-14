@@ -47,7 +47,7 @@ $ make commit-lint RANGE=main..HEAD
 ## Steps
 
 1. **Stage:** run `git add <path>` for this one change only.
-2. **Write:** write the message to `tmp/commit-msg.txt` with the Write tool.
+2. **Write:** write the message to `commit-msg.txt` in `tmp/` with the Write tool.
 3. **Lint:** run `make commit-lint FILE=...`. Fix each problem as its `fix` says. Run it again.
 4. **Commit:** show the message and the files. Run the commit line above only after a yes.
 5. **Before a push:** run `make commit-lint RANGE=main..HEAD`. Reword or squash until it exits 0.

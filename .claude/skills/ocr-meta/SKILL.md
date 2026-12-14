@@ -42,7 +42,7 @@ $ uv run python .claude/skills/ocr-meta/scripts/meta.py cassettes
 
 | Item | Value |
 |---|---|
-| **Database** | `out/ocr-reader.db`, opened read-only; a missing file prints a message and exits 1 |
+| **Database** | `ocr-reader.db` in `out/`, opened read-only; a missing file prints a message and exits 1 |
 | **Tables** | `runs`, `pages`, `events`, `services` |
 | **Views** | `v_kpi`, `v_daily`, `v_input_mix`, `v_interfaces`, `v_recipe_methods`, `v_recipes`, `v_banks`, `v_errors`, `v_models`, `v_model_calls` |
 | **SQL limits** | `SELECT`, `WITH`, `VALUES`, `EXPLAIN` only; 500 rows; 3 s |

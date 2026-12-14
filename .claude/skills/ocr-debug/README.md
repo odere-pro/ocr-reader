@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-debug: read the scan logs, follow a parse in progress and debug one run."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-debug
 
 Read the scan logs, ask them fixed questions, follow a parse in progress and debug one run.

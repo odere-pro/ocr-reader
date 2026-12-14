@@ -36,7 +36,7 @@ docs/x.md:3: D4 path 'docs/missing.md' does not exist
 | `samples/README.md` | `templates/guide.md` | `samples/`, `tests/corpus/MANIFEST.json` |
 | `ocr-reader.toml.example` | — | `config` |
 | `AGENTS.md` files | `templates/agents.md` | `make`, `modules`, the code the file cites |
-| `docs/adr/NNNN-*.md` | `templates/adr.md` | none: no project specifics |
+| `docs/adr/*.md` | `templates/adr.md` | none: no project specifics |
 | `.claude/skills/*/SKILL.md` | `templates/skill.md` | the skill's own script output |
 
 ## Self-check (the lint cannot)

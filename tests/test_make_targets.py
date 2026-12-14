@@ -8,6 +8,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
+CHECK_LINTS = ("lint-structure", "lint-code", "lint-context")
+
 pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
 
 
@@ -58,6 +60,18 @@ def test_coverage_gates_are_two_separate_thresholds() -> None:
     assert f"--fail-under={ADAPTER_COV_MIN}" in out
     assert "src/adapters/*" in out
     assert "src/wiring.py" in out
+
+
+@pytest.mark.req("REQ-28")
+def test_check_runs_the_structure_code_and_context_lints() -> None:
+    makefile = (ROOT / "Makefile").read_text()
+    assert f"\ncheck: test lint {' '.join(CHECK_LINTS)}\n" in makefile
+    out = _make_n(*CHECK_LINTS).stdout
+    assert "devkit_lints.lint_structure" in out
+    assert "devkit_lints.lint_code" in out
+    assert "devkit_context check" in out
+    assert "devkit_context validate $(git ls-files '*.md' ':!tests/cassettes')" in out
+    assert "devkit_regcheck" not in out
 
 
 @pytest.mark.req("REQ-28")

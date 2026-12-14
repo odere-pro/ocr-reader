@@ -1,3 +1,9 @@
+---
+description: "ADR 0005: one output contract and stable error codes."
+tags: [adr, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # ADR 0005: Output contract and error codes
 
 ## Status

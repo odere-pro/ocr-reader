@@ -1,3 +1,9 @@
+---
+description: "Root agent rules of ocr-reader: the goal, the layers, the rules, the commands and the skills."
+tags: [agents, src]
+timestamp: 2026-12-01T01:03:13Z
+---
+
 # AGENTS.md: ocr-reader
 
 ## Goal
@@ -25,7 +31,7 @@
 - `make test-fast`: no coverage, stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
 - `make lint`: `ruff check`, `ruff format --check` and `pyright`.
 - `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
-- `make check`: `make test`, `make lint`, then `make lint-structure` (the feature folder check). `make ci`: lint, typecheck, test; stops at first failure.
+- `make check`: `make test`, `make lint`, then `make lint-structure` (feature folders), `make lint-code` (no comments) and `make lint-context` (front matter and doc checks). `make ci`: lint, typecheck, test; stops at first failure.
 - `make start`, `make stop`, `make restart`, `make status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
 - `make test-model`: real-model tests, opt-in.

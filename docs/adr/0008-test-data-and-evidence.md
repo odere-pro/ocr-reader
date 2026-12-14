@@ -1,3 +1,9 @@
+---
+description: "ADR 0008: the rules for test data and for evidence."
+tags: [adr, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # ADR 0008: Test data and evidence policy
 
 ## Status

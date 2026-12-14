@@ -1,3 +1,9 @@
+---
+description: "Interfaces: the library, the REST API and the MCP server with one contract."
+tags: [spec, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Interfaces: library, REST API, MCP server
 
 All interfaces call the same service and return the same `3.1` contract ([ADR 0006](adr/0006-one-service-three-interfaces.md)).
@@ -40,19 +46,19 @@ with build_service(config) as service:
 
 Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only). The API has no authentication.
 
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/v1/statements/inspect` | File type, bank and header check. No model call. |
-| POST | `/v1/statements/parse` | Parse an uploaded file into report, metadata and CSV. |
-| POST | `/v1/statements/validate` | Balance, date and schema checks on CSV or transactions. |
-| GET | `/v1/jobs/{job_id}/transactions` | Paged rows of a stored job (`offset`, `limit`; default 100, 1 to 1000). |
-| GET | `/v1/runs/active` | Jobs in progress of every process on this run database. |
-| POST | `/v1/runs/{run_id}/cancel` | Ask a running job to stop. 202, or 404 when it is not in progress. |
-| GET | `/v1/runs/{run_id}` | `ProcessMetadata` of a stored run, without host paths. |
-| POST | `/v1/runs` | Store the metadata of a run of the worker or the CLI. 201, or 200 when the run is known. |
-| DELETE | `/v1/logs` | Reset the logs (`confirm=reset`, `scope`). |
-| GET | `/health/live` | Process liveness. Always `{"status": "ok"}`. |
-| GET | `/health/ready` | 200 when the run DB and the model server answer, else 503. With `provider = "none"` only the run DB counts. |
+| Route | Purpose |
+|---|---|
+| `POST /v1/statements/inspect` | File type, bank and header check. No model call. |
+| `POST /v1/statements/parse` | Parse an uploaded file into report, metadata and CSV. |
+| `POST /v1/statements/validate` | Balance, date and schema checks on CSV or transactions. |
+| `GET /v1/jobs/{job_id}/transactions` | Paged rows of a stored job (`offset`, `limit`; default 100, 1 to 1000). |
+| `GET /v1/runs/active` | Jobs in progress of every process on this run database. |
+| `POST /v1/runs/{run_id}/cancel` | Ask a running job to stop. 202, or 404 when it is not in progress. |
+| `GET /v1/runs/{run_id}` | `ProcessMetadata` of a stored run, without host paths. |
+| `POST /v1/runs` | Store the metadata of a run of the worker or the CLI. 201, or 200 when the run is known. |
+| `DELETE /v1/logs` | Reset the logs (`confirm=reset`, `scope`). |
+| `GET /health/live` | Process liveness. Always `{"status": "ok"}`. |
+| `GET /health/ready` | 200 when the run DB and the model server answer, else 503. With `provider = "none"` only the run DB counts. |
 
 - **Upload:** multipart field `file`, one file. Limit 50 MiB (`max_bytes`). Larger bodies get 413 `file_too_large`.
 - **Parse form fields:** `dialects`, `wide`, `use_agents`, `pages`, `timeout_s`, `day_first`, `default_currency`, `force_ocr`, `use_cache`.

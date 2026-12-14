@@ -1,3 +1,9 @@
+---
+description: "System limits and access rules, each row held by a test."
+tags: [spec, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # System limits and access rules
 
 This file lists what `ocr-reader` allows and how far it goes. A test holds each row. Write no history notes: a new measurement becomes a row here and a test.
@@ -15,7 +21,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 |---|---|---|
 | Module lines | 350 | `tests/test_size_limits.py::test_every_module_is_within_the_size_limits` |
 | Function complexity | 10 | `tests/test_limits.py::test_complexity_limit_is_enforced_by_ruff` |
-| Docstrings and comments in code, config and build files | 0 | `tests/test_no_free_text.py::test_code_and_config_have_no_free_text` |
+| Docstrings, comments and lint directive reasons in code, config, script and build files | 0 | `tests/test_no_free_text.py::test_code_and_config_have_no_free_text` |
 | Feature folders without AGENTS.md, TODO.md or tests | 0 | `tests/test_feature_folders.py::test_each_feature_folder_has_docs_and_tests` |
 | STE findings in Markdown files, at `ste_level` 1 or more | 0 | `tests/test_docs_style.py::test_every_markdown_file_passes_ste` |
 | Core coverage (domain, application) | 90 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |

@@ -1,3 +1,9 @@
+---
+description: "Error codes: each stable code, its meaning and its exit code."
+tags: [spec, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Error codes
 
 Every error has a stable code in `ERROR_SPECS` (`src/domain/errors/errors.py`). All interfaces map the code from this one table ([ADR 0005](adr/0005-output-contract-and-errors.md)).
