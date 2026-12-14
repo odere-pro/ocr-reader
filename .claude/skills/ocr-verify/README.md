@@ -1,6 +1,6 @@
 # ocr-verify
 
-Run the right ocr-reader checks for the changed files and report in a fixed shape.
+Run the matching ocr-reader checks for the changed files and report in a fixed shape.
 
 ## Get started
 
@@ -8,8 +8,8 @@ Run the right ocr-reader checks for the changed files and report in a fixed shap
 make check
 ```
 
-- **Problem:** work reported as done without checks breaks the next session.
-- **Arguments:** `[FILE ...]`; without one, the skill picks checks from the changed files.
+- **Problem:** if a session reports work as done without checks, the next session starts from broken work.
+- **Arguments:** `[FILE ...]`. If you give no file, the skill picks checks from the changed files.
 - **Claude loads it:** before it reports a task as done, or when a check fails.
 
 ## Folder

@@ -46,8 +46,8 @@ statement.xlsx median_ms=10.3 max_ms=10.3 status=ok rows=46
 
 ## Steps
 
-1. **Stable:** run `make qa`; every line must say `PASS`.
-2. **Fast:** run `bench.py`; any `OVER` line is a regression to bisect.
+1. **Stable:** run `make qa`. Every line must say `PASS`.
+2. **Fast:** run `bench.py`. If a line says `OVER`, bisect that regression.
 3. **Report:** paste the `FAIL` and `OVER` lines with the command that printed them.
 
 ## Never

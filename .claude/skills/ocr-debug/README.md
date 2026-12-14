@@ -1,6 +1,6 @@
 # ocr-debug
 
-Read the scan logs, ask them ready-made questions, follow a parse in progress and debug one run.
+Read the scan logs, ask them fixed questions, follow a parse in progress and debug one run.
 
 ## Get started
 
@@ -8,11 +8,11 @@ Read the scan logs, ask them ready-made questions, follow a parse in progress an
 uv run python .claude/skills/ocr-debug/scripts/debug.py diagnose
 ```
 
-- **Problem:** a failed parse spreads its evidence over `metadata.json`, `events.jsonl`, `debug/` and server logs.
+- **Problem:** the evidence of a failed parse is in `metadata.json`, `events.jsonl`, `debug/` and the server logs.
 - **Arguments:** `[--out DIR] [--db FILE]`, then `run`, `diagnose`, `logs`, `progress` or `insights`. Each has `--help`.
-- **Data:** the run database, also of a container. `logs` reads `events.jsonl` when there is no database.
-- **Queries:** `src/adapters/telemetry/insights.py`. The dashboard SQL page lists the same ones.
-- **Claude loads it:** when a parse failed, is stuck, needs review or gives wrong rows, or when asked about the logs.
+- **Data:** the run database, also of a container. If there is no database, `logs` reads `events.jsonl`.
+- **Queries:** `src/adapters/telemetry/insights.py`. The dashboard SQL page lists the same queries.
+- **Claude loads it:** when a parse failed, is stuck, needs review or gives wrong rows. A question about the logs also loads it.
 - **Test:** `make test-skills SKILL=ocr-debug`.
 
 ## Folder

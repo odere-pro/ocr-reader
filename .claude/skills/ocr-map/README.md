@@ -8,7 +8,7 @@ Find where ocr-reader code lives and where a change goes.
 uv run python .claude/skills/ocr-map/scripts/map.py symbols recipe
 ```
 
-- **Problem:** grepping a 3-layer codebase wastes time and lands changes in the wrong layer.
+- **Problem:** a grep over 3 layers of code takes time and can put a change in the wrong layer.
 - **Arguments:** `[tree] [--layer PREFIX]`; `symbols TERM [--tests]`.
 - **Claude loads it:** when it must locate code or pick the file for a change.
 - **Test:** `make test-skills SKILL=ocr-map`.

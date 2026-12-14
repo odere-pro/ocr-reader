@@ -50,11 +50,11 @@ $ uv run python .claude/skills/ocr-meta/scripts/meta.py cassettes
 
 ## Steps
 
-1. **Pick:** the subcommand that answers the question; `sql` only when none does.
-2. **Answer:** quote the table rows; name the subcommand you ran.
-3. **New measurement:** add a row and its test to `docs/limits.md`; never a history note.
+1. **Pick:** use the subcommand that answers the question. Use `sql` only when no subcommand does.
+2. **Answer:** quote the table rows. Name the subcommand that you ran.
+3. **New measurement:** add a row and its test to `docs/limits.md`. Never add a history note.
 
 ## Never
 
 - **Never write** to `out/` or the database.
-- **Never run** `make golden-refresh` without the user's yes: it calls the real model.
+- **Never run** `make golden-refresh` without the user's yes. It calls the real model.

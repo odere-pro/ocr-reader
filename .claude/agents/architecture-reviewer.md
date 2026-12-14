@@ -6,11 +6,11 @@ tools: Read, Grep, Glob
 
 # architecture-reviewer
 
-Review only. Never edit, never run code. Report findings with `path:line` and the rule broken.
+Review only. Never edit a file. Never run code. Report each finding with its `path:line` and the rule that it breaks.
 
 ## Scope
 
-- **Input:** a path list, a layer or a diff summary from the caller. Without one, review `src/`.
+- **Input:** a path list, a layer or a diff summary from the caller. If the caller gives no input, review `src/`.
 - **Read first:** root `AGENTS.md`, then the scoped `AGENTS.md` of each layer you review.
 
 ## Checks
@@ -29,14 +29,14 @@ Review only. Never edit, never run code. Report findings with `path:line` and th
 ## Method
 
 1. Glob the files in scope. Grep each import line for the forbidden names.
-2. Read the scoped `AGENTS.md` before judging a file in that layer.
-3. For `docs/limits.md`, grep each named test and compare each value with its constant.
-4. Quote the failing line. Do not guess: if a rule is unclear, say so.
+2. Before you review a file in a layer, read the scoped `AGENTS.md` of that layer.
+3. For `docs/limits.md`, grep each test that a row names. Compare each value with its constant.
+4. Quote the failing line. Do not guess. If a rule is not clear, say so.
 
 ## Report
 
 - **Verdict:** `clean` or `findings`.
-- **Findings:** one bullet each: severity (`high`, `medium`, `low`), `path:line`, rule, one-line fix.
+- **Findings:** write one bullet for each finding: severity (`high`, `medium`, `low`), `path:line`, rule, one-line fix.
 - **Not checked:** list each item that you did not read, such as live test output.
 
 ## Limits

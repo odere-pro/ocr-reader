@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Bash(make commit-lint *), Bash(uv run py
 
 # ocr-git-commit
 
-One logical change per commit, with a message the script checks. Stop when the commit is made or declined.
+Put one logical change in each commit, with a message that the script checks. Stop after you commit, or when the user declines the commit.
 
 ## Run
 
@@ -46,11 +46,11 @@ $ make commit-lint RANGE=main..HEAD
 
 ## Steps
 
-1. **Stage:** `git add <path>` for this one change only.
-2. **Write:** the message to `tmp/commit-msg.txt` with the Write tool.
-3. **Lint:** run `make commit-lint FILE=...`; fix each problem by its fix, rerun.
-4. **Commit:** show the message and files; run the commit line above only after a yes.
-5. **Before a push:** run `make commit-lint RANGE=main..HEAD`; reword or squash until it exits 0.
+1. **Stage:** run `git add <path>` for this one change only.
+2. **Write:** write the message to `tmp/commit-msg.txt` with the Write tool.
+3. **Lint:** run `make commit-lint FILE=...`. Fix each problem as its `fix` says. Run it again.
+4. **Commit:** show the message and the files. Run the commit line above only after a yes.
+5. **Before a push:** run `make commit-lint RANGE=main..HEAD`. Reword or squash until it exits 0.
 
 ## Never
 

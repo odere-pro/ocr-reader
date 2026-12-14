@@ -8,7 +8,7 @@ Write and lint ocr-reader commit messages, and check a commit range before a pus
 make commit-lint RANGE=main..HEAD
 ```
 
-- **Problem:** plan ids, PII and AI trailers in commits are hard to remove once pushed.
+- **Problem:** after a push, plan ids, PII and AI trailers in commits are hard to remove.
 - **Arguments:** `make commit-lint FILE=PATH` or `RANGE=REV..REV`. The script alone takes `--file`, `--range` and `--root`.
 - **Claude loads it:** before any git commit, or to check history before a push.
 - **Test:** `make test-skills SKILL=ocr-git-commit`.

@@ -55,5 +55,5 @@ PASS runtime-deps 10 runtime dependencies, as expected
 
 ## Never
 
-- **Never add** a model call where a rule or recipe can do the job.
-- **Never edit** `drift.py` expectations without a record in `docs/adr/`.
+- **Never add** a model call if a rule or a recipe can do the job.
+- **Never edit** the values that `drift.py` expects without a record in `docs/adr/`.
