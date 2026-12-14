@@ -52,7 +52,6 @@
     "pii-guard@agentic-dev-kit": true,
     "reg-check@agentic-dev-kit": true,
     "house-rules@agentic-dev-kit": true,
-    "work-log@agentic-dev-kit": true,
     "gateway-guard@agentic-dev-kit": true,
     "eval-kit@agentic-dev-kit": true,
     "team-build@agentic-dev-kit": true
@@ -62,7 +61,7 @@
       "source": {
         "source": "github",
         "repo": "odere-pro/agentic-dev-kit",
-        "ref": "703cec2bc99cacf8d0634906ee57cad92fe8c27a"
+        "ref": "9ff45d77dbce0a3e3fccf81ad554cc654139f1d9"
       }
     }
   }
