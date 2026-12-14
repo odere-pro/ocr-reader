@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-docs: write Markdown from heading templates and live facts, then lint it."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-docs
 
 Write ocr-reader Markdown from heading templates and live facts, then lint it.

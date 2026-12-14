@@ -1,3 +1,9 @@
+---
+description: "Containers: the worker, server and inspector images and how to run them."
+tags: [runbook, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Containers: worker and servers
 
 Three images come from one `Dockerfile`. The `worker` image reads files for a host app over stdio. The `server` image runs the API with Swagger, MCP and the dashboard. The `inspector` image runs the MCP Inspector. See [ADR 0010](adr/0010-out-of-process-reader.md) and [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
@@ -17,11 +23,11 @@ make image-scan                                  # trivy, and one SBOM per image
 
 | Service | Address | Network | Health check |
 |---|---|---|---|
-| `worker` | stdin and stdout | none | `/tmp/alive` is at most 30 s old |
+| `worker` | stdin and stdout | none | the file `alive` in `/tmp` is at most 30 s old |
 | `api` | `127.0.0.1:8000`, Swagger at `/docs` | internal | `GET /health/ready` |
 | `mcp` | `127.0.0.1:8090/mcp` | internal | MCP handshake, then session end |
 | `dash` | `127.0.0.1:8770` | internal | `GET /health` |
-| `inspector` | `127.0.0.1:6274` | internal, with `mcp` | `/control/status.json` is at most 10 s old |
+| `inspector` | `127.0.0.1:6274` | internal, with `mcp` | the file `status.json` in `/control` is at most 10 s old |
 | `edge` | publishes the four ports | internal and published | its ports listen |
 
 - **No model:** scans and photos fail with `model_unavailable`. `use_agents` and learned recipes are off.
@@ -36,7 +42,7 @@ make image-scan                                  # trivy, and one SBOM per image
 - **Open:** it starts with the other services. Click `MCP Inspector` in the dashboard, or open `http://127.0.0.1:6274`.
 - **Turn off:** `http://127.0.0.1:8770/inspector`, also linked on the `Config` page. It stays off while the dashboard container runs. A start of the whole stack starts it again.
 - **Host dashboard:** its `MCP Inspector` link opens the same address when something listens there.
-- **Switch:** the dashboard writes `/control/inspector.json`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again with the Inspector off.
+- **Switch:** the dashboard writes the file `inspector.json` in `/control`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again with the Inspector off.
 - **Contained:** it can run any command. So it has no `/data` and no route out, and it reaches `mcp` only. `mcp` can reach it too.
 - **Token:** the Inspector makes a new one at each start and puts it in its own page. Any program of this user can read it while it is on.
 - **Address:** the Inspector binds a plain address of its container. To bind every interface, the Inspector must turn off its own safety check.
@@ -53,7 +59,7 @@ response  4-byte big-endian length | JSON
 ```
 
 - **Start:** `docker/run-worker.sh`. It holds every flag, `--init` included: process 1 ignores the kill timer. It never pulls an image. `OCR_READER_WORKER_IMAGE` names another one. Extra arguments go to `docker run`, for example `--name`.
-- **Socket:** `docker compose -f compose.worker.yaml up -d` serves the same frames on `/run/reader/reader.sock` of the volume `reader-socket`, for a host app in a container.
+- **Socket:** `docker compose -f compose.worker.yaml up -d` serves the same frames on the socket `reader.sock` of the volume `reader-socket`, for a host app in a container.
 - **One connection:** the container ends with each connection, and Docker starts a clean one. The socket is gone while a connection is open. A host app tries again for some seconds.
 - **Socket access:** the owner and group 65532. The host app mounts the volume read-only. The container has no network.
 - **Header:** `protocol` (`1`), `id`, `op` (`hello` or `parse`), `size`, `filename`, `options`. The worker refuses unknown fields.
@@ -72,14 +78,14 @@ response  4-byte big-endian length | JSON
 
 ## Logs
 
-- **Database:** runs, events, server logs and health notes are in SQLite on the volume `runs` (`/data/ocr-reader.db`).
+- **Database:** runs, events, server logs and health notes are in SQLite on the volume `runs` (the file `ocr-reader.db` in `/data`).
 - **No document content:** `adapters/telemetry/private.py` names what it can write. A new field stays out until that file names it.
 - **Log lines:** the message template without its arguments. An access line has method, path without query, and status. A crash is its class only. See `adapters/telemetry/logs.py`.
 - **Host tool:** `ocr-reader servers status` names a port that a container holds, and the command to restart it.
 - **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
 - **Retention:** 30 days.
 - **Job files:** the newest 20 jobs on a tmpfs, gone at a restart.
-- **Worker runs:** the worker keeps nothing. Start `docker/run-worker-logged.py` in place of `run-worker.sh`. It sends each reply's `metadata` to `POST /v1/runs` on this machine. The dashboard shows the run. The run store takes at most 10000 of these runs.
+- **Worker runs:** the worker keeps nothing. Start `docker/run-worker-logged.py` in place of `run-worker.sh`. It starts `run-worker.sh` from its own folder with a fixed argument list and no shell. It sends each reply's `metadata` to `POST /v1/runs` on this machine. The dashboard shows the run. The run store takes at most 10000 of these runs.
 - **Host runs:** `ocr-reader parse --share-run` sends a run of the host, scans included. `ocr-reader share-runs` sends the earlier ones. Set `OCR_READER_SHARE_RUN=1` to share every run.
 - **Not encrypted:** the database file is plain. The rules above are what keeps it harmless.
 

@@ -32,4 +32,5 @@ Pure rules are testable without files, models or a network ([ADR 0002](../../doc
 - **No I/O:** never call `open`, `print` or `input`, and never use `.read_text`, `.write_text`, `.read_bytes` or `.write_bytes`.
 - **Imports:** import another feature by its package name, as `from domain.report import StatementReport`. Inside a feature, import the inner module, as `from domain.report.run_info import ...`.
 - **Re-exports:** a feature `__init__.py` lists in `__all__` the names that other features import. Add a name there when another feature needs it.
+- **Unicode signs and spaces:** `values`, `gates`, `document` and `mapping` read the Unicode minus, dash and space variants on purpose. Ruff `RUF001` is off on those lines.
 - **Checks:** `tests/test_architecture.py` holds the import rules and the rule that core features have no import cycle.

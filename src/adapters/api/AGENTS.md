@@ -25,6 +25,7 @@ The API is one of the interfaces of one service ([ADR 0006](../../../docs/adr/00
 
 - **Limits:** the body limit is `DEFAULT_MAX_UPLOAD`. A larger upload gets a problem response.
 - **Text:** `tests/snapshots/openapi.json` pins the OpenAPI text.
+- **Disconnect poll:** `routes.py` polls `request.is_disconnected()` every `DISCONNECT_POLL_S`, because the Asynchronous Server Gateway Interface (ASGI) has no disconnect event to wait on. Ruff `ASYNC110` is off on that line.
 - **Run:** `uv run pytest src/adapters/api`: runs the tests of this folder.
 - **Tests:** `src/adapters/api/tests/`. Tests of several features sit in `tests/`.
 - **Open items:** [TODO.md](TODO.md).

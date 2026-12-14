@@ -1,4 +1,4 @@
-.PHONY: kit-lint lint-structure commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint lint-structure lint-code lint-context commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
 TEST_CPU_BUDGET ?= 360
@@ -63,6 +63,14 @@ kit-lint:
 lint-structure:
 	uv run python -m devkit_lints.lint_structure
 
+lint-code:
+	uv run python -m devkit_lints.lint_code
+
+CONTEXT_DOCS = git ls-files '*.md' ':!tests/cassettes'
+lint-context:
+	uv run python -m devkit_context check
+	uv run python -m devkit_context validate $$($(CONTEXT_DOCS))
+
 OCR_COMMIT_LINT = uv run python .claude/skills/ocr-git-commit/scripts/commit_lint.py
 commit-lint:
 	@if [ -n "$(RANGE)" ]; then \
@@ -80,7 +88,7 @@ ste-docs:
 	for f in docs/adr/0*.md; do $(STE) --profile adr $$f || fail=1; done; \
 	exit $$fail
 
-check: test lint lint-structure
+check: test lint lint-structure lint-code lint-context
 
 typecheck:
 	uv run pyright

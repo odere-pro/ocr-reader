@@ -1,3 +1,9 @@
+---
+description: "Glossary: the abbreviations that the docs use and that the style check accepts."
+tags: [spec, docs]
+timestamp: 2026-12-12T00:59:29Z
+---
+
 # Glossary
 
 This file lists the abbreviations that the ocr-reader docs use. The STE check reads this file. Each term here counts as explained. `[lints] ste_glossary` in `devkit.toml` holds the same terms for the `lint_style` gate. A test keeps the two lists equal.

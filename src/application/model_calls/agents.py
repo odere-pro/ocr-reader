@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from application.model_calls.bank_id import (  # noqa: F401  (re-exports)
+from application.model_calls.bank_id import (  # noqa: F401
     BANK_ID_SYSTEM,
     BANK_ID_USER,
     BANK_SCHEMA,
@@ -21,7 +21,7 @@ from application.model_calls.bank_id import (  # noqa: F401  (re-exports)
 )
 from application.model_calls.model_calls import OnCall
 from application.model_calls.provenance import recorded
-from application.model_calls.untrusted import (  # noqa: F401  (re-exports)
+from application.model_calls.untrusted import (  # noqa: F401
     _CARD_RE,
     _CONTROL_RE,
     _FENCE_TAG_RE,

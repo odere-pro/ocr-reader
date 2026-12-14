@@ -1,3 +1,9 @@
+---
+description: "Budget Buddy integration: how the host app reads a dropped file through ocr-reader."
+tags: [design, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Budget Buddy integration
 
 How Budget Buddy (BB) reads any dropped file through ocr-reader. BB stays a PWA on the Mac. No BB code is in this repo.

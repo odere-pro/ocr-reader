@@ -1,3 +1,9 @@
+---
+description: "Local model: when the one model runs, its settings and its prompts."
+tags: [spec, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Local Models: one model, `qwen3.5:latest`
 
 Most bank files need no model. One local model, `qwen3.5:latest`, reads scans and photos, names unknown banks and drafts recipes.

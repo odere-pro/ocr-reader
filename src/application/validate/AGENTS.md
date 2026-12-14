@@ -23,6 +23,7 @@ An owner checks a recipe on a known file before trusting it.
 | `recipe_guard.py` | Guard a recipe before use |
 
 - **Several accounts (`account_quality.py`):** run every gate once per account.
+- **Mapping check:** `validate.py` builds the mapping from the CSV header, so `apply_recipe` gives a result for each account table. The `MappingFailed` branch is a guard that no input reaches, and coverage skips it.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/application/validate`: runs the tests of this folder.
 - **Tests:** `src/application/validate/tests/`. Tests of several features sit in `tests/`.

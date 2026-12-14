@@ -170,7 +170,8 @@ def s4_applies(rel: str) -> bool:
 
 
 def front_matter_size(lines: list[Line]) -> int:
-    return next((i for i, line in enumerate(lines) if line.kind != "meta"), len(lines))
+    size = next((i for i, line in enumerate(lines) if line.kind != "meta"), len(lines))
+    return size + 1 if 0 < size < len(lines) and not lines[size].raw.strip() else size
 
 
 def check_s4(path: str, rel: str, lines: list[Line]) -> list[str]:

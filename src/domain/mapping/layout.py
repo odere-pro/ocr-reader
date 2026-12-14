@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from domain.mapping.mapping import alias_mapping
 from domain.values import parse_amount, parse_date
 
-_NUMBER_RE = re.compile(r"^[\s(+\-−]*[$€£]?\s*\d[\d\s.,']*\)?\s*-?[A-Za-z]{0,3}\.?$")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+_NUMBER_RE = re.compile(r"^[\s(+\-−]*[$€£]?\s*\d[\d\s.,']*\)?\s*-?[A-Za-z]{0,3}\.?$")  # noqa: RUF001
 SCAN_ROWS = 60
 
 

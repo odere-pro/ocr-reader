@@ -1,3 +1,9 @@
+---
+description: "Synthetic samples: the statements that the generator makes from a fixed seed."
+tags: [readme, samples]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Synthetic Samples
 
 All data is synthetic: `generator.py` invents every transaction from a fixed seed. Bank names are fictional (`TESTDOKUMENT`). Real statements are never committed.
@@ -11,7 +17,7 @@ uv run ocr-reader parse samples/statements/landscape_panel.pdf --expected sample
 ```
 
 - **Output:** each file gets status, bank, rows, method, model calls, straight-through, accuracy, seconds and job.
-- **Dashboard:** every run is recorded in `out/ocr-reader.db`. See [CLI guide](../docs/cli.md).
+- **Dashboard:** every run is recorded in `ocr-reader.db` in `out/`. See [CLI guide](../docs/cli.md).
 - **Model:** scans and photos need the local model `qwen3.5:latest`. Digital PDFs with a known layout do not. See [models](../docs/models.md).
 
 ## Folders & Files
@@ -25,7 +31,7 @@ uv run ocr-reader parse samples/statements/landscape_panel.pdf --expected sample
 | `bench/` | 7 PDFs (5 digital layouts, 2 scans) with 45 rows each. Keys: `truth.csv`, `truth.standard.csv` (45 rows each). |
 | `statements/` | 7 full PDFs (5 digital, 2 scans) of all 465 rows. For stress tests. |
 | `formats/` | 10 files in other formats, each with `<file>.truth.csv`. Nine share a name with `tests/corpus/`, not the content. See below. |
-| `../tests/corpus/` | Test corpus: 62 files (31 data files, 30 `.truth.csv`, `MANIFEST.json`), all tracked. See [ADR 0008](../docs/adr/0008-test-data-and-evidence.md). |
+| `tests/corpus/` | Test corpus: 62 files (31 data files, 30 `.truth.csv`, `MANIFEST.json`), all tracked. See [ADR 0008](../docs/adr/0008-test-data-and-evidence.md). |
 
 ### formats/
 

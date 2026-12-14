@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-meta: read-only queries over run stats, system limits and golden files."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-meta
 
 Read-only queries over ocr-reader run stats, system limits and golden files.

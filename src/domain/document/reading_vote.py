@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from domain.document.document import SourceTable
 
 _DATE = re.compile(r"\d{2,4}[-./]\d{1,2}[-./]\d{1,4}")
-_AMOUNT = re.compile(r"[-−+]?\d[\d.,']*[.,]\d{2}")  # noqa: RUF001  intentional: the Unicode minus is a sign
+_AMOUNT = re.compile(r"[-−+]?\d[\d.,']*[.,]\d{2}")  # noqa: RUF001
 _FLAG_MAX = 2
 
 

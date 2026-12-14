@@ -16,7 +16,7 @@ uv run python .claude/skills/ocr-map/scripts/map.py symbols TERM        # where 
 uv run pytest -q -p no:cacheprovider tests/test_X.py -k NAME            # the new test fails first
 make test-fast                                                           # stops at first failure, no model
 uv run python .claude/skills/ocr-develop/scripts/drift.py               # still the same product?
-make check                                                               # tests with coverage, ruff, pyright
+make check                                                               # tests with coverage, ruff, pyright, kit lints
 ```
 
 ## Sample

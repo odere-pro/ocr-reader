@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-verify: run the checks for the changed files and report in a fixed shape."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-verify
 
 Run the matching ocr-reader checks for the changed files and report in a fixed shape.

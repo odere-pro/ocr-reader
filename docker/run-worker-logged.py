@@ -74,7 +74,7 @@ def metadata(body: bytes) -> bytes:
 
 
 def main() -> int:
-    worker = subprocess.Popen(  # noqa: S603  (the script beside this one, no shell)
+    worker = subprocess.Popen(  # noqa: S603
         [str(WORKER), *sys.argv[1:]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
     )
     source, sink = cast(BinaryIO, worker.stdout), cast(BinaryIO, worker.stdin)

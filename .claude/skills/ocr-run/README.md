@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-run: start, check and stop the servers, and run the CLI on a file."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-run
 
 Start, check and stop the ocr-reader servers, and run the CLI on a file.

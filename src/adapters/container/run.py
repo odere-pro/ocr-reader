@@ -21,7 +21,7 @@ CONTAINER_ENV = "OCR_READER_CONTAINER"
 DATA_DIR_ENV, WORK_DIR_ENV = "OCR_READER_DATA_DIR", "OCR_READER_WORK_DIR"
 MCP_PEER_ENV = "OCR_READER_MCP_PEER"
 CONTROL_DIR_ENV = "OCR_READER_CONTROL_DIR"
-BIND = "0.0.0.0"  # noqa: S104  (inside the container only, see above)
+BIND = "0.0.0.0"  # noqa: S104
 RETENTION_DAYS = 30
 CHECK_EVERY_S = 30.0
 FAILED_CHECKS_TO_EXIT = 4
@@ -35,7 +35,7 @@ def container_config() -> ReaderConfig:
     from wiring import ReaderConfig
 
     data = Path(os.environ.get(DATA_DIR_ENV, "/data"))
-    work = Path(os.environ.get(WORK_DIR_ENV, "/tmp"))  # noqa: S108  (the container's own size-capped tmpfs)
+    work = Path(os.environ.get(WORK_DIR_ENV, "/tmp"))  # noqa: S108
     return ReaderConfig(
         provider="none",
         offline_guard=True,
@@ -131,7 +131,7 @@ SERVICES: dict[str, Callable[[ReaderConfig], None]] = {"api": _api, "mcp": _mcp,
 
 
 def _service_file() -> Path:
-    return Path(os.environ.get(WORK_DIR_ENV, "/tmp")) / "service"  # noqa: S108  (the container's own tmpfs)
+    return Path(os.environ.get(WORK_DIR_ENV, "/tmp")) / "service"  # noqa: S108
 
 
 def _running_service() -> str:

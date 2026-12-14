@@ -1,5 +1,5 @@
 ---
-description: "Open items of banks: none now."
+description: "Open items of the bank rules in the domain: none now."
 tags: [todo, banks]
 timestamp: 2026-12-13T12:00:00Z
 ---

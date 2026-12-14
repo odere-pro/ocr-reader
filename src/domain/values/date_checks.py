@@ -14,7 +14,7 @@ PERIOD_SLACK_DAYS = 3
 VALUE_DATE_MAX_GAP_DAYS = 14
 _PERIOD_RE = re.compile(
     r"(?i)(?:period|periode|statement period|kontoperiod|zeitraum)\s*:?\s*"
-    r"(\d{1,4}[-./]\d{1,2}[-./]\d{1,4})\s*(?:–|—|-|till|to|bis)\s*(\d{1,4}[-./]\d{1,2}[-./]\d{1,4})"  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+    r"(\d{1,4}[-./]\d{1,2}[-./]\d{1,4})\s*(?:–|—|-|till|to|bis)\s*(\d{1,4}[-./]\d{1,2}[-./]\d{1,4})"  # noqa: RUF001
 )
 
 
@@ -47,7 +47,7 @@ def check_dates(rows: list[_Row], out: Normalised, period: tuple[date, date] | N
         if r.value and abs((r.booking - r.value).days) > VALUE_DATE_MAX_GAP_DAYS:
             flagged.setdefault(i, f"value date {r.value} is {abs((r.booking - r.value).days)} days from booking")
         if period and not (period[0] - slack <= r.booking <= period[1] + slack):
-            flagged.setdefault(i, f"outside the statement period {period[0]} – {period[1]}")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+            flagged.setdefault(i, f"outside the statement period {period[0]} – {period[1]}")  # noqa: RUF001
     check.flagged = len(flagged)
     check.details = [
         f"{rows[i].booking} {normalize_text(rows[i].raw.values.get('description'))} "

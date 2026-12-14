@@ -1,3 +1,9 @@
+---
+description: "Security: how the documents stay on the machine and which checks hold it."
+tags: [spec, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Security
 
 `ocr-reader` keeps every document on the machine. See [ADR 0004](adr/0004-local-only-security.md).
@@ -18,7 +24,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Unknown owner:** without `lsof`, on an `lsof` timeout or with no visible process on the port, the check passes. It logs one warning per service.
 - **Cloud models refused:**
   - Ollama runs a name with a `:cloud` or `-cloud` tag on its own servers, behind the local port. Such a name raises `ConfigurationError`.
-  - Before each model call, `/api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
+  - Before each model call, the Ollama call `POST /api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
   - Any error but 404, 405 or 501 sends no document. Those three mean the server has no such call or no such model.
   - `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
 - **Offline guard:** `install_network_guard()` blocks every non-loopback DNS lookup and socket connect in the process. It raises `NetworkBlockedError`.

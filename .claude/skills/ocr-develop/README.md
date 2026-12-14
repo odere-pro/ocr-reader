@@ -1,3 +1,9 @@
+---
+description: "Skill ocr-develop: change the code test first, inside the layer rules and the product idea."
+tags: [readme, skills]
+timestamp: 2026-12-06T22:22:05Z
+---
+
 # ocr-develop
 
 Change ocr-reader test first, inside the layer rules, without drifting from the product idea.

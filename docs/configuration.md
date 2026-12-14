@@ -1,3 +1,9 @@
+---
+description: "Configuration reference: each key of ocr-reader.toml and its default."
+tags: [spec, docs]
+timestamp: 2026-12-12T01:42:42Z
+---
+
 # Configuration: `ocr-reader.toml`
 
 Every key is optional. A key you leave out keeps its default. The keys and defaults are in `ReaderConfig` in `src/wiring.py`.

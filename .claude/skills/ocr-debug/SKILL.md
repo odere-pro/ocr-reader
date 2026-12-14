@@ -47,7 +47,7 @@ gates      none
 | Symptom | Read | Then |
 |---|---|---|
 | `failed_gates` not none | `metadata.json` `quality.gates` | `src/domain/` gate code |
-| Wrong model rows | `out/JOB_ID/debug/page-NNN.md` | edit it, then `rebuild` |
+| Wrong model rows | `JOB_ID/debug/page-NNN.md` in `out/` | edit it, then `rebuild` |
 | Job `stalled` | `logs --run ID` | check the model server; the process may have ended |
 | Server exit 1 or `ended by itself` | `logs --server NAME`, add `--previous` after a restart | fix, then `servers restart NAME` (`ocr-run`) |
 

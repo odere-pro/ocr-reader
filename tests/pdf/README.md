@@ -1,3 +1,9 @@
+---
+description: "Test PDFs: synthetic PDFs that the tests load."
+tags: [readme, tests]
+timestamp: 2026-12-06T22:22:02Z
+---
+
 # Test PDFs
 
 These PDFs hold synthetic data only. Git tracks them, and no script in this repo builds them again. Tests load them.

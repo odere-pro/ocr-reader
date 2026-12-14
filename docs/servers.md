@@ -1,3 +1,9 @@
+---
+description: "Background servers: run the API, the MCP server and the dashboard on the host."
+tags: [runbook, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Background servers
 
 How to run the API, the MCP server and the dashboard in the background on the host. For Docker see [container.md](container.md).

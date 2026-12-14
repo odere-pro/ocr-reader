@@ -1,3 +1,9 @@
+---
+description: "Make targets: what each target does and the facts behind it."
+tags: [spec, docs]
+timestamp: 2026-12-12T01:42:42Z
+---
+
 # Make targets
 
 Each `make` target, what it does and the facts behind it. The short list is in the README Development section.
@@ -24,6 +30,9 @@ make kit-lint
 | `test-skills` | Run the skill script tests. `make test-skills SKILL=ocr-map` runs one skill. |
 | `typecheck` | Run pyright over the folders of `[tool.pyright]` in `pyproject.toml`. |
 | `lint-structure` | Run the kit `lint_structure`: each feature folder has `AGENTS.md`, `TODO.md` and tests. `devkit.toml [structure]` sets the roots. |
+| `lint-code` | Run the kit `lint_code`: no comment and no docstring in the Python code. |
+| `lint-context` | Run `devkit_context check` (front matter, folder docs, context layers) and `devkit_context validate` over each tracked Markdown file except the cassettes. Fail on a FAIL finding. A CV-04 WARN only prints. |
+| `check` | Run `test`, `lint`, `lint-structure`, `lint-code` and `lint-context`. It leaves out the kit regulation check. |
 | `kit-lint` | Run each agentic-dev-kit check in `KIT_CHECKS`. Print the last line of each, or the last 20 lines of a failure. Fail if one check fails. |
 | `commit-lint` | Run the kit shape lint, the kit STE lint, then the ocr-reader rules. Give `RANGE=main..HEAD` or `FILE=msg`. |
 | `ste-docs` | Check the docs for Simplified Technical English, one profile for each kind of file. The terms come from `docs/glossary.md`. |
@@ -34,18 +43,18 @@ make kit-lint
 
 | Target | What it does |
 |---|---|
-| `test-model` | Opt-in. Run the real `qwen3.5:latest` over the model-path corpus and write `out/model-run.md`. It has no `-n`: one process loads the corpus once against one Ollama. `ARGS=--record-cassettes` saves the model input and output under `tests/cassettes/`. |
+| `test-model` | Opt-in. Run the real `qwen3.5:latest` over the model-path corpus and write `model-run.md` in `out/`. It has no `-n`: one process loads the corpus once against one Ollama. `ARGS=--record-cassettes` saves the model input and output under `tests/cassettes/`. |
 | `golden-refresh` | Record the model cassettes again with the real local model, then write `tests/golden` again. The model suite can fail its accuracy gates; only the recordings count here. |
 
 ## Servers and tools
 
 | Target | What it does |
 |---|---|
-| `dash` | The local dashboard over `out/ocr-reader.db`, on `http://127.0.0.1:8771`. |
+| `dash` | The local dashboard over `ocr-reader.db` in `out/`, on `http://127.0.0.1:8771`. |
 | `dev-api` | The HTTP API with reload. It needs the `api` extra. `OCR_READER_CONFIG` names another config file. |
 | `dev-mcp` | The MCP Inspector on the dev server. It needs the `mcp` extra. `OCR_READER_MCP_ROOTS=dir[:dir]` allows `file_path` inputs. |
 | `meta` | Development metadata, for example `make meta ARGS="runs -n 10"`. With no `ARGS`, it lists the limits and access rules. |
-| `start`, `stop`, `restart`, `status` | The local servers in the background: api on 8000, mcp on 8090, dash on 8771. The pids and logs are in `out/run/`. `SERVERS="api dash"` picks some. `stop` sends SIGTERM, then SIGKILL after `GRACE` seconds. |
+| `start`, `stop`, `restart`, `status` | The local servers in the background: api on 8000, mcp on 8090, dash on 8771. The pids and logs are in the folder `run/` in `out/`. `SERVERS="api dash"` picks some. `stop` sends SIGTERM, then SIGKILL after `GRACE` seconds. |
 | `clean` | Stop the servers, then delete `out/`: the job folders, the run database, `events.jsonl` and `runs.jsonl`. |
 
 ## Container images

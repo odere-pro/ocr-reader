@@ -1,3 +1,9 @@
+---
+description: "Architecture: the ports and adapters, the core and the call path of one parse."
+tags: [design, docs]
+timestamp: 2026-12-06T22:22:04Z
+---
+
 # Architecture
 
 `ocr-reader` is hexagonal (ports and adapters). It has a pure core, shared by the library, CLI, REST API, MCP server and stdio worker. See [ADR 0002](adr/0002-ports-and-adapters.md).

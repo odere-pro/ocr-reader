@@ -45,7 +45,7 @@ def replies(raw: bytes) -> list[dict[str, Any]]:
 
 def run_worker(stdin: bytes, *, env: dict[str, str] | None = None, code: str | None = None):
     argv = [sys.executable, "-B", *(["-c", code] if code else ["-m", "adapters.worker"])]
-    return subprocess.run(  # noqa: S603  (fixed argv: this interpreter and the worker)
+    return subprocess.run(  # noqa: S603
         argv, input=stdin, capture_output=True, timeout=90, cwd=ROOT, env=os.environ | (env or {})
     )
 
