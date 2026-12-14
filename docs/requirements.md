@@ -48,3 +48,4 @@ uv run python -m devkit_lints.lint_tests | grep TL-05          # no output: no t
 | REQ-32 | Settings are checked when they load. A bad setting raises `ConfigurationError` with its name. | AGENTS.md rule 3 | test |
 | REQ-33 | Each report row says who read it: `source` is `"ai"` when the vision model read its page, else `"code"`. | AI Act Art 50 | test |
 | REQ-34 | A text model call refuses a prompt with an unmasked card, personal ID, long account number or IBAN. | GDPR Art 25, 32 | test |
+| REQ-35 | Every Markdown file passes the STE check at the `ste_level` of `devkit.toml`, with the glossary terms. | AGENTS.md rule 6 | test |
