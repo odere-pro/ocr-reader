@@ -19,14 +19,14 @@ Accepted (2026-11-29)
 - **No proxies, no redirects:** we will ignore proxy settings and follow no redirects in the HTTP client.
 - **Network guard:** we will block every non-loopback DNS lookup and connection in CLI commands.
 - **No API auth:** we will give the REST API and MCP server no login. A non-loopback bind is refused with advice to add a gateway.
-- **Bounded input:** we will cap bytes, archive entries and ratio, pixels, pages and rows of every input.
+- **Bounded input:** we will limit bytes, archive entries and ratio, pixels, pages and rows of every input.
 - **Real type:** we will take the file type from the bytes, not the name.
 - **Safe parsing:** we will parse XML with entity expansion off, and never run spreadsheet formulas or macros.
 
 ## Consequences
 
 - **Minimal retention:** by default we keep an uploaded file only for a run that needs a person to look at it. The user can keep more or none.
-- **Gap:** the network guard is on for the CLI and for servers started from the environment. It is off for an embedded app unless its config turns it on.
+- **Gap:** the network guard is on for the CLI and for servers started from the environment. It is off for an embedded app unless its configuration turns it on.
 - **Gap:** the process check needs a port-owner tool. Without it, the check passes.
 - **Remote use:** needs a gateway the user runs. The app never adds auth itself.
 - **Revisit when:** the app must serve more than one user or machine.

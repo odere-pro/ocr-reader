@@ -9,7 +9,7 @@ Accepted (2026-11-30)
 - **Test page for tools:** the owner wants to try the agent tools by hand, from the dashboard.
 - **Dangerous by design:** the test page can start any program as its own user.
 - **Read-only so far:** the dashboard had no request that changes anything, so it had no guard against other pages.
-- **Any page can send:** a page of another site can send a form to a local port.
+- **Any page can send:** a page from another host can send a form to a local port.
 - **Wanted at hand:** the owner asked for the test page to start with the servers, and to stop a running job by hand.
 - **Cloud was considered:** the owner asked for cloud models and then chose to stay local.
 

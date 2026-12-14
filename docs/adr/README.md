@@ -31,7 +31,7 @@ uv run python .claude/skills/ocr-docs/scripts/docs_check.py docs/adr/*.md
 ## Rules
 
 - **Shape:** `# ADR NNNN: <title>`, then Status, Context, Decision, Consequences, in that order.
-- **No project specifics:** no repo paths, symbols, flags, config keys, commit SHAs or tunable values. The code and guides hold them.
+- **No project specifics:** no repo paths, symbols, flags, configuration keys, commit SHAs or tunable values. The code and guides hold them.
 - **Concrete:** each Decision bullet is a rule you can test, written as "we will".
-- **Cap:** 60 lines per ADR (`docs/STYLE.md`, rule S5).
+- **Limit:** 60 lines per ADR (`docs/STYLE.md`, rule S5).
 - **Name:** `docs/adr/NNNN-<kebab-title>.md`. A new decision that replaces one sets `Superseded by` on the old ADR.

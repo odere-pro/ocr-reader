@@ -14,11 +14,11 @@ Accepted (2026-11-29)
 
 ## Decision
 
-- **Enforced limits:** we will enforce module size, function complexity, core and edge test coverage, static types and a lint rule set.
+- **Enforced limits:** we will enforce module size, function complexity, test coverage of the core and of the adapters, static types and a lint rule set.
 - **Fail the build:** we will run each limit in the standard quality gate and fail it on a breach.
 - **Two coverage gates:** we will give the core and the edges their own minimum, read from one test run.
 - **Size in tests:** we will check module size in a plain unit test that names the module and its line count.
-- **One value each:** we will keep one value per limit, in config or in the test. Docs quote it and never redefine it.
+- **One value each:** we will keep one value per limit, in the configuration or in the test. Docs quote it and never redefine it.
 - **Listed exceptions:** we will name the rule in each lint exception, per file or per line.
 - **Split, never raise:** we will split a module at the limit and never raise the limit to fit a feature.
 

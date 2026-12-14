@@ -15,7 +15,7 @@ Accepted (2026-12-13)
 ## Decision
 
 - **Feature roots:** the domain, the application and the adapters are feature roots. The source root is the one fixed folder.
-- **Domain features:** each feature holds the modules of one domain job. It takes the name of its most-used module, for example the report feature holds the report module.
+- **Domain features:** each feature holds the modules of one part of the domain. It takes the name of its most-used module, for example the report feature holds the report module.
 - **Re-exports:** a feature package re-exports the names that other features import. Thus most old import lines stay as they are, and only the imports of the smaller modules change.
 - **Second level:** a feature over 1,000 lines gets sub-features and becomes a feature root too. Only the pipeline is that big. Its stages are extract, transform and output.
 - **Import rule:** a domain feature imports only domain features. An application feature imports only core features. No core feature imports an adapter, and the core features have no import cycle. The architecture test holds each rule.

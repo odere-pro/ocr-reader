@@ -24,6 +24,6 @@ Accepted (2026-11-29)
 ## Consequences
 
 - **Cost:** the first file of a layout costs model calls. Later files of that layout cost none once its recipe is saved.
-- **Extra read:** an image-only page is also cross-read from a second rendering. A tied cell is read again, up to a fixed cap. These reads sit outside the retry cap.
+- **Extra read:** an image-only page is also cross-read from a second rendering. A tied cell is read again, up to a fixed limit. These reads sit outside the retry limit.
 - **Residual risk:** masking and delimiters reduce prompt injection but do not rule it out. The gates are the final check.
 - **Revisit when:** a third model task is proposed.

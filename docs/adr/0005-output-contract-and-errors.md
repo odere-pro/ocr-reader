@@ -6,7 +6,7 @@ Accepted (2026-11-29)
 
 ## Context
 
-- **Consumer:** a host app codes against one report shape and one list of errors.
+- **Client:** a host app codes against one report shape and one list of errors.
 - **Versioned:** a schema change must be visible and deliberate.
 - **Honest:** a result must say whether its data is verified.
 - **Uniform:** the CLI, REST API and MCP server must report the same error the same way.
@@ -26,4 +26,4 @@ Accepted (2026-11-29)
 - **Stable integration:** a host app branches on status and error code, never on message text.
 - **Cost:** every new field changes the snapshot and needs a schema review.
 - **Coarse batch exit:** a batch parse exits with a summary code. Per-error exit codes come from single-file commands.
-- **Revisit when:** a consumer needs a streaming or partial result.
+- **Revisit when:** a client needs a streaming or partial result.
