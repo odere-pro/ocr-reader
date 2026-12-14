@@ -22,7 +22,7 @@ A model answer is a proposal until code checks it ([ADR 0003](../../../docs/adr/
 | `provenance.py` | Record where each answer came from |
 | `untrusted.py` | Mask and fence untrusted text |
 
-- **Bounded tasks:** every call is JSON-schema constrained, masked, fenced in `<untrusted_*>` tags and checked by code.
+- **Bounded tasks:** every call uses a JSON schema. `untrusted.py` masks the text and fences it in `<untrusted_*>` tags. Code checks each answer.
 - **Revisions:** bank identification allows one revision. Recipe drafting allows `max_recipe_revisions = 2` (`application/ports/settings.py`).
 - **Temperature:** keep it at 0, the provider default in `adapters/models/__init__.py`.
 - **Size:** 350 lines per module, complexity 10.

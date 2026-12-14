@@ -5,13 +5,13 @@ Offline tests and quality gates. Rules in [ADR 0007](../docs/adr/0007-quality-li
 ## Rules
 - **Where tests sit:** a test of one feature sits in `src/<layer>/<feature>/tests/` ([ADR 0013](../docs/adr/0013-feature-folders.md)). Tests of several features and end to end sit here.
 - **Fakes over mocks:** use `FakeProvider` (`tests/fakes.py`, fixtures in the root `conftest.py`), `MemoryArtifactStore` (`adapters/store/memory.py`), `ReplayOCR` and `ReplayLanguageModel` (`adapters/models/replay.py`). Do not patch private methods.
-- **No live model:** the default run uses `-m "not model"` and needs no Ollama. Real-model tests are `tests/e2e/` and run with `make test-model`.
+- **No live model:** the default run uses `-m "not model"` and needs no Ollama. The real-model tests sit in `tests/e2e/`, and `make test-model` runs them.
 - **Gate tests (keep them passing):**
   - `test_architecture.py`: import rules, no domain I/O, no cross-interface imports.
   - `src/domain/report/tests/test_contract.py`: schema `3.1` against `tests/snapshots/`.
   - `test_security.py`: formula injection, loopback hosts, server allowlist, XML defusing.
   - `src/adapters/readers/tests/test_readers.py`: ZIP entry, ratio and size limits.
-  - `src/adapters/models/tests/test_tables.py`: hidden HTML is dropped.
+  - `src/adapters/models/tests/test_tables.py`: `find_tables` drops hidden HTML.
   - `test_interface_parity.py`: library, CLI, API and MCP return the same report for the parity fixtures.
   - `test_size_limits.py`: 350 lines per module and complexity 10, through the kit lint `lint_size`.
   - `test_docs_style.py`: every Markdown file passes the STE check at `[lints] ste_level`, with the glossary terms.
@@ -21,4 +21,4 @@ Offline tests and quality gates. Rules in [ADR 0007](../docs/adr/0007-quality-li
 - **Schema change:** review the diff, then bump `SCHEMA_VERSION` (breaking) or rerun with `UPDATE_SNAPSHOTS=1`.
 - **Corpus limit:** `tests/corpus/` stays at or under 6 MiB (`test_corpus.py`).
 - **Lint exceptions:** each per-file `ruff` exception in `pyproject.toml` and each `# noqa` names a rule and a reason.
-- **Synthetic data only:** never add a real statement to tests or fixtures. Test PDFs are committed in `tests/pdf/` and `tests/corpus/`.
+- **Synthetic data only:** never add a real statement to tests or fixtures. Git tracks the test PDFs in `tests/pdf/` and `tests/corpus/`.

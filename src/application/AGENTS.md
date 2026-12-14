@@ -6,7 +6,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 # application
 
-**Bottom line:** each folder here is one use-case feature. It has its own `AGENTS.md`, `TODO.md` and tests. `pipeline/` is big, so it is a feature root too.
+**Bottom line:** each folder here is one use-case feature. It has its own `AGENTS.md`, `TODO.md` and tests. `pipeline/` has over 1,000 lines, so it is a feature root too.
 
 ## Why
 

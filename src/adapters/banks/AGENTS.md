@@ -10,7 +10,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 ## Why
 
-Code finds the bank from codes in the file before a model is asked ([ADR 0003](../../../docs/adr/0003-deterministic-first.md)).
+Code finds the bank from codes in the file before the pipeline asks a model ([ADR 0003](../../../docs/adr/0003-deterministic-first.md)).
 
 ## How
 

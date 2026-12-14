@@ -10,7 +10,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 ## Why
 
-A file name can lie, and a hostile file can be large or nested. The readers check the bytes and the limits before they parse ([ADR 0003](../../../docs/adr/0003-deterministic-first.md), [ADR 0004](../../../docs/adr/0004-local-only-security.md)).
+A file name can be false, and a hostile file can be large or nested. The readers check the bytes and the limits before they parse ([ADR 0003](../../../docs/adr/0003-deterministic-first.md), [ADR 0004](../../../docs/adr/0004-local-only-security.md)).
 
 ## How
 
