@@ -103,7 +103,7 @@ uv run ocr-reader dash --db out/ocr-reader.db
 - **Content:** ids, stages, timings and counts. It adds file name, bank, error text and the traceback of an unexpected error. The same redaction applies to all of them. The container log keeps less: see [container.md](container.md).
 - **Progress events:** `stage.started`, `page.started` (`page`, `pages_done`, `pages_total`), `page.reread`. A job that raises ends with `job.aborted`.
 - **Model calls:** one `model.call` per call with `role`, `model`, `page`, `tokens_in`, `tokens_out`, `seconds` and `outcome`. Failed calls count. `seconds` includes the wait for the model.
-  - In three cases, ocr-reader logs a call but does not count it. The call did not reach the model. The model was not trusted or local. The job ended first.
+  - In three cases, ocr-reader logs a call but does not count it. The call did not reach the model (`model_unavailable`). The model server failed the trust check (`untrusted_server`), or the model does not run on this computer (`configuration`). The job ended first (`cancelled`, `timeout`).
 - **Model totals:** `metadata.models` and the `runs` table hold calls, tokens and seconds. A log reset of scope `events` keeps them.
 - **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
 - **Questions:** the `ocr-debug` skill runs the queries of `adapters/telemetry/insights.py`.

@@ -1,6 +1,6 @@
 # Test PDFs
 
-Synthetic PDFs, generated once and committed. Tests load them.
+These PDFs hold synthetic data only. Git tracks them, and no script in this repo builds them again. Tests load them.
 
 ## Get started
 
