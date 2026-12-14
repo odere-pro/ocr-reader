@@ -10,7 +10,7 @@ Accepted (2026-11-29)
 - **Testable:** the core must run in tests with fakes and no I/O.
 - **Replaceable:** a reader, a model client or a store must change without touching the rules.
 - **Independent:** each interface must work without the others.
-- **Risk:** a layering rule that lives only in a doc erodes with the first shortcut.
+- **Risk:** a layering rule that only a doc states breaks at the first shortcut.
 
 ## Decision
 
@@ -19,7 +19,7 @@ Accepted (2026-11-29)
 - **Ports:** we will declare each outside dependency as an interface in the application layer. Adapters implement it.
 - **One composition root:** we will build the parse service from configuration in a single module. The core never imports it.
 - **Separate interfaces:** we will let interfaces share the core and the run store only. They never import each other at load time.
-- **Tests enforce it:** we will fail the build on any break of the layer rules, with an import test in the normal test run.
+- **Tests enforce it:** we will fail the build on any break of the layer rules. An import test in the normal test run finds it.
 
 ## Consequences
 

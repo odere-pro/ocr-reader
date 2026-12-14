@@ -28,5 +28,5 @@ Accepted (2026-11-28)
 
 - **Fast repeats:** a known format parses in under a second. Images take about a minute per page.
 - **First-file cost:** the first file of a new format costs model calls.
-- **Known limit:** gates check numbers, not text. A misread letter in a payee name is not caught.
+- **Known limit:** gates check numbers, not text. They do not catch a misread letter in a payee name.
 - **Revisit when:** a better model of the same size appears, faster builds become repeatable, or real statements show a gap.

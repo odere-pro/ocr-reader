@@ -14,13 +14,13 @@ Accepted (2026-11-30)
 
 ## Decision
 
-- **Pipe, not port:** we will serve a host app over a pipe, with length-prefixed frames, from a container without a network.
-- **Socket for a host app in a container:** we will serve the same frames on a Unix socket in a shared volume. Each container life serves one connection and has no network.
+- **Pipe, not port:** we will serve a host app over a pipe from a container without a network. The pipe carries length-prefixed frames.
+- **Socket for a host app in a container:** we will serve the same frames on a Unix socket. The socket is in a shared volume. Each container life serves one connection and has no network.
 - **Nothing kept:** we will keep no file, result or log in that container after a job.
 - **Hard end:** we will end the process when a job passes its limit, native code included.
 - **No model inside:** we will read only what needs no model there, and name the reason for the rest.
-- **Separate images:** we will build the pipe worker and the servers as two images from one build, so the worker holds no server code.
-- **No route out:** we will put each server on a network without a route out, behind one forwarder that reads no document.
+- **Separate images:** we will build the pipe worker and the servers as two images from one build. Thus the worker holds no server code.
+- **No route out:** we will put each server on a network without a route out. One forwarder that reads no document sits in front of the servers.
 - **Health in every image:** we will give each service a check of its own.
 - **Logs without content:** we will write logs to the existing local database, and only fields named in a list.
 - **Response choice:** we will let a host ask for a CSV response in place of the report. It holds the fields the host needs to keep its ids. The default response stays the report, and an older image refuses the option.
