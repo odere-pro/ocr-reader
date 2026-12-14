@@ -18,6 +18,7 @@ Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs
 |---|---|---|
 | `readers/` | Read each file format into a table or page images | core |
 | `models/` | The one local model client, its prompts and its gate | core |
+| `no_model/` | The page reader of a process with no model server | core |
 | `banks/` | The bank registry in TOML | `domain` |
 | `recipes/` | The recipe store and the built-in recipes | `domain` |
 | `store/` | Job folders and artifact files | core |
@@ -33,5 +34,4 @@ Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs
 - **Container entry point:** only `container/run.py` starts `api`, `mcp` and `dashboard`, each inside a function.
 - **Shared store:** `cli`, `mcp`, `dashboard` and `container` read runs through `telemetry/`.
 - **Folder rules:** the rules of one feature are in the `AGENTS.md` of its folder.
-- **No model reader:** `no_model.py` holds `NoModelOCR`, the reader of a process with no model server. It sits outside `models/`, because `models/__init__.py` loads `httpx`, and the worker must not load it (`tests/test_no_model.py`).
 - **Structure check:** `make lint-structure` checks that each feature has `AGENTS.md`, `TODO.md` and `tests/test_*.py`.

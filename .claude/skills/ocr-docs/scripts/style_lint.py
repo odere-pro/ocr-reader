@@ -192,6 +192,8 @@ def line_cap(rel: str) -> int | None:
     name = rel.rsplit("/", 1)[-1]
     if name == "README.md":
         return 150
+    if rel == "/AGENTS.md":
+        return 60
     if name == "AGENTS.md":
         return 40
     if "/docs/adr/" in rel and name.endswith(".md"):

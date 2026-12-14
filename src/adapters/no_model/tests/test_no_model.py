@@ -7,7 +7,7 @@ import pytest
 from application.ports import ParseRequest
 from wiring import ReaderConfig, build_service
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 @pytest.mark.req("REQ-13")

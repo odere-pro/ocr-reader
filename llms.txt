@@ -59,6 +59,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [src/adapters/AGENTS.md](src/adapters/AGENTS.md): the feature root and the rules across features
 - [src/adapters/readers/AGENTS.md](src/adapters/readers/AGENTS.md): sniff bytes and read each format inside the input limits
 - [src/adapters/models/AGENTS.md](src/adapters/models/AGENTS.md): the local model client, its gate and its prompts
+- [src/adapters/no_model/AGENTS.md](src/adapters/no_model/AGENTS.md): the page reader of a process with no model server
 - [src/adapters/banks/AGENTS.md](src/adapters/banks/AGENTS.md): the bank registry
 - [src/adapters/recipes/AGENTS.md](src/adapters/recipes/AGENTS.md): the recipe files and the built-in recipes
 - [src/adapters/store/AGENTS.md](src/adapters/store/AGENTS.md): job folders and atomic artifact writes

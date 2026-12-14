@@ -56,7 +56,7 @@ Line caps by file. The lint counts every line after the YAML frontmatter.
 | File | Cap |
 |---|---|
 | `README.md` | 150 |
-| AGENTS.md | 40 |
+| AGENTS.md (the root one holds the context layer table: 60) | 40 |
 | `docs/adr/*.md` | 60 |
 | `.claude/skills/*/SKILL.md` | 60 |
 | other `docs/**/*.md` | 120 |

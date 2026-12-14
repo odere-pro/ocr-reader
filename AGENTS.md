@@ -10,10 +10,21 @@ timestamp: 2026-12-01T01:03:13Z
 `ocr-reader` turns a bank file (CSV, TXT, Excel, ODS, HTML-XLS, CAMT.053, OFX, MT940, PDF, photo) into one `StatementReport` (schema `3.1`). It also makes a formula-safe CSV and `ProcessMetadata`. It runs offline on a MacBook Pro M1 (32 GB RAM).
 
 ## Core Architecture
-- **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`.
+- **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `no_model`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`.
 - **Composition root:** only `wiring.py` builds `ParseStatementService`.
 - **Feature folders:** each folder in a layer is one feature. It holds its code, `AGENTS.md`, `TODO.md` and tests ([ADR 0013](docs/adr/0013-feature-folders.md)). [src/AGENTS.md](src/AGENTS.md) has the map. Read the `AGENTS.md` and `TODO.md` of a folder before you edit there.
 - **Docs:** the map is in the root [README.md](README.md#documentation-map); decisions in `docs/adr/` ([0002](docs/adr/0002-ports-and-adapters.md), [0003](docs/adr/0003-deterministic-first.md), [0004](docs/adr/0004-local-only-security.md), [0007](docs/adr/0007-quality-limits-as-tests.md), [0009](docs/adr/0009-agent-context-and-docs.md)).
+
+## Context layers
+Stop at the first file that answers. `uv run python -m devkit_context for <paths>` lists them in this order.
+
+| Layer | What it holds | Where |
+|---|---|---|
+| L0 | The goal, the rules and the commands | `AGENTS.md` |
+| L1 | The kit house rules, loaded at the start of a session | `.claude/settings.json` |
+| L2 | The rules, files and open items of one folder | `src/AGENTS.md`, `src/*/*/AGENTS.md`, `tests/AGENTS.md` |
+| L3 | Specs, designs, runbooks and decisions | `docs/`, `docs/adr/` |
+| L4 | The project skills | `.claude/skills/` |
 
 ## Non-Negotiable Rules
 1. **Deterministic first:** never call a model for CAMT.053, OFX or MT940. For other structured files, call it only on the first file of an unknown layout or bank. After the pipeline saves a recipe for the layout, never call the model again.

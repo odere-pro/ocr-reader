@@ -148,6 +148,12 @@ def test_the_blank_line_after_the_front_matter_does_not_count_for_s5(tmp_path: P
 
 
 @pytest.mark.req("REQ-31")
+def test_the_root_agents_file_has_its_own_line_cap() -> None:
+    assert style_lint.line_cap("/AGENTS.md") == 60
+    assert style_lint.line_cap("/src/AGENTS.md") == 40
+
+
+@pytest.mark.req("REQ-31")
 def test_main_prints_summary_and_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     good = tmp_path / "good.md"
     good.write_text("- fine\n", encoding="utf-8")
