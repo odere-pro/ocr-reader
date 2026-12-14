@@ -68,12 +68,13 @@ def test_pyproject_measures_all_of_src_and_sets_no_single_gate() -> None:
 
 
 @pytest.mark.req("REQ-28")
-@pytest.mark.parametrize("target", ["test", "qa"])
-def test_test_and_qa_run_the_coverage_gate(target: str) -> None:
+@pytest.mark.parametrize(("target", "runner"), [("test", "test-run"), ("qa", "qa")])
+def test_test_and_qa_run_the_coverage_gate(target: str, runner: str) -> None:
     makefile = (ROOT / "Makefile").read_text()
     body = makefile.split(f"\n{target}:\n", 1)[1].split("\n\n", 1)[0]
+    run = makefile.split(f"\n{runner}:\n", 1)[1].split("\n\n", 1)[0]
     assert "cov-gate" in body
-    assert "--cov-report=" in body
+    assert "--cov-report=" in run
 
 
 @pytest.mark.req("REQ-28")

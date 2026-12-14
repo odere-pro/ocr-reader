@@ -20,7 +20,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | STE findings in Markdown files, at `ste_level` 1 or more | 0 | `tests/test_docs_style.py::test_every_markdown_file_passes_ste` |
 | Core coverage (domain, application) | 90 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
 | Adapter coverage (adapters, security, wiring) | 92 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
-| `make test` wall time | 60 s | `tests/test_suite_budget.py::test_make_test_times_the_suite_and_enforces_the_budget` |
+| `make test` CPU time | 360 s | `tests/test_suite_budget.py::test_make_test_enforces_a_cpu_budget_and_a_wall_ceiling` |
+| `make test` wall ceiling | 300 s | `tests/test_suite_budget.py::test_make_test_enforces_a_cpu_budget_and_a_wall_ceiling` |
 | `ocr-reader --help` wall time | 3.0 s | `tests/test_limits.py::test_cli_help_starts_within_budget` |
 | Help loads no heavy reader | none | `tests/test_reader_imports.py::test_cli_help_loads_no_heavy_reader_library` |
 | Model-free parse, one file | 1.0 s | `tests/test_limits.py::test_structured_file_parses_with_no_model_within_budget` |

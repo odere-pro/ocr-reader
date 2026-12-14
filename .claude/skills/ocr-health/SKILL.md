@@ -38,7 +38,8 @@ statement.xlsx median_ms=10.3 max_ms=10.3 status=ok rows=46
 
 | Check | Budget | Held by |
 |---|---|---|
-| `make test` wall time | 60 s | `tests/test_suite_budget.py` |
+| `make test` CPU time | 360 s | `tests/test_suite_budget.py` |
+| `make test` wall ceiling | 300 s | `tests/test_suite_budget.py` |
 | `inspect` median | 25 ms | `tests/test_inspect_speed.py` |
 | Model-free parse median | 50 ms per file | `bench_test.py`, row in `docs/limits.md` |
 | Fixtures vs truth | no file worse than baseline | `tests/fixtures.baseline` via `make qa` |

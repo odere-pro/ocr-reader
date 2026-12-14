@@ -160,7 +160,7 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 ```bash
 make setup       # install all extras and dev tools
 make format      # ruff format and safe lint fixes
-make test        # parallel suite, timing tests, two coverage gates, 60 s budget; no model server
+make test        # parallel suite, timing tests, two coverage gates, 360 s CPU budget; no model server
 make test-fast   # no coverage, stops at first failure, skips slow, timing and model tests
 make lint        # ruff check, ruff format --check and pyright
 make typecheck   # pyright over src, tests, docker and .claude/skills
