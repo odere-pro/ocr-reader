@@ -93,15 +93,32 @@ def without_content(meta: dict[str, Any]) -> dict[str, Any]:
 
 
 class ContentFreeRunStore:
-    def __init__(self, inner: RunStore) -> None:
+    def __init__(self, inner: RunStore, *, keep_file_name: bool = False) -> None:
         self.inner = inner
+        self.keep_file_name = keep_file_name
+        self._fields = EVENT_FIELDS | {"filename"} if keep_file_name else EVENT_FIELDS
+
+    def _meta(self, meta: dict[str, Any]) -> dict[str, Any]:
+        kept = without_content(meta)
+        name = (meta.get("input") or {}).get("filename")
+        if self.keep_file_name and isinstance(name, str):
+            kept["input"]["filename"] = name
+        return kept
 
     def emit(self, event: str, **fields: Any) -> None:
         ids = {k: fields.get(k) for k in ("run_id", "job_id")}
-        self.inner.emit(event, **ids, **{k: v for k, v in fields.items() if k in EVENT_FIELDS})
+        self.inner.emit(event, **ids, **{k: v for k, v in fields.items() if k in self._fields})
 
     def record_run(self, meta: dict[str, Any]) -> None:
-        self.inner.record_run(without_content(meta))
+        self.inner.record_run(self._meta(meta))
 
     def add_run(self, meta: dict[str, Any]) -> bool:
-        return self.inner.add_run(without_content(meta))
+        return self.inner.add_run(self._meta(meta))
+
+
+def run_recorder(store: RunStore, *, include_content: bool, keep_file_name: bool = False) -> RunStore:
+    return store if include_content else ContentFreeRunStore(store, keep_file_name=keep_file_name)
+
+
+def traced(store: RunStore, *, keep_file_name: bool) -> RunStore:
+    return run_recorder(store, include_content=False, keep_file_name=keep_file_name)

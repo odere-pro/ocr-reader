@@ -8,6 +8,7 @@ from domain.values import parse_amount, parse_date
 from domain.values.ibans import IBAN_RE
 
 MAX_CELL_CHARS = 48
+HEADER_IBAN_CHARS = 8
 
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _FENCE_TAG_RE = re.compile(r"<\s*/?\s*untrusted_[a-z_]*\s*>", re.I)
@@ -70,4 +71,24 @@ def mask_sample_cell(cell: str, max_len: int = MAX_CELL_CHARS) -> str:
 
 
 def mask_header_text(text: str) -> str:
-    return mask_numbers(text, keep_iban_chars=8)
+    return mask_numbers(text, keep_iban_chars=HEADER_IBAN_CHARS)
+
+
+_PII_PATTERNS = (("card", _CARD_RE), ("personal_id", _PNR_RE), ("account_number", _LONG_DIGITS_RE))
+
+
+def _iban_unmasked(iban: str) -> bool:
+    return any(ch != "0" for ch in iban.replace(" ", "")[HEADER_IBAN_CHARS:])
+
+
+def _digits_unmasked(found: str) -> bool:
+    return any(ch != "9" for ch in _DIGIT_RE.findall(found))
+
+
+def find_pii(text: str) -> list[str]:
+    kinds = ["iban"] if any(_iban_unmasked(m.group()) for m in IBAN_RE.finditer(text)) else []
+    rest = IBAN_RE.sub(" ", text)
+    kinds += [
+        kind for kind, pattern in _PII_PATTERNS if any(_digits_unmasked(m.group()) for m in pattern.finditer(rest))
+    ]
+    return kinds

@@ -10,6 +10,7 @@ from typing import Any
 
 from adapters.models.http import Provider, ProviderError, ProviderTimeout
 from adapters.models.prompts import get_profile
+from application.model_calls.untrusted import find_pii
 from application.ports import OCRResult, PageImage, RepairContext
 from application.runs import job_scope
 from domain.errors import ModelCallFailed, ModelUnavailable
@@ -105,6 +106,17 @@ def _unavailable(exc: ProviderError) -> bool:
     return "unreachable" in msg or "not found" in msg or "404" in msg
 
 
+class PiiRefusedError(ModelCallFailed):
+    def __init__(self, kinds: list[str]) -> None:
+        super().__init__(f"model call refused: the prompt holds an unmasked {', '.join(kinds)}")
+        self.kinds = kinds
+
+
+def refuse_pii(*texts: str) -> None:
+    if kinds := sorted({kind for text in texts for kind in find_pii(text)}):
+        raise PiiRefusedError(kinds)
+
+
 @contextmanager
 def _model_call() -> Iterator[None]:
     try:
@@ -155,6 +167,7 @@ class LocalLanguageModel:
 
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         self._local.usage = (0, 0)
+        refuse_pii(system, prompt)
         if self.guard:
             self.guard.check()
         with _model_call():

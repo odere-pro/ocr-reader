@@ -31,7 +31,7 @@ def client(config: ReaderConfig) -> Iterator[LocalClient]:
     app = create_app(config=config)
     with LocalClient(app) as c:
         c.post("/v1/statements/parse", files={"file": csv_file()})
-        app.state.service.recorder.flush()
+        app.state.service.recorder.inner.flush()
         yield c
 
 

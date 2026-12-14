@@ -18,7 +18,7 @@ from adapters.recipes import FsRecipeStore, MemoryRecipeStore
 from adapters.store.capped import CappedArtifactStore
 from adapters.store.discard import DiscardArtifactStore
 from adapters.store.fs import RUNS_FILE, FsArtifactStore
-from adapters.telemetry.private import ContentFreeRunStore
+from adapters.telemetry.private import traced
 from adapters.telemetry.sinks import JsonlEventSink, LoggingEventSink, MultiEventSink
 from application.pipeline import ParseStatementService
 from application.ports.settings import DEFAULT_MODEL, EngineSettings, KeepFiles
@@ -92,7 +92,7 @@ class ReaderConfig(BaseModel):
     )
     record_runs: bool = True
     content_free_log: bool = Field(
-        default=False, description="Run database without document content, no event file, few jobs kept (container)."
+        default=False, description="Container log: no file names, no event file, few jobs kept."
     )
     keep_files: KeepFiles = Field(
         default="problems",
@@ -228,7 +228,7 @@ def build_service(
         from adapters.telemetry.sqlite import AsyncRunStore, SqliteRunStore
 
         runs = AsyncRunStore(SqliteRunStore(run_db))
-        recorder = ContentFreeRunStore(runs) if cfg.content_free_log else runs
+        recorder = traced(runs, keep_file_name=not cfg.content_free_log)
         lookup = SqliteRunLookup(run_db, runs.flush)
         cancels = SqliteRunCancels(run_db, runs.flush)
         resetter = SqliteLogResetter(run_db, runs.flush, event_files=[events_file], run_files=[cfg.out_dir / RUNS_FILE])

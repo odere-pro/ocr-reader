@@ -36,7 +36,7 @@ def _db_closed(conn: sqlite3.Connection) -> bool:
 @pytest.mark.req("REQ-15")
 def test_close_releases_http_pool_and_run_store(tmp_path):
     svc = build_service(_cfg(tmp_path))
-    vision, runs = cast(Any, svc.ocr).provider, cast(Any, svc.recorder)
+    vision, runs = cast(Any, svc.ocr).provider, cast(Any, svc.recorder).inner
     svc.close()
     assert vision._client.is_closed
     assert _db_closed(runs._conn)
@@ -49,7 +49,7 @@ def test_close_releases_http_pool_and_run_store(tmp_path):
 def test_service_is_a_context_manager(tmp_path):
     with build_service(_cfg(tmp_path)) as svc:
         assert svc.parse(req(*hb_csv())).ok
-        runs = cast(Any, svc.recorder)
+        runs = cast(Any, svc.recorder).inner
     assert _db_closed(runs._conn)
 
 
@@ -111,7 +111,7 @@ def test_parse_statement_builds_the_default_service_once_and_closes_at_exit(tmp_
     assert len(built) == 2
     assert len(hooks) == 1
     hooks[0]()
-    assert all(_db_closed(s.recorder._conn) for s in built)
+    assert all(_db_closed(s.recorder.inner._conn) for s in built)
     assert ocr_reader._default_services == {}
 
 
