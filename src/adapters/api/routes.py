@@ -62,7 +62,7 @@ async def cancellable_in_thread[T](request: Request, fn: Callable[..., T], *args
     result: list[T] = []
 
     async def watch(scope: anyio.CancelScope) -> None:
-        while not await request.is_disconnected():  # noqa: ASYNC110 (ASGI has no disconnect event to wait on)
+        while not await request.is_disconnected():  # noqa: ASYNC110
             await anyio.sleep(DISCONNECT_POLL_S)
         token.cancel()
         scope.cancel()

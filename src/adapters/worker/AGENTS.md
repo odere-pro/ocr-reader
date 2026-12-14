@@ -23,6 +23,7 @@ A host app can run the service without HTTP ([ADR 0006](../../../docs/adr/0006-o
 
 - **Frames:** a header over `MAX_HEADER_BYTES` is a `FrameError`.
 - **Socket:** create the socket with `SOCKET_UMASK`.
+- **Shutdown:** at exit `serve.py` points stdout and stderr at `os.devnull` and does not close it, because interpreter shutdown flushes and closes them. Ruff `SIM115` is off on that line.
 - **Run:** `uv run pytest src/adapters/worker`: runs the tests of this folder.
 - **Tests:** `src/adapters/worker/tests/`. Tests of several features sit in `tests/`.
 - **Open items:** [TODO.md](TODO.md).

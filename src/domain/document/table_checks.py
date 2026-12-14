@@ -7,7 +7,7 @@ from collections.abc import Set as AbstractSet
 from domain.document.document import SourceTable
 from domain.document.markdown_tables import Table
 
-_GROUPED = re.compile(r"\d+(?:[.,  ']\d{3}(?!\d))*(?:[.,]\d+)?")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+_GROUPED = re.compile(r"\d+(?:[.,  ']\d{3}(?!\d))*(?:[.,]\d+)?")  # noqa: RUF001
 _PLAIN = re.compile(r"\d+(?:[.,]\d+)*")
 MAX_LISTED = 10
 

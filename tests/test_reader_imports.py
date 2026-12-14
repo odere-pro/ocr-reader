@@ -12,7 +12,7 @@ _REPORT = "import json, sys; print(json.dumps(sorted({m.split('.')[0] for m in s
 
 
 def _loaded(code: str) -> set[str]:
-    out = subprocess.run(  # noqa: S603 - fixed code from this file, run by the test interpreter
+    out = subprocess.run(  # noqa: S603
         [sys.executable, "-I", "-c", f"{code}\n{_REPORT}"], capture_output=True, text=True, check=True, timeout=60
     )
     return set(json.loads(out.stdout.strip().splitlines()[-1]))

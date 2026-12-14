@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 def normalize_text(value: str | None) -> str:
     if not value:
         return ""
-    text = unicodedata.normalize("NFC", str(value)).replace(" ", " ").replace(" ", " ")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+    text = unicodedata.normalize("NFC", str(value)).replace(" ", " ").replace(" ", " ")  # noqa: RUF001
     return " ".join(text.split())
 
 
@@ -159,7 +159,7 @@ def currency_code(cell: str) -> tuple[str | None, bool]:
 
 
 def _clean_amount(value: str) -> str:
-    t = normalize_text(value).replace("−", "-").replace("–", "-").replace("—", "-")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+    t = normalize_text(value).replace("−", "-").replace("–", "-").replace("—", "-")  # noqa: RUF001
     t, _ = split_currency(t)
     return re.sub(r"\s+", "", t)
 

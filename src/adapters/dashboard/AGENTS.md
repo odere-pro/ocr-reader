@@ -23,6 +23,7 @@ The owner checks runs on the laptop. The dashboard reads through `telemetry/` an
 | `markup.py, style.py, tips.py, json_view.py` | HTML helpers |
 
 - **Bind:** listen on a loopback address only (`LOOPBACK_BINDS` in `server.py`).
+- **Wildcard bind:** `WILDCARD_BIND` is used only with `allow_wildcard`, for the published port of a container. Ruff `S104` is off on that line.
 - **Data:** read runs only through `telemetry/`.
 - **Run:** `uv run pytest src/adapters/dashboard`: runs the tests of this folder.
 - **Tests:** `src/adapters/dashboard/tests/`. Tests of several features sit in `tests/`.

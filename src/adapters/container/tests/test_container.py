@@ -430,7 +430,7 @@ def test_a_worker_is_healthy_while_its_file_is_fresh(tmp_path: Path, monkeypatch
 
 @pytest.mark.req("REQ-20")
 def test_mcp_keeps_its_host_check_on_every_bind():
-    security = create_server(host="0.0.0.0").settings.transport_security  # noqa: S104  (what the test is about)
+    security = create_server(host="0.0.0.0").settings.transport_security  # noqa: S104
 
     assert security is not None
     assert security.enable_dns_rebinding_protection

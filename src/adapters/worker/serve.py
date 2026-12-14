@@ -174,4 +174,4 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         with contextlib.suppress(Exception):
             sink.close()
-        sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115  (interpreter shutdown flushes them)
+        sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115

@@ -34,12 +34,12 @@ class _Number(NamedTuple):
 
 
 _MONEY_RE = re.compile(
-    r"(?<![\w.,+(−–—-])(?P<lead>[+(−–—-]?)(?P<whole>\d{1,3}(?:[   .,'’]\d{3})+|\d+)[.,]\d{2}(?!\d)"  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
-    r"(?P<tail>[−–—-](?!\w)|\))?(?:\s?(?P<mark>CR|DR|D|C|KREDIT|DEBET)\b)?",  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+    r"(?<![\w.,+(−–—-])(?P<lead>[+(−–—-]?)(?P<whole>\d{1,3}(?:[   .,'’]\d{3})+|\d+)[.,]\d{2}(?!\d)"  # noqa: RUF001
+    r"(?P<tail>[−–—-](?!\w)|\))?(?:\s?(?P<mark>CR|DR|D|C|KREDIT|DEBET)\b)?",  # noqa: RUF001
     re.IGNORECASE,
 )
-_MINUS = frozenset("−–—-")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
-_LONE_SIGN = re.compile(r"^\s*(?:[+−–—-](?:\s|$)|\))|(?:^|\s)[+(−–—-]\s*$")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+_MINUS = frozenset("−–—-")  # noqa: RUF001
+_LONE_SIGN = re.compile(r"^\s*(?:[+−–—-](?:\s|$)|\))|(?:^|\s)[+(−–—-]\s*$")  # noqa: RUF001
 
 
 def _number(m: re.Match[str]) -> _Number | None:

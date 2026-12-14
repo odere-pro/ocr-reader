@@ -64,7 +64,7 @@ def validate_csv_text(
     recipe, parts = recipe_from_mapping(mapping, "csv", origin="alias"), account_tables(tables)
     runs = [apply_recipe(t, recipe, default_currency=default_currency, day_first=day_first) for t in parts]
     known = [run for run in runs if run is not None]
-    if len(known) != len(runs):  # pragma: no cover - the mapping came from this header
+    if len(known) != len(runs):  # pragma: no cover
         raise MappingFailed("CSV columns could not be applied")
     q = Quality(warnings=list(read.warnings))
     if len(known) == 1:

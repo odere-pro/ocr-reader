@@ -27,7 +27,7 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
-WILDCARD_BIND = "0.0.0.0"  # noqa: S104  (only with ``allow_wildcard``: a container's published port)
+WILDCARD_BIND = "0.0.0.0"  # noqa: S104
 
 ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
 

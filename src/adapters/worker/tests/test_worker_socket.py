@@ -28,7 +28,7 @@ def path() -> Iterator[Path]:
 
 
 def start(*args: str) -> subprocess.Popen[bytes]:
-    return subprocess.Popen(  # noqa: S603  (our own interpreter)
+    return subprocess.Popen(  # noqa: S603
         [sys.executable, "-m", "adapters.worker", *args],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,

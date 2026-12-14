@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from domain.recipe import RecipeRun
 
 _TXN_DATE = re.compile(r"(?:\S*\d\S*\s+){0,2}?(?<!\d)\d{2,4}[-./]\d{1,2}[-./]\d{1,4}(?!\d)")
-_TXN_AMOUNT = re.compile(r"[-−]?\d[\d  .,']*[.,]\d{2}(?!\d)")  # noqa: RUF001  intentional: Unicode minus/dash/space variants are parsed on purpose
+_TXN_AMOUNT = re.compile(r"[-−]?\d[\d  .,']*[.,]\d{2}(?!\d)")  # noqa: RUF001
 
 
 def count_transaction_lines(text: str) -> int:

@@ -24,6 +24,7 @@ One image runs all servers. The start code is the only place that imports them a
 
 - **Imports:** only `run.py` starts `api`, `mcp` and `dashboard`, each inside a function.
 - **Docs:** [docs/container.md](../../../docs/container.md).
+- **Bind and work folder:** `run.py` binds `0.0.0.0` and uses `/tmp` as the work folder. Both are safe only inside the container: Docker publishes the port, and `/tmp` is the size-capped tmpfs of the container. Ruff `S104` and `S108` are off on those lines.
 - **Run:** `uv run pytest src/adapters/container`: runs the tests of this folder.
 - **Tests:** `src/adapters/container/tests/`. Tests of several features sit in `tests/`.
 - **Open items:** [TODO.md](TODO.md).

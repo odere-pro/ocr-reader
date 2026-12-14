@@ -25,6 +25,7 @@ A model answer is a proposal until code checks it ([ADR 0003](../../../docs/adr/
 - **Bounded tasks:** every call uses a JSON schema. `untrusted.py` masks the text and fences it in `<untrusted_*>` tags. Code checks each answer.
 - **Revisions:** bank identification allows one revision. Recipe drafting allows `max_recipe_revisions = 2` (`application/ports/settings.py`).
 - **Temperature:** keep it at 0, the provider default in `adapters/models/__init__.py`.
+- **Re-exports:** `agents.py` re-exports names of `bank_id.py` and `untrusted.py`, so other modules and tests import them from `agents`. Ruff `F401` is off on those imports.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/application/model_calls`: runs the tests of this folder.
 - **Tests:** `src/application/model_calls/tests/`. Tests of several features sit in `tests/`.

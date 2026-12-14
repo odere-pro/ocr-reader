@@ -232,7 +232,7 @@ def _misread(rng: random.Random, opening: Decimal, truth: list[tuple[str, Decima
 
 @pytest.mark.req("REQ-05")
 def test_no_wrong_cell_is_ever_proven_against_a_true_text_layer():
-    rng = random.Random(7)  # noqa: S311  seeded fuzz, not cryptography
+    rng = random.Random(7)  # noqa: S311
     proven = 0
     for _ in range(1500):
         opening = Decimal(rng.choice(["0", "275", "1000", "-300"]))
