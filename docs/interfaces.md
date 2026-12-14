@@ -23,18 +23,18 @@ with build_service(config) as service:
     result = service.parse(ParseRequest(data=raw, filename="a.pdf", options=ParseOptions(pages="1-3")))
 ```
 
-- **`parse_statement(source, *, filename, config, **options)`:** takes a path or bytes. Options are `ParseOptions` fields. One service per config is reused and closed at exit.
-- **`build_service(config, ...)`:** custom wiring (store, telemetry, fakes). Use it as a context manager for an explicit lifetime.
+- **`parse_statement(source, *, filename, config, **options)`:** takes a path or bytes. Options are `ParseOptions` fields. It reuses one service per configuration and closes it at exit.
+- **`build_service(config, ...)`:** custom wiring (store, telemetry, fakes). Use it as a context manager to close it at a known point.
 - **`ParseRequest`:** `path` or `data`, `filename`, `options`, `interface`, `trace_id`.
 - **`ParseOptions`:** `model`, `dialects`, `wide`, `expected_csv_text`, `pages`, `day_first`, `default_currency`, `use_agents`, `learn_recipes`, `timeout_s`, `keep_debug`, `force_ocr`, `use_cache`.
-- **`ParseResult`:** `job_id`, `report`, `metadata`, `csv`, `artifacts`, and the property `ok`.
+- **`ParseResult`:** `job_id`, `report`, `metadata`, `csv`, `artifacts`, and the read-only field `ok`.
 - **Artifacts:** `parsed.csv`, `report.json` and `metadata.json`. Also `parsed_wide.csv` with `wide`. Also `<dialect>.csv` per dialect. Also `raw/<file>` as `keep_files` says. Also `debug/*`, if `keep_debug` is on or the run failed.
 - **Stable ids:** `transaction_id` is a hash of account, date, amount, description and occurrence, so a re-import de-duplicates.
 - **Dialects:** `dialects=['handelsbanken']` writes `handelsbanken.csv` with `Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo;Meddelande`. Several accounts give `handelsbanken-1.csv`, `handelsbanken-2.csv`.
 - **Progress:** `service.parse(request, progress=fn, cancel=token)` calls `fn(stage, fraction)` at the start of each stage, after each page and at the end. The CLI spinner and the dashboard show it. REST and MCP replies come at the end only.
 - **Run time:** a file takes milliseconds (spreadsheet, CSV, digital PDF with a known recipe) to minutes (scanned PDF, see [models.md](models.md)). Call parse from a background worker.
 - **Failures:** document problems return `status` `failed` with an `error_code`. A misconfiguration or a model that does not run on this computer raises `ConfigurationError`. Another wrong option raises pydantic's `ValidationError`.
-- **Control:** `CancelToken` and `timeout_s` stop long jobs, also while they wait for the model. A model call already sent is closed. MCP `parse_statement` without `timeout_s` stops after 3600 s.
+- **Control:** `CancelToken` and `timeout_s` stop long jobs, also while they wait for the model. The service closes a model call that it already sent. MCP `parse_statement` without `timeout_s` stops after 3600 s.
 
 ## REST API
 
@@ -56,15 +56,15 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 
 - **Upload:** multipart field `file`, one file. Limit 50 MiB (`max_bytes`). Larger bodies get 413 `file_too_large`.
 - **Parse form fields:** `dialects`, `wide`, `use_agents`, `pages`, `timeout_s`, `day_first`, `default_currency`, `force_ocr`, `use_cache`.
-- **CSV reply:** send `Accept: text/csv` to `parse` for plain CSV. Headers: `X-OCR-Reader-Run-Id`, `X-OCR-Reader-Straight-Through`.
+- **CSV response:** send `Accept: text/csv` to `parse` for plain CSV. Headers: `X-OCR-Reader-Run-Id`, `X-OCR-Reader-Straight-Through`.
 - **Cancel:** the job looks every 0.5 s, also while the model answers, and ends `failed` with `cancelled`. It works for each API, MCP and CLI job on the same run database. It does not work for the worker. 403 for a page of another host.
 - **Reset scope:** `events` (default) deletes the event log and empties `events.jsonl`. `all` also deletes runs and pages and empties `runs.jsonl`.
 - **Reset keeps:** job folders, recipes, service health and server log files. It also keeps the events of jobs heard of in the last 660 s.
-- **Reset reply:** `scope`, `events`, `runs`, `pages`, `wiped`. `wiped` is `false` when a reader kept old bytes in the database file.
-- **Reset refusals:** 400 without `confirm=reset`, 403 for a page of another host. Nothing is deleted.
-- **JSON reply:** `job_id`, `run_id`, `status`, `report`, `metadata`, `csv`.
+- **Reset response:** `scope`, `events`, `runs`, `pages`, `wiped`. `wiped` is `false` when a reader kept old bytes in the database file.
+- **Reset refusals:** 400 without `confirm=reset`, 403 for a page of another host. The API deletes nothing.
+- **JSON response:** `job_id`, `run_id`, `status`, `report`, `metadata`, `csv`.
 - **No host paths:** the MCP rules below hold for REST errors and metadata too.
-- **Validate body:** JSON `{"csv": "..."}`, `{"transactions": [...]}` or a bare array, plus `default_currency`. Or the CSV as `text/csv`. Rows of several accounts are checked per account.
+- **Validate body:** JSON `{"csv": "..."}`, `{"transactions": [...]}` or a bare array, plus `default_currency`. Or the CSV as `text/csv`. The API checks rows of several accounts per account.
 - **Tracing:** `X-Request-ID` or `traceparent` becomes the run's `trace_id`.
 - **Concurrency:** 4 service calls at once. Health checks are exempt.
 - **Docs:** `/docs` is Swagger UI from the package (`adapters/api/swagger/`). It loads nothing from another host. `/openapi.json` is the schema.
@@ -77,8 +77,8 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 - **stdio:** `uv run ocr-reader serve-mcp --transport stdio` for local agents.
 - **streamable-http:** `uv run ocr-reader serve-mcp --transport streamable-http --port 8090`. Endpoint `/mcp`, loopback only.
 - **Sandbox:** `file_path` inputs read only under `allowed_roots`. Set them with `--root` (repeatable) for `serve-mcp`, or `OCR_READER_MCP_ROOTS` (`os.pathsep`-separated) for `mcp dev`.
-- **No roots:** `file_path` is refused. Send `content_base64`.
-- **Config:** `serve-mcp` reads only `--config`. `mcp dev` reads `OCR_READER_CONFIG`. Run as a script, the module reads `OCR_READER_MCP_TRANSPORT` too. Size limit is `max_bytes` (50 MiB). 4 jobs at once.
+- **No roots:** the server refuses `file_path`. Send `content_base64`.
+- **Configuration:** `serve-mcp` reads only `--config`. `mcp dev` reads `OCR_READER_CONFIG`. Run as a script, the module reads `OCR_READER_MCP_TRANSPORT` too. Size limit is `max_bytes` (50 MiB). 4 jobs at once.
 
 | Tool | Key parameters | Purpose |
 |---|---|---|
@@ -89,7 +89,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 
 - **Limits:** `preview_rows` default 20, max 100. `limit` default 100, max 200.
 - **Option checks:** REST, MCP and CLI refuse a `default_currency` outside `^[A-Z]{3}$` and a `timeout_s` of 0 or less (`invalid_request`).
-- **No learning switch:** a tool call never sets `learn_recipes`.
+- **No learning option:** a tool call never sets `learn_recipes`.
 - **Exactly one source:** give `file_path` or `content_base64`, never both.
 - **No host paths:** `artifacts` lists names. `internal`, `storage_error` and `untrusted_server` give no detail. Metadata names the model server program only.
 - **Errors:** a failed call returns `isError` with `{code, message, hint, retryable}`. A failed parse adds `run_id` and `job_id`.
@@ -106,7 +106,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 
 - **Columns, values and status:** see the Output Schema in [README.md](../README.md#output-schema) and [errors.md](errors.md) for `failed`.
 - **For host apps:** `bank.key`, `layout_id`, `source_columns`, `file_type`, `pending_rows`; per row `raw`, `description_raw`, `bank_reference`. See [budget-buddy.md](budget-buddy.md).
-- **Accounts:** `accounts` has one entry per account and currency, in file order. `account_index` of a row points into it.
+- **Accounts:** `accounts` has one record per account and currency, in file order. `account_index` of a row points into it.
 - **Several accounts:** `account` is empty and the balances are null; `currency` is the common one. The field `metadata.quality.accounts` holds the gates of each, without details. The file's own gates hold the details and can quote a bad line. Ids come from the account and currency, so they equal those of the same statement in its own file. Two limits, both counted on: a file that is not split, and equal rows in two statements of one account.
 - **Amounts:** exact, at least two decimals.
 - **Currency:** three capital letters or null.

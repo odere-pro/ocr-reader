@@ -7,7 +7,7 @@ allowed-tools: Read, Glob, Grep, Bash(uv run ruff *), Bash(uv run pytest *), Bas
 
 # ocr-verify
 
-Prove the work before you report it. Run the checks for your files, fix, rerun.
+Prove the work before you report it. Run the checks for your files. Fix each failure. Run the checks again.
 
 ## Run
 
@@ -49,12 +49,12 @@ eurobank_debit_credit.csv exit=0 status=ok accuracy=1.0 rows=46
 
 ## Steps
 
-1. **Run:** the rows of the table that match your files.
-2. **Fix:** read only the failing lines, fix the cause, rerun the same check.
-3. **Stop:** after two rounds; put the raw failing lines under **Not done**.
-4. **Reply:** in the shape above, 150 words or fewer.
+1. **Run:** run the checks of the table rows that match your files.
+2. **Fix:** read only the failing lines. Fix the cause. Run the same check again.
+3. **Stop:** stop after two rounds. Put the raw failing lines under **Not done**.
+4. **Reply:** reply in the shape above, in 150 words or fewer.
 
 ## Never
 
 - **Never weaken** a test or a baseline to make it pass.
-- **Never add** a bare `# noqa` or a file-wide ignore.
+- **Never add** a bare `# noqa` or a file-wide `ruff` exception.

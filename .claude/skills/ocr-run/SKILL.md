@@ -7,7 +7,7 @@ allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader *), Bash(uv run --all-ex
 
 # ocr-run
 
-Run ocr-reader locally. Servers run in the background; pids and logs live in `out/run/`.
+Run ocr-reader locally. Servers run in the background. Their pids and logs are in `out/run/`.
 
 ## Run
 
@@ -50,11 +50,11 @@ api: Docker (ocr-reader-edge-1); same code: docker compose restart api; new code
 
 ## Steps
 
-1. **Act:** check `servers status --json`, then the row above. On exit 1 read the log with the `ocr-debug` skill.
-2. **Stop:** `servers stop` when the task ends.
+1. **Act:** run `servers status --json`, then do what the row above says. On exit 1, read the log with the `ocr-debug` skill.
+2. **Stop:** when the task ends, run `servers stop`.
 
 ## Never
 
-- **Never run** `make dev-api`, `make dev-mcp` or `ocr-reader dash` in the foreground: it blocks the session.
-- **Never use** `--take-over`, `kill` or `docker compose up --build` without the user's yes: another session can need that server.
+- **Never run** `make dev-api`, `make dev-mcp` or `ocr-reader dash` in the foreground. It blocks the session.
+- **Never use** `--take-over`, `kill` or `docker compose up --build` without the user's yes. Another session can need that server.
 - **Never bind** a host other than `127.0.0.1`.

@@ -20,7 +20,7 @@ A wrong amount or date is a silent error. Code parses each value, and a model ne
 | `date_checks.py` | Date order and range checks |
 | `ibans.py` | IBAN and account number checks |
 
-- **Decimal money:** use `Decimal` for amounts and balances, never `float`. Money keeps at least two decimals and is never rounded.
+- **Decimal money:** use `Decimal` for amounts and balances, never `float`. Money keeps at least two decimals. Never round it.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/domain/values`: runs the tests of this folder.
 - **Tests:** `src/domain/values/tests/`. Tests of several features sit in `tests/`.

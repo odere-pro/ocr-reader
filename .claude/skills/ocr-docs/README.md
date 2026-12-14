@@ -9,9 +9,9 @@ uv run python .claude/skills/ocr-docs/scripts/style_lint.py README.md
 uv run python .claude/skills/ocr-docs/scripts/docs_check.py README.md
 ```
 
-- **Problem:** docs drift in shape and facts unless a template and a lint hold them.
+- **Problem:** without a template and a lint, docs drift in shape and in facts.
 - **Arguments:** `style_lint.py FILE... [--rules S2,S8] [--allow TERM]`; `docs_check.py FILE...`.
-- **Claude loads it:** when editing `README.md`, `docs/`, an ADR, an `AGENTS.md` or a `SKILL.md`.
+- **Claude loads it:** when it edits `README.md`, `docs/`, an ADR, an `AGENTS.md` or a `SKILL.md`.
 - **Test:** `make test-skills SKILL=ocr-docs`.
 
 ## Folder

@@ -1,6 +1,6 @@
 # Test PDFs
 
-Synthetic PDFs, generated once and committed. Tests load them.
+These PDFs hold synthetic data only. Git tracks them, and no script in this repo builds them again. Tests load them.
 
 ## Get started
 
@@ -20,4 +20,4 @@ uv run pytest -q src/adapters/readers/tests/test_pdf.py
 | `blank_3pages.pdf` | Three 200x200 pages, for the page-ceiling test |
 | `blank_wide.pdf` | One 1500x700 page, for the render-cap test |
 
-- **Built at run time:** only the blank scan of `scan_pdf()` in `tests/test_use_case.py`.
+- **Built at run time:** `scan_pdf()` in `tests/test_use_case.py` builds only the blank scan.

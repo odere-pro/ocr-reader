@@ -1,6 +1,6 @@
 # System limits and access rules
 
-What `ocr-reader` allows and how far it goes, each row held by a test. No history notes: a new measurement becomes a row here and a test.
+This file lists what `ocr-reader` allows and how far it goes. A test holds each row. Write no history notes: a new measurement becomes a row here and a test.
 
 ## Quickstart
 ```bash
@@ -17,6 +17,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Function complexity | 10 | `tests/test_limits.py::test_complexity_limit_is_enforced_by_ruff` |
 | Docstrings and comments in code, config and build files | 0 | `tests/test_no_free_text.py::test_code_and_config_have_no_free_text` |
 | Feature folders without AGENTS.md, TODO.md or tests | 0 | `tests/test_feature_folders.py::test_each_feature_folder_has_docs_and_tests` |
+| STE findings in Markdown files, at `ste_level` 1 or more | 0 | `tests/test_docs_style.py::test_every_markdown_file_passes_ste` |
 | Core coverage (domain, application) | 90 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
 | Adapter coverage (adapters, security, wiring) | 92 % | `tests/test_make_targets.py::test_coverage_gates_are_two_separate_thresholds` |
 | `make test` wall time | 60 s | `tests/test_suite_budget.py::test_make_test_times_the_suite_and_enforces_the_budget` |
@@ -68,10 +69,9 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Progress page refresh | 2 s | `src/adapters/dashboard/tests/test_dashboard_logs.py::test_progress_shows_the_page_being_read` |
 | Server stop grace | 10.0 s | `tests/test_servers.py::test_stop_kills_a_server_that_ignores_sigterm` |
 
-- **Low input quality:** a page below a floor ends `needs_review`, never `ok`. The zoomed second reading is skipped for it.
-- **Below the gate:** `XFAIL_CLEAN` in `tests/e2e/test_model_e2e.py` lists the files that miss 0.985, with the reason.
+- **Low input quality:** a page below a floor ends `needs_review`, never `ok`. The app skips the zoomed second reading for it.
+- **Below the gate:** `XFAIL_CLEAN` in `tests/e2e/test_model_e2e.py` lists the files below 0.985, with the reason.
 - **Model latency:** a photo or scan page takes about 50 to 300 s on the M1. The first run after a model load is the slowest.
-- **Input sizes:** zip, image, sheet, PDF page and OFX caps are in [security.md](security.md), section Input limits.
 
 ## Access rules
 | Rule | Allowed | Test |
@@ -117,4 +117,4 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 - **No login:** the API, MCP server and dashboard have no authentication. Loopback binding is the only gate.
 
 ## See also
-- **Guides and decision:** [security.md](security.md), [servers.md](servers.md), [ADR 0007](adr/0007-quality-limits-as-tests.md).
+- **Guides and decision:** [security.md](security.md) (section Input limits: zip, image, sheet, PDF page and OFX), [servers.md](servers.md), [ADR 0007](adr/0007-quality-limits-as-tests.md).

@@ -10,7 +10,7 @@
 - **Docs:** the map is in the root [README.md](README.md#documentation-map); decisions in `docs/adr/` ([0002](docs/adr/0002-ports-and-adapters.md), [0003](docs/adr/0003-deterministic-first.md), [0004](docs/adr/0004-local-only-security.md), [0007](docs/adr/0007-quality-limits-as-tests.md), [0009](docs/adr/0009-agent-context-and-docs.md)).
 
 ## Non-Negotiable Rules
-1. **Deterministic first:** never call a model for CAMT.053, OFX or MT940. For other structured files, call it only on the first file of an unknown layout or bank. Never again once a recipe is saved.
+1. **Deterministic first:** never call a model for CAMT.053, OFX or MT940. For other structured files, call it only on the first file of an unknown layout or bank. After the pipeline saves a recipe for the layout, never call the model again.
 2. **Local only:** model URLs stay on `allowed_model_hosts` (`127.0.0.1`, `::1`, `localhost`). Never log raw document text or PII.
 3. **No crash on bad documents:** a bad file returns a `ParseResult` with `status="failed"` and a stable `error_code`. Only misconfiguration raises `ConfigurationError`.
 4. **M1 budget:** keep `num_ctx = 8192`, one `model = "qwen3.5:latest"`, and `max_concurrent_model_calls = 1` (the `_ModelGate`).

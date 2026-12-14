@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uv run python .claude/skills/
 
 # ocr-docs
 
-Copy the template's headings, fill them with facts, lint until 0. Rules: `docs/STYLE.md`.
+Copy the headings of the template. Fill them with facts. Lint until the scripts print 0. Rules: `docs/STYLE.md`.
 
 ## Run
 
@@ -49,12 +49,12 @@ docs/x.md:3: D4 path 'docs/missing.md' does not exist
 
 ## Steps
 
-1. **Facts:** read the template; run `facts.py` for the sections in the map.
-2. **Write:** headings from the template; every name and number from the facts output.
-3. **Lint:** run both scripts; fix the listed lines; rerun. Two rounds at most.
-4. **Report:** the self-check table result and any line still failing.
+1. **Facts:** read the template. Run `facts.py` for the sections in the map.
+2. **Write:** copy the headings from the template. Take every name and number from the facts output.
+3. **Lint:** run both scripts. Fix the lines that they list. Run them again. Do at most two rounds.
+4. **Report:** give the result of the self-check table and each line that still fails.
 
 ## Never
 
-- **Never take a fact** from memory or an old doc; the code wins.
+- **Never take a fact** from memory or an old doc. If the code and a doc differ, the code is correct.
 - **Never add** `<!-- style-lint: off -->` to hide a finding.

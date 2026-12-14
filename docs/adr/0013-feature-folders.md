@@ -6,22 +6,22 @@ Accepted (2026-12-13)
 
 ## Context
 
-- **No free text in code:** the code holds no docstrings and no comments. The why, the limits and the format quirks need a home next to the code that they explain.
-- **Folder docs:** the kit structure lint wants each feature folder to hold its own agent guide, its own open-item list and its own tests.
+- **No free text in code:** the code holds no docstrings and no comments. The why, the limits and the format quirks need a place next to the code that they explain.
+- **Folder docs:** each feature folder must hold its own agent guide, open-item list and tests. The kit structure lint checks this.
 - **Layers stay:** ADR 0002 splits the code into domain, application and adapters, and an import test holds it.
 - **Owner request:** the owner wants each layer split by domain. A big feature gets a second level of features. The move must change as few lines as possible.
 - **Core today:** the domain has 30 flat modules and the application has 29. About 600 import lines name them.
 
 ## Decision
 
-- **Feature roots:** the domain, the application and the adapters are feature roots. The source root is the one fixed folder.
-- **Domain features:** each feature holds the modules of one domain job. It takes the name of its most-used module, for example the report feature holds the report module.
-- **Re-exports:** a feature package re-exports the names that other features import. Thus most old import lines stay as they are, and only the imports of the smaller modules change.
-- **Second level:** a feature over 1,000 lines gets sub-features and becomes a feature root too. Only the pipeline is that big. Its stages are extract, transform and output.
-- **Import rule:** a domain feature imports only domain features. An application feature imports only core features. No core feature imports an adapter, and the core features have no import cycle. The architecture test holds each rule.
-- **Inner imports:** inside a feature, and between the pipeline stages, code imports the inner module. A half-loaded package is then never asked for a name.
-- **Tests beside the feature:** a test moves into its feature when it tests that feature or carries its name. Tests of several features and end to end stay in the top test folder.
-- **Kit lint:** we use the kit structure lint as it is, in the mode that finds tests anywhere in a feature.
+- **Feature roots:** we will use the domain, the application and the adapters as feature roots. The source root is the one fixed folder.
+- **Domain features:** we will put the modules of one part of the domain in one feature. The feature takes the name of its most-used module. For example, the report feature holds the report module.
+- **Re-exports:** we will let a feature package re-export the names that other features import. Thus most old import lines stay as they are. Only the imports of the smaller modules change.
+- **Second level:** we will give a feature over 1,000 lines sub-features, and it becomes a feature root too. Only the pipeline is that big. Its stages are extract, transform and output.
+- **Import rule:** we will let a domain feature import only domain features. An application feature imports only core features. No core feature imports an adapter, and the core features have no import cycle. The architecture test holds each rule.
+- **Inner imports:** inside a feature, and between the pipeline stages, we will import the inner module. Thus no code asks a half-loaded package for a name.
+- **Tests beside the feature:** we will move a test into the feature that it tests or names. Tests of several features and end-to-end tests stay in the top test folder.
+- **Kit lint:** we will use the kit structure lint as it is. We run it in the mode that finds tests anywhere in a feature.
 
 ## Consequences
 

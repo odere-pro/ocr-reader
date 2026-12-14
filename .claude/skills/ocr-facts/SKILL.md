@@ -7,7 +7,7 @@ allowed-tools: Read, Glob, Grep, Bash(uv run python .claude/skills/ocr-facts/scr
 
 # ocr-facts
 
-One read-only command prints the fact sheet. It writes nothing, calls no network or model, and takes under 5 s.
+One read-only command prints the fact sheet. It writes nothing. It calls no network and no model. It takes less than 5 s.
 
 ## Run
 
@@ -49,12 +49,12 @@ $ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 
 ## Steps
 
-1. **Run:** one `--section` per fact the task names.
+1. **Run:** use one `--section` for each fact that the task names.
 2. **Quote:** copy names, defaults and codes exactly from the output.
-3. **Gap:** a section that prints `- error: ...` means read that source by hand.
-4. **Mismatch:** if sheet and code disagree, trust the code and report it.
+3. **Gap:** if a section prints `- error: ...`, read that source by hand.
+4. **Mismatch:** if the sheet and the code disagree, trust the code. Report the difference.
 
 ## Never
 
-- **Never grep source** for a fact the sheet prints.
+- **Never grep source** for a fact that the sheet prints.
 - **Never name** a flag, route, code or limit from memory.

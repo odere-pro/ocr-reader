@@ -49,8 +49,8 @@ src/wiring.py:212 def build_service
 ## Steps
 
 1. **Locate:** pick the task row, or run `symbols TERM`.
-2. **Read rules:** the `AGENTS.md` of that layer before you edit.
-3. **Confirm:** `map.py tree --layer PREFIX` shows the neighbours and their size.
+2. **Read rules:** before you edit, read the `AGENTS.md` of that layer.
+3. **Confirm:** run `map.py tree --layer PREFIX`. It shows the neighbours and their size.
 
 ## Never
 

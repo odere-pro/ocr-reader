@@ -9,8 +9,8 @@ Accepted (2026-11-30)
 - **Test page for tools:** the owner wants to try the agent tools by hand, from the dashboard.
 - **Dangerous by design:** the test page can start any program as its own user.
 - **Read-only so far:** the dashboard had no request that changes anything, so it had no guard against other pages.
-- **Any page can send:** a page of another site can send a form to a local port.
-- **Wanted at hand:** the owner asked for the test page to start with the servers, and to stop a running job by hand.
+- **Any page can send:** a page from another host can send a form to a local port.
+- **Wanted at hand:** the owner asked for the test page to start with the servers. The owner also asked to stop a running job by hand.
 - **Cloud was considered:** the owner asked for cloud models and then chose to stay local.
 
 ## Decision
@@ -35,4 +35,4 @@ Accepted (2026-11-30)
 - **Limit:** any program of the same user can read the secret of the test page while it is on.
 - **Limit:** the agent server and the test page can reach each other.
 - **Cost:** a third image, and a second package ecosystem to keep patched.
-- **Revisit when:** the settings must be changed from the dashboard, or a cloud model is wanted.
+- **Revisit when:** the owner must change the settings from the dashboard, or wants a cloud model.

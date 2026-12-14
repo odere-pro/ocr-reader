@@ -19,7 +19,7 @@ Every interface returns the same report. A change to its shape breaks callers, s
 | `report.py` | `StatementReport`, `Transaction`, `AccountStatement`, `SCHEMA_VERSION` |
 | `run_info.py` | The run facts in a report |
 
-- **Schema stability:** `report.py` holds `SCHEMA_VERSION = "3.1"`. Change a field only with a new version and new files in `tests/snapshots/`.
+- **Fixed schema:** `report.py` holds `SCHEMA_VERSION = "3.1"`. Change a field only with a new version and new files in `tests/snapshots/`.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/domain/report`: runs the tests of this folder.
 - **Tests:** `src/domain/report/tests/`. Tests of several features sit in `tests/`.

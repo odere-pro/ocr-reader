@@ -48,7 +48,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 | 5 | export | Write `parsed.csv`, `report.json`, `metadata.json`, optional wide and dialect CSV. Keep `raw/` and `debug/` as `keep_files` says (default: `failed` and `needs_review` runs) | `stage_export.py` (`_write_outputs`), `domain/export/export.py` |
 | 6 | record | Append to `runs.jsonl` and write the run to SQLite. A recorder failure never fails the job. A storage failure ends the job before this stage | `stage_export.py` (`_write_outputs`, `_record`), `adapters/telemetry/` |
 
-- **Deterministic first:** a model runs for scanned pages and images. It also runs for a layout that no recipe or column alias reads cleanly. It re-reads a digital page that fails the balance or date check. It reads every page when `force_ocr` is set. See [ADR 0003](adr/0003-deterministic-first.md).
+- **Deterministic first:** a model runs for scanned pages and images. It also runs for a layout that no recipe or column alias reads cleanly. It re-reads a digital page that fails the balance or date check. It reads every page when `force_ocr` is `true`. See [ADR 0003](adr/0003-deterministic-first.md).
 - **One model gate:** model calls in a process run at most `max_concurrent_model_calls` at a time (default 1).
 - **Deadline and cancel:** `parse()` activates a job scope (`application/runs/job_scope.py`). A queued call, a retry and a new call stop with `timeout` or `cancelled`. A lock lets one run of a job store its files at a time.
 - **Cancel bound:** a sent call stops within about 0.25 s of a cancel or deadline. Its connection closes.
@@ -57,14 +57,14 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 
 ## Recipes
 
-A recipe is data (TOML) that turns one file format into the common schema. A fixed engine, `domain/recipe/recipe.py`, runs it. Nothing generated is executed.
+A recipe is data (TOML) that turns one file format into the common schema. A fixed engine, `domain/recipe/recipe.py`, runs it. The engine executes no generated code.
 
 - **Holds:** fingerprint (file kind plus header), column to field map, date formats, decimal mark, sign convention, lines to skip, bank.
 - **Sign conventions:** `signed`, `debit_credit`, `marker`, `unsigned`.
 - **Built-in:** `src/adapters/recipes/builtin/`, one folder per format.
 - **Learned:** `~/.ocr-reader/recipes/<id>/` (`recipes_dir`), stored as `recipe.toml` plus `sample.json`. A learned recipe overrides a built-in with the same id.
 - **Hand-edit:** you can hand-edit a learned recipe and mark it `origin = "manual"`, a label that `recipes list` shows (`domain/recipe/recipe.py`).
-- **Order:** stored recipe, then known column aliases, then a model draft with at most `max_recipe_revisions` (2) revisions. The draft sees the header, the first 6 rows and up to 600 characters above the table, masked. If it still fails, the result is `needs_review` with the best partial output and nothing is saved.
+- **Order:** stored recipe, then known column aliases, then a model draft with at most `max_recipe_revisions` (2) revisions. The draft sees the header, the first 6 rows and up to 600 characters above the table, masked. If the draft still fails, the result is `needs_review` with the best partial output. The service saves no recipe.
 - **Never drafted:** CAMT.053, OFX and MT940 are structured. They never call a model.
 - **Saved only when:** every gate passed. The bank is known with confidence 0.8 or more. At least 3 rows parsed. Never from a bank file. A model recipe also needs a balance chain.
 - **Check them:** `ocr-reader recipes test` replays each regression sample with no model.
@@ -88,7 +88,7 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 | `input_quality`, `ocr_cross_read` | low-resolution pages and disagreeing reads |
 
 - **Date window:** value date within 14 days of the booking date. Booking date inside the printed period plus 3 days.
-- **Re-read:** a page that breaks the balance chain or the date check is re-read once. It is kept only if that page's problems drop. The balance chain can prove a money cell that the PDF text layer lacks. It is accepted only when it is the single unknown of its links. Dates, references and unproven rows keep the check.
+- **Re-read:** the `transform` stage re-reads a page once when it breaks the balance chain or the date check. It keeps the new read only if that page's problems drop. The balance chain can prove a money cell that the PDF text layer lacks. That cell counts only when it is the single unknown of its links. Dates, references and unproven rows keep the check.
 - **Flags:** `quality.data_verified` is every gate passed. `quality.bank_known` is separate, so an unknown bank never hides good data.
 
 ## Normalisation
@@ -97,9 +97,9 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 
 - **Dates:** ISO, `28.09.2026`, `09/28/2026`, month names, short years (`26-09-28`). Day-first or month-first comes from values above 12 and the smallest date span.
 - **Amounts:** decimal mark (`1.234,56` or `1,234.56`) and thousands separators (space, NBSP, `.`, `,`, `'`).
-- **Signs:** minus (Unicode minus and dashes too), trailing minus, parentheses, `CR/DR`, debit and credit columns, direction column. Unsigned amounts are fixed from the balance chain.
+- **Signs:** minus (Unicode minus and dashes too), trailing minus, parentheses, `CR/DR`, debit and credit columns, direction column. The balance chain gives the sign of an unsigned amount.
 - **Currency:** column, amount text, money column headers ("Saldo SEK"), statement header, bank default, then the `default_currency` option.
-- **Lines:** wrapped text is merged and repeated headers are dropped. Subtotal lines are not transactions. Opening and closing balance lines become report fields.
+- **Lines:** ocr-reader merges wrapped text and drops repeated headers. Subtotal lines are not transactions. Opening and closing balance lines become report fields.
 
 ## Bank Detection
 
@@ -107,7 +107,7 @@ Rules come first, from `src/adapters/banks/registry.toml` and `domain/banks/bank
 
 - **Evidence:** BIC, checksum-validated IBAN bank code, Swedish clearing ranges, bank names in the header, known export headers. A bank name printed in the header overrules column-name evidence. In a bank file only the account's own IBAN and BIC count. An OFX sign-on (`FI`, `ORG`) counts by its exact name. Every statement must point at one bank; two give none.
 - **Accepted without a model:** confidence 0.8 or more and a margin of 0.2 over the runner-up.
-- **Otherwise:** a stored recipe's bank, if that name is printed in the file. With no stored recipe, the model is asked only when the alias recipe is missing or fails a gate. It sees the masked header and gets one revision (`application/model_calls/bank_id.py`). Never for a bank file.
+- **Otherwise:** a stored recipe's bank, if that name is printed in the file. With no stored recipe, ocr-reader asks the model only when the alias recipe is missing or fails a gate. It sees the masked header and gets one revision (`application/model_calls/bank_id.py`). Never for a bank file.
 - **Grounded:** the model's answer must appear in the header text or match rule evidence.
 - **Add a bank:** add a `[[bank]]` block, or set `extra_bank_registries` in `ReaderConfig`.
 

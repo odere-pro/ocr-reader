@@ -9,9 +9,9 @@ make qa
 uv run python .claude/skills/ocr-health/scripts/bench.py
 ```
 
-- **Problem:** flaky results and slow parses creep in without a repeatable check.
+- **Problem:** without a repeatable check, unstable results and slow parses get into the project.
 - **Arguments:** `bench.py [--runs N] [--budget-ms MS] [--dir DIR]`.
-- **Claude loads it:** before a release, after a refactor, or when asked about stability or speed.
+- **Claude loads it:** before a release, after a refactor, or when the user asks about stability or speed.
 - **Test:** `make test-skills SKILL=ocr-health`.
 
 ## Folder

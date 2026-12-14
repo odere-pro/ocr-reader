@@ -18,13 +18,13 @@ Accepted (2026-11-29)
 - **Bytes in:** we will accept a path or bytes and work on bytes inside. Remote interfaces send bytes only.
 - **Interface tag:** we will record which interface made each call. The tag is metadata and never changes the result or the cache key.
 - **Bounded agent replies:** we will return totals and a capped preview from the MCP parse tool. Rows come through a paged tool with a capped page size.
-- **Sandboxed paths:** we will refuse file paths in MCP unless roots are configured. A path must resolve inside a root.
+- **Sandboxed paths:** we will refuse file paths in MCP unless the configuration sets roots. A path must resolve inside a root.
 - **Parity test:** we will run the same file through every interface in one test and compare the reports.
 
 ## Consequences
 
 - **One fix, every path:** a parsing fix lands once.
 - **Extended:** the pipe worker of a later record calls the same service.
-- **Gap:** parity is tested on a few fixtures, and not for the worker.
+- **Gap:** the parity test covers a few fixtures, and not the worker.
 - **Cost:** an agent needs extra calls to fetch all rows.
 - **Revisit when:** an interface needs behaviour the service cannot express.

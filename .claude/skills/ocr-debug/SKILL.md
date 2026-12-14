@@ -7,7 +7,7 @@ allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader inspect *), Bash(uv run 
 
 # ocr-debug
 
-Find the run, read its logs, name the stage, fix with a test. All reads are offline.
+Find the run. Read its logs. Name the stage. Fix the cause with a test. All reads are offline.
 
 ## Run
 
@@ -53,6 +53,6 @@ gates      none
 
 ## Never
 
-- **Never paste** raw statement text or account numbers into a reply or log.
-- **Never hand-edit** `report.json` or `parsed.csv`; edit debug input and `rebuild`.
+- **Never paste** raw statement text or account numbers into a response or a log.
+- **Never hand-edit** `report.json` or `parsed.csv`. Edit the debug input, then run `rebuild`.
 - **Never reset** the logs without the user's yes.

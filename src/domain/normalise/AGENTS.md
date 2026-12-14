@@ -21,9 +21,9 @@ A sign or a row that code cannot prove must show as a failing gate, not as a gue
 | `printed_balances.py` | Opening and closing balance lines |
 | `left_out.py` | Rows that the mapping left out |
 
-- **Honest signs (`unsigned.py`):** if no amount is negative, row 1 counts in `unverified_signs`. An opening balance or a written sign can prove it. The `signs_verified` gate then fails, and `straight_through` stays `False`.
-- **Printed balances (`printed_balances.py`):** of repeated balance lines, use the one that the oldest or newest row proves. Without a running balance, different lines fail unless all add up. An opening that is maybe carried never proves a sign.
-- **Left out rows (`left_out.py`):** an undated amount without a total label fails `rows_left_out`. So does an unmapped table with dated rows. Printed balances can prove the rows. So can a chain that pending rows read by code continue at the newest end.
+- **Honest signs (`unsigned.py`):** if no amount is negative, code adds 1 to `unverified_signs` for the oldest row. An opening balance or a written sign can prove the sign of that row. If `unverified_signs` is above 0, the `signs_verified` gate fails and `straight_through` stays `False`.
+- **Printed balances (`printed_balances.py`):** if a balance line repeats, use the line that the oldest or newest row proves. Without a running balance, different lines fail unless all add up. An opening balance that equals a row balance never proves a sign. The exception is an opening that the file prints at the oldest end of the table. Any other such opening can be a balance that the file carried over from that row.
+- **Left out rows (`left_out.py`):** an undated amount without a total label fails `rows_left_out`. So does an unmapped table with dated rows. If the printed opening plus the sum of the rows equals the printed closing, the gate does not run. Pending rows also pass when the balance chain holds and they continue it at the newest end. Code, not the model, must read their pages. The balance of each pending row must equal the balance before it plus its amount.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/domain/normalise`: runs the tests of this folder.
 - **Tests:** `src/domain/normalise/tests/`. Tests of several features sit in `tests/`.

@@ -18,12 +18,12 @@ Accepted (2026-11-29)
 - **Checked answers:** we will accept a bank name only if it appears in the document or matches a rule. A drafted recipe must pass the gates.
 - **Schema-bound calls:** we will set a JSON schema and the most repeatable sampling on every text call.
 - **Untrusted input:** we will mask account and card numbers, and wrap document text in delimiters with control characters stripped.
-- **Capped loops:** we will allow one revision of a bank name, a fixed number of recipe revisions, and one re-read of a page.
+- **Capped loops:** we will allow one revision of a bank name and one re-read of a page. Recipe revisions stop at a fixed number.
 - **Keep only gains:** we will keep a re-read only if it reduces the page's problems.
 
 ## Consequences
 
-- **Cost:** the first file of a layout costs model calls. Later files of that layout cost none once its recipe is saved.
-- **Extra read:** an image-only page is also cross-read from a second rendering. A tied cell is read again, up to a fixed cap. These reads sit outside the retry cap.
+- **Cost:** the first file of a layout costs model calls. After the app saves its recipe, later files of that layout cost none.
+- **Extra read:** the app also cross-reads an image-only page from a second rendering. The app reads a tied cell again, up to a fixed limit. These reads sit outside the retry limit.
 - **Residual risk:** masking and delimiters reduce prompt injection but do not rule it out. The gates are the final check.
-- **Revisit when:** a third model task is proposed.
+- **Revisit when:** someone proposes a third model task.

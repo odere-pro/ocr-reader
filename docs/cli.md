@@ -13,9 +13,9 @@ uv run ocr-reader dash --db out/ocr-reader.db
 
 - **Bare path:** `ocr-reader <file>` runs `parse <file>`. `main()` inserts `parse` when the first argument is an existing path.
 - **Output:** a table row per file, and job folders under `out/<job_id>/`.
-- **Pipes:** `--format json` prints the report, `--format csv` the parsed CSV. One file, never a folder. Reasons and the spinner go to stderr.
+- **Pipes:** `--format json` prints the report, `--format csv` the parsed CSV. One file, never a folder. Reasons and the loading indicator go to stderr.
 - **Failed file:** stdout stays empty with `json` and `csv`. The exit code is the same as with `table`.
-- **Network guard:** the CLI callback `_secure` blocks every non-loopback connection for every command, `serve-api` and `serve-mcp` included.
+- **Network guard:** the CLI function `_secure` blocks every non-loopback connection for every command, `serve-api` and `serve-mcp` included.
 - **Offline guard:** `parse`, `rebuild`, `inspect` and `validate` also run with `offline_guard=True`.
 
 ## Commands
@@ -36,12 +36,12 @@ uv run ocr-reader dash --db out/ocr-reader.db
 | `dash` | `--db` (`out/ocr-reader.db`), `--port` (`8771`), `--config/-c` | Local dashboard. Stops on Ctrl+C or SIGTERM. |
 | `servers start\|stop\|restart\|status` | `names` (`api mcp dash`), `--out/-o` (`out`), `--take-over` (`start`, `restart`), `--grace` (`10.0`, `stop`), `--json` (`status`) | Run the servers in the background. See [servers.md](servers.md). |
 
-- **Share run:** `parse --share-run` sends the run to `127.0.0.1:$OCR_READER_API_PORT` (default 8000). No file name, hash or document text is sent. A server that is down is a note, never a failed file.
+- **Share run:** `parse --share-run` sends the run to `127.0.0.1:$OCR_READER_API_PORT` (default 8000). It sends no file name, hash or document text. A server that is down is a note, never a failed file.
 - **Extras:** `serve-api` and `serve-mcp` print the `uv sync --extra` command and exit 2 when the extra is missing.
 - **Loopback only:** `serve-api` and `serve-mcp --transport streamable-http` refuse a non-loopback `--host` and exit 2.
 - **Keep files:** `keep_files` (`problems`, `always`, `never`; default `problems`) sets which runs leave `raw/` and `debug/`. They stay in the job folder. `problems` keeps `failed` and `needs_review` runs; `never` keeps none. Use `always` before `rebuild` of an `ok` run.
-- **Home paths:** a leading `~` in a config path (`out_dir`, `recipes_dir`, `events_file`, `run_db`, `extra_bank_registries`) expands to the home folder.
-- **Config:** `--config` takes a TOML file. `serve-api` and `dash` also read `OCR_READER_CONFIG`. See [models.md](models.md) and `ocr-reader.toml.example`.
+- **Home paths:** a leading `~` in a configuration path (`out_dir`, `recipes_dir`, `events_file`, `run_db`, `extra_bank_registries`) expands to the home folder.
+- **Configuration:** `--config` takes a TOML file. `serve-api` and `dash` also read `OCR_READER_CONFIG`. See [models.md](models.md) and `ocr-reader.toml.example`.
 - **Out folder:** `--out` (default `out`) always wins over `out_dir` of the TOML in `parse`, `inspect`, `validate` and `rebuild`.
 
 ## Exit codes
@@ -66,19 +66,19 @@ uv run ocr-reader dash --db out/ocr-reader.db
 
 ## Dashboard
 
-- **Pages:** Overview, Progress, Runs, Logs, Config, Swagger, MCP Inspector, SQL, `metrics.json` and `/health`.
-- **Unreadable database:** a page that reads it answers 503. Config, Swagger and MCP Inspector still work.
+- **Pages:** Overview, Progress, Runs, Logs, `Config`, Swagger, MCP Inspector, SQL, `metrics.json` and `/health`.
+- **Unreadable database:** a page that reads it answers 503. `Config`, Swagger and MCP Inspector still work.
 - **Address:** `http://127.0.0.1:8771`. Loopback only. Any other host raises `ValueError`.
 - **Overview:** KPI tiles, jobs in progress, daily trend, input mix, conversion methods, recipes, banks and errors. It also shows models, model calls by role, entry points, services and recent runs.
 - **Colors:** the north star is blue, input metrics are teal, counter metrics are magenta. Green, amber and red mean status only.
 - **Help texts:** hover or focus a tile, card, filter or column.
 - **Logs:** filter by level, event (`job.*` for a family), run, job, trace, text and UTC time. Pages of 25, 50, 100 or 200 events.
-- **Log popup:** click a line to see the whole event as colored, read-only JSON. Esc closes it.
+- **Log dialog:** click a line to see the whole event as colored, read-only JSON. Esc closes it.
 - **Runs:** filter by status, bank, file type, error code, entry point, text and UTC time.
 - **Progress:** stage, page and time of each running job. The page refreshes itself. `/progress.json` is for scripts.
 - **Stalled:** a job without an event for 660 s. It waits for the model, or its process ended.
 - **Per run:** page table, model calls, event log and `metadata.json`.
-- **Config:** the settings as the dashboard read them, and a button that checks the local model. Nothing is changed there.
+- **`Config`:** the settings as the dashboard read them, and a button that checks the local model. The page changes nothing.
 - **MCP Inspector:** on or off in the container only, see [container.md](container.md). On the host run `make dev-mcp`.
 - **SQL box:** only `SELECT`, `WITH`, `VALUES` and `EXPLAIN`, on a read-only connection. At most 500 rows and 3 s. Ready-made questions are links.
 - **Stack:** standard library only, server-rendered HTML.
@@ -99,11 +99,11 @@ uv run ocr-reader dash --db out/ocr-reader.db
 - **Python logging:** logger `ocr_reader`. It is silent until your app configures it.
 - **JSON lines:** `configure_json_logging(path=None, level=INFO, redact=True)` writes to a file or stdout.
 - **Correlation:** every job line has `run_id` and `trace_id`. The job makes a `trace_id` when the caller sends none. Lines of no job have `None`.
-- **Redaction:** on by default. Payee, counterparty, description and text values become `sha256:<12 hex>`. IBANs, card and account numbers in other strings are masked.
-- **Content:** ids, stages, timings and counts. It adds file name, bank, error text and the traceback of an unexpected error. All are redacted as above. The container log keeps less: see [container.md](container.md).
+- **Redaction:** on by default. Payee, counterparty, description and text values become `sha256:<12 hex>`. It also masks IBANs, card numbers and account numbers in other strings.
+- **Content:** ids, stages, timings and counts. It adds file name, bank, error text and the traceback of an unexpected error. The same redaction applies to all of them. The container log keeps less: see [container.md](container.md).
 - **Progress events:** `stage.started`, `page.started` (`page`, `pages_done`, `pages_total`), `page.reread`. A job that raises ends with `job.aborted`.
 - **Model calls:** one `model.call` per call with `role`, `model`, `page`, `tokens_in`, `tokens_out`, `seconds` and `outcome`. Failed calls count. `seconds` includes the wait for the model.
-  - A call is logged, not counted, in three cases. The model was not reached. The model was not trusted or local. The job ended first.
+  - In three cases, ocr-reader logs a call but does not count it. The call did not reach the model (`model_unavailable`). The model server failed the trust check (`untrusted_server`), or the model does not run on this computer (`configuration`). The job ended first (`cancelled`, `timeout`).
 - **Model totals:** `metadata.models` and the `runs` table hold calls, tokens and seconds. A log reset of scope `events` keeps them.
 - **Reset:** `DELETE /v1/logs` of the API. See [interfaces.md](interfaces.md).
 - **Questions:** the `ocr-debug` skill runs the queries of `adapters/telemetry/insights.py`.
@@ -112,5 +112,5 @@ uv run ocr-reader dash --db out/ocr-reader.db
 
 - **Interfaces:** [interfaces.md](interfaces.md).
 - **Error codes:** [errors.md](errors.md).
-- **Models and config:** [models.md](models.md).
+- **Models and configuration:** [models.md](models.md).
 - **Security:** [security.md](security.md).

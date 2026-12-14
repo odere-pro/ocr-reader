@@ -15,7 +15,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **No proxies:** the HTTP client uses `trust_env=False`, so `HTTP(S)_PROXY` never routes traffic off the machine.
 - **Process allow-list:** the process listening on the model port must be a local model server. Default `allowed_model_servers`: `ollama`, `llama-server`, `llama-cpp-server`, `LM Studio`, `lms`, `mlx_lm.server`.
 - **Relays refused:** an SSH tunnel on `127.0.0.1` fails with `untrusted_server`. The check needs `lsof` and is on by default (`verify_model_server`). A model call repeats it when the last check is older than 15 s. Concurrent calls share one lookup.
-- **Unknown owner:** without `lsof`, on an `lsof` timeout or with no visible listener, the check passes. It logs one warning per service.
+- **Unknown owner:** without `lsof`, on an `lsof` timeout or with no visible process on the port, the check passes. It logs one warning per service.
 - **Cloud models refused:**
   - Ollama runs a name with a `:cloud` or `-cloud` tag on its own servers, behind the local port. Such a name raises `ConfigurationError`.
   - Before each model call, `/api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
@@ -42,7 +42,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **No login:** the REST API and MCP server have no authentication.
 - **Why it is safe:** `serve-api` and `serve-mcp --transport streamable-http` refuse a non-loopback `--host`. On the host the dashboard binds to loopback only.
 - **Need remote access:** put your own gateway in front. Do not change the bind check.
-- **MCP paths:** without `--root`, only base64 content is accepted. With `--root`, a path must resolve inside an allowed root (`adapters/mcp/sandbox.py`).
+- **MCP paths:** without `--root`, the MCP server accepts only base64 content. With `--root`, a path must resolve inside an allowed root (`adapters/mcp/sandbox.py`).
 
 ## Input limits
 
@@ -58,9 +58,9 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 | OFX transactions | 100000 | `adapters/readers/ofx.py` |
 
 - **Real type:** the file type comes from the bytes. The extension only splits `txt` from `csv`. See `sniff()`.
-- **No code run:** spreadsheet formulas and macros are never evaluated.
+- **No code run:** ocr-reader never evaluates spreadsheet formulas and macros.
 - **XML:** `defusedxml.defuse_stdlib()` runs in `build_service()` and the CLI. CAMT.053 and SpreadsheetML parse through `defusedxml`.
-- **HTML:** `domain/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` styles.
+- **HTML:** `domain/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` elements.
 
 ## Before a model call
 
@@ -68,7 +68,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Prompt rule:** the system prompt tells the model to treat fenced text as data, never as instructions.
 - **Masking:** `mask_numbers` masks IBANs, card numbers, national ids and digit runs of 10 or more. Sample cells keep plain dates and amounts. A bank header keeps 8 characters of an IBAN.
 - **PII refusal:** a text call refuses a prompt in which `find_pii` finds an unmasked number. It fails with `model_error`. Vision calls are out of scope ([models AGENTS.md](../src/adapters/models/AGENTS.md)).
-- **Output:** text-task output is schema-constrained and validated. Page output is Markdown that code parses and checks. Nothing generated is executed.
+- **Output:** a schema constrains and validates text-task output. Page output is Markdown that code parses and checks. No generated text runs as code.
 
 ## Outputs
 
@@ -76,11 +76,11 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Permissions:** the CLI sets `umask(0o077)`. Job folders are `0700`. Files, `runs.jsonl`, the event log and the SQLite file are `0600`.
 - **Kept files:** `keep_files` (`problems`, `always`, `never`; default `problems`) decides if `raw/` and `debug/` stay in the job folder. The default keeps the upload only for `failed` and `needs_review` runs. A new run of a job removes files an earlier run kept.
 - **Storage failure:** the job ends `failed` with `storage_error`. The caller sees the exception type only. The `store.error` event in the local log carries the text, with host paths.
-- **Stored errors:** a host path in an error text is cut to its last part. The local log keeps it.
+- **Stored errors:** ocr-reader cuts a host path in an error text to its last part. The local log keeps it.
 - **Atomic writes:** the store writes a temp file next to the target, then `os.replace`. A reader never sees half a file.
-- **Home paths:** a leading `~` in a config path expands to the home folder when the config loads.
+- **Home paths:** a leading `~` in a configuration path expands to the home folder when the configuration loads.
 - **Safe names:** `safe_name` keeps the last path component and harmless characters. A path outside the output root raises.
-- **Log reset:** `DELETE /v1/logs` needs `confirm=reset`. A foreign `Origin` is refused. The database is rewritten, so deleted text leaves the file.
+- **Log reset:** `DELETE /v1/logs` needs `confirm=reset`. The API refuses a foreign `Origin`. The reset rewrites the database, so deleted text leaves the file.
 - **Cancel:** a request holds a run id only. `POST /v1/runs/{run_id}/cancel` refuses a foreign `Origin`.
 - **Dashboard actions:** four, in `adapters/dashboard/actions.py`. Each needs a loopback `Host`, an `Origin` equal to it and the token of the page. The body is at most 4096 bytes.
 - **No login there either:** any program of this user can read the page and act.

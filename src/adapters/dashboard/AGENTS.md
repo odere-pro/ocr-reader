@@ -6,7 +6,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 # dashboard
 
-**Bottom line:** the dashboard. It shows runs, events, metrics and the config from the run database, on a loopback address.
+**Bottom line:** the dashboard. It shows runs, events, metrics and the configuration from the run database, on a loopback address.
 
 ## Why
 

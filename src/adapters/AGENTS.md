@@ -10,7 +10,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 ## Why
 
-Files, models, protocols and storage sit at the edge of the core ([ADR 0002](../../docs/adr/0002-ports-and-adapters.md), [ADR 0004](../../docs/adr/0004-local-only-security.md), [ADR 0006](../../docs/adr/0006-one-service-three-interfaces.md), [ADR 0013](../../docs/adr/0013-feature-folders.md)).
+Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs/adr/0002-ports-and-adapters.md), [ADR 0004](../../docs/adr/0004-local-only-security.md), [ADR 0006](../../docs/adr/0006-one-service-three-interfaces.md), [ADR 0013](../../docs/adr/0013-feature-folders.md)).
 
 ## How
 

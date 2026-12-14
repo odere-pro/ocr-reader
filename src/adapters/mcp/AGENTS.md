@@ -23,7 +23,7 @@ The MCP server is one of the interfaces of one service ([ADR 0006](../../../docs
 | `core.py` | Shared limits and models |
 
 - **Check:** run `make dev-mcp` after a change to `server.py`.
-- **Rows:** cap previews at `MAX_PREVIEW_ROWS = 100` and page rows by `job_id`.
+- **Rows:** limit previews to `MAX_PREVIEW_ROWS = 100` and page rows by `job_id`.
 - **Paths:** accept a file path only inside the `PathSandbox` roots (`--root`).
 - **Text:** `tests/snapshots/mcp.json` pins the tool text.
 - **Run:** `uv run pytest src/adapters/mcp`: runs the tests of this folder.
