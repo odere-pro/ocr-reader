@@ -34,7 +34,7 @@ make image-scan                                  # trivy, and one SBOM per image
 ## MCP Inspector
 
 - **Open:** it starts with the other services. Click `MCP Inspector` in the dashboard, or open `http://127.0.0.1:6274`.
-- **Turn off:** `http://127.0.0.1:8770/inspector`, also linked on the Config page. It stays off while the dashboard container runs. A start of the whole stack starts it again.
+- **Turn off:** `http://127.0.0.1:8770/inspector`, also linked on the `Config` page. It stays off while the dashboard container runs. A start of the whole stack starts it again.
 - **Host dashboard:** its `MCP Inspector` link opens the same address when something listens there.
 - **Switch:** the dashboard writes `/control/inspector.json`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again with the Inspector off.
 - **Contained:** it can run any command. So it has no `/data` and no route out, and it reaches `mcp` only. `mcp` can reach it too.

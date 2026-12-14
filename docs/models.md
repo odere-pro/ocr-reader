@@ -2,7 +2,7 @@
 
 Most bank files need no model. One local model, `qwen3.5:latest`, reads scans and photos, names unknown banks and drafts recipes.
 
-Decision record: [ADR 0001](adr/0001-model-and-architecture.md). Config keys: [configuration.md](configuration.md).
+Decision record: [ADR 0001](adr/0001-model-and-architecture.md). Configuration keys: [configuration.md](configuration.md).
 
 ## Quickstart
 
@@ -12,7 +12,7 @@ uv run ocr-reader doctor
 uv run ocr-reader recipes test
 ```
 
-- **Dashboard:** the Config page shows the settings and checks the connection.
+- **Dashboard:** the `Config` page shows the settings and checks the connection.
 - **doctor:** checks the model server is local, reachable, has the model and runs it on this computer. It warns about a rejected build.
 - **recipes test:** replays every recipe's regression sample with no model.
 - **`make test-model`:** runs the opt-in model tests in `tests/e2e/test_model_e2e.py` against the real local Ollama. It is slow. Add `ARGS=--record-cassettes` to save the model answers under `tests/cassettes/`.
@@ -28,7 +28,7 @@ uv run ocr-reader recipes test
 | Unknown bank of such a format | Reads the masked header, at most 2 calls per file | Seconds |
 
 - **Source:** the November 2026 image benchmark (see Measured Results).
-- **M1 speed:** about 50 to 300 s per page, see [limits.md](limits.md).
+- **M1 time:** about 50 to 300 s per page, see [limits.md](limits.md).
 
 ## Install
 
@@ -56,7 +56,7 @@ uv run ocr-reader recipes test
 - **`num_ctx`:** keep 8192. Raising it to 16384 adds 0.3 GB.
 - **`keep_alive`:** keep `"5m"`. Ollama unloads the model 5 minutes after the last call.
 - **`max_concurrent_model_calls`:** keep 1. The class `_ModelGate` in `src/adapters/models/local.py` lets that many model calls run at once per process.
-- **Waiting calls:** a second request from the API or MCP waits at the gate. It never loads a second copy. A cancelled or expired job leaves the gate within 0.5 s.
+- **Waiting calls:** a second request from the API or MCP waits at the gate. It never loads the model a second time. A cancelled or expired job leaves the gate within 0.5 s.
 - **Sent calls:** the read timeout is the provider limit or the time left of `timeout_s`, whichever is shorter. A cancel closes a sent call.
 - **Guardrail:** a candidate model must stay at or below 18 GB at `num_ctx` 8192. This leaves headroom under the 21 GB limit.
 
@@ -106,7 +106,7 @@ Model load memory, not tied to the scans:
 
 - **gemma llama.cpp strength:** it gave 7/7 usable bank-detection answers, against 6/7 for qwen. A second 18 GB model is not worth it.
 - **glm-ocr plus code:** about 3x faster on known PDF layouts. Å/Ä/Ö drop to 85-90%. Each bank layout needs its own parser.
-- **Re-test triggers:** three cases. A new Ollama release fixes MLX stability. A better 9B image model appears. Real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
+- **Re-test triggers:** three cases. A new Ollama release fixes MLX reliability. A better 9B image model appears. Real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
 
 ## See also
 

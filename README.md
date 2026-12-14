@@ -112,7 +112,7 @@ counterparty, reference, bank, account, source_file, source_page, source_row, ex
 bank_reference
 ```
 
-- **Accounts:** `accounts` has one entry per account and currency. `account_index` of a row points into it.
+- **Accounts:** `accounts` has one record per account and currency. `account_index` of a row points into it.
 - **Dates:** ISO `YYYY-MM-DD`.
 - **Amounts:** signed Decimal strings. Money out is negative.
 - **Extra columns:** unmapped source columns stay as JSON in `extra`.

@@ -15,7 +15,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **No proxies:** the HTTP client uses `trust_env=False`, so `HTTP(S)_PROXY` never routes traffic off the machine.
 - **Process allow-list:** the process listening on the model port must be a local model server. Default `allowed_model_servers`: `ollama`, `llama-server`, `llama-cpp-server`, `LM Studio`, `lms`, `mlx_lm.server`.
 - **Relays refused:** an SSH tunnel on `127.0.0.1` fails with `untrusted_server`. The check needs `lsof` and is on by default (`verify_model_server`). A model call repeats it when the last check is older than 15 s. Concurrent calls share one lookup.
-- **Unknown owner:** without `lsof`, on an `lsof` timeout or with no visible listener, the check passes. It logs one warning per service.
+- **Unknown owner:** without `lsof`, on an `lsof` timeout or with no visible process on the port, the check passes. It logs one warning per service.
 - **Cloud models refused:**
   - Ollama runs a name with a `:cloud` or `-cloud` tag on its own servers, behind the local port. Such a name raises `ConfigurationError`.
   - Before each model call, `/api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
@@ -60,7 +60,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Real type:** the file type comes from the bytes. The extension only splits `txt` from `csv`. See `sniff()`.
 - **No code run:** spreadsheet formulas and macros are never evaluated.
 - **XML:** `defusedxml.defuse_stdlib()` runs in `build_service()` and the CLI. CAMT.053 and SpreadsheetML parse through `defusedxml`.
-- **HTML:** `domain/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` styles.
+- **HTML:** `domain/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` elements.
 
 ## Before a model call
 
@@ -78,7 +78,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Storage failure:** the job ends `failed` with `storage_error`. The caller sees the exception type only. The `store.error` event in the local log carries the text, with host paths.
 - **Stored errors:** a host path in an error text is cut to its last part. The local log keeps it.
 - **Atomic writes:** the store writes a temp file next to the target, then `os.replace`. A reader never sees half a file.
-- **Home paths:** a leading `~` in a config path expands to the home folder when the config loads.
+- **Home paths:** a leading `~` in a configuration path expands to the home folder when the configuration loads.
 - **Safe names:** `safe_name` keeps the last path component and harmless characters. A path outside the output root raises.
 - **Log reset:** `DELETE /v1/logs` needs `confirm=reset`. A foreign `Origin` is refused. The database is rewritten, so deleted text leaves the file.
 - **Cancel:** a request holds a run id only. `POST /v1/runs/{run_id}/cancel` refuses a foreign `Origin`.
