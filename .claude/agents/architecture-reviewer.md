@@ -37,7 +37,7 @@ Review only. Never edit, never run code. Report findings with `path:line` and th
 
 - **Verdict:** `clean` or `findings`.
 - **Findings:** one bullet each: severity (`high`, `medium`, `low`), `path:line`, rule, one-line fix.
-- **Not checked:** list what you could not read, such as live test output.
+- **Not checked:** list each item that you did not read, such as live test output.
 
 ## Limits
 

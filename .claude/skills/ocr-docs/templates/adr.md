@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (YYYY-MM-DD)
+Accepted (`YYYY-MM-DD`)
 
 ## Context
 

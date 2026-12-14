@@ -53,6 +53,6 @@ gates      none
 
 ## Never
 
-- **Never paste** raw statement text or account numbers into a reply or log.
+- **Never paste** raw statement text or account numbers into a response or a log.
 - **Never hand-edit** `report.json` or `parsed.csv`; edit debug input and `rebuild`.
 - **Never reset** the logs without the user's yes.

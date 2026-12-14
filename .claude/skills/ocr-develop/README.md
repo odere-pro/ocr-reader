@@ -10,7 +10,7 @@ uv run python .claude/skills/ocr-develop/scripts/drift.py
 
 - **Problem:** small changes add model calls, dependencies or size until the product is a different one.
 - **Arguments:** `drift.py [--only NAME ...]`.
-- **Claude loads it:** when adding a feature, fixing a bug or refactoring `src/`.
+- **Claude loads it:** when adding a feature, fixing a defect or refactoring `src/`.
 - **Test:** `make test-skills SKILL=ocr-develop`.
 
 ## Folder

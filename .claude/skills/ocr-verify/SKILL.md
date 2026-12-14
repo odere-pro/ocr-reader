@@ -57,4 +57,4 @@ eurobank_debit_credit.csv exit=0 status=ok accuracy=1.0 rows=46
 ## Never
 
 - **Never weaken** a test or a baseline to make it pass.
-- **Never add** a bare `# noqa` or a file-wide ignore.
+- **Never add** a bare `# noqa` or a file-wide `ruff` exception.
