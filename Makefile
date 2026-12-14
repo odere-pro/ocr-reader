@@ -1,7 +1,8 @@
-.PHONY: kit-lint lint-structure commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint lint-structure commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
-TEST_BUDGET ?= 60
+TEST_CPU_BUDGET ?= 360
+TEST_WALL_CEILING ?= 300
 PARALLEL := "not model and not timing"
 CORE_COV_MIN ?= 90
 ADAPTER_COV_MIN ?= 92
@@ -32,12 +33,13 @@ test-timing:
 	uv run pytest -q -m timing
 
 test:
-	@start=$$(date +%s); uv run pytest -n auto -m $(PARALLEL) --cov --cov-report=; rc=$$?; \
-	[ $$rc -ne 0 ] || { $(MAKE) -s test-timing; rc=$$?; }; \
-	el=$$(( $$(date +%s) - start )); echo "make test: $${el}s (budget $(TEST_BUDGET)s)"; \
-	[ $$rc -eq 0 ] || exit $$rc; \
-	$(MAKE) -s cov-gate || exit 1; \
-	[ $$el -le $(TEST_BUDGET) ] || { echo "FAIL: suite over the $(TEST_BUDGET)s budget"; exit 1; }
+	@uv run python -m devkit_lints.time_budget --label "make test" \
+	  --cpu $(TEST_CPU_BUDGET) --wall $(TEST_WALL_CEILING) -- $(MAKE) -s test-run
+	@$(MAKE) -s cov-gate
+
+test-run:
+	@uv run pytest -n auto -m $(PARALLEL) --cov --cov-report=
+	@$(MAKE) -s test-timing
 
 test-fast:
 	uv run pytest -n auto -x -m "not slow and not model and not timing"

@@ -21,7 +21,7 @@
 ## Commands
 - `make setup`: install all extras and dev tools.
 - `make format`: `ruff format` and safe `ruff check --fix`.
-- `make test`: one parallel pytest run, the `timing` tests alone (`make test-timing`). Then two coverage gates: core (`domain`, `application`) at 90%, adapters (`adapters`, `security.py`, `wiring.py`, `ocr_reader.py`) at 92%.
+- `make test`: one parallel pytest run, the `timing` tests alone (`make test-timing`), under a CPU time budget (`docs/limits.md`). Then two coverage gates: core (`domain`, `application`) at 90%, adapters (`adapters`, `security.py`, `wiring.py`, `ocr_reader.py`) at 92%.
 - `make test-fast`: no coverage, stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
 - `make lint`: `ruff check`, `ruff format --check` and `pyright`.
 - `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.

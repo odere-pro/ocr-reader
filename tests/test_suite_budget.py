@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-BUDGET_SECONDS = 60
+CPU_BUDGET_SECONDS = 360
+WALL_CEILING_SECONDS = 300
 SLOW_TEST_SECONDS = 1.0
 
 
@@ -43,7 +44,7 @@ def test_timing_tests_run_alone_and_still_gate() -> None:
     assert "-m timing" in body
     assert not re.search(r"-n\s|--cov", body)
     assert 'PARALLEL := "not model and not timing"' in make
-    for target in ("test", "qa"):
+    for target in ("test-run", "qa"):
         steps = make.split(f"\n{target}:\n", 1)[1].split("\n\n", 1)[0]
         assert "-m $(PARALLEL)" in steps
         assert "test-timing" in steps
@@ -74,11 +75,14 @@ def test_model_target_runs_in_one_process() -> None:
 
 
 @pytest.mark.req("REQ-27")
-def test_make_test_times_the_suite_and_enforces_the_budget() -> None:
+def test_make_test_enforces_a_cpu_budget_and_a_wall_ceiling() -> None:
     make = (ROOT / "Makefile").read_text()
-    assert re.search(rf"^TEST_BUDGET \?= {BUDGET_SECONDS}$", make, re.M)
+    assert re.search(rf"^TEST_CPU_BUDGET \?= {CPU_BUDGET_SECONDS}$", make, re.M)
+    assert re.search(rf"^TEST_WALL_CEILING \?= {WALL_CEILING_SECONDS}$", make, re.M)
     body = make.split("\ntest:\n", 1)[1].split("\n\n", 1)[0]
-    assert "date +%s" in body
-    assert "-le $(TEST_BUDGET)" in body
+    assert "devkit_lints.time_budget" in body
+    assert "--cpu $(TEST_CPU_BUDGET) --wall $(TEST_WALL_CEILING) -- $(MAKE) -s test-run" in body
+    assert "date +%s" not in body
+    assert "cov-gate" in body
     qa = make.split("\nqa:\n", 1)[1].split("\n\n", 1)[0]
     assert "$(MAKE) test" not in qa

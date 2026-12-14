@@ -16,7 +16,8 @@ make kit-lint
 | `setup` | Install the package, every extra and the dev tools. |
 | `format` | Rewrite code to the ruff style and apply the safe lint fixes. |
 | `ci` | Run lint (with pyright), typecheck and test. Stop at the first failure. |
-| `test` | Run the suite without the timing tests, then the timing tests. Print the elapsed seconds and fail above `TEST_BUDGET`. Then run the two coverage gates. |
+| `test` | Run `test-run` and print its CPU time and wall time. Fail above `TEST_CPU_BUDGET` CPU seconds or `TEST_WALL_CEILING` wall seconds. Then run the two coverage gates. Machine load changes the wall time, but not much the CPU time. |
+| `test-run` | Run the suite without the timing tests, then the timing tests, with no budget. |
 | `cov-gate` | Check two gates over the data of one `pytest --cov` run: core (domain, application) and adapters (adapters, security, wiring, entry module). Both always run. Each fails under its minimum. |
 | `test-timing` | Run the wall-clock budgets one test at a time and without coverage. Beside the parallel suite, they would measure the other workers. A failure is real, or the machine is busy. |
 | `test-fast` | No coverage. Stop at the first failure. Skip the slow, timing and model tests. |
