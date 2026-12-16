@@ -42,7 +42,7 @@ Stop at the first file that answers. `uv run python -m devkit_context for <paths
 - `make test-fast`: no coverage, stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
 - `make lint`: `ruff check`, `ruff format --check` and `pyright`.
 - `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
-- `make check`: `make test`, `make lint`, then `make lint-structure` (feature folders), `make lint-code` (no comments) and `make lint-context` (front matter and doc checks). `make ci`: lint, typecheck, test; stops at first failure.
+- `make check`: `make test` and `make lint`, then four lints. They check feature folders (`lint-structure`), comments (`lint-code`), front matter and docs (`lint-context`) and import contracts (`lint-layers`). `make ci`: lint, typecheck, test; stops at first failure.
 - `make start`, `make stop`, `make restart`, `make status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
 - `make test-model`: real-model tests, opt-in.

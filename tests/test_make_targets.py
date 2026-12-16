@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-CHECK_LINTS = ("lint-structure", "lint-code", "lint-context")
+CHECK_LINTS = ("lint-structure", "lint-code", "lint-context", "lint-layers")
 
 pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
 
@@ -72,6 +72,7 @@ def test_check_runs_the_structure_code_and_context_lints() -> None:
     assert "devkit_context check" in out
     assert "devkit_context validate $(git ls-files '*.md' ':!tests/cassettes')" in out
     assert "devkit_regcheck" not in out
+    assert "lint-imports" in out
 
 
 @pytest.mark.req("REQ-28")

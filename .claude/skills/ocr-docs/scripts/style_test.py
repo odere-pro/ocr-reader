@@ -263,6 +263,37 @@ def test_adr_needs_nygard_headings(tmp_path: Path) -> None:
     assert any("ADR headings" in f for f in findings), findings
 
 
+_ENFORCEMENT = "\n## Enforcement\n\n| Rule | Gate | Fails when |\n|---|---|---|\n| **A** | {gate} | It breaks |\n"
+
+
+@pytest.mark.req("REQ-31")
+def test_an_adr_may_end_with_an_enforcement_table_that_names_repo_paths(tmp_path: Path) -> None:
+    gate = "`tests/test_x.py::test_y`, `make check`"
+    text = _ADR.format(body="- **B:** we will c.") + _ENFORCEMENT.format(gate=gate)
+    _, findings = _lint(tmp_path, "docs/adr/0001-t.md", text)
+    assert findings == []
+
+
+@pytest.mark.req("REQ-31")
+@pytest.mark.parametrize(
+    ("gate", "label"),
+    [("`tests/test_x.py:6`", "line reference"), ("commit 1a2b3c4", "commit hash")],
+)
+def test_the_enforcement_table_still_refuses_lines_and_commits(tmp_path: Path, gate: str, label: str) -> None:
+    text = _ADR.format(body="- **B:** we will c.") + _ENFORCEMENT.format(gate=gate)
+    _, findings = _lint(tmp_path, "docs/adr/0001-t.md", text)
+    assert any(f"ADR {label}" in f for f in findings), findings
+
+
+@pytest.mark.req("REQ-31")
+def test_the_enforcement_table_comes_last(tmp_path: Path) -> None:
+    text = _ADR.format(body="- **B:** we will c.").replace(
+        "## Consequences", _ENFORCEMENT.format(gate="`make check`") + "\n## Consequences"
+    )
+    _, findings = _lint(tmp_path, "docs/adr/0001-t.md", text)
+    assert any("ADR headings" in f for f in findings), findings
+
+
 @pytest.mark.req("REQ-31")
 def test_adr_rule_skips_other_files(tmp_path: Path) -> None:
     _, findings = _lint(tmp_path, "docs/adr/README.md", "# D\n\n- **Path:** `docs/adr/x.md`.\n")

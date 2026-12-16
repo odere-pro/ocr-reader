@@ -32,7 +32,8 @@ make kit-lint
 | `lint-structure` | Run the kit `lint_structure`: each feature folder has `AGENTS.md`, `TODO.md` and tests. `devkit.toml [structure]` sets the roots. |
 | `lint-code` | Run the kit `lint_code`: no comment and no docstring in the Python code. |
 | `lint-context` | Run `devkit_context check` (front matter, folder docs, context layers) and `devkit_context validate` over each tracked Markdown file except the cassettes. Fail on a FAIL finding. A CV-04 WARN only prints. |
-| `check` | Run `test`, `lint`, `lint-structure`, `lint-code` and `lint-context`. It leaves out the kit regulation check. |
+| `lint-layers` | Run `lint-imports`: the import contracts in `[tool.importlinter]` of `pyproject.toml` (layers, core libraries, composition root, interfaces). |
+| `check` | Run `test`, `lint`, `lint-structure`, `lint-code`, `lint-context` and `lint-layers`. It leaves out the kit regulation check. |
 | `kit-lint` | Run each agentic-dev-kit check in `KIT_CHECKS`. Print the last line of each, or the last 20 lines of a failure. Fail if one check fails. |
 | `commit-lint` | Run the kit shape lint, the kit STE lint, then the ocr-reader rules. Give `RANGE=main..HEAD` or `FILE=msg`. |
 | `ste-docs` | Check the docs for Simplified Technical English, one profile for each kind of file. The terms come from `docs/glossary.md`. |

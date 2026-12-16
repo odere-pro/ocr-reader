@@ -11,6 +11,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [README.md](README.md): what it does, quickstart for CLI, library, REST, MCP and Docker
 - [AGENTS.md](AGENTS.md): non-negotiable rules, commands and project skills for coding agents
 - [docs/architecture.md](docs/architecture.md): layers, pipeline, recipes, gates, bank detection
+- [docs/patterns.md](docs/patterns.md): each design pattern with its code, decision record and gate
 
 ## Interfaces
 
@@ -96,3 +97,4 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/adr/0011-per-account-results.md](docs/adr/0011-per-account-results.md): per-account results in one report
 - [docs/adr/0012-dashboard-actions-and-inspector.md](docs/adr/0012-dashboard-actions-and-inspector.md): guarded dashboard actions and a contained inspector
 - [docs/adr/0013-feature-folders.md](docs/adr/0013-feature-folders.md): one folder per adapter feature with its docs and tests
+- [docs/adr/0014-foundations-and-domain-groups.md](docs/adr/0014-foundations-and-domain-groups.md): declared layer contracts, boundary reads, closed error codes and domain groups

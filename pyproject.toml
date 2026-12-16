@@ -63,6 +63,7 @@ image-server = [
 dev = [
     "agentic-dev-kit",
     "fastapi>=0.115.0",
+    "import-linter>=2.17",
     "mcp[cli]>=1.6.0,<2",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
@@ -126,3 +127,40 @@ exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise N
 include = ["src", "tests", "docker", ".claude/skills"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
+
+[tool.importlinter]
+root_packages = ["adapters", "application", "domain"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the layers import inward: adapters, then application, then domain"
+ignore_imports = ["**.tests.** -> **"]
+type = "layers"
+layers = ["adapters", "application", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the core imports no top-level module and no infrastructure library"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["domain", "application"]
+forbidden_modules = ["wiring", "ocr_reader", "security", "httpx", "pypdfium2", "pdfplumber", "openpyxl", "sqlite3", "fastapi", "mcp", "uvicorn", "python_calamine"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: only the entry points import the composition root"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["adapters.banks", "adapters.dashboard", "adapters.models", "adapters.no_model", "adapters.readers", "adapters.recipes", "adapters.store", "adapters.telemetry"]
+forbidden_modules = ["wiring", "ocr_reader"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the api, mcp and worker entry points are independent"
+ignore_imports = ["**.tests.** -> **"]
+type = "independence"
+modules = ["adapters.api", "adapters.mcp", "adapters.worker"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: only the cli imports a sibling entry point"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["adapters.api", "adapters.mcp", "adapters.worker"]
+forbidden_modules = ["adapters.cli"]
