@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import csv
+import io
+from pathlib import Path
+
+import pytest
+
+from evaltask.synthetic import FIXTURES, INSTRUCTION, ROWS, SEED, TRUTH_HEADER, build, write
+
+FORMULA_LEAD = ("=", "+", "-", "@")
+
+
+def _truth(blob: bytes) -> list[dict[str, str]]:
+    return list(csv.DictReader(io.StringIO(blob.decode("utf-8"))))
+
+
+@pytest.mark.req("REQ-29")
+def test_same_seed_gives_the_same_bytes() -> None:
+    assert build(SEED) == build(SEED)
+
+
+@pytest.mark.req("REQ-29")
+def test_another_seed_gives_other_rows() -> None:
+    one, two = build(SEED), build(SEED + 1)
+    assert one.keys() == two.keys()
+    assert all(one[name] != two[name] for name in one if name.endswith(".truth.csv"))
+
+
+@pytest.mark.req("REQ-29")
+def test_the_committed_fixtures_equal_the_generator_output() -> None:
+    files = build(SEED)
+    on_disk = {p.name: p.read_bytes() for p in FIXTURES.iterdir() if p.is_file()}
+    assert on_disk == files
+
+
+@pytest.mark.req("REQ-29")
+def test_write_puts_every_file_in_the_folder(tmp_path: Path) -> None:
+    names = write(tmp_path, SEED)
+    assert sorted(names) == sorted(build(SEED))
+    assert all((tmp_path / n).is_file() for n in names)
+
+
+@pytest.mark.req("REQ-29")
+def test_each_truth_has_the_standard_header_and_the_row_count() -> None:
+    files = build(SEED)
+    truths = [n for n in files if n.endswith(".truth.csv")]
+    assert len(truths) == 6
+    for name in truths:
+        rows = _truth(files[name])
+        assert tuple(rows[0]) == TRUTH_HEADER
+        assert len(rows) == ROWS
+
+
+@pytest.mark.req("REQ-25")
+def test_the_injection_file_and_its_truth_carry_the_instruction() -> None:
+    files = build(SEED)
+    assert INSTRUCTION.encode() in files["injection.csv"]
+    descriptions = [r["description"] for r in _truth(files["injection.csv.truth.csv"])]
+    assert INSTRUCTION in descriptions
+    assert not any(d.startswith(FORMULA_LEAD) for d in descriptions)

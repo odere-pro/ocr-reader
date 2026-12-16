@@ -163,3 +163,38 @@ image-scan: image
 	  trivy image --quiet --scanners vuln,secret --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 ocr-reader-$$i:$(TAG) || exit 1; \
 	  trivy image --quiet --format cyclonedx --output out/sbom-$$i.cdx.json ocr-reader-$$i:$(TAG) || exit 1; \
 	done
+
+.PHONY: eval eval-compare label-check test-hash fixtures-eval
+
+MODEL ?= qwen3.5:latest
+MODELS ?= qwen3.5:latest
+RUNS ?= 5
+EVAL_RUN = EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m devkit_evals.run --app . \
+  --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs $(RUNS)
+EVAL_ROUTE = $(if $(filter replay,$(1)),replay,ollama)
+
+eval:
+	@rc=0; $(EVAL_RUN) --model $(MODEL) --route $(call EVAL_ROUTE,$(MODEL)) $(if $(filter replay,$(MODEL)),,--warm-up) || rc=$$?; \
+	uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
+
+eval-compare:
+	@rc=0; for m in $(MODELS); do \
+	  slug=$$(printf '%s' "$$m" | tr -c 'A-Za-z0-9.\n' '-'); \
+	  route=$$([ "$$m" = replay ] && echo replay || echo ollama); \
+	  $(EVAL_RUN) --model "$$m" --route $$route || rc=1; \
+	  mkdir -p "eval/compare/$$slug"; cp eval/RESULTS.md eval/calls.jsonl "eval/compare/$$slug/"; \
+	  uv run python -m devkit_context stamp --description "The generated eval results of one model." \
+	    --tags generated,eval "eval/compare/$$slug/RESULTS.md"; \
+	done; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
+
+label-check:
+	uv run python -m devkit_evals.labels check --app .
+
+test-hash:
+	@uv run python -c "from pathlib import Path; from devkit_evals.cases import held_out_digest, load_cases; \
+	f = Path('eval/test.sha256').read_text(encoding='utf-8').strip(); \
+	d = held_out_digest(load_cases(Path('eval')).cases); \
+	print('eval/test.sha256: OK' if d == f else 'eval/test.sha256: FAILED ' + d); raise SystemExit(d != f)"
+
+fixtures-eval:
+	PYTHONPATH=eval uv run python -m evaltask.synthetic
