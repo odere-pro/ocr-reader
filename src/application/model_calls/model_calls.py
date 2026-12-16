@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING, Any
 
 from application.ports import Clock
 from domain.audit import AuditEvent, ModelRole
-from domain.errors import classify
+from domain.errors import Code, classify
 
 if TYPE_CHECKING:
     from application.pipeline import _Job
 
 _log = logging.getLogger("ocr_reader")
-NOT_ASKED = frozenset({"model_unavailable", "untrusted_server", "configuration", "cancelled", "timeout"})
+NOT_ASKED = frozenset({Code.MODEL_UNAVAILABLE, Code.UNTRUSTED_SERVER, Code.CONFIGURATION, Code.CANCELLED, Code.TIMEOUT})
 Role = ModelRole
 
 

@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from adapters.api.app import create_app
 from adapters.api.routes import Service
+from adapters.api.status import HTTP_STATUS
 from adapters.banks.toml_registry import TomlBankRegistry
 from adapters.readers import FileReader
 from adapters.recipes import MemoryRecipeStore
@@ -258,7 +259,7 @@ def test_missing_file_is_a_400_problem(client):
 def test_reader_errors_map_to_status(client, name, data, code):
     for url in ("/v1/statements/inspect", "/v1/statements/parse"):
         r = client.post(url, **upload(name, data))
-        assert r.status_code == ERROR_SPECS[code].http_status, url
+        assert r.status_code == HTTP_STATUS[code], url
         body = r.json()
         assert (body["problem"] if "problem" in body else body["error"])["code"] == code, url
         assert body["run_id"] if url.endswith("parse") else True
@@ -274,7 +275,7 @@ def test_failed_run_maps_status_and_returns_full_metadata(svc, code):
     with LocalClient(create_app(service_factory=lambda: as_service(svc))) as c:
         r = c.post("/v1/statements/parse", **upload(name, data))
         spec = ERROR_SPECS[code]
-        assert r.status_code == spec.http_status
+        assert r.status_code == HTTP_STATUS[code]
         body = r.json()
         assert body["error_code"] == code
         assert body["run_id"]
@@ -282,7 +283,7 @@ def test_failed_run_maps_status_and_returns_full_metadata(svc, code):
         assert body["problem"]["code"] == code
         assert r.headers.get("retry-after") == (str(spec.retry_after_s) if spec.retry_after_s else None)
         csv_r = c.post("/v1/statements/parse", headers={"Accept": "text/csv"}, **upload(name, data))
-        assert csv_r.status_code == spec.http_status
+        assert csv_r.status_code == HTTP_STATUS[code]
 
 
 @pytest.mark.req("REQ-17")

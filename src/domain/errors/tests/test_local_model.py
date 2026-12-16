@@ -11,13 +11,14 @@ import pytest
 from typer.testing import CliRunner
 
 from adapters.cli.app import app as cli_app
+from adapters.cli.exits import EXIT_CODES
 from adapters.models import OllamaProvider, OpenAICompatProvider, ProviderError, check
 from adapters.models.local import LocalLanguageModel, LocalVisionOCR
 from application.model_calls import ModelCall, timed
 from application.pipeline.parse_options import checked_options
 from application.ports import PageImage, ParseOptions, ParseRequest
 from application.ports.fakes import FixedClock
-from domain.errors import ERROR_SPECS, ConfigurationError, ModelCallFailed
+from domain.errors import Code, ConfigurationError, ModelCallFailed
 from domain.errors.local_model import is_cloud_model
 from tests.test_use_case import FakeOCR, _png
 from wiring import ReaderConfig, build_service
@@ -34,7 +35,7 @@ CLOUD = [
 ]
 LOCAL = ["qwen3.5:latest", "my-cloud", "cloud", "cloud:latest", "ns-cloud/x", "host:5000/my-cloud", "x:cloudy", ""]
 REMOTE = {"remote_model": "gpt-oss:120b", "remote_host": "https://ollama.com:443"}
-EXIT = ERROR_SPECS["configuration"].exit_code
+EXIT = EXIT_CODES[Code.CONFIGURATION]
 Show = Callable[[], httpx.Response]
 
 

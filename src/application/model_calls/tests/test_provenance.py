@@ -6,12 +6,13 @@ import json
 
 import pytest
 
+from adapters.cli.exits import exit_code_for
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR
 from adapters.store.fs import FsArtifactStore
 from application.model_calls.provenance import mask_sensitive
 from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
-from domain.errors import ModelCallFailed, spec_for
+from domain.errors import ModelCallFailed
 from domain.report import StatementReport
 from tests.test_use_case import (
     GOOD_MD,
@@ -225,7 +226,7 @@ def test_cli_rebuild_replays_saved_agent_io_offline(tmp_path):
     finally:
         if not guarded:
             uninstall_network_guard()
-    assert result.exit_code == spec_for(first.metadata.error_code).exit_code != 0, result.output
+    assert result.exit_code == exit_code_for(first.metadata.error_code) != 0, result.output
     assert "failed" in result.output
     rebuilt = next((tmp_path / "again").glob("*/debug/agent-03.json"))
     assert rebuilt.exists()

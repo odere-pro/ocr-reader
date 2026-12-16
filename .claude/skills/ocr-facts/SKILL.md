@@ -36,7 +36,7 @@ $ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 | `version` | Package version, `SCHEMA_VERSION`, `CSV_COLUMNS`, `status` values, `DEFAULT_MODEL` |
 | `cli` | Every command and sub-command, options with defaults, help line |
 | `config` | `ReaderConfig` fields, types, defaults, presets |
-| `errors` | `ERROR_SPECS`: code, CLI exit code, HTTP status, retryable |
+| `errors` | `ERROR_SPECS`, `FAULT_GROUPS`, `EXIT_CODES` and `HTTP_STATUS`: code, group, CLI exit code, HTTP status, retryable |
 | `api` | FastAPI routes: method, path, endpoint |
 | `mcp` | Tools with parameters, resources, resource templates |
 | `readers` | Reader modules and the file types `sniff()` returns |

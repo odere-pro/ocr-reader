@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import ast
 import asyncio
-import dataclasses
 import importlib
 import inspect
 import os
@@ -129,11 +128,16 @@ def section_config() -> list[str]:
 
 
 def section_errors() -> list[str]:
-    from domain.errors import ERROR_SPECS, ErrorSpec
+    from adapters.api.status import HTTP_STATUS
+    from adapters.cli.exits import EXIT_CODES
+    from domain.errors import ERROR_SPECS, FAULT_GROUPS
 
-    names = [f.name for f in dataclasses.fields(ErrorSpec) if f.name != "hint"]
-    rows = [[f"`{code}`", *(getattr(spec, n) for n in names)] for code, spec in ERROR_SPECS.items()]
-    return table(["code", *names], rows)
+    group = {code: name for name, codes in FAULT_GROUPS.items() for code in codes}
+    rows = [
+        [f"`{code}`", group[code], EXIT_CODES[code], HTTP_STATUS[code], spec.retryable, spec.retry_after_s]
+        for code, spec in ERROR_SPECS.items()
+    ]
+    return table(["code", "group", "exit_code", "http_status", "retryable", "retry_after_s"], rows)
 
 
 def _flatten_routes(routes: typing.Iterable[typing.Any], prefix: str, rows: list[list[object]]) -> None:

@@ -59,7 +59,7 @@
     "short_help": null
   },
   "ocr-reader parse": {
-    "help": "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need review, 1 = failed.\nA single failed file exits with its ERROR_SPECS exit code.",
+    "help": "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need review, 1 = failed.\nA single failed file exits with the EXIT_CODES value of its error code.",
     "params": [
       [
         "input",

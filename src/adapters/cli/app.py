@@ -15,9 +15,9 @@ from rich.markup import escape
 from rich.table import Table as RichTable
 
 from adapters.cli import offline, parsing, serve, servers, share
+from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, console, read_truth
 from adapters.cli.options import load_config as _config
-from domain.errors import spec_for
 from security import NetworkBlockedError, install_network_guard, is_loopback_host, require_loopback_url
 
 app = typer.Typer(
@@ -78,7 +78,7 @@ def rebuild(
         f"accuracy={q.accuracy} → {r.artifacts.get('csv')}"
     )
     if r.metadata.status == "failed":
-        raise typer.Exit(spec_for(r.metadata.error_code).exit_code)
+        raise typer.Exit(exit_code_for(r.metadata.error_code))
 
 
 def _print_build(client: Any, model: str) -> None:

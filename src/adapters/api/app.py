@@ -14,6 +14,7 @@ from adapters.api import swagger
 from adapters.api.errors import install_handlers, problem_response
 from adapters.api.routes import Service, router
 from adapters.api.upload import too_large
+from domain.errors import Code
 
 DEFAULT_MAX_UPLOAD = 50 * 1024 * 1024
 DEFAULT_MAX_JOBS = 4
@@ -69,7 +70,7 @@ class BodyLimitMiddleware:
         return declared.isdigit() and int(declared) > self.limit
 
     async def _refuse(self, scope: Scope, receive: Receive, send: Send) -> None:
-        await problem_response("file_too_large", self.detail)(scope, receive, send)
+        await problem_response(Code.FILE_TOO_LARGE, self.detail)(scope, receive, send)
 
 
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]")

@@ -13,8 +13,9 @@ from rich.table import Table as RichTable
 from rich.text import Text
 
 from adapters.cli import share
+from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, console, err_console, load_config, read_truth
-from domain.errors import ConfigurationError, OcrReaderError, spec_for
+from domain.errors import ConfigurationError, OcrReaderError
 
 if TYPE_CHECKING:
     from application.ports import ParseOptions, ParseRequest, ParseResult
@@ -66,7 +67,7 @@ def _options(**given: Any) -> ParseOptions:
         return checked_options(**given)
     except OcrReaderError as exc:
         err_console.print(Text(str(exc)))
-        raise typer.Exit(exc.spec.exit_code) from exc
+        raise typer.Exit(exit_code_for(exc.code)) from exc
 
 
 def _reasons(name: str, r: ParseResult) -> list[str]:
@@ -112,7 +113,7 @@ def _parse_one(service: Any, request: ParseRequest, name: str, fmt: Format, shar
             r = service.parse(request, progress=lambda stage, done: status.update(_doing(name, stage, done)))
         except ConfigurationError as exc:
             err_console.print(Text(printable(str(exc))))
-            raise typer.Exit(exc.spec.exit_code) from exc
+            raise typer.Exit(exit_code_for(exc.code)) from exc
     if fmt is not Format.table:
         _print_one(name, r, fmt)
     if share_run:
@@ -140,7 +141,7 @@ def _print_one(name: str, r: ParseResult, fmt: Format) -> None:
 def _exit_code(outcomes: list[_Outcome]) -> int:
     failed = [o.error_code for o in outcomes if o.status == "failed"]
     if failed and len(outcomes) == 1:
-        return spec_for(failed[0]).exit_code
+        return exit_code_for(failed[0])
     if failed:
         return 1
     return 2 if any(o.status == "needs_review" for o in outcomes) else 0
@@ -150,7 +151,7 @@ def _exit_code(outcomes: list[_Outcome]) -> int:
     help=(
         "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need "
         "review, 1 = failed.\n"
-        "A single failed file exits with its ERROR_SPECS exit code."
+        "A single failed file exits with the EXIT_CODES value of its error code."
     )
 )
 def parse(

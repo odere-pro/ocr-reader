@@ -65,9 +65,9 @@ uv run ocr-reader dash --db out/ocr-reader.db
 | 124 | `timeout`. |
 | 130 | `cancelled`. |
 
-- **Source:** `inspect` and `validate` exit with the error's code from `ERROR_SPECS`. Per-code detail: [errors.md](errors.md).
-- **`parse` exits:** 1 if any file failed, else 2 if any needs review, else 0. One failed file alone exits with its `ERROR_SPECS` code. A model that does not run on this computer ends the command with 78.
-- **`rebuild` exits:** the `ERROR_SPECS` code of a failed run, 1 when the job kept no raw file, else 0.
+- **Source:** `inspect` and `validate` exit with the exit code of the error from `EXIT_CODES` (`src/adapters/cli/exits.py`). Per-code detail: [errors.md](errors.md).
+- **`parse` exits:** 1 if any file failed, else 2 if any needs review, else 0. One failed file alone exits with its `EXIT_CODES` value. A model that does not run on this computer ends the command with 78.
+- **`rebuild` exits:** the `EXIT_CODES` value of a failed run, 1 when the job kept no raw file, else 0.
 - **`doctor`, `recipes`, `servers`:** exit 1 when a check fails. They also exit 1 when a recipe id is unknown or a server did not come up. Else they exit 0. An unknown server name exits 2.
 
 ## Dashboard
