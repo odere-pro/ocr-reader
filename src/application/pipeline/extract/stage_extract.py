@@ -9,14 +9,12 @@ from typing import TYPE_CHECKING
 from application.model_calls import timed
 from application.pipeline.extract.zoom_read import ZoomRead, note
 from application.ports import OCRResult, PageImage, RepairContext
-from domain.document import DocPage, SourceTable
-from domain.document.markdown_tables import find_tables
-from domain.document.table_checks import validate_page
-from domain.errors import Code, ConfigurationError, ModelCallFailed, ModelUnavailable, OcrReaderError
-from domain.gates.input_quality import quality_warnings
-from domain.normalise import Normalised
-from domain.report import PageExtraction, execution_summary
-from domain.values import money
+from domain.checks.gates import quality_warnings
+from domain.kernel.errors import Code, ConfigurationError, ModelCallFailed, ModelUnavailable, OcrReaderError
+from domain.kernel.report import PageExtraction, execution_summary
+from domain.kernel.values import money
+from domain.statement.normalise import Normalised
+from domain.tables.document import DocPage, SourceTable, find_tables, validate_page
 
 if TYPE_CHECKING:
     from application.pipeline import _Job

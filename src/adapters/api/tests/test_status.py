@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from adapters.api.status import HTTP_STATUS, http_status_for
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 OLD_HTTP_STATUS = {
     "empty_file": 400,

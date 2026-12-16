@@ -27,8 +27,8 @@ from application.ports import (
     ValidateStatement,
 )
 from application.runs import job_scope
-from domain.errors import Code, FileTooLarge, InvalidRequest, OcrReaderError, spec_for
-from domain.report import Transaction
+from domain.kernel.errors import Code, FileTooLarge, InvalidRequest, OcrReaderError, spec_for
+from domain.kernel.report import Transaction
 
 INTERFACE = "mcp"
 DEFAULT_PREVIEW_ROWS = 20

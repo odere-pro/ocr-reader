@@ -14,7 +14,7 @@ from adapters.mcp import resources
 from adapters.mcp.core import build_from_env
 from adapters.mcp.server import create_server
 from adapters.recipes import FsRecipeStore, MemoryRecipeStore, builtin_folder
-from domain.recipe import Fingerprint, Recipe, RecipeColumn, RecipeSample
+from domain.statement.recipe import Fingerprint, Recipe, RecipeColumn, RecipeSample
 
 from .test_mcp import as_service, make_service, read
 

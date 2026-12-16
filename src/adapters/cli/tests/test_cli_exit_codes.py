@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from adapters.cli.app import app as cli_app
 from adapters.cli.exits import EXIT_CODES
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 
 @pytest.mark.req("REQ-16")

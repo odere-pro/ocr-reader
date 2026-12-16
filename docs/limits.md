@@ -38,7 +38,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Model context | 8192 | `tests/test_limits.py::test_m1_budget_defaults` |
 | Image call read timeout | 600.0 s | `tests/test_limits.py::test_m1_budget_defaults` |
 | Parallel model calls | 1 | `tests/test_limits.py::test_m1_budget_defaults` |
-| Amount digits | 24 | `src/domain/values/tests/test_money_precision.py::test_an_amount_longer_than_the_digit_limit_is_unreadable` |
+| Amount digits | 24 | `src/domain/kernel/values/tests/test_money_precision.py::test_an_amount_longer_than_the_digit_limit_is_unreadable` |
 | OFX entries per file | 100000 | `src/adapters/readers/tests/test_bank_file_integrity.py::test_ofx_more_entries_than_the_limit_is_an_error` |
 | Max file bytes | 52428800 | `tests/test_limits.py::test_m1_budget_defaults` |
 | Low-dpi floor | 120 | `tests/test_limits.py::test_input_quality_floors` |
@@ -46,16 +46,16 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Contrast floor | 140 | `tests/test_limits.py::test_input_quality_floors` |
 | Clean-file row accuracy, real model | 0.985 | `tests/e2e/test_model_e2e.py::test_clean_file_reaches_row_accuracy_gate` |
 | Silent errors, real model | 0 | `tests/e2e/test_model_e2e.py::test_no_silent_errors` |
-| Pattern skip: text cut to | 200 chars | `src/domain/recipe/tests/test_safe_pattern.py::test_matching_reads_only_the_capped_text` |
-| Pattern skip: match step budget | 500000 | `src/domain/recipe/tests/test_safe_pattern.py::test_slowest_accepted_patterns_run_fast` |
-| Pattern skip: steps above the bound | none | `src/domain/recipe/tests/test_safe_pattern_bound.py::test_no_search_takes_more_steps_than_its_bound` |
+| Pattern skip: text cut to | 200 chars | `src/domain/statement/recipe/tests/test_safe_pattern.py::test_matching_reads_only_the_capped_text` |
+| Pattern skip: match step budget | 500000 | `src/domain/statement/recipe/tests/test_safe_pattern.py::test_slowest_accepted_patterns_run_fast` |
+| Pattern skip: steps above the bound | none | `src/domain/statement/recipe/tests/test_safe_pattern_bound.py::test_no_search_takes_more_steps_than_its_bound` |
 | MCP parse without `timeout_s` | 3600 s | `src/adapters/mcp/tests/test_mcp_deadline.py::test_the_default_limit_applies_without_a_timeout` |
 | OFX markup that may hide entries | needs review | `src/adapters/readers/tests/test_bank_file_free_text.py::test_ofx_markup_that_may_hide_entries_needs_review` |
-| Accounts split out of one bank file | 50 | `src/domain/banks/tests/test_account_split.py::test_a_file_with_more_accounts_than_the_limit_is_not_split` |
-| Bank file pages of a doubtful account | needs review | `src/domain/banks/tests/test_account_split.py::test_a_doubtful_file_stays_one_report_that_needs_review` |
-| Bank files whose statements point at two banks | no bank | `src/domain/banks/tests/test_bank_file_bank.py::test_statements_that_do_not_all_point_at_one_bank_name_none` |
+| Accounts split out of one bank file | 50 | `src/domain/statement/banks/tests/test_account_split.py::test_a_file_with_more_accounts_than_the_limit_is_not_split` |
+| Bank file pages of a doubtful account | needs review | `src/domain/statement/banks/tests/test_account_split.py::test_a_doubtful_file_stays_one_report_that_needs_review` |
+| Bank files whose statements point at two banks | no bank | `src/domain/statement/banks/tests/test_bank_file_bank.py::test_statements_that_do_not_all_point_at_one_bank_name_none` |
 | Pending rows with balances off the booked chain | needs review | `tests/test_pending_rows.py::test_pending_rows_that_prove_nothing_need_review` |
-| Printed balances that match no row | needs review | `src/domain/gates/tests/test_printed_balances.py::test_a_stray_closing_line_that_no_row_reaches_fails` |
+| Printed balances that match no row | needs review | `src/domain/checks/gates/tests/test_printed_balances.py::test_a_stray_closing_line_that_no_row_reaches_fails` |
 | MCP recipes resource: recipes listed | 200 | `src/adapters/mcp/tests/test_mcp_recipes.py::test_listing_is_capped` |
 | MCP recipes resource: columns per recipe | 40 | `src/adapters/mcp/tests/test_mcp_recipes.py::test_labels_from_a_document_are_cleaned_and_capped` |
 | MCP recipes resource: label length | 48 chars | `src/adapters/mcp/tests/test_mcp_recipes.py::test_labels_from_a_document_are_cleaned_and_capped` |
@@ -86,8 +86,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Model endpoint host | `127.0.0.1`, `::1`, `localhost` | `tests/test_limits.py::test_default_model_hosts_are_loopback_only` |
 | Remote host in `allowed_model_hosts` | refused | `src/adapters/models/tests/test_models.py::test_a_listed_host_that_is_not_loopback_is_refused` |
 | Remote model URL | refused | `tests/test_security.py::test_provider_refuses_remote_url` |
-| Model name with a cloud tag | refused | `src/domain/errors/tests/test_local_model.py::test_a_cloud_tag_is_refused_everywhere_a_name_enters` |
-| Model that the server runs elsewhere | refused | `src/domain/errors/tests/test_local_model.py::test_a_model_the_server_runs_elsewhere_gets_no_document` |
+| Model name with a cloud tag | refused | `src/domain/kernel/errors/tests/test_local_model.py::test_a_cloud_tag_is_refused_everywhere_a_name_enters` |
+| Model that the server runs elsewhere | refused | `src/domain/kernel/errors/tests/test_local_model.py::test_a_model_the_server_runs_elsewhere_gets_no_document` |
 | Process on the model port | `allowed_model_servers` only | `tests/test_security.py::test_allowed_model_servers` |
 | SSH tunnel on the model port | refused | `tests/test_security.py::test_ssh_tunnel_on_model_port_is_refused` |
 | Outbound network in the CLI | loopback only | `tests/test_security.py::test_guard_blocks_dns_and_connect` |

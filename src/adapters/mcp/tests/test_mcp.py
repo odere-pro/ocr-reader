@@ -30,7 +30,7 @@ from adapters.telemetry.sqlite import SqliteRunStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest, ParseResult
 from application.ports.settings import EngineSettings
-from domain.errors import ERROR_SPECS, Code, InvalidRequest
+from domain.kernel.errors import ERROR_SPECS, Code, InvalidRequest
 from wiring import SystemClock
 
 MCP_DIR = Path(__file__).parents[4] / "src" / "adapters" / "mcp"

@@ -6,12 +6,11 @@ from typing import Any
 from application.pipeline.transform.attempt import AccountRun, Attempt
 from application.validate import apply_quality
 from application.validate.account_quality import merge_quality
-from domain.banks import header_text
-from domain.banks.account_split import AccountGroup, account_groups, repeated_accounts
-from domain.document import DocPage
-from domain.recipe import RecipeRun, apply_recipe
-from domain.report import Gate, NormalisationInfo, Quality
-from domain.values.date_checks import statement_period
+from domain.kernel.report import Gate, NormalisationInfo, Quality
+from domain.kernel.values import statement_period
+from domain.statement.banks import AccountGroup, account_groups, header_text, repeated_accounts
+from domain.statement.recipe import RecipeRun, apply_recipe
+from domain.tables.document import DocPage
 
 GateFn = Callable[[RecipeRun, list[DocPage]], list[Gate]]
 

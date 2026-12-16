@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from domain.gates import failures
-from domain.report import AccountQuality, BalanceCheck, DateCheck, Gate, Quality
-from domain.values.date_checks import MAX_LISTED
+from domain.checks.gates import failures
+from domain.kernel.report import AccountQuality, BalanceCheck, DateCheck, Gate, Quality
+from domain.kernel.values import MAX_LISTED
 
 MAX_NAMED = 5
 

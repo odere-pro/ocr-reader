@@ -14,7 +14,7 @@ Offline tests and quality gates. Rules in [ADR 0007](../docs/adr/0007-quality-li
 - **No live model:** the default run uses `-m "not model"` and needs no Ollama. The real-model tests sit in `tests/e2e/`, and `make test-model` runs them.
 - **Gate tests (keep them passing):**
   - `test_architecture.py`: import rules, no domain I/O, no cross-interface imports.
-  - `src/domain/report/tests/test_contract.py`: schema `3.1` against `tests/snapshots/`.
+  - `src/domain/kernel/report/tests/test_contract.py`: schema `3.1` against `tests/snapshots/`.
   - `test_security.py`: formula injection, loopback hosts, server allowlist, XML defusing.
   - `src/adapters/readers/tests/test_readers.py`: ZIP entry, ratio and size limits.
   - `src/adapters/models/tests/test_tables.py`: `find_tables` drops hidden HTML.

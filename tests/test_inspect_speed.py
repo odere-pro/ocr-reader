@@ -12,7 +12,7 @@ from adapters.banks.toml_registry import TomlBankRegistry
 from adapters.readers import FileReader
 from application.ports import ReadResult
 from application.validate.inspect import inspect_document
-from domain.mapping import alias_mapping, edit_distance, within_edit_distance
+from domain.tables.mapping import alias_mapping, edit_distance, within_edit_distance
 
 DATA = Path(__file__).parent / "corpus"
 FIXTURES = sorted(
@@ -84,7 +84,7 @@ def test_preview_read_of_a_photo_does_not_decode_it(monkeypatch: pytest.MonkeyPa
 
 @pytest.mark.req("REQ-13")
 def test_preview_read_of_a_broken_image_is_still_unsupported():
-    from domain.errors import UnsupportedFile
+    from domain.kernel.errors import UnsupportedFile
 
     data = (DATA / "photo_800px.jpg").read_bytes()
     with pytest.raises(UnsupportedFile):
@@ -96,7 +96,7 @@ def test_preview_read_of_a_broken_image_is_still_unsupported():
 @pytest.mark.skipif(bool(os.environ.get("OCR_READER_SKIP_TIMING")), reason="timing checks disabled")
 @pytest.mark.parametrize("name", TIMED)
 def test_inspect_stays_within_its_time_budget(name: str):
-    from domain.mapping import mapping
+    from domain.tables.mapping import mapping
 
     banks, reader = TomlBankRegistry(), FileReader()
     data = (DATA / name).read_bytes()

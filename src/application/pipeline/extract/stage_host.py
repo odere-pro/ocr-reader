@@ -22,8 +22,8 @@ if TYPE_CHECKING:
     )
     from application.ports.settings import EngineSettings
     from application.runs.job_scope import JobScope
-    from domain.document import SourceTable
-    from domain.report import StatementReport
+    from domain.kernel.report import StatementReport
+    from domain.tables.document import SourceTable
 
 
 class StageHost:

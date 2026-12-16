@@ -13,7 +13,7 @@ from application.model_calls.untrusted import MAX_CELL_CHARS, fence_text, mask_n
 from application.ports import BankRegistry, GetRunMetadata, RecipeStore
 from application.runs.public_view import public_error as public_error
 from application.runs.public_view import public_metadata
-from domain.errors import OcrReaderError
+from domain.kernel.errors import OcrReaderError
 
 log = logging.getLogger("ocr_reader.mcp")
 

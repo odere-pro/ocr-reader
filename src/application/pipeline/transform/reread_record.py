@@ -3,11 +3,10 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import replace
 
-from domain.document import DocPage
-from domain.document.table_checks import Cell, check_numbers
-from domain.gates.chain_proof import proven_cells
-from domain.recipe import Recipe, RecipeRun
-from domain.report import AgentAction, PageExtraction
+from domain.checks.gates import proven_cells
+from domain.kernel.report import AgentAction, PageExtraction
+from domain.statement.recipe import Recipe, RecipeRun
+from domain.tables.document import Cell, DocPage, check_numbers
 
 
 def record_reread(extraction: list[PageExtraction], debug: dict[str, str], page: DocPage, markdown: str) -> None:

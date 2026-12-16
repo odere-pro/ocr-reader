@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal, Protocol, runtime_checkable
 
 from application.ports import EventSink
-from domain.errors import InvalidRequest, StorageFailed
+from domain.kernel.errors import InvalidRequest, StorageFailed
 
 Scope = Literal["events", "all"]
 SCOPES: dict[str, Scope] = {"events": "events", "all": "all"}

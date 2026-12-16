@@ -36,18 +36,22 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 ## Code rules by layer
 
 - [src/AGENTS.md](src/AGENTS.md): map of the feature folders and the import rules
-- [src/domain/AGENTS.md](src/domain/AGENTS.md): the domain feature root: pure rules and models, no outside imports
-- [src/domain/audit/AGENTS.md](src/domain/audit/AGENTS.md): the audit event that each model call writes, with IDs, codes, counts and times only
-- [src/domain/banks/AGENTS.md](src/domain/banks/AGENTS.md): bank rules, statement codes and the split of one file into accounts
-- [src/domain/document/AGENTS.md](src/domain/document/AGENTS.md): the pages and tables that a reader makes, and the checks and votes on table text
-- [src/domain/errors/AGENTS.md](src/domain/errors/AGENTS.md): the error codes of a failed parse and the rule that a model must be local
-- [src/domain/export/AGENTS.md](src/domain/export/AGENTS.md): the formula-safe CSV and the compare of a CSV to a truth file
-- [src/domain/gates/AGENTS.md](src/domain/gates/AGENTS.md): the quality gates of a report, the input quality checks and the balance chain proof
-- [src/domain/mapping/AGENTS.md](src/domain/mapping/AGENTS.md): map the columns of a table to report fields, and find the layout of a table
-- [src/domain/normalise/AGENTS.md](src/domain/normalise/AGENTS.md): turn mapped rows into transactions, with honest signs, printed balances and left out rows
-- [src/domain/recipe/AGENTS.md](src/domain/recipe/AGENTS.md): the recipe model that maps one layout, with safe patterns and skip patterns
-- [src/domain/report/AGENTS.md](src/domain/report/AGENTS.md): the StatementReport model, its schema version and the run info that each report carries
-- [src/domain/values/AGENTS.md](src/domain/values/AGENTS.md): parse money, dates and account ids from cell text, with Decimal money
+- [src/domain/AGENTS.md](src/domain/AGENTS.md): the domain layer: pure rules and models in four ranked groups, no outside imports
+- [src/domain/kernel/AGENTS.md](src/domain/kernel/AGENTS.md): domain group of rank 0: the report, the error codes, the audit event and the value parsers
+- [src/domain/tables/AGENTS.md](src/domain/tables/AGENTS.md): domain group of rank 1: the pages, the tables and the column mapping
+- [src/domain/statement/AGENTS.md](src/domain/statement/AGENTS.md): domain group of rank 2: the transactions, the recipe and the bank rules
+- [src/domain/checks/AGENTS.md](src/domain/checks/AGENTS.md): domain group of rank 3: the quality gates and the safe export
+- [src/domain/kernel/audit/AGENTS.md](src/domain/kernel/audit/AGENTS.md): the audit event that each model call writes, with IDs, codes, counts and times only
+- [src/domain/statement/banks/AGENTS.md](src/domain/statement/banks/AGENTS.md): bank rules, statement codes and the split of one file into accounts
+- [src/domain/tables/document/AGENTS.md](src/domain/tables/document/AGENTS.md): the pages and tables that a reader makes, and the checks and votes on table text
+- [src/domain/kernel/errors/AGENTS.md](src/domain/kernel/errors/AGENTS.md): the error codes of a failed parse and the rule that a model must be local
+- [src/domain/checks/export/AGENTS.md](src/domain/checks/export/AGENTS.md): the formula-safe CSV and the compare of a CSV to a truth file
+- [src/domain/checks/gates/AGENTS.md](src/domain/checks/gates/AGENTS.md): the quality gates of a report, the input quality checks and the balance chain proof
+- [src/domain/tables/mapping/AGENTS.md](src/domain/tables/mapping/AGENTS.md): map the columns of a table to report fields, and find the layout of a table
+- [src/domain/statement/normalise/AGENTS.md](src/domain/statement/normalise/AGENTS.md): turn mapped rows into transactions, with honest signs, printed balances and left out rows
+- [src/domain/statement/recipe/AGENTS.md](src/domain/statement/recipe/AGENTS.md): the recipe model that maps one layout, with safe patterns and skip patterns
+- [src/domain/kernel/report/AGENTS.md](src/domain/kernel/report/AGENTS.md): the StatementReport model, its schema version and the run info that each report carries
+- [src/domain/kernel/values/AGENTS.md](src/domain/kernel/values/AGENTS.md): parse money, dates and account ids from cell text, with Decimal money
 - [src/application/AGENTS.md](src/application/AGENTS.md): the application feature root: use cases, ports and the pipeline
 - [src/application/model_calls/AGENTS.md](src/application/model_calls/AGENTS.md): the two model tasks, the fences on untrusted text and the provenance of each call
 - [src/application/pipeline/AGENTS.md](src/application/pipeline/AGENTS.md): the parse service and its option checks, with the stages in three sub-features

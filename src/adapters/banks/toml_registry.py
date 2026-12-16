@@ -5,7 +5,7 @@ import tomllib
 from importlib import resources
 from pathlib import Path
 
-from domain.banks import BankRule
+from domain.statement.banks import BankRule
 
 
 def _slug(name: str) -> str:

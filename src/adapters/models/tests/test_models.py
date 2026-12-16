@@ -10,7 +10,7 @@ import pytest
 from adapters.models import OllamaProvider, OpenAICompatProvider, http, local
 from adapters.models.http import HttpProvider, ProviderError
 from application.ports import PageImage
-from domain.errors import ConfigurationError
+from domain.kernel.errors import ConfigurationError
 from security import NetworkBlockedError
 from wiring import ReaderConfig
 
@@ -239,7 +239,7 @@ def test_read_timeout_is_a_timeout_not_unreachable():
 
 @pytest.mark.req("REQ-23")
 def test_read_timeout_fails_the_page_not_the_job():
-    from domain.errors import ModelCallFailed, ModelUnavailable
+    from domain.kernel.errors import ModelCallFailed, ModelUnavailable
 
     def timeout(req):
         raise httpx.ReadTimeout("slow")
@@ -253,7 +253,7 @@ def test_read_timeout_fails_the_page_not_the_job():
 
 @pytest.mark.req("REQ-23")
 def test_connect_error_stays_unavailable():
-    from domain.errors import ModelUnavailable
+    from domain.kernel.errors import ModelUnavailable
 
     def refused(req):
         raise httpx.ConnectError("refused")

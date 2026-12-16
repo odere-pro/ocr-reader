@@ -6,7 +6,7 @@ timestamp: 2026-12-06T22:22:04Z
 
 # Error codes
 
-Every error has a stable code in `Code` (`src/domain/errors/codes.py`). `ERROR_SPECS` (`src/domain/errors/errors.py`) holds the hint and retry advice of each code. Each entry point maps the code in its own table: `EXIT_CODES` (`src/adapters/cli/exits.py`) and `HTTP_STATUS` (`src/adapters/api/status.py`) ([ADR 0005](adr/0005-output-contract-and-errors.md)).
+Every error has a stable code in `Code` (`src/domain/kernel/errors/codes.py`). `ERROR_SPECS` (`src/domain/kernel/errors/errors.py`) holds the hint and retry advice of each code. Each entry point maps the code in its own table: `EXIT_CODES` (`src/adapters/cli/exits.py`) and `HTTP_STATUS` (`src/adapters/api/status.py`) ([ADR 0005](adr/0005-output-contract-and-errors.md)).
 
 ## Quickstart
 
@@ -48,7 +48,7 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 
 ## Fault groups
 
-Each code is in exactly one group of `FAULT_GROUPS` (`src/domain/errors/codes.py`).
+Each code is in exactly one group of `FAULT_GROUPS` (`src/domain/kernel/errors/codes.py`).
 
 | Group | Codes | Cause |
 |---|---|---|

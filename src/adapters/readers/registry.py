@@ -19,10 +19,10 @@ from adapters.readers.images import (
 from adapters.readers.sheets import read_ods, read_xls, read_xlsb, read_xlsx
 from adapters.readers.text import decode, detect_delimiter, read_delimited, read_fixed_width
 from application.ports import PageImage, ReadResult
-from domain.document import DocPage, SourceTable
-from domain.errors import EmptyFile, EncryptedFile, FileTooLarge, InvalidRequest, UnsupportedFile
-from domain.gates import LOW_DPI, PageQuality
-from domain.mapping.layout import find_table
+from domain.checks.gates import LOW_DPI, PageQuality
+from domain.kernel.errors import EmptyFile, EncryptedFile, FileTooLarge, InvalidRequest, UnsupportedFile
+from domain.tables.document import DocPage, SourceTable
+from domain.tables.mapping import find_table
 
 BANK_FORMATS = {"camt053", "ofx", "mt940"}
 SHEET_READERS = {"xlsx": read_xlsx, "xlsb": read_xlsb, "xls": read_xls, "ods": read_ods}
@@ -255,7 +255,7 @@ class FileReader:
             result.warnings.append(f"no transactions in {file_type} file")
 
     def _read_html(self, data: bytes, result: ReadResult) -> None:
-        from domain.document.markdown_tables import find_tables
+        from domain.tables.document import find_tables
 
         text, result.encoding = decode(data)
         for i, t in enumerate(find_tables(text), start=1):

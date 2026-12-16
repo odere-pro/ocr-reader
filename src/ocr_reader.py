@@ -7,8 +7,8 @@ from typing import Any
 
 from application.pipeline import ParseStatementService
 from application.ports import CancelToken, ParseOptions, ParseRequest, ParseResult, ParseStatement
-from domain.errors import ConfigurationError, OcrReaderError
-from domain.report import (
+from domain.kernel.errors import ConfigurationError, OcrReaderError
+from domain.kernel.report import (
     SCHEMA_VERSION,
     ProcessMetadata,
     StatementReport,

@@ -12,22 +12,27 @@ from application.pipeline.transform.attempt import Attempt, flag_unclear
 from application.pipeline.transform.report_build import build_report
 from application.pipeline.transform.reread_record import clear_proven, record_reread
 from application.validate.recipe_guard import guard_recipe
-from domain.banks import ACCEPT, detect_bank, header_text
-from domain.banks.account_split import only_account
-from domain.banks.statement_codes import statement_codes
-from domain.document import DocPage, SourceTable
-from domain.errors import NoTableFound
-from domain.gates import MODEL_METHODS, count_transaction_lines, evaluate, input_gates
-from domain.mapping import alias_mapping, header_signature, retype_currency_dates
-from domain.mapping.layout import looks_like_data
-from domain.recipe import BANK_FILE_KINDS, ReaderSpec, Recipe, RecipeRun, apply_recipe, make_sample, recipe_from_mapping
-from domain.recipe.skip_patterns import refused_gates
-from domain.report import AccountInfo, BankInfo, Gate, StatementReport
-from domain.values.date_checks import statement_period
+from domain.checks.gates import MODEL_METHODS, count_transaction_lines, evaluate, input_gates
+from domain.kernel.errors import NoTableFound
+from domain.kernel.report import AccountInfo, BankInfo, Gate, StatementReport
+from domain.kernel.values import statement_period
+from domain.statement.banks import ACCEPT, detect_bank, header_text, only_account, statement_codes
+from domain.statement.recipe import (
+    BANK_FILE_KINDS,
+    ReaderSpec,
+    Recipe,
+    RecipeRun,
+    apply_recipe,
+    make_sample,
+    recipe_from_mapping,
+    refused_gates,
+)
+from domain.tables.document import DocPage, SourceTable
+from domain.tables.mapping import alias_mapping, header_signature, looks_like_data, retype_currency_dates
 
 if TYPE_CHECKING:
     from application.pipeline import _Job
-    from domain.recipe import FileKind
+    from domain.statement.recipe import FileKind
 
 MAPPING_GATES = {"rows_found", "no_parse_errors"}
 

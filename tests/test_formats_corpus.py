@@ -8,7 +8,7 @@ import pytest
 from adapters.api.status import http_status_for
 from adapters.cli.exits import exit_code_for
 from adapters.readers import FileReader
-from domain.errors import EncryptedFile, FileTooLarge
+from domain.kernel.errors import EncryptedFile, FileTooLarge
 
 from .corpus_files import CORPUS, truth
 from .test_use_case import FakeOCR, req, service

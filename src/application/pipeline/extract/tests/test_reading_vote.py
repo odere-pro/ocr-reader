@@ -9,13 +9,11 @@ import pytest
 from application.pipeline.extract.zoom_read import ZoomRead
 from application.ports import OCRResult, PageImage
 from application.ports.settings import EngineSettings
-from domain.document import DocPage, SourceTable, band_key, band_tables, vote_key
-from domain.document.reading_vote import same_rows, vote
-from domain.errors import ModelCallFailed
-from domain.gates import cross_read_gate, vote_problems
-from domain.gates.input_quality import PageQuality
-from domain.mapping import ColumnMapping
-from domain.recipe import Recipe, RecipeColumn, apply_recipe, fingerprint_for
+from domain.checks.gates import PageQuality, cross_read_gate, vote_problems
+from domain.kernel.errors import ModelCallFailed
+from domain.statement.recipe import Recipe, RecipeColumn, apply_recipe, fingerprint_for
+from domain.tables.document import DocPage, SourceTable, band_key, band_tables, same_rows, vote, vote_key
+from domain.tables.mapping import ColumnMapping
 from tests.test_use_case import GOOD_MD
 
 CIRKLE_MD = GOOD_MD.replace("TEST & GRILL DEMO", "CIRKLE K 4711")

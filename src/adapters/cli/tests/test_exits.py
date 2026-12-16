@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from adapters.cli.exits import EXIT_CODES, exit_code_for
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 OLD_EXIT_CODES = {
     "empty_file": 3,

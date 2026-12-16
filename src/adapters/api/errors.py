@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from adapters.api.status import http_status_for
-from domain.errors import Code, OcrReaderError, spec_for
+from domain.kernel.errors import Code, OcrReaderError, spec_for
 
 log = logging.getLogger("ocr_reader.api")
 

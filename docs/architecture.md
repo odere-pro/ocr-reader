@@ -51,7 +51,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 | 2 | `read` | Sniff the real type from bytes. Apply size, zip, page and pixel limits. Read tables or render page images | `stage_extract.py` (`_read`), `adapters/readers/` |
 | 3 | `extract` | Pages with a text layer or sheet become tables with no model. Images and scans go to the model | `stage_extract.py` (`_extract`) |
 | 4 | `transform` | Detect bank, resolve recipe, normalise, run gates, re-read failing pages once, learn recipe | `stage_transform.py` (`_transform`) |
-| 5 | export | Write `parsed.csv`, `report.json`, `metadata.json`, optional wide and dialect CSV. Keep `raw/` and `debug/` as `keep_files` says (default: `failed` and `needs_review` runs) | `stage_export.py` (`_write_outputs`), `domain/export/export.py` |
+| 5 | export | Write `parsed.csv`, `report.json`, `metadata.json`, optional wide and dialect CSV. Keep `raw/` and `debug/` as `keep_files` says (default: `failed` and `needs_review` runs) | `stage_export.py` (`_write_outputs`), `domain/checks/export/export.py` |
 | 6 | record | Append to `runs.jsonl` and write the run to SQLite. A recorder failure never fails the job. A storage failure ends the job before this stage | `stage_export.py` (`_write_outputs`, `_record`), `adapters/telemetry/` |
 
 - **Deterministic first:** a model runs for scanned pages and images. It also runs for a layout that no recipe or column alias reads cleanly. It re-reads a digital page that fails the balance or date check. It reads every page when `force_ocr` is `true`. See [ADR 0003](adr/0003-deterministic-first.md).
@@ -63,13 +63,13 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 
 ## Recipes
 
-A recipe is data (TOML) that turns one file format into the common schema. A fixed engine, `domain/recipe/recipe.py`, runs it. The engine executes no generated code.
+A recipe is data (TOML) that turns one file format into the common schema. A fixed engine, `domain/statement/recipe/recipe.py`, runs it. The engine executes no generated code.
 
 - **Holds:** fingerprint (file kind plus header), column to field map, date formats, decimal mark, sign convention, lines to skip, bank.
 - **Sign conventions:** `signed`, `debit_credit`, `marker`, `unsigned`.
 - **Built-in:** `src/adapters/recipes/builtin/`, one folder per format.
 - **Learned:** `~/.ocr-reader/recipes/<id>/` (`recipes_dir`), stored as `recipe.toml` plus `sample.json`. A learned recipe overrides a built-in with the same id.
-- **Hand-edit:** you can hand-edit a learned recipe and mark it `origin = "manual"`, a label that `recipes list` shows (`domain/recipe/recipe.py`).
+- **Hand-edit:** you can hand-edit a learned recipe and mark it `origin = "manual"`, a label that `recipes list` shows (`domain/statement/recipe/recipe.py`).
 - **Order:** stored recipe, then known column aliases, then a model draft with at most `max_recipe_revisions` (2) revisions. The draft sees the header, the first 6 rows and up to 600 characters above the table, masked. If the draft still fails, the result is `needs_review` with the best partial output. The service saves no recipe.
 - **Never drafted:** CAMT.053, OFX and MT940 are structured. They never call a model.
 - **Saved only when:** every gate passed. The bank is known with confidence 0.8 or more. At least 3 rows parsed. Never from a bank file. A model recipe also needs a balance chain.
@@ -77,7 +77,7 @@ A recipe is data (TOML) that turns one file format into the common schema. A fix
 
 ## Gates
 
-Every result passes the same checks. `domain/gates/gates.py` joins them. A failed gate gives `needs_review` with reasons, never a silent pass.
+Every result passes the same checks. `domain/checks/gates/gates.py` joins them. A failed gate gives `needs_review` with reasons, never a silent pass.
 
 | Gate | Catches |
 |---|---|
@@ -99,7 +99,7 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 
 ## Normalisation
 
-`domain/normalise/normalise.py` and `domain/values/values.py` decide one date format per date column and one decimal mark for all money columns.
+`domain/statement/normalise/normalise.py` and `domain/kernel/values/values.py` decide one date format per date column and one decimal mark for all money columns.
 
 - **Dates:** ISO, `28.09.2026`, `09/28/2026`, month names, short years (`26-09-28`). Day-first or month-first comes from values above 12 and the smallest date span.
 - **Amounts:** decimal mark (`1.234,56` or `1,234.56`) and thousands separators (space, NBSP, `.`, `,`, `'`).
@@ -109,7 +109,7 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 
 ## Bank Detection
 
-Rules come first, from `src/adapters/banks/registry.toml` and `domain/banks/banks.py`.
+Rules come first, from `src/adapters/banks/registry.toml` and `domain/statement/banks/banks.py`.
 
 - **Evidence:** BIC, checksum-validated IBAN bank code, Swedish clearing ranges, bank names in the header, known export headers. A bank name printed in the header overrules column-name evidence. In a bank file only the account's own IBAN and BIC count. An OFX sign-on (`FI`, `ORG`) counts by its exact name. Every statement must point at one bank; two give none.
 - **Accepted without a model:** confidence 0.8 or more and a margin of 0.2 over the runner-up.

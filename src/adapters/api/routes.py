@@ -33,8 +33,8 @@ from application.runs.cancel_runs import CancelRuns
 from application.runs.log_reset import ResetLogs
 from application.runs.public_view import public_error, public_metadata
 from application.validate.validate_accounts import transactions_csv
-from domain.errors import Code, InvalidRequest
-from domain.report import ProcessMetadata, Quality
+from domain.kernel.errors import Code, InvalidRequest
+from domain.kernel.report import ProcessMetadata, Quality
 
 INTERFACE = "api"
 

@@ -5,17 +5,15 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Literal
 
 from application.pipeline.extract.stage_host import StageHost
-from domain.document import band_key, band_readings, band_tables, vote_key
-from domain.document.reading_vote import same_rows, vote
-from domain.errors import ModelCallFailed
-from domain.gates import LOW_DPI
-from domain.gates.input_quality import zoom_skip_reason
-from domain.report import AgentAction
+from domain.checks.gates import LOW_DPI, zoom_skip_reason
+from domain.kernel.errors import ModelCallFailed
+from domain.kernel.report import AgentAction
+from domain.tables.document import band_key, band_readings, band_tables, same_rows, vote, vote_key
 
 if TYPE_CHECKING:
     from application.pipeline import _Job
     from application.ports import OCRResult, PageImage, RepairContext
-    from domain.document import SourceTable
+    from domain.tables.document import SourceTable
 
 
 class ZoomRead(StageHost):

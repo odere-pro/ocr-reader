@@ -9,7 +9,7 @@ import typer
 
 from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, load_config
-from domain.errors import classify
+from domain.kernel.errors import classify
 
 cli = typer.Typer()
 

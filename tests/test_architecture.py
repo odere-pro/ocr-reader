@@ -14,6 +14,7 @@ FORBIDDEN = {
     "domain": ("application", "adapters", "wiring", *INFRASTRUCTURE),
     "application": ("adapters", "wiring", *INFRASTRUCTURE),
 }
+DOMAIN_GROUPS = ("kernel", "tables", "statement", "checks")
 NO_IO_CALLS = {"open", "print", "input"}
 INTERFACES = ("cli", "api", "mcp", "worker")
 
@@ -122,6 +123,8 @@ def _feature_of(module: str) -> str | None:
     parts = module.split(".")
     if parts[0] not in FORBIDDEN or len(parts) < 2 or not (PKG / parts[0] / parts[1]).is_dir():
         return None
+    if parts[1] in DOMAIN_GROUPS and len(parts) > 2:
+        return ".".join(parts[:3])
     if parts[1] == "pipeline" and len(parts) > 3 and (PKG / "application" / "pipeline" / parts[2]).is_dir():
         return ".".join(parts[:3])
     return ".".join(parts[:2])

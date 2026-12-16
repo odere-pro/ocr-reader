@@ -99,7 +99,7 @@ def test_model_json_repair():
 @pytest.mark.req("REQ-23")
 def test_ssh_tunnel_on_model_port_is_refused(monkeypatch):
     import security
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
 
     monkeypatch.setattr(security, "port_owner", lambda port: ["/usr/bin/ssh"])
     with pytest.raises(UntrustedServer, match="ssh"):
@@ -141,7 +141,7 @@ def test_allowed_model_servers(command, ok):
 @pytest.mark.req("REQ-23")
 def test_server_guard_checks_before_calls_and_caches(monkeypatch):
     from adapters.models import local
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
 
     calls = []
 
@@ -209,7 +209,7 @@ def test_concurrent_guard_checks_share_one_lookup(monkeypatch):
 @pytest.mark.req("REQ-23")
 def test_every_concurrent_guard_check_refuses_a_known_bad_owner(monkeypatch):
     from adapters.models import local
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
 
     def refuse(url, allowed):
         raise UntrustedServer("port 11434 is served by '/usr/bin/ssh'")
@@ -301,7 +301,7 @@ def _injection_report():
     from datetime import date
     from decimal import Decimal
 
-    from domain.report import StatementReport, Transaction
+    from domain.kernel.report import StatementReport, Transaction
 
     t = Transaction(
         transaction_id="t1",
@@ -321,7 +321,7 @@ def test_csv_formula_injection_neutralised():
     import csv
     import io
 
-    from domain.export import dialect_csv, standard_csv, wide_csv
+    from domain.checks.export import dialect_csv, standard_csv, wide_csv
 
     std = next(iter(csv.DictReader(io.StringIO(standard_csv(_injection_report(), source_file="-evil.pdf")))))
     assert std["description"].startswith("'=HYPERLINK")
@@ -378,7 +378,7 @@ def test_build_service_defuses_stdlib_xml():
     ],
 )
 def test_csv_safe_text_neutralises_hidden_formula_starts(value, safe):
-    from domain.export import _safe_text
+    from domain.checks.export import _safe_text
 
     assert _safe_text(value) == (f"'{value}" if safe else value)
 
@@ -391,7 +391,7 @@ _FILLERS = [0x3164, 0x115F, 0x1160, 0xFFA0, 0x34F, 0x301, 0x20DD, 0x17B4, 0x2800
 @pytest.mark.parametrize("lead", _INVISIBLE + _FILLERS)
 @pytest.mark.parametrize("start", ["=", "+", "-", "@", chr(0xFF1D), chr(0xFF0B), chr(0xFF0D), chr(0xFF20), chr(0xFE66)])
 def test_csv_safe_text_sees_through_invisible_and_fullwidth_starts(lead, start):
-    from domain.export import _safe_text
+    from domain.checks.export import _safe_text
 
     for value in (f"{start}1+1", f"{chr(lead)}{start}1+1", f"{chr(lead)} {chr(lead)}{start}1+1"):
         assert _safe_text(value) == f"'{value}"
@@ -415,14 +415,14 @@ def _round_trip_values():
 @pytest.mark.req("REQ-12")
 @pytest.mark.parametrize("value", _round_trip_values())
 def test_csv_plain_text_undoes_safe_text(value):
-    from domain.export import _safe_text, plain_text
+    from domain.checks.export import _safe_text, plain_text
 
     assert plain_text(_safe_text(value)) == value
 
 
 @pytest.mark.req("REQ-12")
 def test_csv_safe_text_keeps_a_leading_quote_apart_from_the_bare_formula():
-    from domain.export import _safe_text
+    from domain.checks.export import _safe_text
 
     assert _safe_text("'=1") != _safe_text("=1")
     assert _safe_text("=1") == "'=1"
@@ -432,7 +432,7 @@ def test_csv_safe_text_keeps_a_leading_quote_apart_from_the_bare_formula():
 @pytest.mark.req("REQ-12")
 @pytest.mark.parametrize("value", ["'", "'abc", "''x", "'a=b", "' b", "'|cmd"])
 def test_csv_safe_text_leaves_a_quote_run_without_formula_sign(value):
-    from domain.export import _safe_text
+    from domain.checks.export import _safe_text
 
     assert _safe_text(value) == value
 
@@ -440,14 +440,14 @@ def test_csv_safe_text_leaves_a_quote_run_without_formula_sign(value):
 @pytest.mark.req("REQ-12")
 @pytest.mark.parametrize("cell", ["abc", "=1", "", "'", "'abc", "'a=b", "''x"])
 def test_csv_plain_text_leaves_a_cell_it_did_not_quote(cell):
-    from domain.export import plain_text
+    from domain.checks.export import plain_text
 
     assert plain_text(cell) == cell
 
 
 @pytest.mark.req("REQ-12")
 def test_csv_plain_text_passes_non_strings():
-    from domain.export import plain_text
+    from domain.checks.export import plain_text
 
     assert plain_text(None) is None  # type: ignore
     assert plain_text(5) == 5  # type: ignore

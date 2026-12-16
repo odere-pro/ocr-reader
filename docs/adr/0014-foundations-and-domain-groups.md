@@ -44,9 +44,9 @@ Proposed (2026-12-16)
 |---|---|---|
 | Declared contracts | `make lint-layers` | An import breaks the layer, core or interface contracts |
 | Boundary reads | `tests/test_boundary_reads.py::test_the_core_gets_time_only_from_the_clock_port`, `tests/test_boundary_reads.py::test_only_the_entry_points_and_the_composition_root_read_the_environment` | The core reads the time directly, or another module reads the environment |
-| Closed codes | `src/domain/errors/tests/test_codes.py::test_each_code_is_in_exactly_one_fault_group`, `src/domain/errors/tests/test_codes.py::test_no_code_string_sits_outside_the_errors_feature`, `src/adapters/cli/tests/test_exits.py::test_each_code_has_one_exit_code_row`, `src/adapters/api/tests/test_status.py::test_each_code_has_one_http_status_row` | A code has no group, two groups or no row, or a code string sits outside the errors feature |
+| Closed codes | `src/domain/kernel/errors/tests/test_codes.py::test_each_code_is_in_exactly_one_fault_group`, `src/domain/kernel/errors/tests/test_codes.py::test_no_code_string_sits_outside_the_errors_feature`, `src/adapters/cli/tests/test_exits.py::test_each_code_has_one_exit_code_row`, `src/adapters/api/tests/test_status.py::test_each_code_has_one_http_status_row` | A code has no group, two groups or no row, or a code string sits outside the errors feature |
 | Narrow ports | A ports test that a later step adds to `make test` | A port has more than two methods, no fake or no contract test |
 | Surfaces use ports | An import contract that a later step adds to `make lint-layers` | An interface imports the application outside its ports |
-| Domain groups | An import contract that a later step adds to `make lint-layers` | A group imports a higher rank |
-| Public names | A public-name test that a later step adds to `make test` | A feature imports an inner module of another feature |
+| Domain groups | `make lint-layers` | A group imports a higher rank |
+| Public names | `tests/test_public_names.py::test_code_outside_a_domain_feature_imports_only_its_public_names` | Code outside a domain feature imports its inner module or a name that is not in its `__all__` |
 | Gated docs | `tests/test_patterns_doc.py::test_each_code_reference_of_the_patterns_doc_exists`, `tests/test_patterns_doc.py::test_each_gate_of_an_adr_enforcement_table_exists` | A pattern or a gate names a path, a symbol, a link or a target that does not exist |

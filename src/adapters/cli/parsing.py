@@ -15,7 +15,7 @@ from rich.text import Text
 from adapters.cli import share
 from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, console, err_console, load_config, read_truth
-from domain.errors import ConfigurationError, OcrReaderError
+from domain.kernel.errors import ConfigurationError, OcrReaderError
 
 if TYPE_CHECKING:
     from application.ports import ParseOptions, ParseRequest, ParseResult

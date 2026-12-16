@@ -23,7 +23,7 @@ Operational logic in one place can move to a sidecar process, and a different pr
 
 - **Own parts:** each module has `config.py` with `from_mapping`, `codes.py`, `ports.py` with narrow `Protocol` types, `fakes.py` with one fake for each port, and `tests/`.
 - **No environment, no file:** a module reads no environment variable and no file. The entry point reads them and gives a mapping to `from_mapping`.
-- **Codes:** each code string in a `codes.py` is a member of `domain.errors.Code`. A module error carries its code in `code`.
+- **Codes:** each code string in a `codes.py` is a member of `domain.kernel.errors.Code`. A module error carries its code in `code`.
 - **One try:** a module never tries a call again. One call has one time limit, then it gives a stable code. No module has a retry, a backoff, a circuit breaker or a fallback.
 - **Callers:** no app code uses these modules yet. A later card moves the callers.
 - **Gates:** `tests/test_ops_rules.py` checks the imports, the own parts, the codes and the port size. It also checks that no module tries again or reads the environment or a file.

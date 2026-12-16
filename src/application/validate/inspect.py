@@ -3,12 +3,10 @@ from __future__ import annotations
 import hashlib
 
 from application.ports import BankRegistry, DocumentReader, InspectResult
-from domain.banks import detect_bank, header_text
-from domain.banks.statement_codes import statement_codes
-from domain.document import SourceTable
-from domain.mapping import header_signature
-from domain.mapping.layout import looks_like_data
-from domain.recipe import BANK_FILE_KINDS
+from domain.statement.banks import detect_bank, header_text, statement_codes
+from domain.statement.recipe import BANK_FILE_KINDS
+from domain.tables.document import SourceTable
+from domain.tables.mapping import header_signature, looks_like_data
 
 
 def main_layout(tables: list[SourceTable]) -> list[SourceTable]:

@@ -45,8 +45,8 @@ from application.runs.public_view import without_paths
 from application.runs.readiness import ReadinessCheck, ServiceReadiness
 from application.validate import accuracy_into, validate_csv_text
 from application.validate.inspect import inspect_document
-from domain.document import DocPage
-from domain.errors import (
+from domain.checks.export import standard_csv
+from domain.kernel.errors import (
     ConfigurationError,
     InvalidRequest,
     JobCancelled,
@@ -54,10 +54,10 @@ from domain.errors import (
     OcrReaderError,
     StorageFailed,
     classify,
+    require_local_model,
 )
-from domain.errors.local_model import require_local_model
-from domain.export import standard_csv
-from domain.report import EnvironmentInfo, InputInfo, ModelsInfo, ProcessMetadata, Quality, StatementReport
+from domain.kernel.report import EnvironmentInfo, InputInfo, ModelsInfo, ProcessMetadata, Quality, StatementReport
+from domain.tables.document import DocPage
 
 
 def plain_name(name: str | None) -> str:

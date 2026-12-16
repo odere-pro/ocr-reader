@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from adapters.readers import FileReader, ofx
-from domain.document import DocPage
-from domain.gates import READING_GATES, multi_account_gates
+from domain.checks.gates import READING_GATES, multi_account_gates
+from domain.tables.document import DocPage
 from tests.test_bank_file_report import _closing_gate, _parse
 
 from .test_camt053 import _bal, _ntry

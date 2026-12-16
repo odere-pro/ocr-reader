@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from adapters.recipes import MemoryRecipeStore
 from application.model_calls.agents import DraftInput, draft_recipe
 from application.ports.fakes import FixedClock
-from domain.recipe import Recipe
+from domain.statement.recipe import Recipe
 from tests.test_use_case import GOOD_RECIPE, ODD_HEADER, ROWS, FakeLLM, odd_csv, req, service
 
 UNSAFE = r"(a+)+$"

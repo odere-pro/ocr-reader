@@ -8,12 +8,12 @@ from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from domain.banks import BankRule
-from domain.document import Document, SourceTable
-from domain.errors.local_model import LocalModelName
-from domain.gates import PageQuality
-from domain.recipe import Recipe, RecipeSample
-from domain.report import BankInfo, ProcessMetadata, Quality, StatementReport, Transaction
+from domain.checks.gates import PageQuality
+from domain.kernel.errors import LocalModelName
+from domain.kernel.report import BankInfo, ProcessMetadata, Quality, StatementReport, Transaction
+from domain.statement.banks import BankRule
+from domain.statement.recipe import Recipe, RecipeSample
+from domain.tables.document import Document, SourceTable
 
 
 class ParseOptions(BaseModel):

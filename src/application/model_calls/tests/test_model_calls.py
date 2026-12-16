@@ -19,7 +19,7 @@ from adapters.telemetry.sqlite import SqliteRunStore, open_read_only, summary
 from application.model_calls import ModelCall, timed
 from application.ports import OCRResult
 from application.ports.fakes import FixedClock
-from domain.errors import ModelCallFailed, ModelUnavailable, UntrustedServer
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable, UntrustedServer
 from tests.corpus_files import corpus_file
 from tests.test_use_case import GOOD_MD, GOOD_RECIPE, FakeLLM, FakeOCR, odd_csv, req, service
 

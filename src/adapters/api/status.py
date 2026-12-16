@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from domain.errors import (
+from domain.kernel.errors import (
     CONFIG_FAULTS,
     CONTENT_FAULTS,
     INPUT_FAULTS,

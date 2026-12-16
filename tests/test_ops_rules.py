@@ -9,7 +9,7 @@ from typing import Protocol
 
 import pytest
 
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 pytestmark = pytest.mark.req("REQ-28")
 
@@ -133,7 +133,7 @@ def test_the_loopback_copies_agree(host: str | None) -> None:
 @pytest.mark.parametrize(
     ("source", "finder"),
     [
-        ("import domain.errors", lambda tree: import_problems("frames", tree)),
+        ("import domain.kernel.errors", lambda tree: import_problems("frames", tree)),
         ("from ops.secure import codes", lambda tree: import_problems("frames", tree)),
         ("import ops", lambda tree: import_problems("frames", tree)),
         ("def call_with_retry(): ...", retry_problems),

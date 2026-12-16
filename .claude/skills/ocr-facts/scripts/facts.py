@@ -72,7 +72,7 @@ def field_default(info: object) -> object:
 
 def section_version() -> list[str]:
     from application.ports.settings import DEFAULT_MODEL
-    from domain.report import CSV_COLUMNS, SCHEMA_VERSION, ProcessMetadata
+    from domain.kernel.report import CSV_COLUMNS, SCHEMA_VERSION, ProcessMetadata
     from wiring import tool_version
 
     status = typing.get_args(ProcessMetadata.model_fields["status"].annotation)
@@ -130,7 +130,7 @@ def section_config() -> list[str]:
 def section_errors() -> list[str]:
     from adapters.api.status import HTTP_STATUS
     from adapters.cli.exits import EXIT_CODES
-    from domain.errors import ERROR_SPECS, FAULT_GROUPS
+    from domain.kernel.errors import ERROR_SPECS, FAULT_GROUPS
 
     group = {code: name for name, codes in FAULT_GROUPS.items() for code in codes}
     rows = [

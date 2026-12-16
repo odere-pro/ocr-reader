@@ -12,7 +12,7 @@ timestamp: 2026-12-06T22:22:04Z
 
 ```bash
 uv run ocr-reader doctor                      # model server is local, has the model and runs it on this computer
-uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model.py   # network and model guards
+uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_local_model.py   # network and model guards
 ```
 
 ## Network
@@ -67,7 +67,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 - **Real type:** the file type comes from the bytes. The extension only splits `txt` from `csv`. See `sniff()`.
 - **No code run:** ocr-reader never evaluates spreadsheet formulas and macros.
 - **XML:** `defusedxml.defuse_stdlib()` runs in `build_service()` and the CLI. CAMT.053 and SpreadsheetML parse through `defusedxml`.
-- **HTML:** `domain/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` elements.
+- **HTML:** `domain/tables/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` elements.
 
 ## Before a model call
 
@@ -79,7 +79,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 
 ## Outputs
 
-- **CSV formulas:** `domain/export/export.py` prefixes `'` to any text cell starting with `=`, `+`, `-`, `@`, tab, carriage return or newline. Whitespace, invisible and fullwidth characters do not hide it.
+- **CSV formulas:** `domain/checks/export/export.py` prefixes `'` to any text cell starting with `=`, `+`, `-`, `@`, tab, carriage return or newline. Whitespace, invisible and fullwidth characters do not hide it.
 - **Permissions:** the CLI sets `umask(0o077)`. Job folders are `0700`. Files, `runs.jsonl`, the event log and the SQLite file are `0600`.
 - **Kept files:** `keep_files` (`problems`, `always`, `never`; default `problems`) decides if `raw/` and `debug/` stay in the job folder. The default keeps the upload only for `failed` and `needs_review` runs. A new run of a job removes files an earlier run kept.
 - **Storage failure:** the job ends `failed` with `storage_error`. The caller sees the exception type only. The `store.error` event in the local log carries the text, with host paths.

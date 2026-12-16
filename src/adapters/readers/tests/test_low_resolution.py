@@ -16,8 +16,7 @@ from adapters.readers.images import (
     sharpness,
     side_for_pixels,
 )
-from domain.errors import ModelCallFailed
-from domain.gates.input_quality import (
+from domain.checks.gates import (
     LOW_DPI,
     LOW_DPI_FLOOR,
     LOW_QUALITY_INPUT,
@@ -28,6 +27,7 @@ from domain.gates.input_quality import (
     quality_warnings,
     zoom_skip_reason,
 )
+from domain.kernel.errors import ModelCallFailed
 from tests.corpus_files import corpus_file
 from tests.test_use_case import GOOD_MD, FakeOCR, req, service
 

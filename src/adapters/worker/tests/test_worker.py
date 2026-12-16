@@ -17,10 +17,10 @@ from adapters.worker import serve as serve_module
 from adapters.worker.frames import MAX_HEADER_BYTES, FrameError, read_request, write_response
 from adapters.worker.serve import EXIT_BAD_FRAME, answer, serve
 from application.ports import ParseOptions, ParseRequest
-from domain.errors import ConfigurationError
-from domain.export import host_csv
-from domain.report import SCHEMA_VERSION
-from domain.report import report as domain_report
+from domain.checks.export import host_csv
+from domain.kernel.errors import ConfigurationError
+from domain.kernel.report import SCHEMA_VERSION
+from domain.kernel.report import report as domain_report
 from wiring import ReaderConfig, build_service, build_worker_service
 
 ROOT = Path(__file__).resolve().parents[4]

@@ -12,7 +12,7 @@ from adapters.api.app import create_app
 from adapters.api.status import HTTP_STATUS
 from adapters.store.fs import FsArtifactStore
 from application.runs.public_view import public_error, public_metadata
-from domain.errors import ERROR_SPECS, Code
+from domain.kernel.errors import ERROR_SPECS, Code
 
 from .test_api import LocalClient, Probe, RunsStub, as_service, csv_file, make_service, upload
 

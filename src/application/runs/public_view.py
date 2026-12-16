@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 PRIVATE_ERROR_CODES = (Code.INTERNAL, Code.STORAGE_ERROR, Code.UNTRUSTED_SERVER)
 _START = r"(?:file://)?(?:~?/|[A-Za-z]:[\\/]|\\\\)"

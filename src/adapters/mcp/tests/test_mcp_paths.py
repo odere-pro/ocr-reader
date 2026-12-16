@@ -13,7 +13,7 @@ from adapters.mcp import resources
 from adapters.mcp.server import create_server
 from adapters.recipes import MemoryRecipeStore
 from adapters.store.fs import FsArtifactStore
-from domain.errors import ERROR_SPECS, Code
+from domain.kernel.errors import ERROR_SPECS, Code
 
 from .test_mcp import Probe, as_service, call, csv_file, csv_name, data_of, error_of, make_service, read
 

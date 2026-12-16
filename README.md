@@ -168,7 +168,7 @@ make check       # test, lint, structure, code and context lints
 make ci          # lint, typecheck, test; stops at first failure
 make start       # api, mcp and dash in the background; make stop ends them
 make test-model  # real local model tests (slow, opt-in)
-UPDATE_SNAPSHOTS=1 uv run pytest src/domain/report/tests/test_contract.py   # after a deliberate schema change
+UPDATE_SNAPSHOTS=1 uv run pytest src/domain/kernel/report/tests/test_contract.py   # after a deliberate schema change
 ```
 
 ## License

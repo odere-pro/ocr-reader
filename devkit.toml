@@ -95,15 +95,15 @@ gateway_factory = "src/adapters/models/http.py"
 gateway_client = "src/adapters/models/local.py"
 tracing = "src/adapters/telemetry/private.py"
 ai_inventory = "docs/compliance/ai-inventory.md"
-output_schema = "src/domain/recipe/recipe.py"
-audit = "src/domain/audit/audit.py"
+output_schema = "src/domain/statement/recipe/recipe.py"
+audit = "src/domain/kernel/audit/audit.py"
 models = "docs/compliance/models.yaml"
 models_loader = "model_list:load"
 loader_paths = ["src", "tests"]
 eval_dir = "eval"
 
 [structure]
-roots = ["src/domain", "src/application", "src/application/pipeline", "src/adapters", "src/ops"]
+roots = ["src/domain/kernel", "src/domain/tables", "src/domain/statement", "src/domain/checks", "src/application", "src/application/pipeline", "src/adapters", "src/ops"]
 fixed = ["src"]
 tests = "beside"
 

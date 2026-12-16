@@ -128,7 +128,7 @@ def doctor(config: ConfigOpt = None, m1: M1Opt = False) -> None:
     except NetworkBlockedError as exc:
         line(False, str(exc))
         raise typer.Exit(1) from exc
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
     from security import check_model_server
 
     try:
@@ -172,7 +172,7 @@ def _recipe_store(config: Path | None) -> Any:
 
 
 def _replay_all(store: Any, only: str | None = None) -> dict[str, list[str]]:
-    from domain.recipe import replay
+    from domain.statement.recipe import replay
 
     broken: dict[str, list[str]] = {}
     for recipe, sample, _ in store.list():

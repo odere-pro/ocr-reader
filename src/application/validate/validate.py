@@ -4,12 +4,12 @@ from application.ports import DocumentReader
 from application.validate.account_quality import merge_quality
 from application.validate.inspect import main_layout
 from application.validate.validate_accounts import account_tables
-from domain.errors import EmptyFile, MappingFailed, NoTableFound
-from domain.export.compare import compare_text
-from domain.gates import evaluate, failures
-from domain.mapping import alias_mapping
-from domain.recipe import RecipeRun, apply_recipe, recipe_from_mapping
-from domain.report import Gate, Quality
+from domain.checks.export import compare_text
+from domain.checks.gates import evaluate, failures
+from domain.kernel.errors import EmptyFile, MappingFailed, NoTableFound
+from domain.kernel.report import Gate, Quality
+from domain.statement.recipe import RecipeRun, apply_recipe, recipe_from_mapping
+from domain.tables.mapping import alias_mapping
 
 
 def apply_quality(q: Quality, run: RecipeRun, gates: list[Gate]) -> Quality:

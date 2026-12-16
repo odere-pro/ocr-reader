@@ -4,7 +4,7 @@ import os
 from collections.abc import Iterable
 from pathlib import Path
 
-from domain.errors import FileTooLarge, InvalidRequest
+from domain.kernel.errors import FileTooLarge, InvalidRequest
 
 
 class PathSandbox:

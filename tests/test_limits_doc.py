@@ -18,9 +18,9 @@ from adapters.store import capped
 from adapters.telemetry import progress, queries, sqlite
 from adapters.worker import frames
 from adapters.worker import serve as worker
-from domain.gates import input_quality
-from domain.recipe import safe_pattern
-from domain.values import values
+from domain.checks.gates import input_quality
+from domain.kernel.values import values
+from domain.statement.recipe import safe_pattern
 from ocr_reader import ReaderConfig
 
 from . import (

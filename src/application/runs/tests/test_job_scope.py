@@ -15,7 +15,7 @@ from application.ports import CancelToken, OCRResult, PageImage, ParseRequest
 from application.ports.fakes import FixedClock
 from application.runs import job_scope
 from application.runs.job_scope import JobScope
-from domain.errors import ConfigurationError, JobCancelled, JobTimeout, ModelCallFailed
+from domain.kernel.errors import ConfigurationError, JobCancelled, JobTimeout, ModelCallFailed
 from tests.test_use_case import GOOD_MD, RAGGED_MD, WRONG_MD, FakeOCR, req, scan_pdf, service
 
 URL = "http://127.0.0.1:11434"

@@ -15,7 +15,7 @@ from adapters.models.http import ProviderTimeout, new_http_client
 from application.ports import CancelToken, PageImage
 from application.runs import job_scope
 from application.runs.job_scope import JobScope
-from domain.errors import JobCancelled, JobTimeout
+from domain.kernel.errors import JobCancelled, JobTimeout
 
 WAIT_S = 10.0
 READ_TIMEOUT_S = 60.0

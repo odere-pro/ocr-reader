@@ -6,7 +6,7 @@ import pytest
 
 from application.pipeline.parse_options import checked_options
 from application.ports import ParseOptions
-from domain.errors import InvalidRequest
+from domain.kernel.errors import InvalidRequest
 
 
 @pytest.mark.req("REQ-16")

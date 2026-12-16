@@ -22,10 +22,10 @@ from application.pipeline import ParseStatementService
 from application.ports import CancelToken, OCRResult, PageImage, ParseOptions, ParseRequest
 from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
-from domain.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
-from domain.export import standard_csv
-from domain.recipe import MAX_SAMPLE_ROWS
-from domain.report import StatementReport
+from domain.checks.export import standard_csv
+from domain.kernel.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
+from domain.kernel.report import StatementReport
+from domain.statement.recipe import MAX_SAMPLE_ROWS
 from wiring import SystemClock
 
 from .corpus_files import CORPUS, corpus_file, truth
@@ -646,8 +646,8 @@ def two_page_tiff() -> bytes:
 
 from application.model_calls.agents import DraftInput, draft_recipe  # noqa: E402
 from application.model_calls.bank_id import identify_bank  # noqa: E402
-from domain.banks import detect_bank  # noqa: E402
-from domain.mapping import ColumnMapping  # noqa: E402
+from domain.statement.banks import detect_bank  # noqa: E402
+from domain.tables.mapping import ColumnMapping  # noqa: E402
 
 RULES = TomlBankRegistry().rules()
 
@@ -792,7 +792,7 @@ def test_data_verified_and_bank_known_are_separate():
 
 @pytest.mark.req("REQ-23")
 def test_untrusted_model_server_fails_the_job_with_its_own_code():
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
 
     svc, _, _ = service(FakeOCR([UntrustedServer("port 11434 is served by '/usr/bin/ssh'")]))
     r = svc.parse(req("scan.png", _png()))

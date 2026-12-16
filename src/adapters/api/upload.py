@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import Request, UploadFile
 
-from domain.errors import FileTooLarge
+from domain.kernel.errors import FileTooLarge
 
 CHUNK = 1024 * 1024
 TRACE_ID = re.compile(r"^[\x21-\x7e]{1,256}$")

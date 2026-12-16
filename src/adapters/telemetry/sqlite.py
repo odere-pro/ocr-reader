@@ -16,7 +16,7 @@ from adapters.telemetry.schema import RUN_COLUMNS as RUN_COLUMNS
 from adapters.telemetry.schema import SCHEMA, migrate
 from adapters.telemetry.schema import connect as _connect
 from adapters.telemetry.sinks import ERROR_SUFFIXES, redact_fields
-from domain.errors import StorageFailed
+from domain.kernel.errors import StorageFailed
 
 MAX_ADDED_RUNS = 10_000
 

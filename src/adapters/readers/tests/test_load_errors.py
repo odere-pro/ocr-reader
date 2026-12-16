@@ -5,7 +5,7 @@ import pytest
 from adapters.api.status import http_status_for
 from adapters.readers import FileReader
 from application.ports import ParseOptions, ParseRequest
-from domain.errors import InvalidRequest
+from domain.kernel.errors import InvalidRequest
 from tests.corpus_files import CORPUS
 from tests.test_use_case import service
 

@@ -14,7 +14,7 @@ from adapters.store.fs import FsArtifactStore
 from application.ports import CancelToken
 from application.runs import job_scope
 from application.runs.job_scope import JobScope
-from domain.errors import JobCancelled, JobTimeout
+from domain.kernel.errors import JobCancelled, JobTimeout
 from tests.test_use_case import hb_csv, req, service
 
 WAIT_S = 10.0

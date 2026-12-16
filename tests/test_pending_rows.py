@@ -5,10 +5,10 @@ from datetime import date
 
 import pytest
 
-from domain.document import SourceTable
-from domain.gates import evaluate
-from domain.mapping import alias_mapping
-from domain.recipe import apply_recipe, recipe_from_mapping
+from domain.checks.gates import evaluate
+from domain.statement.recipe import apply_recipe, recipe_from_mapping
+from domain.tables.document import SourceTable
+from domain.tables.mapping import alias_mapping
 
 from .test_left_out_rows import outcome, parse
 

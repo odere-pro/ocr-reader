@@ -12,7 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from adapters.cli.app import app
-from domain.report import ProcessMetadata
+from domain.kernel.report import ProcessMetadata
 
 CORPUS = Path(__file__).parents[4] / "tests" / "corpus"
 FILE = CORPUS / "hb_export.csv"

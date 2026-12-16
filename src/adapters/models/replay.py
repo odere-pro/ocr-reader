@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from application.ports import OCRResult, PageImage, RepairContext
-from domain.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable
 
 _READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")
 

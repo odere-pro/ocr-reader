@@ -14,7 +14,7 @@ from devkit_evals.selection import Selection
 
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR
 from application.pipeline import ParseStatementService
-from domain.errors import ModelCallFailed
+from domain.kernel.errors import ModelCallFailed
 from evaltask.synthetic import TRUTH_HEADER
 from ocr_reader import ParseOptions, ParseRequest, ParseResult, ReaderConfig, build_service
 

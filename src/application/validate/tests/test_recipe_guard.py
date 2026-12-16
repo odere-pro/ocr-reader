@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 
 from application.validate.recipe_guard import guard_recipe
-from domain.document import SourceTable
-from domain.recipe import Fingerprint, Recipe, RecipeColumn
+from domain.statement.recipe import Fingerprint, Recipe, RecipeColumn
+from domain.tables.document import SourceTable
 
 HEADER = ["Datum", "Text", "Belopp", "Kvitto", "Tom"]
 

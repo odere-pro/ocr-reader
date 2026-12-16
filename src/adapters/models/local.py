@@ -13,7 +13,7 @@ from adapters.models.prompts import get_profile
 from application.model_calls.untrusted import find_pii
 from application.ports import OCRResult, PageImage, RepairContext
 from application.runs import job_scope
-from domain.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable
 from security import DEFAULT_ALLOWED_SERVERS, LOOKUP_TIMEOUT_S, check_model_server
 
 _log = logging.getLogger("ocr_reader")

@@ -24,9 +24,8 @@ from adapters.telemetry.private import traced
 from adapters.telemetry.sinks import JsonlEventSink, LoggingEventSink, MultiEventSink
 from application.pipeline import ParseStatementService
 from application.ports.settings import DEFAULT_MODEL, EngineSettings, KeepFiles
-from domain.errors import ConfigurationError
-from domain.errors.local_model import LocalModelName
-from domain.report import EnvironmentInfo
+from domain.kernel.errors import ConfigurationError, LocalModelName
+from domain.kernel.report import EnvironmentInfo
 from security import install_network_guard, is_loopback_host, network_guard_active
 
 

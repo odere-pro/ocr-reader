@@ -6,8 +6,8 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from application.ports import Clock
-from domain.audit import AuditEvent, ModelRole
-from domain.errors import Code, classify
+from domain.kernel.audit import AuditEvent, ModelRole
+from domain.kernel.errors import Code, classify
 
 if TYPE_CHECKING:
     from application.pipeline import _Job

@@ -13,7 +13,7 @@ from adapters.telemetry.insights import BY_NAME, DEFAULT_DAYS, GROUPS, INSIGHTS,
 from adapters.telemetry.progress import active_jobs
 from adapters.telemetry.queries import time_limit
 from adapters.telemetry.sqlite import open_read_only
-from domain.errors import spec_for
+from domain.kernel.errors import spec_for
 
 SERVERS = ("api", "mcp", "dash")
 DIGEST_ROWS, MAX_RUN_EVENTS, MAX_FILES, MAX_LINES = 3, 500, 12, 1000

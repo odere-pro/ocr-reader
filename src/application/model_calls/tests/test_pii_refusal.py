@@ -8,7 +8,7 @@ from adapters.models.local import LocalLanguageModel, PiiRefusedError
 from adapters.models.tests.test_text_tokens import UsageProvider
 from application.model_calls import agents, bank_id
 from application.model_calls.untrusted import find_pii, mask_header_text, mask_numbers, mask_sample_cell
-from domain.errors import ModelCallFailed
+from domain.kernel.errors import ModelCallFailed
 from tests.test_use_case import GOOD_RECIPE, odd_csv, req, service
 
 CARD = "Kort 4111 1111 1111 1111 ICA"

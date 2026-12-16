@@ -14,7 +14,7 @@ from adapters.api import swagger
 from adapters.api.errors import install_handlers, problem_response
 from adapters.api.routes import Service, router
 from adapters.api.upload import too_large
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 DEFAULT_MAX_UPLOAD = 50 * 1024 * 1024
 DEFAULT_MAX_JOBS = 4

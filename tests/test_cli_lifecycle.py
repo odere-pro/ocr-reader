@@ -12,7 +12,7 @@ import ocr_reader
 from adapters.cli.app import app as cli_app
 from adapters.cli.tests.test_cli import CSV
 from adapters.telemetry.sqlite import SqliteRunStore
-from domain.errors import ConfigurationError
+from domain.kernel.errors import ConfigurationError
 
 
 @pytest.fixture

@@ -7,9 +7,9 @@ from application.model_calls.model_calls import OnCall
 from application.model_calls.provenance import recorded
 from application.model_calls.untrusted import fence_text, fenced, mask_header_text
 from application.ports import Clock, LanguageModel
-from domain.banks import BankRule, Detection
-from domain.errors import ModelCallFailed, ModelUnavailable
-from domain.report import AgentAction, BankInfo
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.report import AgentAction, BankInfo
+from domain.statement.banks import BankRule, Detection
 
 MAX_HEADER_CHARS = 2500
 

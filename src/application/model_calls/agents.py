@@ -34,12 +34,11 @@ from application.model_calls.untrusted import (  # noqa: F401
     mask_sample_cell,
 )
 from application.ports import Clock, LanguageModel
-from domain.errors import ModelCallFailed, ModelUnavailable
-from domain.mapping import DEBIT_MARKERS, FIELDS
-from domain.recipe import Recipe, RecipeColumn, SignSpec, fingerprint_for
-from domain.recipe.skip_patterns import split_patterns
-from domain.report import AgentAction
-from domain.values import parse_amount, parse_date
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.report import AgentAction
+from domain.kernel.values import parse_amount, parse_date
+from domain.statement.recipe import Recipe, RecipeColumn, SignSpec, fingerprint_for, split_patterns
+from domain.tables.mapping import DEBIT_MARKERS, FIELDS
 
 _mask_numbers, _mask_sample_cell, _mask_header_text = mask_numbers, mask_sample_cell, mask_header_text
 

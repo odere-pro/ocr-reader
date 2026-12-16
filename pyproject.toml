@@ -141,6 +141,12 @@ type = "layers"
 layers = ["adapters", "application", "domain"]
 
 [[tool.importlinter.contracts]]
+name = "ADR 0014: domain groups import down: checks, then statement, then tables, then kernel"
+ignore_imports = ["**.tests.** -> **"]
+type = "layers"
+layers = ["domain.checks", "domain.statement", "domain.tables", "domain.kernel"]
+
+[[tool.importlinter.contracts]]
 name = "ADR 0002: the core imports no top-level module and no infrastructure library"
 ignore_imports = ["**.tests.** -> **"]
 type = "forbidden"

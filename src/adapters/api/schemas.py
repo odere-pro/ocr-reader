@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from domain.report import ProcessMetadata, StatementReport, Transaction
+from domain.kernel.report import ProcessMetadata, StatementReport, Transaction
 
 
 class ParseResponse(BaseModel):

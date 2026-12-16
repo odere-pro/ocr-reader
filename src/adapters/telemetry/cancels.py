@@ -11,7 +11,7 @@ from typing import Any
 
 from adapters.telemetry.progress import STALLED, UNFINISHED, active_jobs, cancel_ids, oldest, running_ids
 from adapters.telemetry.schema import connect
-from domain.errors import StorageFailed
+from domain.kernel.errors import StorageFailed
 
 POLL_S = 0.5
 KEEP_REQUESTS = timedelta(hours=24)

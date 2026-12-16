@@ -8,7 +8,7 @@ from rich.console import Console
 from rich.markup import escape
 
 from adapters.cli.exits import exit_code_for
-from domain.errors import OcrReaderError
+from domain.kernel.errors import OcrReaderError
 
 console = Console()
 err_console = Console(stderr=True)

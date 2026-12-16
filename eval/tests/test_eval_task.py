@@ -10,7 +10,7 @@ from devkit_evals.calls import Traced
 from devkit_evals.cases import Case
 from devkit_evals.selection import Selection
 
-from domain.errors import ModelCallFailed
+from domain.kernel.errors import ModelCallFailed
 from evaltask.task import REPLAY, ROOT, ScriptedModel, config_for, run_parse
 
 FIXTURES = "tests/fixtures/eval"

@@ -17,7 +17,7 @@ from adapters.cli.app import app as cli_app
 from adapters.cli.exits import EXIT_CODES
 from adapters.mcp.tests.test_mcp import hb_csv, txns
 from application.pipeline import ParseStatementService
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 ESC = "\x1b]0;owned\x07"
 

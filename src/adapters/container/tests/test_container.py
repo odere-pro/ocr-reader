@@ -26,7 +26,7 @@ from adapters.telemetry.logs import EventLogHandler, safe_message
 from adapters.telemetry.private import without_content
 from adapters.telemetry.sqlite import SqliteRunStore
 from application.ports import ParseOptions, ParseRequest
-from domain.report import ProcessMetadata
+from domain.kernel.report import ProcessMetadata
 from tests.waiting import wait_until
 from wiring import ReaderConfig, build_service, build_worker_service
 

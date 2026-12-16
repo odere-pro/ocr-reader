@@ -17,8 +17,8 @@ from application.ports import (
     ParseRequest,
     ValidateStatement,
 )
-from domain.errors import errors as E
-from domain.report import Quality
+from domain.kernel.errors import errors as E
+from domain.kernel.report import Quality
 from tests.test_use_case import FakeLLM, FakeOCR, hb_csv, req, service
 
 PIPELINE = Path(__file__).parents[4] / "src" / "application" / "pipeline" / "pipeline.py"

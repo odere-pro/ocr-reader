@@ -1,0 +1,303 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
+from decimal import Decimal
+from typing import TYPE_CHECKING
+
+from domain.checks.gates.input_quality import LOW_DPI as LOW_DPI
+from domain.checks.gates.input_quality import PageQuality, input_quality_gate, zoom_skip_reason
+from domain.kernel.report import Gate
+from domain.statement.banks import MULTI_ACCOUNT, STATEMENTS_DISTINCT, distinct_gates, multi_account_gates
+from domain.statement.normalise import (
+    PRINTED_BALANCES,
+    ROWS_LEFT_OUT,
+    Normalised,
+    left_out_gates,
+    printed_balance_gates,
+)
+from domain.tables.document import (
+    TXN_AMOUNT,
+    TXN_DATE,
+    DocPage,
+    SourceTable,
+    band_readings,
+    band_tables,
+    vote_key,
+)
+from domain.tables.mapping import ColumnMapping, RawRow, apply_mapping
+
+if TYPE_CHECKING:
+    from domain.statement.recipe import RecipeRun
+
+
+def count_transaction_lines(text: str) -> int:
+    count = 0
+    for line in text.splitlines():
+        s = line.strip()
+        m = TXN_DATE.match(s)
+        if m and TXN_AMOUNT.search(s[m.end() :]):
+            count += 1
+    return count
+
+
+MODEL_ROWS = "model_rows_verified"
+READING_GATES = frozenset(
+    {
+        "all_pages_read",
+        "page_checks",
+        "input_quality",
+        "ocr_cross_read",
+        MODEL_ROWS,
+        MULTI_ACCOUNT,
+        STATEMENTS_DISTINCT,
+        PRINTED_BALANCES,
+        ROWS_LEFT_OUT,
+    }
+)
+
+
+def sum_verified(n: Normalised) -> bool | None:
+    if n.printed_opening is None or n.printed_closing is None or not n.transactions:
+        return None
+    return n.printed_opening + sum((t.amount for t in n.transactions), Decimal(0)) == n.printed_closing
+
+
+def evaluate(
+    n: Normalised,
+    *,
+    source_lines: int | None = None,
+    failed_pages: int = 0,
+    page_warnings: list[str] | None = None,
+    model_pages: AbstractSet[int] = frozenset(),
+) -> list[Gate]:
+    tx = n.transactions
+    gates = [
+        Gate(name="rows_found", passed=bool(tx), detail=f"{len(tx)} transaction(s)"),
+        Gate(
+            name="no_parse_errors",
+            passed=not n.parse_errors,
+            detail="; ".join(n.parse_errors[:5]) if n.parse_errors else "",
+        ),
+    ]
+    bc = n.balance_check
+    if bc.pass_rate is None:
+        gates.append(Gate(name="balance_chain", passed=True, applicable=False, detail="no balance column"))
+    else:
+        gates.append(
+            Gate(
+                name="balance_chain",
+                passed=bc.breaks == 0,
+                detail=f"{bc.breaks} break(s): " + "; ".join(bc.details[:5]) if bc.breaks else "",
+            )
+        )
+    if n.printed_opening is not None and n.printed_closing is not None and tx:
+        total = sum((t.amount for t in tx), Decimal(0))
+        expected = n.printed_opening + total
+        gates.append(
+            Gate(
+                name="opening_plus_sum_is_closing",
+                passed=expected == n.printed_closing,
+                detail=""
+                if expected == n.printed_closing
+                else f"opening {n.printed_opening} + sum {total} = {expected}, printed closing {n.printed_closing}",
+            )
+        )
+    else:
+        gates.append(
+            Gate(
+                name="opening_plus_sum_is_closing",
+                passed=True,
+                applicable=False,
+                detail="opening/closing balance not printed",
+            )
+        )
+    gates += printed_balance_gates(n)
+    is_total, is_chain = sum_verified(n) is True, chain_verified(n)
+    gates += left_out_gates(n, sum_proven=is_total, chain_proven=is_chain, model_pages=model_pages)
+    gates.append(
+        Gate(
+            name="signs_verified",
+            passed=n.unverified_signs == 0,
+            detail=""
+            if n.unverified_signs == 0
+            else "row 1 sign could not be verified without opening balance (unsigned amounts)",
+        )
+    )
+    dc = n.date_check
+    gates.append(
+        Gate(
+            name="dates",
+            passed=dc.flagged == 0,
+            detail=f"{dc.flagged} date(s) flagged: " + "; ".join(dc.details[:5]) if dc.flagged else "",
+        )
+    )
+    if source_lines is None:
+        gates.append(Gate(name="row_count", passed=True, applicable=False, detail="no independent line count"))
+    else:
+        ok = source_lines == len(tx)
+        gates.append(
+            Gate(
+                name="row_count",
+                passed=ok,
+                detail="" if ok else f"{source_lines} transaction line(s) in the source, {len(tx)} rows read",
+            )
+        )
+    gates.append(
+        Gate(
+            name="all_pages_read",
+            passed=failed_pages == 0,
+            detail=f"{failed_pages} page(s) could not be read" if failed_pages else "",
+        )
+    )
+    warnings = page_warnings or []
+    gates.append(Gate(name="page_checks", passed=not warnings, detail="; ".join(warnings[:5])))
+    return gates
+
+
+def failures(gates: list[Gate]) -> list[str]:
+    return [f"{g.name}: {g.detail}" if g.detail else g.name for g in gates if not g.passed]
+
+
+TEXT_FIELDS = ("booking_date", "value_date", "description", "counterparty", "reference", "bank_reference")
+MONEY_FIELDS = ("amount", "debit", "credit", "direction", "balance")
+
+
+_COLUMN = re.compile(r"\bcolumn (\d+):")
+
+
+def vote_problems(debug: Mapping[str, str], page: int, mapping: ColumnMapping | None = None) -> list[str]:
+
+    def field(m: re.Match[str]) -> str:
+        c = int(m.group(1)) - 1
+        return f"{mapping.targets[c]}:" if mapping and c < len(mapping.targets) else m.group(0)
+
+    lines = debug.get(vote_key(page), "").splitlines()
+    return [f"page {page}: readings differ, {_COLUMN.sub(field, line)}" for line in lines if line]
+
+
+def chain_verified(n: Normalised) -> bool:
+    return n.balance_check.pass_rate is not None and n.balance_check.breaks == 0
+
+
+MODEL_METHODS = frozenset({"ocr", "ocr+text_layer"})
+
+
+def model_rows_gate(n: Normalised, row_pages: AbstractSet[int], pages: list[DocPage]) -> Gate:
+    model_pages = sorted({p.number for p in pages if p.method in MODEL_METHODS} & row_pages)
+    if not model_pages:
+        return Gate(name=MODEL_ROWS, passed=True, applicable=False, detail="no rows read by the model")
+    chain, total = n.balance_check.pass_rate is not None, sum_verified(n)
+    if chain_verified(n) or total:
+        return Gate(name=MODEL_ROWS, passed=True)
+    where = f"{len(n.transactions)} row(s) read by the model (page(s) {', '.join(map(str, model_pages))})"
+    if chain or total is not None:
+        detail = f"{where}: their balance check failed, so their amounts are not verified"
+    else:
+        detail = f"{where}: no balance column and no printed opening and closing balance to verify their amounts"
+    return Gate(name=MODEL_ROWS, passed=False, detail=detail)
+
+
+def _rows(tables: list[SourceTable], mapping: ColumnMapping) -> list[RawRow]:
+    return apply_mapping([t for t in tables if len(t.header) == len(mapping.header)], mapping).rows
+
+
+def _cell(field: str, value: str) -> str:
+    return "".join(value.split()) if field in MONEY_FIELDS else " ".join(value.split())
+
+
+def _dated(*rows: RawRow) -> bool:
+    return any(ch.isdigit() for r in rows for ch in r.values.get("booking_date", ""))
+
+
+_KEY = ("booking_date", "amount", "debit", "credit", "balance")
+
+
+def _key(r: RawRow) -> tuple[str, ...]:
+    return tuple(_cell(f, r.values.get(f, "")) for f in _KEY)
+
+
+def _diffs(x: RawRow, y: RawRow, fields: tuple[str, ...]) -> list[str]:
+    return [
+        f"row {x.row}: {f} {_cell(f, x.values.get(f, ''))!r} vs {_cell(f, y.values.get(f, ''))!r}"
+        for f in fields
+        if (f in MONEY_FIELDS or _dated(x, y)) and _cell(f, x.values.get(f, "")) != _cell(f, y.values.get(f, ""))
+    ]
+
+
+def _partners(x: RawRow, rows: list[RawRow], used: set[int], loose: bool) -> list[int]:
+    free = [i for i, y in enumerate(rows) if i not in used]
+    exact = [i for i in free if _key(rows[i]) == _key(x)]
+    if exact or not loose:
+        return exact
+    date, *money = _key(x)
+    return [
+        i
+        for i in free
+        if (k := _key(rows[i]))[0] == date and any(a == b != "" for a, b in zip(k[1:], money, strict=True))
+    ]
+
+
+def zoom_diffs(
+    first: list[SourceTable], bands: list[list[SourceTable]], mapping: ColumnMapping, fields: tuple[str, ...]
+) -> list[str]:
+    a, b = _rows(first, mapping), [r for band in bands for r in _rows(band, mapping)]
+    used: set[int] = set()
+    out = []
+    for x in a:
+        same = _partners(x, b, used, "amount" not in fields)
+        if not same:
+            out.append(f"row {x.row}: not in the zoomed reading ({x.text})")
+            continue
+        best = min(same, key=lambda i: len(_diffs(x, b[i], fields)))
+        used.add(best)
+        out += _diffs(x, b[best], fields)
+    keys = {_key(x) for x in a}
+    return out + [f"zoomed reading only: {y.text}" for i, y in enumerate(b) if i not in used and _key(y) not in keys]
+
+
+def _no_zoom(page: int, quality: Mapping[int, PageQuality]) -> str:
+    why = zoom_skip_reason(quality.get(page, PageQuality()))
+    return f"page {page}: no zoomed reading" + (f" (not made: {why})" if why else "")
+
+
+def cross_read_gate(
+    run: RecipeRun, pages: list[DocPage], debug: Mapping[str, str], quality: Mapping[int, PageQuality] | None = None
+) -> Gate:
+    used = {r.page for r in run.applied.rows}
+    scanned = [p for p in pages if p.method == "ocr" and p.number in used]
+    if not scanned:
+        return Gate(name="ocr_cross_read", passed=True, applicable=False, detail="no page read from an image alone")
+    fields = TEXT_FIELDS if chain_verified(run.normalised) else TEXT_FIELDS + MONEY_FIELDS
+    problems = []
+    for p in scanned:
+        bands = [band_tables(md, p.number) for md in band_readings(debug, p.number)]
+        if not bands:
+            problems += [_no_zoom(p.number, quality or {}), *vote_problems(debug, p.number, run.mapping)]
+            continue
+        problems += [f"page {p.number}: {d}" for d in zoom_diffs(p.tables, bands, run.mapping, fields)]
+        problems += vote_problems(debug, p.number, run.mapping)
+    detail = f"{len(problems)} disagreement(s) with the zoomed reading: " + "; ".join(problems[:5]) if problems else ""
+    return Gate(name="ocr_cross_read", passed=not problems, detail=detail)
+
+
+def input_gates(
+    run: RecipeRun, pages: list[DocPage], debug: Mapping[str, str], quality: Mapping[int, PageQuality]
+) -> list[Gate]:
+    row_pages = {r.page for r in run.applied.rows}
+    unverified = {t.source_page for t in run.normalised.transactions if t.balance_verified is not True}
+    zoomed = {p.number for p in pages if band_readings(debug, p.number)}
+    gate = input_quality_gate(quality, row_pages, row_pages - unverified, zoomed)
+    return [
+        gate,
+        cross_read_gate(run, pages, debug, quality),
+        model_rows_gate(run.normalised, row_pages, pages),
+        *multi_account_gates(pages, run.normalised.transactions),
+        *distinct_gates(
+            run.applied.rows,
+            run.normalised.transactions,
+            pages,
+            verified=bool(chain_verified(run.normalised) or sum_verified(run.normalised)),
+        ),
+    ]

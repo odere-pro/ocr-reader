@@ -16,9 +16,9 @@ from adapters.worker.frames import PROTOCOL, FrameError, Request, read_request, 
 from adapters.worker.listen import accept_one
 from application.pipeline import plain_name
 from application.ports import ParseOptions, ParseRequest, ParseResult
-from domain.errors import ConfigurationError, InvalidRequest, OcrReaderError, classify
-from domain.export import host_csv
-from domain.report import SCHEMA_VERSION
+from domain.checks.export import host_csv
+from domain.kernel.errors import ConfigurationError, InvalidRequest, OcrReaderError, classify
+from domain.kernel.report import SCHEMA_VERSION
 
 INTERFACE = "worker"
 DEFAULT_TIMEOUT_S = 60.0

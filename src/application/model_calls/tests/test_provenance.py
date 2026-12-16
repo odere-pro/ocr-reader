@@ -12,8 +12,8 @@ from adapters.store.fs import FsArtifactStore
 from application.model_calls.provenance import mask_sensitive
 from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
-from domain.errors import ModelCallFailed
-from domain.report import StatementReport
+from domain.kernel.errors import ModelCallFailed
+from domain.kernel.report import StatementReport
 from tests.test_use_case import (
     GOOD_MD,
     GOOD_RECIPE,

@@ -3,8 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from adapters.models import DEFAULT_URLS, ProviderError, make_client
-from domain.errors import UntrustedServer
-from domain.errors.local_model import is_cloud_model
+from domain.kernel.errors import UntrustedServer, is_cloud_model
 from security import NetworkBlockedError, check_model_server, require_loopback_url
 
 TIMEOUT_S = 5.0

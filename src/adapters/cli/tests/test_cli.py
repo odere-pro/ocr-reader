@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 
 from adapters.cli.app import app as cli_app
 from adapters.cli.exits import EXIT_CODES
-from domain.errors import Code
+from domain.kernel.errors import Code
 
 cli_module = importlib.import_module("adapters.cli.app")
 CSV = "booking_date,amount,description,currency\n2024-01-02,-12.50,Coffee,SEK\n2024-01-03,100.00,Salary,SEK\n"

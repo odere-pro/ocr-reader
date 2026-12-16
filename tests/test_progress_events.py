@@ -5,7 +5,7 @@ import pytest
 from adapters.readers import FileReader
 from adapters.telemetry.private import ContentFreeRunStore
 from adapters.telemetry.sinks import RecordingEventSink
-from domain.errors import ConfigurationError
+from domain.kernel.errors import ConfigurationError
 
 from .corpus_files import corpus_file
 from .test_use_case import GOOD_MD, RAGGED_MD, FakeOCR, hb_csv, req, service

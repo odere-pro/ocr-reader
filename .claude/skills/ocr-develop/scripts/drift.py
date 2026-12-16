@@ -82,7 +82,7 @@ def check_module_size() -> Result:
 
 
 def check_schema_version() -> Result:
-    from domain.report import SCHEMA_VERSION
+    from domain.kernel.report import SCHEMA_VERSION
 
     match = re.search(r"schema `([0-9.]+)`", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
     documented = match.group(1) if match else None

@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 
-from domain.banks.account_split import MAX_ACCOUNTS
-from domain.document import SourceTable
-from domain.export import standard_csv
-from domain.report import AccountInfo, AccountStatement, StatementReport, Transaction
+from domain.checks.export import standard_csv
+from domain.kernel.report import AccountInfo, AccountStatement, StatementReport, Transaction
+from domain.statement.banks import MAX_ACCOUNTS
+from domain.tables.document import SourceTable
 
 _STANDARD = {"transaction_id", "booking_date", "account", "currency"}
 

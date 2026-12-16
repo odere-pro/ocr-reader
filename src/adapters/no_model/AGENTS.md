@@ -19,7 +19,7 @@ The worker and a process with `provider = "none"` have no model server. They sti
 | `no_model.py` | `NoModelOCR`: raises `ModelUnavailable` for each page |
 
 - **Wiring:** `wiring.py` uses `NoModelOCR` when the configuration gives no page reader.
-- **Imports:** this folder imports only `application.ports` and `domain.errors`. Never import `models/` or `httpx` here.
+- **Imports:** this folder imports only `application.ports` and `domain.kernel.errors`. Never import `models/` or `httpx` here.
 - **Run:** `uv run pytest src/adapters/no_model`: runs the tests of this folder.
 - **Tests:** `src/adapters/no_model/tests/`. Tests of several features sit in `tests/`.
 - **Open items:** [TODO.md](TODO.md).

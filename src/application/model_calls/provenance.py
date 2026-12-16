@@ -9,7 +9,7 @@ from application.model_calls.model_calls import OnCall, Role, timed
 from application.model_calls.untrusted import mask_numbers
 from application.ports import Clock, LanguageModel
 from application.ports.settings import KeepFiles
-from domain.report import VLM_METHODS, PageExtraction, StatementReport
+from domain.kernel.report import VLM_METHODS, PageExtraction, StatementReport
 
 _LONG_DIGITS = re.compile(r"\d{9,}")
 MAX_AGENT_CALLS = 50
