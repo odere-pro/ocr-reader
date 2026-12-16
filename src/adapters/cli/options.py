@@ -7,6 +7,7 @@ import typer
 from rich.console import Console
 from rich.markup import escape
 
+from adapters.cli.exits import exit_code_for
 from domain.errors import OcrReaderError
 
 console = Console()
@@ -31,4 +32,4 @@ def load_config(config: Path | None, m1: bool = False, **overrides: Any) -> Any:
         return ReaderConfig.m1_32gb(**clean) if m1 else ReaderConfig(**clean)
     except Exception as exc:
         console.print(f"[red]Invalid config:[/] {escape(str(exc))}")
-        raise typer.Exit(exc.spec.exit_code if isinstance(exc, OcrReaderError) else 2) from exc
+        raise typer.Exit(exit_code_for(exc.code) if isinstance(exc, OcrReaderError) else 2) from exc

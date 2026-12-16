@@ -27,7 +27,7 @@ from application.ports import (
     ValidateStatement,
 )
 from application.runs import job_scope
-from domain.errors import FileTooLarge, InvalidRequest, OcrReaderError, spec_for
+from domain.errors import Code, FileTooLarge, InvalidRequest, OcrReaderError, spec_for
 from domain.report import Transaction
 
 INTERFACE = "mcp"
@@ -160,7 +160,7 @@ class Toolkit:
             raise
         meta = result.metadata
         if meta.status == "failed":
-            code = meta.error_code or "internal"
+            code = meta.error_code or Code.INTERNAL
             spec = spec_for(code)
             raise ToolFailure(
                 {"code": code, "message": public_error(code, meta.error), "hint": spec.hint,

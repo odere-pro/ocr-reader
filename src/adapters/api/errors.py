@@ -8,7 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from domain.errors import OcrReaderError, spec_for
+from adapters.api.status import http_status_for
+from domain.errors import Code, OcrReaderError, spec_for
 
 log = logging.getLogger("ocr_reader.api")
 
@@ -22,7 +23,7 @@ def problem_response(code: str, message: str, *, body: dict[str, Any] | None = N
     spec = spec_for(code)
     headers = {"Retry-After": str(spec.retry_after_s)} if spec.retry_after_s else None
     content = body if body is not None else {"error": problem(code, message)}
-    return JSONResponse(content, status_code=spec.http_status, headers=headers)
+    return JSONResponse(content, status_code=http_status_for(code), headers=headers)
 
 
 def not_found(message: str) -> JSONResponse:
@@ -39,7 +40,7 @@ def install_handlers(app: FastAPI) -> None:
     async def _invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         first = exc.errors()[0] if exc.errors() else {}
         where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
-        return problem_response("invalid_request", f"{where}: {first.get('msg', 'invalid request')}".strip(": "))
+        return problem_response(Code.INVALID_REQUEST, f"{where}: {first.get('msg', 'invalid request')}".strip(": "))
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -51,4 +52,4 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled error on %s %s", request.method, request.url.path)
-        return problem_response("internal", "Unexpected error.")
+        return problem_response(Code.INTERNAL, "Unexpected error.")

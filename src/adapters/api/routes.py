@@ -33,7 +33,7 @@ from application.runs.cancel_runs import CancelRuns
 from application.runs.log_reset import ResetLogs
 from application.runs.public_view import public_error, public_metadata
 from application.validate.validate_accounts import transactions_csv
-from domain.errors import InvalidRequest
+from domain.errors import Code, InvalidRequest
 from domain.report import ProcessMetadata, Quality
 
 INTERFACE = "api"
@@ -98,7 +98,7 @@ def limit_of(request: Request) -> int:
 
 def failed_response(result: ParseResult) -> JSONResponse:
     meta = result.metadata
-    code = meta.error_code or "internal"
+    code = meta.error_code or Code.INTERNAL
     message = public_error(code, meta.error)
     body = public_metadata(meta.model_dump(mode="json")) | {"problem": problem(code, message)}
     return problem_response(code, message, body=body)

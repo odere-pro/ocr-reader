@@ -13,7 +13,7 @@ from adapters.mcp import resources
 from adapters.mcp.server import create_server
 from adapters.recipes import MemoryRecipeStore
 from adapters.store.fs import FsArtifactStore
-from domain.errors import ERROR_SPECS
+from domain.errors import ERROR_SPECS, Code
 
 from .test_mcp import Probe, as_service, call, csv_file, csv_name, data_of, error_of, make_service, read
 
@@ -65,7 +65,7 @@ def test_storage_failure_names_no_host_path(svc: Probe, root: Path):
     svc.store = store  # type: ignore[assignment]
     result = call(server_for(svc, root), "parse_statement", file_path=str(root / csv_name(root)))
     err = error_of(result)
-    assert (err["code"], err["hint"]) == ("storage_error", ERROR_SPECS["storage_error"].hint)
+    assert (err["code"], err["hint"]) == ("storage_error", ERROR_SPECS[Code.STORAGE_ERROR].hint)
     assert err["run_id"]
     assert str(root.parent) not in result.model_dump_json()
 
@@ -112,7 +112,7 @@ def test_a_resource_that_cannot_be_read_names_no_host_path(
     server = create_server(as_service(svc), allowed_roots=[root], banks=banks, recipes=recipes, run_db=db)
     err = read(server, f"ocr-reader://{uri}")["error"]
     assert err == {"code": "internal", "message": "Unexpected error.", "retryable": err["retryable"],
-                   "hint": ERROR_SPECS["internal"].hint}  # fmt: skip
+                   "hint": ERROR_SPECS[Code.INTERNAL].hint}  # fmt: skip
     assert "/Users/someone/private" in caplog.text
 
 

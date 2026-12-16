@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pytest
 
+from adapters.api.status import http_status_for
 from adapters.readers import FileReader
 from application.ports import ParseOptions, ParseRequest
-from domain.errors import InvalidRequest, spec_for
+from domain.errors import InvalidRequest
 from tests.corpus_files import CORPUS
 from tests.test_use_case import service
 
@@ -15,7 +16,7 @@ def test_missing_path_returns_failed_result(tmp_path):
     result = svc.parse(ParseRequest(path=tmp_path / "nope.csv"))
     assert result.metadata.status == "failed"
     assert result.metadata.error_code == "invalid_request"
-    assert spec_for(result.metadata.error_code).http_status == 400
+    assert http_status_for(result.metadata.error_code) == 400
 
 
 @pytest.mark.req("REQ-13")

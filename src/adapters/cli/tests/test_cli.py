@@ -8,7 +8,8 @@ import pytest
 from typer.testing import CliRunner
 
 from adapters.cli.app import app as cli_app
-from domain.errors import ERROR_SPECS
+from adapters.cli.exits import EXIT_CODES
+from domain.errors import Code
 
 cli_module = importlib.import_module("adapters.cli.app")
 CSV = "booking_date,amount,description,currency\n2024-01-02,-12.50,Coffee,SEK\n2024-01-03,100.00,Salary,SEK\n"
@@ -42,7 +43,7 @@ def test_inspect_empty_file_maps_to_exit_3(tmp_path: Path):
     f = tmp_path / "e.csv"
     f.write_bytes(b"")
     res = run("inspect", str(f), "--out", str(tmp_path / "out"))
-    assert res.exit_code == ERROR_SPECS["empty_file"].exit_code == 3
+    assert res.exit_code == EXIT_CODES[Code.EMPTY_FILE] == 3
     assert json.loads(res.stdout)["error"]["code"] == "empty_file"
 
 
@@ -62,7 +63,7 @@ def test_validate_unmappable_columns_maps_to_exit_4(tmp_path: Path):
     f = tmp_path / "x.csv"
     f.write_text("foo,bar\n1,2\n3,4\n")
     res = run("validate", str(f), "--out", str(tmp_path / "out"))
-    assert res.exit_code in (ERROR_SPECS["mapping_failed"].exit_code, ERROR_SPECS["no_table_found"].exit_code)
+    assert res.exit_code in (EXIT_CODES[Code.MAPPING_FAILED], EXIT_CODES[Code.NO_TABLE_FOUND])
     assert json.loads(res.stdout)["error"]["code"] in ("mapping_failed", "no_table_found")
 
 
@@ -140,7 +141,7 @@ def test_parse_command_refuses_a_bad_option_before_a_run(tmp_path: Path, monkeyp
     f = tmp_path / "s.csv"
     f.write_text(CSV)
     res = run("parse", str(f), "--out", str(tmp_path / "out"), option, value)
-    assert res.exit_code == ERROR_SPECS["invalid_request"].exit_code == 64
+    assert res.exit_code == EXIT_CODES[Code.INVALID_REQUEST] == 64
     assert res.stdout == ""
     assert res.stderr
     assert seen == []

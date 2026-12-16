@@ -7,11 +7,11 @@ from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from adapters.cli import app
+from adapters.cli.exits import exit_code_for
 from adapters.store.fs import FsArtifactStore
 from adapters.store.memory import MemoryArtifactStore
 from application.model_calls.tests.test_provenance import BAD_MD, IBAN
 from application.ports.settings import EngineSettings, KeepFiles
-from domain.errors import spec_for
 from ocr_reader import ReaderConfig, build_service
 from security import network_guard_active, uninstall_network_guard
 from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, _png, hb_csv, req, service
@@ -221,7 +221,7 @@ def test_rebuild_into_its_own_job_folder_keeps_the_raw_file(tmp_path):
 @pytest.mark.req("REQ-14")
 @pytest.mark.parametrize(
     ("md", "exit_code"),
-    [(GOOD_MD, 0), (WRONG_MD, 0), (BAD_MD, spec_for("no_table_found").exit_code)],
+    [(GOOD_MD, 0), (WRONG_MD, 0), (BAD_MD, exit_code_for("no_table_found"))],
     ids=["ok", "needs_review", "failed"],
 )
 def test_rebuild_leaves_the_files_it_reads_as_they_are(tmp_path, md, exit_code):

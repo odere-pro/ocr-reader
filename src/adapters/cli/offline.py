@@ -7,6 +7,7 @@ from typing import Annotated, Any
 
 import typer
 
+from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, load_config
 from domain.errors import classify
 
@@ -25,7 +26,7 @@ def _run(call: Callable[[Any], Any], config: Path | None, m1: bool, out: Path, r
         except Exception as exc:
             err = classify(exc)
             typer.echo(json.dumps({"error": err.to_dict()}, indent=2))
-            raise typer.Exit(err.spec.exit_code) from exc
+            raise typer.Exit(exit_code_for(err.code)) from exc
     if review and not result.data_verified:
         raise typer.Exit(2)
 

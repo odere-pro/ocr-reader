@@ -14,9 +14,10 @@ from typer.testing import CliRunner
 
 from adapters.cli import parsing
 from adapters.cli.app import app as cli_app
+from adapters.cli.exits import EXIT_CODES
 from adapters.mcp.tests.test_mcp import hb_csv, txns
 from application.pipeline import ParseStatementService
-from domain.errors import ERROR_SPECS
+from domain.errors import Code
 
 ESC = "\x1b]0;owned\x07"
 
@@ -69,7 +70,7 @@ def test_failed_file_keeps_its_exit_code_and_an_empty_stdout(tmp_path: Path, fmt
     empty = tmp_path / "e.csv"
     empty.write_bytes(b"")
     res = parse(tmp_path, empty, "--format", fmt)
-    assert res.exit_code == ERROR_SPECS["empty_file"].exit_code
+    assert res.exit_code == EXIT_CODES[Code.EMPTY_FILE]
     assert res.stdout == ""
     assert "e.csv" in res.stderr
 

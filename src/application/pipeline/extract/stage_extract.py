@@ -12,7 +12,7 @@ from application.ports import OCRResult, PageImage, RepairContext
 from domain.document import DocPage, SourceTable
 from domain.document.markdown_tables import find_tables
 from domain.document.table_checks import validate_page
-from domain.errors import ConfigurationError, ModelCallFailed, ModelUnavailable, OcrReaderError
+from domain.errors import Code, ConfigurationError, ModelCallFailed, ModelUnavailable, OcrReaderError
 from domain.gates.input_quality import quality_warnings
 from domain.normalise import Normalised
 from domain.report import PageExtraction, execution_summary
@@ -158,7 +158,7 @@ class ExtractStage(ZoomRead):
             and all(not p.tables for p in job.pages)
             and all(any("failed" in w for w in p.warnings) for p in job.pages)
         ):
-            raise OcrReaderError("the model could not read any page", code="ocr_failed")
+            raise OcrReaderError("the model could not read any page", code=Code.OCR_FAILED)
 
     def _drop_garbage_text_layer(self, job: _Job, image: PageImage) -> None:
         ratio = garbage_ratio(image.text_layer)

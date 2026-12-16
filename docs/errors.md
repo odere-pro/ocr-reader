@@ -6,7 +6,7 @@ timestamp: 2026-12-06T22:22:04Z
 
 # Error codes
 
-Every error has a stable code in `ERROR_SPECS` (`src/domain/errors/errors.py`). All interfaces map the code from this one table ([ADR 0005](adr/0005-output-contract-and-errors.md)).
+Every error has a stable code in `Code` (`src/domain/errors/codes.py`). `ERROR_SPECS` (`src/domain/errors/errors.py`) holds the hint and retry advice of each code. Each entry point maps the code in its own table: `EXIT_CODES` (`src/adapters/cli/exits.py`) and `HTTP_STATUS` (`src/adapters/api/status.py`) ([ADR 0005](adr/0005-output-contract-and-errors.md)).
 
 ## Quickstart
 
@@ -41,7 +41,21 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 
 - **Archives:** zip entry, size and ratio limits raise `unsupported_file`, not `file_too_large`.
 - **Hints:** each code has a `hint` string in `ERROR_SPECS`. API and MCP bodies carry it.
-- **Not found:** an unknown job or run returns code `not_found`. It is not in `ERROR_SPECS`: HTTP 404 on the API, an error object over MCP.
+- **Not found:** an unknown job or run returns code `not_found`. It is not a `Code`: HTTP 404 on the API, an error object over MCP.
+
+## Fault groups
+
+Each code is in exactly one group of `FAULT_GROUPS` (`src/domain/errors/codes.py`).
+
+| Group | Codes | Cause |
+|---|---|---|
+| `input` | `empty_file`, `file_too_large`, `unsupported_file`, `encrypted_file`, `invalid_request` | The caller sent a bad file or bad arguments. |
+| `content` | `no_table_found`, `mapping_failed`, `ocr_failed` | The file is valid, but its data could not be read. |
+| `model` | `model_unavailable`, `untrusted_server`, `model_error` | The local model server failed. |
+| `job` | `timeout`, `cancelled` | The job stopped before its end. |
+| `storage` | `storage_error` | The results could not be stored. |
+| `config` | `configuration` | The service is misconfigured. |
+| `internal` | `internal` | An unexpected error. |
 
 ## REST error body
 
@@ -49,7 +63,7 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 {"error": {"code": "empty_file", "message": "...", "hint": "...", "retryable": false}}
 ```
 
-- **Status:** taken from `ERROR_SPECS`. The API sets `Retry-After` when the spec has a `retry_after_s` value.
+- **Status:** taken from `HTTP_STATUS`. The API sets `Retry-After` when the spec has a `retry_after_s` value.
 - **Failed parse:** a run that ends `failed` returns the `ProcessMetadata` plus a `problem` object with the same four fields.
 - **No detail:** `internal`, `storage_error` and `untrusted_server` runs carry the message "The run failed." on REST and MCP.
 - **Validation errors:** a bad request returns `invalid_request` with the field name in `message`.
