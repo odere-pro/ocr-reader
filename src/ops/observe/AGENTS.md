@@ -28,7 +28,7 @@ Logs, events and metrics hold IDs, counts and times, never document text (rule 2
 - **Tokens:** a string value matches `TOKEN` in `events.py`: no space, at most 128 characters.
 - **Text fields:** the allow-list cannot hold a name of `TEXT_NAMES` in `config.py`. A text value is a code bug, so it gives `internal`.
 - **Sink:** `JsonlSink` writes to a stream that the caller opens. `parse_line` reads a line back with the same checks.
-- **Contract:** `tests/test_sink_contract.py` runs the same checks on `MemorySink` and on `JsonlSink`.
+- **Contract:** `src/ops/observe/tests/test_sink_contract.py` runs the same checks on `MemorySink` and on `JsonlSink`.
 - **Run:** `uv run pytest src/ops/observe`.
 - **Open items:** [TODO.md](TODO.md).
 

@@ -9,7 +9,8 @@ from ops.frames import Frame, FrameError, FramesConfig, codes, decode, encode
 
 pytestmark = pytest.mark.req("REQ-19")
 
-VECTORS = json.loads((Path(__file__).parent / "vectors.json").read_text(encoding="utf-8"))
+VECTOR_FILE = Path(__file__).parents[4] / "tests" / "fixtures" / "frame_vectors.json"
+VECTORS = json.loads(VECTOR_FILE.read_text(encoding="utf-8"))
 CONFIG = FramesConfig()
 
 

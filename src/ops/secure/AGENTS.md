@@ -26,7 +26,7 @@ Documents stay on this computer (rule 2). A socket that other users can open let
 
 - **Hosts:** the host list holds loopback hosts only. A host off the list or off loopback gives `configuration`.
 - **Socket:** `check_socket` reads the mode, the owner and the group through `PathStat`. A wider mode, a file that is not a socket or no file gives `configuration`.
-- **Contract:** `tests/test_socket_contract.py` runs the same checks on `FakePathStat` and on a real socket.
+- **Contract:** `src/ops/secure/tests/test_socket_contract.py` runs the same checks on `FakePathStat` and on a real socket.
 - **Run:** `uv run pytest src/ops/secure`.
 - **Open items:** [TODO.md](TODO.md).
 

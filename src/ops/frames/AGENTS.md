@@ -23,9 +23,9 @@ Two processes must agree on the bytes. A mismatch must stop at the first frame w
 | `ports.py` | `ByteSource` and `ByteSink` |
 | `fakes.py` | `FakeStream`: one fake for both ports |
 
-- **Bytes:** the length is big-endian. The header is compact JSON with sorted keys. `tests/vectors.json` holds fixed byte vectors. A change of the bytes breaks `tests/test_frames.py`.
+- **Bytes:** the length is big-endian. The header is compact JSON with sorted keys. `tests/fixtures/frame_vectors.json` at the repo root holds fixed byte vectors. It sits there because the privacy scan treats that folder as synthetic data. A change of the bytes breaks `src/ops/frames/tests/test_frames.py`.
 - **Codes:** a header or a payload over its limit gives `file_too_large`. A bad header or a short stream gives `invalid_request`.
-- **Contract:** `tests/test_stream_contract.py` runs the same checks on `FakeStream` and on a socket pair.
+- **Contract:** `src/ops/frames/tests/test_stream_contract.py` runs the same checks on `FakeStream` and on a socket pair.
 - **Run:** `uv run pytest src/ops/frames`.
 - **Open items:** [TODO.md](TODO.md).
 

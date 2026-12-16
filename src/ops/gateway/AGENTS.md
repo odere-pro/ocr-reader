@@ -30,7 +30,7 @@ All model calls go through one door (rule 2 and rule 4). The evaluation route is
 - **Evaluation route:** it opens only on the `eval` profile, for an `https` host on `eval_hosts` and an input SHA-256 on `eval_digests`. Else `model_route_refused` before a call.
 - **Key:** a route that names `key_env` needs that key in `keys`. Else `model_key_missing`, and `missing_keys` lists the route. There is no default key.
 - **Gate and time limit:** the gate is an instance. A slot stays held until the call ends. One call gets `time_limit_s`, then `timeout`. There is no second try.
-- **Contract:** `tests/test_client_contract.py` runs the same checks on `FakeModelClient` and on `HttpModelClient`.
+- **Contract:** `src/ops/gateway/tests/test_client_contract.py` runs the same checks on `FakeModelClient` and on `HttpModelClient`.
 - **Run:** `uv run pytest src/ops/gateway`.
 - **Open items:** [TODO.md](TODO.md).
 
