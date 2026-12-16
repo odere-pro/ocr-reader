@@ -21,6 +21,9 @@ OLD_HTTP_STATUS = {
     "invalid_request": 400,
     "storage_error": 500,
     "configuration": 500,
+    "protocol_mismatch": 500,
+    "model_route_refused": 500,
+    "model_key_missing": 500,
     "internal": 500,
 }
 

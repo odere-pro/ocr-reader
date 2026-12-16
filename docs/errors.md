@@ -37,6 +37,9 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 | `invalid_request` | Bad arguments, ids or body. | 64 | 400 | no | - |
 | `storage_error` | Results could not be stored. | 1 | 500 | yes | - |
 | `configuration` | The service is misconfigured, or the model does not run on this computer. | 78 | 500 | no | - |
+| `protocol_mismatch` | A frame has no version or a version that this side does not speak. | 78 | 500 | no | - |
+| `model_route_refused` | The model route is closed: an app route off loopback, or an eval route outside the eval profile or for a file off the list. | 78 | 500 | no | - |
+| `model_key_missing` | The model route names a key variable, and the key is not set. | 78 | 500 | no | - |
 | `internal` | Unexpected error. Unknown codes count as `internal`. | 1 | 500 | no | - |
 
 - **Archives:** zip entry, size and ratio limits raise `unsupported_file`, not `file_too_large`.
@@ -54,7 +57,7 @@ Each code is in exactly one group of `FAULT_GROUPS` (`src/domain/errors/codes.py
 | `model` | `model_unavailable`, `untrusted_server`, `model_error` | The local model server failed. |
 | `job` | `timeout`, `cancelled` | The job stopped before its end. |
 | `storage` | `storage_error` | The results could not be stored. |
-| `config` | `configuration` | The service is misconfigured. |
+| `config` | `configuration`, `protocol_mismatch`, `model_route_refused`, `model_key_missing` | The service is misconfigured. |
 | `internal` | `internal` | An unexpected error. |
 
 ## REST error body

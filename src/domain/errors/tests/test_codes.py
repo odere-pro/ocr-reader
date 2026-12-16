@@ -10,6 +10,7 @@ from domain.errors import ERROR_SPECS, FAULT_GROUPS, Code, code_of
 
 SRC = Path(__file__).resolve().parents[3]
 ERRORS_FEATURE = SRC / "domain" / "errors"
+OPS_CODES = frozenset((SRC / "ops").glob("*/codes.py"))
 LITERAL_SKIPS: frozenset[str] = frozenset()
 
 OLD_ADVICE = {
@@ -28,6 +29,9 @@ OLD_ADVICE = {
     "invalid_request": (False, None),
     "storage_error": (True, None),
     "configuration": (False, None),
+    "protocol_mismatch": (False, None),
+    "model_route_refused": (False, None),
+    "model_key_missing": (False, None),
     "internal": (False, None),
 }
 
@@ -67,7 +71,7 @@ def _checked_modules() -> list[Path]:
     return [
         p
         for p in sorted(SRC.rglob("*.py"))
-        if "tests" not in p.relative_to(SRC).parts and not p.is_relative_to(ERRORS_FEATURE)
+        if "tests" not in p.relative_to(SRC).parts and not p.is_relative_to(ERRORS_FEATURE) and p not in OPS_CODES
     ]
 
 

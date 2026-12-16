@@ -21,6 +21,9 @@ class Code(StrEnum):
     INVALID_REQUEST = "invalid_request"
     STORAGE_ERROR = "storage_error"
     CONFIGURATION = "configuration"
+    PROTOCOL_MISMATCH = "protocol_mismatch"
+    MODEL_ROUTE_REFUSED = "model_route_refused"
+    MODEL_KEY_MISSING = "model_key_missing"
     INTERNAL = "internal"
 
 
@@ -31,7 +34,9 @@ CONTENT_FAULTS = frozenset({Code.NO_TABLE_FOUND, Code.MAPPING_FAILED, Code.OCR_F
 MODEL_FAULTS = frozenset({Code.MODEL_UNAVAILABLE, Code.UNTRUSTED_SERVER, Code.MODEL_ERROR})
 JOB_FAULTS = frozenset({Code.TIMEOUT, Code.CANCELLED})
 STORAGE_FAULTS = frozenset({Code.STORAGE_ERROR})
-CONFIG_FAULTS = frozenset({Code.CONFIGURATION})
+CONFIG_FAULTS = frozenset(
+    {Code.CONFIGURATION, Code.PROTOCOL_MISMATCH, Code.MODEL_ROUTE_REFUSED, Code.MODEL_KEY_MISSING}
+)
 INTERNAL_FAULTS = frozenset({Code.INTERNAL})
 
 FAULT_GROUPS: Mapping[str, frozenset[Code]] = MappingProxyType(
