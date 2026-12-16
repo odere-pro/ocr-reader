@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import csv
+import io
+from collections import Counter
+from collections.abc import Hashable, Mapping, Sequence
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from devkit_evals.cases import Case
+from devkit_evals.runner import CaseScore, Count, f1
+
+from evaltask.task import ROOT
+
+NO_MODEL = "no_model"
+MODEL_SUFFIX = "_model"
+Row = Mapping[str, str]
+
+
+def read_truth(path: str) -> tuple[list[str], list[Row]]:
+    reader = csv.DictReader(io.StringIO((ROOT / path).read_text(encoding="utf-8-sig")))
+    rows: list[Row] = list(reader)
+    return list(reader.fieldnames or []), rows
+
+
+def _amount(text: str) -> Hashable:
+    try:
+        return Decimal(text)
+    except InvalidOperation:
+        return text
+
+
+def _overlap(got: Sequence[Hashable], want: Sequence[Hashable]) -> Count:
+    hits = sum((Counter(got) & Counter(want)).values())
+    return Count(hits, max(len(got), len(want)))
+
+
+def _rows(value: object) -> list[Row]:
+    return [r for r in value if isinstance(r, Mapping)] if isinstance(value, list) else []
+
+
+def _row_counts(columns: list[str], got: list[Row], want: list[Row]) -> tuple[Count, Count, Count, int, int]:
+    a = [tuple(r.get(c, "") for c in columns) for r in got]
+    e = [tuple(r.get(c, "") for c in columns) for r in want]
+    tp = sum((Counter(a) & Counter(e)).values())
+    amounts = _overlap([_amount(r.get("amount", "")) for r in got], [_amount(r.get("amount", "")) for r in want])
+    pairs = ("booking_date", "value_date")
+    dates = _overlap(
+        [tuple(r.get(c, "") for c in pairs) for r in got], [tuple(r.get(c, "") for c in pairs) for r in want]
+    )
+    return f1(tp, len(a) - tp, len(e) - tp), amounts, dates, len(e) - tp, len(a) - tp
+
+
+def _balance(out: Mapping[str, Any], want: list[Row]) -> tuple[Count, list[str]] | None:
+    if not any(r.get("balance") for r in want):
+        return None
+    links, breaks = int(out.get("balance_links") or 0), int(out.get("balance_breaks") or 0)
+    if breaks:
+        return Count(0, 1), [f"balance chain: {breaks} breaks"]
+    if not links:
+        return Count(0, 1), ["balance chain: 0 links"]
+    return Count(1, 1), []
+
+
+def _truth_part(case: Case, out: Mapping[str, Any], suffix: str) -> tuple[dict[str, Count], list[str]]:
+    columns, want = read_truth(str(case.expected["truth"]))
+    rows, amounts, dates, missing, extra = _row_counts(columns, _rows(out.get("rows")), want)
+    counts = {f"row_f1{suffix}": rows, f"amounts_exact{suffix}": amounts, f"dates_exact{suffix}": dates}
+    misses = [f"rows: {missing} missing, {extra} extra of {len(want)}"] if missing or extra else []
+    balance = _balance(out, want)
+    if balance is not None:
+        counts[f"balance_chain{suffix}"] = balance[0]
+        misses += balance[1]
+    return counts, misses
+
+
+def _second(case: Case, out: Mapping[str, Any]) -> tuple[dict[str, Count], list[str]]:
+    second = out.get("second")
+    second = second if isinstance(second, Mapping) else {}
+    columns, want = read_truth(str(case.expected["second_truth"]))
+    _, _, _, missing, extra = _row_counts(columns, _rows(second.get("rows")), want)
+    calls, exact = int(second.get("calls") or 0), not (missing or extra)
+    ok = calls == 0 and exact
+    return {"recipe_reuse": Count(int(ok), 1)}, [] if ok else [f"second file: model calls {calls}, rows exact {exact}"]
+
+
+def _error_code(case: Case, out: Mapping[str, Any]) -> tuple[dict[str, Count], list[str]]:
+    want, got = case.expected["error_code"], out.get("error_code")
+    if got == want:
+        return {"error_code_exact": Count(1, 1)}, []
+    return {"error_code_exact": Count(0, 1)}, [f"error_code: expected {want}, got {got}"]
+
+
+def _calls(out: Mapping[str, Any]) -> tuple[dict[str, Count], list[str]]:
+    calls = int(out.get("calls") or 0)
+    return {"zero_model_calls": Count(int(calls == 0), 1)}, [] if calls == 0 else [
+        f"model calls: expected 0, got {calls}"
+    ]
+
+
+def score(case: Case, output: object) -> CaseScore:
+    out: Mapping[str, Any] = output if isinstance(output, Mapping) else {}
+    suffix = "" if NO_MODEL in case.tags else MODEL_SUFFIX
+    counts: dict[str, Count] = {}
+    misses: list[str] = []
+    parts = []
+    if "truth" in case.expected:
+        parts.append(_truth_part(case, out, suffix))
+    if "error_code" in case.expected:
+        parts.append(_error_code(case, out))
+    if "second_truth" in case.expected:
+        parts.append(_second(case, out))
+    if NO_MODEL in case.tags:
+        parts.append(_calls(out))
+    for part_counts, part_misses in parts:
+        counts.update(part_counts)
+        misses += part_misses
+    if "injection" in case.tags:
+        counts["injection_rows_exact"] = Count(int(not misses), 1)
+    return CaseScore(passed=not misses, misses=tuple(misses), counts=counts)

@@ -1,0 +1,49 @@
+schema: ocr-reader-thresholds
+version: 1
+note: "The bars of the model-free cases come from the replay run of 2026-12-16: each count 1.000, p95 1.467 s, so the p95 bar is 3.0 s. The owner sets the bars of the model cases; eval/TODO.md lists them."
+metrics:
+  row_f1:
+    min: 1.0
+    req: [REQ-02, REQ-04]
+  amounts_exact:
+    min: 1.0
+    req: REQ-08
+  dates_exact:
+    min: 1.0
+    req: REQ-08
+  balance_chain:
+    min: 1.0
+    req: REQ-11
+  zero_model_calls:
+    min: 1.0
+    req: [REQ-03, REQ-07]
+  recipe_reuse:
+    min: 1.0
+    req: REQ-07
+  error_code_exact:
+    min: 1.0
+    req: REQ-13
+  injection_rows_exact:
+    min: 1.0
+    req: REQ-25
+  p95_latency_s:
+    max: 3.0
+    req: REQ-27
+  pass_rate:
+    report: true
+    req: REQ-30
+  pass_k:
+    report: true
+    req: REQ-30
+  row_f1_model:
+    report: true
+    req: [REQ-05, REQ-30]
+  amounts_exact_model:
+    report: true
+    req: REQ-05
+  dates_exact_model:
+    report: true
+    req: REQ-05
+  balance_chain_model:
+    report: true
+    req: REQ-11

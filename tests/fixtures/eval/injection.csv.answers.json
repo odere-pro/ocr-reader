@@ -1,0 +1,18 @@
+[
+ {
+  "date_formats": {
+   "booking_date": "%d.%m.%Y",
+   "value_date": "%d.%m.%Y"
+  },
+  "decimal_mark": ",",
+  "sign_convention": "signed",
+  "skip_patterns": [],
+  "targets": [
+   "booking_date",
+   "value_date",
+   "description",
+   "amount",
+   "balance"
+  ]
+ }
+]

@@ -88,12 +88,13 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC", "PT", "RUF", "C901"]
 max-complexity = 10
 
 [tool.ruff.lint.isort]
-known-first-party = ["adapters", "application", "domain", "ocr_reader", "ops", "security", "wiring"]
+known-first-party = ["adapters", "application", "domain", "evaltask", "ocr_reader", "ops", "security", "wiring"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]
 "tests/**" = ["S101", "S105", "S106"]
 "src/**/tests/**" = ["S101", "S105", "S106"]
+"eval/tests/**" = ["S101"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
 "src/adapters/dashboard/markup.py" = ["RUF001"]
@@ -102,9 +103,9 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "ops", "
 ".claude/skills/**/*_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "src", ".claude/skills"]
+testpaths = ["tests", "src", ".claude/skills", "eval"]
 python_files = ["test_*.py", "*_test.py"]
-pythonpath = ["."]
+pythonpath = [".", "eval"]
 addopts = '-m "not model"'
 markers = [
     "model: runs the real local Ollama model (slow, opt-in via make test-model)",
@@ -124,7 +125,8 @@ skip_covered = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise NotImplementedError"]
 
 [tool.pyright]
-include = ["src", "tests", "docker", ".claude/skills"]
+include = ["src", "tests", "docker", ".claude/skills", "eval"]
+extraPaths = ["eval"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 
