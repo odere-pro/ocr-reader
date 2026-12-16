@@ -101,6 +101,9 @@ def test_doctor_refuses_a_cloud_tag(tmp_path: Path):
     assert result.exit_code == EXIT
 
 
+BUILD = "e" * 64
+
+
 class Server:
     def __init__(self, show: Show, models: tuple[str, ...] = ("alias:latest",)) -> None:
         self.show, self.models = show, models
@@ -113,7 +116,7 @@ class Server:
             self.shown.append(json.loads(request.content))
             return self.show()
         if path == "/api/tags":
-            return httpx.Response(200, json={"models": [{"name": m} for m in self.models]})
+            return httpx.Response(200, json={"models": [{"name": m, "digest": BUILD} for m in self.models]})
         if path == "/v1/models":
             return httpx.Response(200, json={"data": [{"id": m} for m in self.models]})
         if path == "/api/version":
@@ -263,7 +266,7 @@ def button(monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(check, "make_client", lambda *_, **__: Server(show).client())
         cfg = SimpleNamespace(
             base_url=None, provider="ollama", verify_model_server=False, model=model,
-            allowed_model_hosts=("127.0.0.1",), allowed_model_servers=[],
+            allowed_model_hosts=("127.0.0.1",), allowed_model_servers=[], model_digests={"alias": BUILD},
         )  # fmt: skip
         return check.check_model(cfg)
 

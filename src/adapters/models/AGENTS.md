@@ -22,6 +22,7 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 | `prompts.py` | The prompts of each page kind |
 | `abortable.py` | A transport that stops on cancel or deadline |
 | `check.py` | `check_model` for `ocr-reader doctor` |
+| `digest.py` | `DigestGuard`: no model call for a build without an eval record of its digest |
 | `replay.py` | Cassette record and replay for tests |
 
 - **Client:** keep `trust_env=False` and `follow_redirects=False` on the `httpx.Client` (`http.py`).

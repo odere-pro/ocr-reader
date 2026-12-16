@@ -3,7 +3,7 @@ models:
     route: ollama
     id: "qwen3.5:latest"
     heritage: {open_weights: true, publisher: "Alibaba Qwen team", runs: "local Ollama on the owner's machine"}
-    digest: null
+    digest: "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911"
     price: {input_usd_per_mtok: 0, output_usd_per_mtok: 0, source: "local model, no per-token charge"}
   openrouter/qwen2.5-vl-72b:
     route: openrouter

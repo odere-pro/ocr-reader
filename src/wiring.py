@@ -111,6 +111,10 @@ class ReaderConfig(BaseModel):
 
     offline_guard: bool = False
     verify_model_server: bool = True
+    model_digests: dict[str, str | None] | None = Field(
+        default=None,
+        description="Evaluated Ollama model digests; default docs/compliance/models.yaml (docs/models.md).",
+    )
     allowed_model_servers: list[str] = Field(
         default_factory=lambda: ["ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server"]
     )
@@ -144,6 +148,7 @@ def _models(cfg: ReaderConfig, ocr: Any, llm: Any) -> _Models:
     if cfg.provider == "none":
         return _Models(ocr or NoModelOCR(), llm)
     from adapters.models import DEFAULT_URLS, make_client
+    from adapters.models.digest import evaluated_digests
     from adapters.models.http import ModelServerCheck, check_model_host, new_http_client
     from adapters.models.local import LocalLanguageModel, LocalVisionOCR, ServerGuard, configure_model_gate
 
@@ -164,12 +169,13 @@ def _models(cfg: ReaderConfig, ocr: Any, llm: Any) -> _Models:
     out.provider = make_client(
         cfg.provider, cfg.base_url, timeout=cfg.model_timeout_s, max_tokens=cfg.max_tokens, **common
     )
-    out.ocr = ocr or LocalVisionOCR(out.provider, guard=guard)
+    digest = evaluated_digests(cfg, out.provider)
+    out.ocr = ocr or LocalVisionOCR(out.provider, guard=guard, digest=digest)
     out.closers = [out.provider.close, shared.close]
     out.checks = [ModelServerCheck(shared, cfg.provider)]
     if llm is None and cfg.model:
         text = make_client(cfg.provider, cfg.base_url, timeout=cfg.text_timeout_s, max_tokens=2048, **common)
-        out.llm = LocalLanguageModel(text, guard=guard)
+        out.llm = LocalLanguageModel(text, guard=guard, digest=digest)
         out.closers.insert(0, text.close)
     return out
 

@@ -24,6 +24,7 @@ class Code(StrEnum):
     PROTOCOL_MISMATCH = "protocol_mismatch"
     MODEL_ROUTE_REFUSED = "model_route_refused"
     MODEL_KEY_MISSING = "model_key_missing"
+    MODEL_NOT_EVALUATED = "model_not_evaluated"
     INTERNAL = "internal"
 
 
@@ -35,7 +36,13 @@ MODEL_FAULTS = frozenset({Code.MODEL_UNAVAILABLE, Code.UNTRUSTED_SERVER, Code.MO
 JOB_FAULTS = frozenset({Code.TIMEOUT, Code.CANCELLED})
 STORAGE_FAULTS = frozenset({Code.STORAGE_ERROR})
 CONFIG_FAULTS = frozenset(
-    {Code.CONFIGURATION, Code.PROTOCOL_MISMATCH, Code.MODEL_ROUTE_REFUSED, Code.MODEL_KEY_MISSING}
+    {
+        Code.CONFIGURATION,
+        Code.PROTOCOL_MISMATCH,
+        Code.MODEL_ROUTE_REFUSED,
+        Code.MODEL_KEY_MISSING,
+        Code.MODEL_NOT_EVALUATED,
+    }
 )
 INTERNAL_FAULTS = frozenset({Code.INTERNAL})
 

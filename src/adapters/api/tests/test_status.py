@@ -24,6 +24,7 @@ OLD_HTTP_STATUS = {
     "protocol_mismatch": 500,
     "model_route_refused": 500,
     "model_key_missing": 500,
+    "model_not_evaluated": 500,
     "internal": 500,
 }
 

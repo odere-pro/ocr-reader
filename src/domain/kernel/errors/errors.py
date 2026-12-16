@@ -52,6 +52,10 @@ ERROR_SPECS: Mapping[Code, ErrorSpec] = MappingProxyType(
             "The model route is closed for this run: use the local route, or the eval profile with a listed file."
         ),
         Code.MODEL_KEY_MISSING: ErrorSpec("The model route needs a key that is not set: set its key variable."),
+        Code.MODEL_NOT_EVALUATED: ErrorSpec(
+            "The installed model build has no eval record: install the evaluated build, or run the eval and record "
+            "its digest."
+        ),
         Code.INTERNAL: ErrorSpec("Unexpected error: report it with the run_id."),
     }
 )
@@ -135,6 +139,10 @@ class StorageFailed(OcrReaderError):
 
 class ConfigurationError(OcrReaderError):
     code: Code = Code.CONFIGURATION
+
+
+class ModelNotEvaluated(OcrReaderError):
+    code: Code = Code.MODEL_NOT_EVALUATED
 
 
 def classify(exc: BaseException) -> OcrReaderError:

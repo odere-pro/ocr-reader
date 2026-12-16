@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -30,7 +31,8 @@ def test_the_eval_route_names_its_key_variable_and_keeps_no_data():
 @pytest.mark.req("REQ-27")
 def test_each_model_has_a_digest_slot_and_a_price():
     models = load(MODELS)["models"].values()
-    assert all(m["digest"] is None and "source" in m["price"] for m in models)
+    assert all(m["digest"] is None or re.fullmatch("[0-9a-f]{64}", m["digest"]) for m in models)
+    assert all("source" in m["price"] for m in models)
 
 
 def _set(data: dict, change: str) -> None:

@@ -24,6 +24,7 @@ OLD_EXIT_CODES = {
     "protocol_mismatch": 78,
     "model_route_refused": 78,
     "model_key_missing": 78,
+    "model_not_evaluated": 78,
     "internal": 1,
 }
 

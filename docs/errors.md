@@ -40,6 +40,7 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 | `protocol_mismatch` | A frame has no version or a version that this side does not speak. | 78 | 500 | no | - |
 | `model_route_refused` | The model route is closed: an app route off loopback, or an eval route outside the eval profile or for a file off the list. | 78 | 500 | no | - |
 | `model_key_missing` | The model route names a key variable, and the key is not set. | 78 | 500 | no | - |
+| `model_not_evaluated` | The digest of the installed Ollama model is not the digest of its eval record, or the record is `null`. The model is not called. | 78 | 500 | no | - |
 | `internal` | Unexpected error. Unknown codes count as `internal`. | 1 | 500 | no | - |
 
 - **Archives:** zip entry, size and ratio limits raise `unsupported_file`, not `file_too_large`.
@@ -57,7 +58,7 @@ Each code is in exactly one group of `FAULT_GROUPS` (`src/domain/kernel/errors/c
 | `model` | `model_unavailable`, `untrusted_server`, `model_error` | The local model server failed. |
 | `job` | `timeout`, `cancelled` | The job stopped before its end. |
 | `storage` | `storage_error` | The results could not be stored. |
-| `config` | `configuration`, `protocol_mismatch`, `model_route_refused`, `model_key_missing` | The service is misconfigured. |
+| `config` | `configuration`, `protocol_mismatch`, `model_route_refused`, `model_key_missing`, `model_not_evaluated` | The service is misconfigured. |
 | `internal` | `internal` | An unexpected error. |
 
 ## REST error body

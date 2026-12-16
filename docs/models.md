@@ -128,6 +128,9 @@ The route list is `docs/compliance/models.yaml`. `tests/model_list.py` checks it
 - **Evaluation use only:** evaluation runs and development work use the evaluation route on synthetic files. The app never uses it. ADR 0004 and rule 2 stay true for the app and for each real file.
 - **Evaluation models:** three vision models with open weights are candidates to compare in evaluation runs. A value that starts with `verify:` is not confirmed from the card of the maker.
 - **Digest and price:** each model has a `digest` and a `price`. The `digest` is `null` until an evaluation run records the build that it measured.
+- **Digest check:** before each model call, `DigestGuard` (`src/adapters/models/digest.py`) reads the digest of the model from the Ollama tags list. It compares it with the `digest` of the `ollama` route model with the same `id`. If they are different, or the record is `null`, the call stops with `model_not_evaluated` and the model is not called. `ocr-reader doctor` does the same check. A replay or no-model run does not do the check.
+- **Record a digest:** after a real evaluation run, copy the full digest from the `Model digest` line of `eval/compare/<model>/RESULTS.md` into `digest` of the model in `docs/compliance/models.yaml`. A new `ollama pull` of the same tag can change the build: then run the evaluation again before you record the new digest.
+- **Digest source:** `wiring.py` gives the record to the check from the `model_digests` configuration key. When the key is not set, `load_digests` reads `docs/compliance/models.yaml`. A container image has no `docs/` folder: set `model_digests` in its configuration file.
 - **Synthetic inputs:** `tests/corpus/MANIFEST.json` and `tests/synthetic_digests.json` hold the SHA-256 of each synthetic file. `tests/test_synthetic_digests.py` checks them.
 
 ## See also

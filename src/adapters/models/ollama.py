@@ -102,8 +102,11 @@ class OllamaProvider(HttpProvider):
         except ProviderError:
             return None
 
+    def tags(self) -> dict[str, Any]:
+        return self._request("GET", "/api/tags")
+
     def list_models(self) -> list[str]:
-        return [m["name"] for m in self._request("GET", "/api/tags").get("models", [])]
+        return [m["name"] for m in self.tags().get("models", [])]
 
     def build(self, model: str) -> ModelBuild:
         try:

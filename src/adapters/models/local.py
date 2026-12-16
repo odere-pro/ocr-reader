@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from adapters.models.digest import DigestGuard
 from adapters.models.http import Provider, ProviderError, ProviderTimeout
 from adapters.models.prompts import get_profile
 from application.model_calls.untrusted import find_pii
@@ -131,9 +132,16 @@ def _model_call() -> Iterator[None]:
 
 
 class LocalVisionOCR:
-    def __init__(self, provider: Provider, *, profile: str | None = None, guard: ServerGuard | None = None) -> None:
+    def __init__(
+        self,
+        provider: Provider,
+        *,
+        profile: str | None = None,
+        guard: ServerGuard | None = None,
+        digest: DigestGuard | None = None,
+    ) -> None:
         self.provider, self.profile = provider, profile
-        self.guard = guard
+        self.guard, self.digest = guard, digest
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
         if self.guard:
@@ -143,6 +151,8 @@ class LocalVisionOCR:
         prompt_hash = chosen.prompt_hash(page.text_layer or None, capture=page.capture, repair=repair_context)
         start = time.monotonic()
         with _model_call():
+            if self.digest:
+                self.digest.check(model)
             result = self.provider.vision(model=model, prompt=prompt, image_png=page.image_png, system=system)
         return OCRResult(
             markdown=clean_markdown(result.text),
@@ -156,9 +166,9 @@ class LocalVisionOCR:
 
 
 class LocalLanguageModel:
-    def __init__(self, provider: Any, *, guard: ServerGuard | None = None) -> None:
+    def __init__(self, provider: Any, *, guard: ServerGuard | None = None, digest: DigestGuard | None = None) -> None:
         self.provider = provider
-        self.guard = guard
+        self.guard, self.digest = guard, digest
         self._local = threading.local()
 
     @property
@@ -171,6 +181,8 @@ class LocalLanguageModel:
         if self.guard:
             self.guard.check()
         with _model_call():
+            if self.digest:
+                self.digest.check(model)
             self.provider.last_usage = (0, 0)
             try:
                 return self.provider.complete_json(model=model, system=system, prompt=prompt, schema=schema)

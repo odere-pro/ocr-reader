@@ -32,6 +32,7 @@ OLD_ADVICE = {
     "protocol_mismatch": (False, None),
     "model_route_refused": (False, None),
     "model_key_missing": (False, None),
+    "model_not_evaluated": (False, None),
     "internal": (False, None),
 }
 

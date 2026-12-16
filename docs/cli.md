@@ -61,7 +61,7 @@ uv run ocr-reader dash --db out/ocr-reader.db
 | 4 | File read, no statement found: `no_table_found`, `mapping_failed`, `ocr_failed`. |
 | 5 | Model problem: `model_unavailable`, `untrusted_server`, `model_error`. |
 | 64 | `invalid_request`. |
-| 78 | `configuration`, `protocol_mismatch`, `model_route_refused`, `model_key_missing`, also a cloud model or a remote model host in the `--config` file (`serve-mcp`: 2). |
+| 78 | `configuration`, `protocol_mismatch`, `model_route_refused`, `model_key_missing`, `model_not_evaluated`, also a cloud model or a remote model host in the `--config` file (`serve-mcp`: 2). |
 | 124 | `timeout`. |
 | 130 | `cancelled`. |
 

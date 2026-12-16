@@ -88,6 +88,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Remote model URL | refused | `tests/test_security.py::test_provider_refuses_remote_url` |
 | Model name with a cloud tag | refused | `src/domain/kernel/errors/tests/test_local_model.py::test_a_cloud_tag_is_refused_everywhere_a_name_enters` |
 | Model that the server runs elsewhere | refused | `src/domain/kernel/errors/tests/test_local_model.py::test_a_model_the_server_runs_elsewhere_gets_no_document` |
+| Ollama model build without an eval record of its digest | refused with `model_not_evaluated`, 0 model calls | `src/adapters/models/tests/test_digest.py::test_a_model_without_an_eval_record_for_its_build_is_not_called` |
 | Process on the model port | `allowed_model_servers` only | `tests/test_security.py::test_allowed_model_servers` |
 | SSH tunnel on the model port | refused | `tests/test_security.py::test_ssh_tunnel_on_model_port_is_refused` |
 | Outbound network in the CLI | loopback only | `tests/test_security.py::test_guard_blocks_dns_and_connect` |
