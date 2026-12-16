@@ -17,6 +17,7 @@ Code finds the bank before the pipeline asks a model ([ADR 0003](../../../docs/a
 | File | What it holds |
 |---|---|
 | `banks.py` | `BankRule`, `header_text()` and `ACCEPT` |
+| `account_iban.py` | The IBAN of the account from the header |
 | `statement_codes.py` | The bank of a bank file |
 | `account_split.py` | Split a file into accounts |
 | `statement_gates.py` | Gates of the statements in one file |

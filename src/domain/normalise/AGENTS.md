@@ -17,6 +17,7 @@ A sign or a row that code cannot prove must show as a failing gate, not as a gue
 | File | What it holds |
 |---|---|
 | `normalise.py` | `Normalised`: rows to transactions |
+| `date_checks.py` | Date order and range checks |
 | `unsigned.py` | Signs when no amount is negative |
 | `printed_balances.py` | Opening and closing balance lines |
 | `left_out.py` | Rows that the mapping left out |

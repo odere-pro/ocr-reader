@@ -17,8 +17,8 @@ A wrong amount or date is a silent error. Code parses each value, and a model ne
 | File | What it holds |
 |---|---|
 | `values.py` | Amount and date parsers |
-| `date_checks.py` | Date order and range checks |
-| `ibans.py` | IBAN and account number checks |
+| `date_checks.py` | The statement period from a header and `MAX_LISTED` |
+| `ibans.py` | IBAN checks |
 
 - **Decimal money:** use `Decimal` for amounts and balances, never `float`. Money keeps at least two decimals. Never round it.
 - **Size:** 350 lines per module, complexity 10.

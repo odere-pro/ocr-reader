@@ -9,11 +9,13 @@ from datetime import date
 from decimal import Decimal
 
 from domain.mapping import ColumnMapping, RawRow
+from domain.normalise.date_checks import check_dates
 from domain.normalise.left_out import PendingRow, UndatedRow, UnmappedTable, undated_row
 from domain.normalise.printed_balances import lines_newest_first, settle_printed
 from domain.normalise.unsigned import fix_unsigned
 from domain.report import BalanceCheck, DateCheck, NormalisationInfo, Transaction
 from domain.values import (
+    MAX_LISTED,
     amount_currency,
     currency_code,
     infer_date_format,
@@ -24,7 +26,6 @@ from domain.values import (
     parse_date,
     parse_date_with,
 )
-from domain.values.date_checks import MAX_LISTED, check_dates
 
 _OPENING_RE = re.compile(r"(?i)ingående saldo|opening balance|start(ing)? balance|saldo (vid|per) periodens? början|"
                          r"inngående saldo|anfangssaldo|alkusaldo|primo")  # fmt: skip
