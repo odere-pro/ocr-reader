@@ -71,6 +71,11 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [src/adapters/mcp/AGENTS.md](src/adapters/mcp/AGENTS.md): the MCP tools, resources and path sandbox
 - [src/adapters/worker/AGENTS.md](src/adapters/worker/AGENTS.md): the framed stdio and socket worker
 - [src/adapters/container/AGENTS.md](src/adapters/container/AGENTS.md): the container start of all servers
+- [src/ops/AGENTS.md](src/ops/AGENTS.md): the root of the standalone operations modules
+- [src/ops/frames/AGENTS.md](src/ops/frames/AGENTS.md): the versioned frame protocol with fixed byte vectors
+- [src/ops/secure/AGENTS.md](src/ops/secure/AGENTS.md): loopback checks, size limits and the socket permission check
+- [src/ops/gateway/AGENTS.md](src/ops/gateway/AGENTS.md): the one model door with route checks, one gate and one time limit
+- [src/ops/observe/AGENTS.md](src/ops/observe/AGENTS.md): events with codes, IDs, counts and times only, and metrics
 - [tests/AGENTS.md](tests/AGENTS.md): offline tests, fakes over mocks, quality gates
 
 ## Decisions

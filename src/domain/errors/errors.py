@@ -45,6 +45,13 @@ ERROR_SPECS: Mapping[Code, ErrorSpec] = MappingProxyType(
         Code.INVALID_REQUEST: ErrorSpec("The request is invalid: check the arguments against the schema."),
         Code.STORAGE_ERROR: ErrorSpec("Results could not be stored: check disk space and permissions.", retryable=True),
         Code.CONFIGURATION: ErrorSpec("The service is misconfigured: check the config file and adapters."),
+        Code.PROTOCOL_MISMATCH: ErrorSpec(
+            "The two processes speak other frame versions: run the same release of both."
+        ),
+        Code.MODEL_ROUTE_REFUSED: ErrorSpec(
+            "The model route is closed for this run: use the local route, or the eval profile with a listed file."
+        ),
+        Code.MODEL_KEY_MISSING: ErrorSpec("The model route needs a key that is not set: set its key variable."),
         Code.INTERNAL: ErrorSpec("Unexpected error: report it with the run_id."),
     }
 )

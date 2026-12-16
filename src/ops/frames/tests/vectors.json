@@ -1,0 +1,85 @@
+{
+  "frames": [
+    {
+      "name": "hello",
+      "header": {
+        "id": "h-1",
+        "op": "hello"
+      },
+      "payload_hex": "",
+      "bytes_hex": "0000002e7b226964223a22682d31222c226f70223a2268656c6c6f222c2273697a65223a302c2276657273696f6e223a317d"
+    },
+    {
+      "name": "parse with a payload",
+      "header": {
+        "filename": "statement.csv",
+        "id": "j-2",
+        "op": "parse"
+      },
+      "payload_hex": "646174653b616d6f756e740a323032362d30312d30323b2d31322e35300a",
+      "bytes_hex": "0000004a7b2266696c656e616d65223a2273746174656d656e742e637376222c226964223a226a2d32222c226f70223a227061727365222c2273697a65223a33302c2276657273696f6e223a317d646174653b616d6f756e740a323032362d30312d30323b2d31322e35300a"
+    },
+    {
+      "name": "non-ascii header",
+      "header": {
+        "filename": "kontoår.csv",
+        "id": "j-3",
+        "op": "parse"
+      },
+      "payload_hex": "00ff",
+      "bytes_hex": "000000487b2266696c656e616d65223a226b6f6e746fc3a5722e637376222c226964223a226a2d33222c226f70223a227061727365222c2273697a65223a322c2276657273696f6e223a317d00ff"
+    }
+  ],
+  "refused": [
+    {
+      "name": "unknown version",
+      "bytes_hex": "000000227b226f70223a2270696e67222c2273697a65223a302c2276657273696f6e223a327d",
+      "code": "protocol_mismatch"
+    },
+    {
+      "name": "no version",
+      "bytes_hex": "000000167b226f70223a2270696e67222c2273697a65223a307d",
+      "code": "protocol_mismatch"
+    },
+    {
+      "name": "version as text",
+      "bytes_hex": "000000247b226f70223a2270696e67222c2273697a65223a302c2276657273696f6e223a2231227d",
+      "code": "protocol_mismatch"
+    },
+    {
+      "name": "header is not json",
+      "bytes_hex": "000000097b6f703a70696e677d",
+      "code": "invalid_request"
+    },
+    {
+      "name": "header is a list",
+      "bytes_hex": "000000035b315d",
+      "code": "invalid_request"
+    },
+    {
+      "name": "negative size",
+      "bytes_hex": "000000237b226f70223a2270696e67222c2273697a65223a2d312c2276657273696f6e223a317d",
+      "code": "invalid_request"
+    },
+    {
+      "name": "zero header length",
+      "bytes_hex": "00000000",
+      "code": "invalid_request"
+    },
+    {
+      "name": "payload cut short",
+      "bytes_hex": "000000237b226f70223a227061727365222c2273697a65223a352c2276657273696f6e223a317d616263",
+      "code": "invalid_request"
+    },
+    {
+      "name": "payload over the limit",
+      "bytes_hex": "0000002b7b226f70223a227061727365222c2273697a65223a3236383433353435372c2276657273696f6e223a317d",
+      "code": "file_too_large"
+    },
+    {
+      "name": "header over the limit",
+      "bytes_hex": "00010001",
+      "code": "file_too_large"
+    }
+  ]
+}

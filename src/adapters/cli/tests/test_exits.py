@@ -21,6 +21,9 @@ OLD_EXIT_CODES = {
     "invalid_request": 64,
     "storage_error": 1,
     "configuration": 78,
+    "protocol_mismatch": 78,
+    "model_route_refused": 78,
+    "model_key_missing": 78,
     "internal": 1,
 }
 

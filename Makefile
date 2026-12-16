@@ -26,7 +26,7 @@ dash:
 cov-gate:
 	@rc=0; \
 	uv run coverage report --include='src/domain/*,src/application/*' --fail-under=$(CORE_COV_MIN) || { echo "FAIL: core coverage (domain, application) under $(CORE_COV_MIN)%"; rc=1; }; \
-	uv run coverage report --include='src/adapters/*,src/security.py,src/wiring.py,src/ocr_reader.py' --fail-under=$(ADAPTER_COV_MIN) || { echo "FAIL: adapter coverage (adapters, security, wiring) under $(ADAPTER_COV_MIN)%"; rc=1; }; \
+	uv run coverage report --include='src/adapters/*,src/ops/*,src/security.py,src/wiring.py,src/ocr_reader.py' --fail-under=$(ADAPTER_COV_MIN) || { echo "FAIL: adapter coverage (adapters, ops, security, wiring) under $(ADAPTER_COV_MIN)%"; rc=1; }; \
 	exit $$rc
 
 test-timing:
