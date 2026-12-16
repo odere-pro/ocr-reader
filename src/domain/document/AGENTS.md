@@ -20,8 +20,10 @@ The pipeline works on one shape for every file format.
 | `markdown_tables.py` | Parse Markdown tables |
 | `table_checks.py` | Checks on table text |
 | `reading_vote.py` | Vote between two readings of a page |
+| `bands.py` | Debug keys of the zoomed bands and votes, band tables, `TXN_DATE` and `TXN_AMOUNT` |
 
 - **One shape:** every reader returns a `Document`. Do not add a format-specific field.
+- **No mapping:** import no other domain feature. A helper that needs a `ColumnMapping` stays in `gates`.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/domain/document`: runs the tests of this folder.
 - **Tests:** `src/domain/document/tests/`. Tests of several features sit in `tests/`.

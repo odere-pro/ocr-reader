@@ -19,4 +19,4 @@ timestamp: 2026-12-12T12:00:00Z
 | Check comments outside Python in the kit | The kit has no check for comments in a Dockerfile, a Makefile, YAML, TOML, shell or JS. `tests/test_no_free_text.py` holds the rule | owner |
 | Decide on the 108 pydantic field descriptions | `Field(description=...)` strings are runtime schema text. The free-text gate keeps them. The owner decides if they move to docs | owner |
 | Support nested roots in the kit structure lint | In `tests = "folder"` mode a folder that is a feature and a root needs `tests/`, and the lint then takes `tests/` for a feature (FS-01). `devkit.toml` uses `tests = "beside"` for the `application/pipeline` root | owner |
-| Skip host and port pairs in kit `lint_drift` DR-02 | DR-02 takes `127.0.0.1:8000` for a file and a line. `docs/container.md` writes the port in words | owner |
+| Skip host and port pairs in kit `lint_drift` DR-02 | DR-02 takes a loopback address with a port for a file and a line. `docs/container.md` writes the port in words | owner |

@@ -30,7 +30,7 @@ LIMITS = [
     ("image pixel cap", "adapters.readers.images", "MAX_PIXELS"),
     ("sheet row cap", "adapters.readers.sheets", "MAX_ROWS"),
     ("sheet column cap", "adapters.readers.sheets", "MAX_COLS"),
-    ("PDF page ceiling", "adapters.readers", "MAX_PDF_PAGES"),
+    ("PDF page ceiling", "adapters.readers.registry", "MAX_PDF_PAGES"),
     ("OFX transaction cap", "adapters.readers.ofx", "MAX_TXNS"),
     ("MCP preview rows (default)", "adapters.mcp.tools", "DEFAULT_PREVIEW_ROWS"),
     ("MCP preview rows (max)", "adapters.mcp.tools", "MAX_PREVIEW_ROWS"),

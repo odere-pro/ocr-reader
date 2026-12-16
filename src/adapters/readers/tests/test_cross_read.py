@@ -9,9 +9,9 @@ from PIL import Image, ImageDraw
 from adapters.readers import FileReader
 from adapters.readers.images import band_boxes, pixel_budget, zoom_bands
 from application.ports import OCRResult, PageImage
-from domain.document import SourceTable
+from domain.document import SourceTable, band_key, band_tables
 from domain.errors import ModelCallFailed
-from domain.gates import TEXT_FIELDS, band_key, band_tables, zoom_diffs
+from domain.gates import TEXT_FIELDS, zoom_diffs
 from domain.mapping import ColumnMapping
 from tests.corpus_files import corpus_file
 from tests.test_use_case import GOOD_MD, RAGGED_MD, FakeOCR, req, scan_pdf, service, statement_pdf

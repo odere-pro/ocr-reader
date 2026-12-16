@@ -9,10 +9,10 @@ import pytest
 from application.pipeline.extract.zoom_read import ZoomRead
 from application.ports import OCRResult, PageImage
 from application.ports.settings import EngineSettings
-from domain.document import DocPage, SourceTable
+from domain.document import DocPage, SourceTable, band_key, band_tables, vote_key
 from domain.document.reading_vote import same_rows, vote
 from domain.errors import ModelCallFailed
-from domain.gates import band_key, band_tables, cross_read_gate, vote_key, vote_problems
+from domain.gates import cross_read_gate, vote_problems
 from domain.gates.input_quality import PageQuality
 from domain.mapping import ColumnMapping
 from domain.recipe import Recipe, RecipeColumn, apply_recipe, fingerprint_for

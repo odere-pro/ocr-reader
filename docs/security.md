@@ -60,7 +60,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 | Zip ratio | 100 | `adapters/readers/detect.py` |
 | Image pixels | 40000000 | `adapters/readers/images.py` |
 | Sheet rows and columns | 100000 and 200 | `adapters/readers/sheets.py` |
-| PDF pages | 500 | `adapters/readers/__init__.py` |
+| PDF pages | 500 | `adapters/readers/registry.py` |
 | OFX transactions | 100000 | `adapters/readers/ofx.py` |
 
 - **Real type:** the file type comes from the bytes. The extension only splits `txt` from `csv`. See `sniff()`.

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import itertools
 import re
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
@@ -8,8 +7,15 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from domain.banks.statement_gates import MULTI_ACCOUNT, STATEMENTS_DISTINCT, distinct_gates, multi_account_gates
-from domain.document import DocPage, SourceTable
-from domain.document.markdown_tables import find_tables
+from domain.document import (
+    TXN_AMOUNT,
+    TXN_DATE,
+    DocPage,
+    SourceTable,
+    band_readings,
+    band_tables,
+    vote_key,
+)
 from domain.gates.input_quality import LOW_DPI as LOW_DPI
 from domain.gates.input_quality import PageQuality, input_quality_gate, zoom_skip_reason
 from domain.mapping import ColumnMapping, RawRow, apply_mapping
@@ -21,16 +27,13 @@ from domain.report import Gate
 if TYPE_CHECKING:
     from domain.recipe import RecipeRun
 
-_TXN_DATE = re.compile(r"(?:\S*\d\S*\s+){0,2}?(?<!\d)\d{2,4}[-./]\d{1,2}[-./]\d{1,4}(?!\d)")
-_TXN_AMOUNT = re.compile(r"[-−]?\d[\d  .,']*[.,]\d{2}(?!\d)")  # noqa: RUF001
-
 
 def count_transaction_lines(text: str) -> int:
     count = 0
     for line in text.splitlines():
         s = line.strip()
-        m = _TXN_DATE.match(s)
-        if m and _TXN_AMOUNT.search(s[m.end() :]):
+        m = TXN_DATE.match(s)
+        if m and TXN_AMOUNT.search(s[m.end() :]):
             count += 1
     return count
 
@@ -157,14 +160,6 @@ TEXT_FIELDS = ("booking_date", "value_date", "description", "counterparty", "ref
 MONEY_FIELDS = ("amount", "debit", "credit", "direction", "balance")
 
 
-def band_key(page: int, band: int) -> str:
-    return f"debug/band-{band}-{page:03d}.md"
-
-
-def vote_key(page: int) -> str:
-    return f"debug/vote-{page:03d}.md"
-
-
 _COLUMN = re.compile(r"\bcolumn (\d+):")
 
 
@@ -176,11 +171,6 @@ def vote_problems(debug: Mapping[str, str], page: int, mapping: ColumnMapping | 
 
     lines = debug.get(vote_key(page), "").splitlines()
     return [f"page {page}: readings differ, {_COLUMN.sub(field, line)}" for line in lines if line]
-
-
-def band_readings(debug: Mapping[str, str], page: int) -> list[str]:
-    keys = itertools.takewhile(lambda key: key in debug, (band_key(page, k) for k in range(9)))
-    return [debug[key] for key in keys]
 
 
 def chain_verified(n: Normalised) -> bool:
@@ -261,14 +251,6 @@ def zoom_diffs(
         out += _diffs(x, b[best], fields)
     keys = {_key(x) for x in a}
     return out + [f"zoomed reading only: {y.text}" for i, y in enumerate(b) if i not in used and _key(y) not in keys]
-
-
-def band_tables(markdown: str, page: int) -> list[SourceTable]:
-    out = []
-    for t in find_tables(markdown):
-        data = any(_TXN_DATE.search(h) or _TXN_AMOUNT.fullmatch(h.strip()) for h in t.header)
-        out.append(SourceTable(page=page, index=t.index, header=t.header, rows=[t.header, *t.rows] if data else t.rows))
-    return out
 
 
 def _no_zoom(page: int, quality: Mapping[int, PageQuality]) -> str:

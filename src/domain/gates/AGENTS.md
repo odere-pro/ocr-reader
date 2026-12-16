@@ -20,6 +20,7 @@ Code checks each result before a person trusts it ([ADR 0003](../../../docs/adr/
 | `input_quality.py` | Checks on the input pages |
 | `chain_proof.py` | Prove money cells by the balance chain |
 
+- **Bands:** the band and vote helpers without a mapping sit in `domain.document` (`bands.py`). `vote_problems` and `zoom_diffs` stay here. They read a `ColumnMapping`, and `document` must not import `mapping`.
 - **Proof:** a text-layer number warning goes away only for a money cell that the balance chain proves.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/domain/gates`: runs the tests of this folder.

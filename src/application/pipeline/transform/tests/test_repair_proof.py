@@ -6,9 +6,8 @@ from decimal import Decimal
 import pytest
 
 from application.ports.settings import EngineSettings
-from domain.document import DocPage, SourceTable
+from domain.document import DocPage, SourceTable, band_key, vote_key
 from domain.document.table_checks import check_numbers
-from domain.gates import band_key, vote_key
 from domain.gates.chain_proof import proven_cells
 from domain.mapping import alias_mapping
 from domain.recipe import apply_recipe, recipe_from_mapping
