@@ -87,7 +87,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC", "PT", "RUF", "C901"]
 max-complexity = 10
 
 [tool.ruff.lint.isort]
-known-first-party = ["adapters", "application", "domain", "ocr_reader", "security", "wiring"]
+known-first-party = ["adapters", "application", "domain", "ocr_reader", "ops", "security", "wiring"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]

@@ -103,7 +103,7 @@ loader_paths = ["src", "tests"]
 eval_dir = "eval"
 
 [structure]
-roots = ["src/domain", "src/application", "src/application/pipeline", "src/adapters"]
+roots = ["src/domain", "src/application", "src/application/pipeline", "src/adapters", "src/ops"]
 fixed = ["src"]
 tests = "beside"
 
