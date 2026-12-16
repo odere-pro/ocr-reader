@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import itertools
 import random
 import re
 import subprocess
@@ -16,6 +15,7 @@ from adapters.recipes import MemoryRecipeStore
 from adapters.store.memory import MemoryArtifactStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest
+from application.ports.fakes import FixedClock
 from domain.document import SourceTable
 from domain.recipe import Recipe, RecipeColumn, apply_recipe, fingerprint_for
 from domain.recipe.safe_pattern import MAX_MATCH_CHARS, UnsafePatternError, check_pattern
@@ -251,7 +251,7 @@ def test_the_caller_can_stop_a_long_run_between_rows():
 
 @pytest.mark.req("REQ-22")
 def test_a_job_time_limit_ends_the_pattern_loop():
-    ticks = itertools.count()
+    clock = FixedClock(step=1.0)
     recipes = MemoryRecipeStore()
     recipes.save(_recipe("summa"), None)
     service = ParseStatementService(
@@ -259,9 +259,9 @@ def test_a_job_time_limit_ends_the_pattern_loop():
         store=MemoryArtifactStore(),
         banks=TomlBankRegistry(),
         recipes=recipes,
-        monotonic=lambda: float(next(ticks)),
+        clock=clock,
     )
     data = "Datum;Text;Belopp\n" + "2024-01-01;kaffe;-1,00\n" * 500
     request = ParseRequest(data=data.encode(), filename="st.csv", options=ParseOptions(timeout_s=100))
     assert service.parse(request).metadata.error_code == "timeout"
-    assert next(ticks) < 150
+    assert clock.monotonic() < 150

@@ -16,6 +16,7 @@ from adapters.models.local import LocalLanguageModel, LocalVisionOCR
 from application.model_calls import ModelCall, timed
 from application.pipeline.parse_options import checked_options
 from application.ports import PageImage, ParseOptions, ParseRequest
+from application.ports.fakes import FixedClock
 from domain.errors import ERROR_SPECS, ConfigurationError, ModelCallFailed
 from domain.errors.local_model import is_cloud_model
 from tests.test_use_case import FakeOCR, _png
@@ -216,7 +217,7 @@ def test_another_server_need_not_know_the_question(show: Show):
 @pytest.mark.req("REQ-23")
 def test_a_refused_model_does_not_count_as_called():
     calls: list[ModelCall] = []
-    with pytest.raises(ConfigurationError), timed("vision", "alias", calls.append):
+    with pytest.raises(ConfigurationError), timed("vision", "alias", calls.append, clock=FixedClock()):
         read(Server(says(REMOTE)).client())
     from application.model_calls import NOT_ASKED
 

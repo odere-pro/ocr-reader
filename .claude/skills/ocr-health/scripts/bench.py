@@ -15,6 +15,7 @@ from adapters.recipes import MemoryRecipeStore  # noqa: E402
 from adapters.store.memory import MemoryArtifactStore  # noqa: E402
 from application.pipeline import ParseStatementService  # noqa: E402
 from application.ports import ParseOptions, ParseRequest  # noqa: E402
+from wiring import SystemClock  # noqa: E402
 
 MODEL_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".pdf"}
 OPTIONS = ParseOptions(use_agents=False, learn_recipes=False)
@@ -29,7 +30,11 @@ def fixtures(root: Path) -> list[Path]:
 
 def parse_once(data: bytes, name: str) -> tuple[float, str, int]:
     svc = ParseStatementService(
-        reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(), recipes=MemoryRecipeStore()
+        clock=SystemClock(),
+        reader=FileReader(),
+        store=MemoryArtifactStore(),
+        banks=TomlBankRegistry(),
+        recipes=MemoryRecipeStore(),
     )
     start = time.perf_counter()
     result = svc.parse(ParseRequest(data=data, filename=name, options=OPTIONS))

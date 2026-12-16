@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from application.model_calls.model_calls import OnCall, Role, timed
 from application.model_calls.untrusted import mask_numbers
-from application.ports import LanguageModel
+from application.ports import Clock, LanguageModel
 from application.ports.settings import KeepFiles
 from domain.report import VLM_METHODS, PageExtraction, StatementReport
 
@@ -45,16 +45,22 @@ def _mask_value(value: Any) -> Any:
 
 class RecordedLanguageModel:
     def __init__(
-        self, inner: LanguageModel, call: Role, log: list[dict[str, Any]] | None, on_call: OnCall | None = None
+        self,
+        inner: LanguageModel,
+        call: Role,
+        log: list[dict[str, Any]] | None,
+        on_call: OnCall | None = None,
+        *,
+        clock: Clock,
     ) -> None:
-        self.inner, self.call, self.log = inner, call, log
+        self.inner, self.call, self.log, self.clock = inner, call, log, clock
         self.role: Role = call
         self.on_call: OnCall = on_call or (lambda _: None)
 
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         entry: dict[str, Any] = {"call": self.call, "model": model, "system": system, "prompt": prompt}
         try:
-            with timed(self.role, model, self.on_call) as usage:
+            with timed(self.role, model, self.on_call, clock=self.clock) as usage:
                 try:
                     out = self.inner.complete_json(model=model, system=system, prompt=prompt, schema=schema)
                 finally:
@@ -71,9 +77,9 @@ class RecordedLanguageModel:
 
 
 def recorded(
-    llm: LanguageModel, call: Role, log: list[dict[str, Any]] | None, on_call: OnCall | None = None
+    llm: LanguageModel, call: Role, log: list[dict[str, Any]] | None, on_call: OnCall | None = None, *, clock: Clock
 ) -> LanguageModel:
-    return llm if log is None and on_call is None else RecordedLanguageModel(llm, call, log, on_call)
+    return llm if log is None and on_call is None else RecordedLanguageModel(llm, call, log, on_call, clock=clock)
 
 
 def keeps_files(setting: KeepFiles, status: str) -> bool:

@@ -25,6 +25,7 @@ from application.pipeline import ParseStatementService
 from application.ports import ParseRequest, ParseResult
 from application.ports.settings import EngineSettings
 from domain.errors import ERROR_SPECS
+from wiring import SystemClock
 
 API = Path(__file__).parents[4] / "src" / "adapters" / "api"
 
@@ -79,6 +80,7 @@ def as_service(svc: Probe) -> Service:
 
 def make_service(runs: RunsStub | None = None, checks: tuple[Any, ...] = ()) -> Probe:
     svc = Probe(
+        clock=SystemClock(),
         reader=FileReader(dpi=72),
         store=MemoryArtifactStore(),
         banks=TomlBankRegistry(),

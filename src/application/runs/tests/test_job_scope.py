@@ -12,6 +12,7 @@ import pytest
 from adapters.models import OllamaProvider, http, local
 from adapters.models.http import ProviderError, ProviderTimeout, VisionResult
 from application.ports import CancelToken, OCRResult, PageImage, ParseRequest
+from application.ports.fakes import FixedClock
 from application.runs import job_scope
 from application.runs.job_scope import JobScope
 from domain.errors import ConfigurationError, JobCancelled, JobTimeout, ModelCallFailed
@@ -23,7 +24,7 @@ WAIT_S = 10.0
 
 
 @dataclass
-class Clock:
+class JobClock:
     t: float = 0.0
 
     def __call__(self) -> float:
@@ -33,7 +34,7 @@ class Clock:
 @dataclass
 class Job:
     deadline: float | None = None
-    clock: Clock = field(default_factory=Clock)
+    clock: JobClock = field(default_factory=JobClock)
     token: CancelToken = field(default_factory=CancelToken)
 
     def scope(self) -> JobScope:
@@ -268,9 +269,9 @@ def test_a_failed_call_of_a_live_job_still_fails_only_the_page():
         local.LocalVisionOCR(Vision(slow)).transcribe(PAGE, model="m")
 
 
-def parse_with(act: Callable[[int], str], clock: Clock, token: CancelToken | None = None, llm: Any = None) -> Any:
+def parse_with(act: Callable[[int], str], clock: FixedClock, token: CancelToken | None = None, llm: Any = None) -> Any:
     provider = Vision(act)
-    svc, _, _ = service(local.LocalVisionOCR(provider), llm, monotonic=clock)
+    svc, _, _ = service(local.LocalVisionOCR(provider), llm, clock=clock)
     return svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60), cancel=token), provider
 
 
@@ -279,12 +280,12 @@ def parse_with(act: Callable[[int], str], clock: Clock, token: CancelToken | Non
     ("markdown", "last"), [(GOOD_MD, 1), (GOOD_MD, 2), (RAGGED_MD, 2), (RAGGED_MD, 3), (WRONG_MD, 3)]
 )
 def test_the_clamped_timeout_ends_the_job_as_timeout_not_as_a_failed_page(markdown, last):
-    clock = Clock()
+    clock = FixedClock()
 
     def act(n: int) -> str:
         if n < last:
             return markdown
-        clock.t = 61
+        clock.advance(61)
         raise ProviderTimeout("timed out")
 
     result, provider = parse_with(act, clock)
@@ -303,7 +304,7 @@ def test_a_job_cancelled_during_a_call_that_then_fails_ends_as_cancelled(last):
         token.cancel()
         raise ProviderError("simulated failure")
 
-    result, provider = parse_with(act, Clock(), token)
+    result, provider = parse_with(act, FixedClock(), token)
     assert (result.metadata.status, result.metadata.error_code) == ("failed", "cancelled")
     assert provider.calls == last
 
@@ -317,11 +318,11 @@ _UNKNOWN = (
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("call", [1, 2])
 def test_the_text_model_tasks_do_not_swallow_the_jobs_timeout(call):
-    clock = Clock()
+    clock = FixedClock()
 
     def late(n: int) -> str:
         if n == call:
-            clock.t = 61
+            clock.advance(61)
         raise ProviderTimeout("timed out")
 
     text = Vision(late)
@@ -352,7 +353,9 @@ def test_parse_sets_the_scope_for_its_stages_and_clears_it():
             seen.append(job_scope.remaining())
             return super().transcribe(page, model=model)
 
-    svc, _, _ = service(Probe([GOOD_MD]), monotonic=Clock(t=100))
+    clock = FixedClock()
+    clock.advance(100)
+    svc, _, _ = service(Probe([GOOD_MD]), clock=clock)
     svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60))
     svc.parse(req("scan.pdf", scan_pdf()))
     assert (seen[0], seen[-1]) == (60, None)

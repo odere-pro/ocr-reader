@@ -10,12 +10,14 @@ from adapters.telemetry.sinks import RecordingEventSink
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest
 from application.ports.settings import EngineSettings
+from wiring import SystemClock
 
 from .corpus_files import corpus_file
 
 
 def _svc(store, events, **settings) -> ParseStatementService:
     return ParseStatementService(
+        clock=SystemClock(),
         reader=FileReader(dpi=72),
         store=store,
         banks=TomlBankRegistry(),

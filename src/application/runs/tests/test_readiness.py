@@ -14,7 +14,7 @@ from adapters.store.memory import MemoryArtifactStore
 from adapters.telemetry.run_lookup import SqliteReadinessCheck
 from application.pipeline import ParseStatementService
 from application.ports import CheckReadiness
-from wiring import ReaderConfig, build_service
+from wiring import ReaderConfig, SystemClock, build_service
 
 
 class Stub:
@@ -29,6 +29,7 @@ class Stub:
 
 def service(*checks: Any) -> ParseStatementService:
     return ParseStatementService(
+        clock=SystemClock(),
         reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(), recipes=MemoryRecipeStore(),
         checks=checks,
     )  # fmt: skip

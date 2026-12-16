@@ -15,6 +15,7 @@ from adapters.telemetry.private import ContentFreeRunStore
 from adapters.telemetry.sqlite import SqliteRunStore, open_read_only
 from application.pipeline import ParseStatementService
 from application.ports import ParseRequest
+from wiring import SystemClock
 
 from .corpus_files import corpus_file
 from .test_use_case import GOOD_MD, RAGGED_MD, FakeOCR
@@ -26,6 +27,7 @@ def seed(path: Path, *, content_free: bool) -> Path:
     inner = SqliteRunStore(path)
     store = ContentFreeRunStore(inner) if content_free else inner
     svc = ParseStatementService(
+        clock=SystemClock(),
         reader=FileReader(dpi=72), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
         recipes=MemoryRecipeStore(), ocr=FakeOCR([RAGGED_MD, GOOD_MD]), events=store, recorder=store,
     )  # fmt: skip

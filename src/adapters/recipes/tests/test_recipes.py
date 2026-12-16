@@ -37,6 +37,7 @@ from domain.recipe import (
 )
 from tests.corpus_files import corpus_file, truth
 from tests.test_use_case import FakeLLM
+from wiring import SystemClock
 
 HEADER = ["Datum", "Text", "Belopp", "Saldo"]
 ROWS = [
@@ -312,6 +313,7 @@ def test_every_recipe_replays_its_regression_sample(where, r, sample):
 
 def _builtin_service(llm=None) -> ParseStatementService:
     return ParseStatementService(
+        clock=SystemClock(),
         reader=FileReader(dpi=72),
         store=MemoryArtifactStore(),
         banks=TomlBankRegistry(),

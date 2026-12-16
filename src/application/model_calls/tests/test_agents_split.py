@@ -34,7 +34,14 @@ def test_old_import_paths_still_work():
 def test_draft_recipe_takes_a_draft_input():
     import inspect
 
-    assert list(inspect.signature(agents.draft_recipe).parameters) == ["llm", "model", "draft", "log", "on_call"]
+    assert list(inspect.signature(agents.draft_recipe).parameters) == [
+        "llm",
+        "model",
+        "draft",
+        "log",
+        "on_call",
+        "clock",
+    ]
     d = agents.DraftInput(kind="csv", header=["a"], rows=[["1"]])
     assert d.preamble == ""
     assert d.bank is None
