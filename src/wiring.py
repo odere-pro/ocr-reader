@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import platform
 import sys
+import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -26,6 +28,14 @@ from domain.errors import ConfigurationError
 from domain.errors.local_model import LocalModelName
 from domain.report import EnvironmentInfo
 from security import install_network_guard, is_loopback_host, network_guard_active
+
+
+class SystemClock:
+    def now(self) -> datetime:
+        return datetime.now(UTC)
+
+    def monotonic(self) -> float:
+        return time.monotonic()
 
 
 def tool_version() -> str:
@@ -250,6 +260,7 @@ def build_service(
         cancels=cancels,
         settings=_settings(cfg),
         environment=lambda: _environment(cfg, models),
+        clock=SystemClock(),
         closers=[*models.closers, *([runs.close] if runs is not None else [])],
         checks=[*checks, *models.checks],
     )
@@ -269,4 +280,5 @@ def build_worker_service(config: ReaderConfig | None = None) -> ParseStatementSe
         recipes=MemoryRecipeStore(include_builtin=True),
         settings=_settings(cfg),
         environment=lambda: _environment(cfg, models),
+        clock=SystemClock(),
     )

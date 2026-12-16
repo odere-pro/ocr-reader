@@ -175,7 +175,9 @@ class TransformStage(StageHost):
         for revision in range(self.settings.max_recipe_revisions + 1):
             self._check(job)
             draft.errors, draft.previous = errors, previous
-            recipe, action, previous = draft_recipe(self.llm, job.model, draft, job.agent_calls, self._called(job))
+            recipe, action, previous = draft_recipe(
+                self.llm, job.model, draft, job.agent_calls, self._called(job), clock=self.clock
+            )
             job.meta.agent_actions.append(action)
             job.meta.recipe.revisions = revision
             recipe, empty = guard_recipe(recipe, primary)
@@ -289,7 +291,9 @@ class TransformStage(StageHost):
 
     def _ask_bank(self, job: _Job, text: str, detection: Any, rules: Any, bank: BankInfo) -> BankInfo:
         assert self.llm is not None  # noqa: S101
-        info, action = identify_bank(self.llm, job.model, text, detection, rules, job.agent_calls, self._called(job))
+        info, action = identify_bank(
+            self.llm, job.model, text, detection, rules, job.agent_calls, self._called(job), clock=self.clock
+        )
         job.meta.agent_actions.append(action)
         return info if info is not None and info.name and info.confidence >= bank.confidence else bank
 

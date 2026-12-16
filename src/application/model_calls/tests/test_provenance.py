@@ -9,6 +9,7 @@ import pytest
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR
 from adapters.store.fs import FsArtifactStore
 from application.model_calls.provenance import mask_sensitive
+from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
 from domain.errors import ModelCallFailed, spec_for
 from domain.report import StatementReport
@@ -255,7 +256,9 @@ def test_a_job_that_misses_its_debug_write_does_not_leak_prompts_into_the_next_j
 def test_direct_agent_calls_outside_a_job_do_not_leak_into_a_job(tmp_path):
     from application.model_calls.agents import DraftInput, draft_recipe
 
-    draft_recipe(FakeLLM([GOOD_RECIPE]), "m", DraftInput(kind="csv", header=["a", "b"], rows=[["1", "2"]]))
+    draft_recipe(
+        FakeLLM([GOOD_RECIPE]), "m", DraftInput(kind="csv", header=["a", "b"], rows=[["1", "2"]]), clock=FixedClock()
+    )
     svc, _, _ = service()
     svc.store = FsArtifactStore(tmp_path)
     r = svc.parse(req(*hb_csv()))

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -10,6 +9,7 @@ if TYPE_CHECKING:
     from application.ports import (
         ArtifactStore,
         BankRegistry,
+        Clock,
         DocumentReader,
         EventSink,
         LanguageModel,
@@ -37,7 +37,7 @@ class StageHost:
         events: EventSink
         recorder: RunRecorder | None
         settings: EngineSettings
-        monotonic: Callable[[], float]
+        clock: Clock
 
         def _emit(self, job: _Job, event: str, **fields: Any) -> None: ...
         def _fail(self, job: _Job, code: str, message: str) -> None: ...

@@ -241,7 +241,7 @@ class ExtractStage(ZoomRead):
         page = image if image.image_png else self._render(job, image)
         if repair is not None or image.tag != "page":
             self._emit(job, "page.reread", page=image.number, reading=image.tag)
-        with timed("vision", job.model, self._called(job), image.number) as usage:
+        with timed("vision", job.model, self._called(job), image.number, clock=self.clock) as usage:
             if repair is None:
                 result = self.ocr.transcribe(page, model=job.model)
             else:
@@ -288,11 +288,11 @@ class ExtractStage(ZoomRead):
                 "not retried: no sharper rendering of this page exists",
             )
             return None
-        start = self.monotonic()
+        start = self.clock.monotonic()
         try:
             attempt = self._ocr_once(job, replace(image, image_png=hi.image_png, tag="retry"), repair)
         except (ModelCallFailed, ModelUnavailable) as exc:
-            seconds = round(self.monotonic() - start, 2)
+            seconds = round(self.clock.monotonic() - start, 2)
             note(job, "ocr_retry", f"page {image.number}: {reason}", f"re-read failed: {exc}", seconds)
             return None
         job.debug[f"debug/retry-{image.number:03d}.md"] = attempt[0].markdown

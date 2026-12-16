@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from adapters.recipes import MemoryRecipeStore
 from application.model_calls.agents import DraftInput, draft_recipe
+from application.ports.fakes import FixedClock
 from domain.recipe import Recipe
 from tests.test_use_case import GOOD_RECIPE, ODD_HEADER, ROWS, FakeLLM, odd_csv, req, service
 
@@ -18,7 +19,7 @@ HANDELSBANKEN = ("Svenska Handelsbanken AB (publ)", "Kontoutdrag", "BIC HANDSESS
 def _draft(patterns: list[str]) -> Recipe | None:
     answer = GOOD_RECIPE | {"skip_patterns": patterns}
     draft = DraftInput(kind="csv", header=ODD_HEADER, rows=[["2026-09-28", "x", "1,00", "2,00"]])
-    recipe, action, _ = draft_recipe(FakeLLM([answer]), "m", draft)
+    recipe, action, _ = draft_recipe(FakeLLM([answer]), "m", draft, clock=FixedClock())
     assert action.outcome.startswith("drafted")
     return recipe
 
@@ -36,7 +37,7 @@ def test_a_drafted_recipe_keeps_the_patterns_that_are_not_refused(refused):
 def test_the_draft_action_names_the_refused_pattern():
     answer = GOOD_RECIPE | {"skip_patterns": [UNSAFE]}
     draft = DraftInput(kind="csv", header=ODD_HEADER, rows=[["2026-09-28", "x", "1,00", "2,00"]])
-    _, action, _ = draft_recipe(FakeLLM([answer]), "m", draft)
+    _, action, _ = draft_recipe(FakeLLM([answer]), "m", draft, clock=FixedClock())
     assert UNSAFE in action.outcome
 
 

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
-import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
+from application.ports import Clock
 from domain.audit import AuditEvent, ModelRole
 from domain.errors import classify
 
@@ -43,8 +43,8 @@ class Usage:
 
 
 @contextmanager
-def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> Iterator[Usage]:
-    usage, start, outcome = Usage(model), time.monotonic(), "ok"
+def timed(role: Role, model: str, on_call: OnCall, page: int | None = None, *, clock: Clock) -> Iterator[Usage]:
+    usage, start, outcome = Usage(model), clock.monotonic(), "ok"
     try:
         yield usage
     except Exception as exc:
@@ -55,7 +55,7 @@ def timed(role: Role, model: str, on_call: OnCall, page: int | None = None) -> I
         raise
     finally:
         if outcome:
-            seconds = round(time.monotonic() - start, 3)
+            seconds = round(clock.monotonic() - start, 3)
             AuditWriter(on_call).write(
                 role=role,
                 model=usage.model,

@@ -1,3 +1,4 @@
+from application.ports.clock import Clock
 from application.ports.ports import (
     ArtifactStore,
     BankRegistry,
@@ -36,6 +37,7 @@ __all__ = [
     "CancelToken",
     "CheckReadiness",
     "CheckResult",
+    "Clock",
     "DocumentReader",
     "EventSink",
     "GetRunMetadata",

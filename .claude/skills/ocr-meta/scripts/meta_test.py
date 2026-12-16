@@ -15,6 +15,7 @@ from adapters.telemetry.sqlite import SqliteRunStore, open_read_only
 from application.pipeline import ParseStatementService
 from application.ports import ParseRequest
 from tests.corpus_files import corpus_file
+from wiring import SystemClock
 
 SCRIPT = Path(__file__).resolve().parent / "meta.py"
 spec = importlib.util.spec_from_file_location("meta_script", SCRIPT)
@@ -28,8 +29,15 @@ spec.loader.exec_module(meta)
 def db(tmp_path):
     path = tmp_path / "runs.db"
     runs = SqliteRunStore(path)
-    svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
-                                recipes=MemoryRecipeStore(), events=runs, recorder=runs)  # fmt: skip
+    svc = ParseStatementService(
+        reader=FileReader(),
+        store=MemoryArtifactStore(),
+        banks=TomlBankRegistry(),
+        recipes=MemoryRecipeStore(),
+        events=runs,
+        recorder=runs,
+        clock=SystemClock(),
+    )
     name, data = corpus_file("hb_export.csv")
     svc.parse(ParseRequest(data=data, filename=name))
     svc.parse(ParseRequest(data=b"", filename="empty.csv"))

@@ -20,11 +20,13 @@ from adapters.store.memory import MemoryArtifactStore
 from adapters.telemetry.sinks import RecordingEventSink
 from application.pipeline import ParseStatementService
 from application.ports import CancelToken, OCRResult, PageImage, ParseOptions, ParseRequest
+from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
 from domain.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
 from domain.export import standard_csv
 from domain.recipe import MAX_SAMPLE_ROWS
 from domain.report import StatementReport
+from wiring import SystemClock
 
 from .corpus_files import CORPUS, corpus_file, truth
 
@@ -68,16 +70,7 @@ class FakeLLM:
         return item
 
 
-class FakeClock:
-    def __init__(self, step: float = 0.0) -> None:
-        self.t, self.step = 0.0, step
-
-    def __call__(self) -> float:
-        self.t += self.step
-        return self.t
-
-
-def service(ocr=None, llm=None, *, recipes=None, monotonic=None, settings=None):
+def service(ocr=None, llm=None, *, recipes=None, clock=None, settings=None):
     store, events = MemoryArtifactStore(), RecordingEventSink()
     svc = ParseStatementService(
         reader=FileReader(dpi=72),
@@ -88,7 +81,7 @@ def service(ocr=None, llm=None, *, recipes=None, monotonic=None, settings=None):
         recipes=recipes if recipes is not None else MemoryRecipeStore(),
         events=events,
         settings=settings or EngineSettings(model="vis"),
-        **({"monotonic": monotonic} if monotonic else {}),
+        clock=clock or SystemClock(),
     )
     return svc, store, events
 
@@ -565,7 +558,7 @@ def test_document_errors_become_failed_results(name, data, code):
 
 @pytest.mark.req("REQ-22")
 def test_timeout_and_cancel():
-    svc, _, _ = service(monotonic=FakeClock(step=10))
+    svc, _, _ = service(clock=FixedClock(step=10))
     r = svc.parse(req(*hb_csv(), timeout_s=15))
     assert r.metadata.error_code == "timeout"
     svc, _, _ = service()
@@ -668,7 +661,7 @@ def test_bank_answer_must_be_named_in_text():
             {"bank": None, "country": None, "confidence": 0, "evidence": []},
         ]
     )
-    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], RULES), RULES)
+    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], RULES), RULES, clock=FixedClock())
     assert info is None
     assert "does not appear in the text" in llm.calls[1]["prompt"]
     assert "not determinable" in action.outcome
@@ -678,13 +671,13 @@ def test_bank_answer_must_be_named_in_text():
 def test_bank_answer_maps_long_names_to_registry():
     text = "DNB Bank ASA\nKontoutskrift"
     llm = FakeLLM([{"bank": "DNB Bank ASA", "country": "NO", "confidence": 0.9, "evidence": ["header"]}])
-    info, _ = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES)
+    info, _ = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES, clock=FixedClock())
     assert info is not None
     assert info.name == "DNB"
     assert info.method == "model"
     assert info.bic == "DNBANOKK"
     unknown = FakeLLM([{"bank": "Fiktivbanken", "country": "SE", "confidence": 1.0, "evidence": []}])
-    info, _ = identify_bank(unknown, "txt", "Fiktivbanken AB", detect_bank("", [], []), RULES)
+    info, _ = identify_bank(unknown, "txt", "Fiktivbanken AB", detect_bank("", [], []), RULES, clock=FixedClock())
     assert info is not None
     assert info.name == "Fiktivbanken"
     assert info.confidence == 0.8
@@ -701,12 +694,15 @@ def test_recipe_answer_is_validated_and_errors_are_fed_back():
     }
     right = wrong | {"targets": ["booking_date", "description", "direction", "amount", "balance"]}
     llm = FakeLLM([wrong, right])
-    recipe, action, raw = draft_recipe(llm, "txt", DraftInput(kind="csv", header=header, rows=rows))
+    recipe, action, raw = draft_recipe(llm, "txt", DraftInput(kind="csv", header=header, rows=rows), clock=FixedClock())
     assert recipe is None
     assert action.outcome.startswith("invalid recipe")
     assert raw == wrong
     recipe, action, _ = draft_recipe(
-        llm, "txt", DraftInput(kind="csv", header=header, rows=rows, errors=[action.outcome], previous=raw)
+        llm,
+        "txt",
+        DraftInput(kind="csv", header=header, rows=rows, errors=[action.outcome], previous=raw),
+        clock=FixedClock(),
     )
     assert recipe is not None
     assert recipe.sign.convention == "marker"
@@ -747,7 +743,7 @@ def test_rebuild_from_edited_markdown(tmp_path):
 def test_bank_answers_that_are_not_names_are_rejected(answer):
     text = f"{answer}\nKontoutdrag"
     llm = FakeLLM([{"bank": answer, "country": None, "confidence": 0.9, "evidence": []}])
-    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES)
+    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES, clock=FixedClock())
     assert info is None
     assert "not determinable" in action.outcome
 
