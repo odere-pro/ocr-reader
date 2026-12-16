@@ -19,7 +19,7 @@ Committed synthetic statements for manual scoring. Guide: [README.md](README.md)
 
 1. **Synthetic only:** never add a real statement, a real bank name or personal data. Change data in `generator.py` only.
 2. **Truth for every sample:** a truth CSV beside it. `statements/` uses `csv/sample.standard.csv`.
-3. **Proof:** `tests/test_samples_synthetic.py` must pass. Only that test reads `samples/`; the others read `tests/corpus`.
+3. **Proof:** `tests/test_samples_synthetic.py` must pass. Only that test parses `samples/`; the others read `tests/corpus`. `tests/test_synthetic_digests.py` checks the SHA-256 of each sample file: after a change, run `uv run python -m tests.synthetic_digests`.
 4. **Keep it small:** add a sample only when `samples/` has no file of that format or layout.
 5. **Mark the PDFs:** every PDF carries the `TESTDOKUMENT` footer.
 

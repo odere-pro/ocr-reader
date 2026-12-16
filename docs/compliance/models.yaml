@@ -3,10 +3,36 @@ models:
     route: ollama
     id: "qwen3.5:latest"
     heritage: {open_weights: true, publisher: "Alibaba Qwen team", runs: "local Ollama on the owner's machine"}
+    digest: null
+    price: {input_usd_per_mtok: 0, output_usd_per_mtok: 0, source: "local model, no per-token charge"}
+  openrouter/qwen2.5-vl-72b:
+    route: openrouter
+    id: "qwen/qwen2.5-vl-72b-instruct"
+    heritage: {open_weights: true, publisher: "Alibaba Qwen team", licence: "verify: Qwen licence", runs: "OpenRouter, synthetic files only"}
+    digest: null
+    price: {input_usd_per_mtok: null, output_usd_per_mtok: null, source: "verify: OpenRouter model page"}
+  openrouter/gemma-3-27b:
+    route: openrouter
+    id: "google/gemma-3-27b-it"
+    heritage: {open_weights: true, publisher: "Google", licence: "verify: Gemma Terms of Use", runs: "OpenRouter, synthetic files only"}
+    digest: null
+    price: {input_usd_per_mtok: null, output_usd_per_mtok: null, source: "verify: OpenRouter model page"}
+  openrouter/llama-4-maverick:
+    route: openrouter
+    id: "meta-llama/llama-4-maverick"
+    heritage: {open_weights: true, publisher: "Meta", licence: "verify: Llama 4 Community License", runs: "OpenRouter, synthetic files only"}
+    digest: null
+    price: {input_usd_per_mtok: null, output_usd_per_mtok: null, source: "verify: OpenRouter model page"}
 routes:
   ollama:
+    use: app
     base_url: "http://127.0.0.1:11434"
     provider: {zdr: true, data_collection: deny}
+  openrouter:
+    use: eval
+    base_url: "https://openrouter.ai/api/v1"
+    key_env: ROUTER_API_KEY
+    provider: {data_collection: deny, zdr: true}
 roles:
   read:
     primary: local/qwen

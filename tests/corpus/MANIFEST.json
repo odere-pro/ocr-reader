@@ -3,127 +3,158 @@
   "files": {
     "digital.pdf": {
       "bytes": 3337,
-      "truth": true
+      "truth": true,
+      "sha256": "191850b402e6629c8e48f0e1e3ca75eab7176782a77b04cc66b622e74f5eeb7c"
     },
     "direction_tab.txt": {
       "bytes": 2201,
-      "truth": true
+      "truth": true,
+      "sha256": "eeea831f9a016904493fb4ae16d875c36b0bcd1878fcba4fcb8257c9a3bf8e6d"
     },
     "eurobank_debit_credit.csv": {
       "bytes": 2674,
-      "truth": true
+      "truth": true,
+      "sha256": "b544d9da9e609a5a1af598b762d75b3ea155bce67555a9e3ef68491bd72c53dc"
     },
     "fixed_width.txt": {
       "bytes": 3701,
-      "truth": true
+      "truth": true,
+      "sha256": "4bb1e3595a55cfc6d1e710fad279f46562a8db234b48c6f88b60f214b14246bb"
     },
     "hb_export.csv": {
       "bytes": 2855,
-      "truth": true
+      "truth": true,
+      "sha256": "f99bf48d097e0d34f7353d0b0b2726a97af4c87f1549d1cd72e6981fe8c5b7ae"
     },
     "hb_export_utf16be.csv": {
       "bytes": 5664,
-      "truth": true
+      "truth": true,
+      "sha256": "5417edebb823a865cdd6c8c321a621c4cd963372abe5d8956e8205cf49dc25f1"
     },
     "hb_export_utf16le.csv": {
       "bytes": 5664,
-      "truth": true
+      "truth": true,
+      "sha256": "e31b4e2c949dc9aa3f331aa6441babf738b1e92df7557b0f7733ea2efe372ead"
     },
     "html_export.xls": {
       "bytes": 4124,
-      "truth": true
+      "truth": true,
+      "sha256": "dcf70f83e1082b43aa589fce56ca8d83d346055317f28b27c202cf31442fbd8c"
     },
     "mixed_digital_scan.pdf": {
       "bytes": 85754,
-      "truth": true
+      "truth": true,
+      "sha256": "2b03937f63db8bf44201ecd0bbc82cc1cac2befd5da1f6a38647382836a58842"
     },
     "nordbank_latin1.csv": {
       "bytes": 2627,
-      "truth": true
+      "truth": true,
+      "sha256": "29bd9a41528b68ef1032f4a31f927d72b2bd57d5599594e8e06981b18d98509c"
     },
     "photo_2400px.jpg": {
       "bytes": 247173,
-      "truth": true
+      "truth": true,
+      "sha256": "6f1f8807f3787698f864c5f1d4d327ab6b969b7225f385ef9f57034c88ff3068"
     },
     "photo_800px.jpg": {
       "bytes": 42773,
-      "truth": true
+      "truth": true,
+      "sha256": "ea9595266155892238a474fb7582ec6cd65b563fe7bda084ccd7e7096d811b3c"
     },
     "photo_exif3.jpg": {
       "bytes": 42857,
-      "truth": true
+      "truth": true,
+      "sha256": "c6b01090cf928f59595b23dd143b0354eda7c265ee123cde41ea6b59f38cb236"
     },
     "photo_exif6.jpg": {
       "bytes": 43039,
-      "truth": true
+      "truth": true,
+      "sha256": "b650a335143d7f834b2dbc15747919d3ca9b29bab515a76de325a8cfd089adab"
     },
     "photo_exif8.jpg": {
       "bytes": 43015,
-      "truth": true
+      "truth": true,
+      "sha256": "5b169a1e9f909fbd3ff43c47292a6c3a4858375e722abbef0e2ba4733bc82fcc"
     },
     "protected.pdf": {
       "bytes": 3860,
-      "truth": false
+      "truth": false,
+      "sha256": "a49016c66d8f2c22c8e03501a7fdd7b54872945367a1a3685e95f4ac2d5e72b3"
     },
     "scan_100dpi.pdf": {
       "bytes": 83920,
-      "truth": true
+      "truth": true,
+      "sha256": "c999c1b620c6ad1471d49fc96d6f21e03f7f86210640a66d3f346540ea636f16"
     },
     "scan_150dpi.pdf": {
       "bytes": 163235,
-      "truth": true
+      "truth": true,
+      "sha256": "27bc5cf7ba86473075b7e6971aac8b3c61f4e9c21e7ab61a9076a47b66856217"
     },
     "scan_150dpi.png": {
       "bytes": 177122,
-      "truth": true
+      "truth": true,
+      "sha256": "0beb028953e4767401a71aec8a86d0f9508b2464479e9ca067a7c27d3a780885"
     },
     "scan_150dpi.webp": {
       "bytes": 103558,
-      "truth": true
+      "truth": true,
+      "sha256": "fbfd33c7c50b954ede489176e70d687cae6c1dd0f27fbe674dcdf315b1c1ef56"
     },
     "scan_300dpi.pdf": {
       "bytes": 489793,
-      "truth": true
+      "truth": true,
+      "sha256": "bbdaa414d6a530a436620a7c4f5c0e90d20115420d34c0cf6044e2d891834bf3"
     },
     "scan_blur.pdf": {
       "bytes": 72049,
-      "truth": true
+      "truth": true,
+      "sha256": "4e28095895215c658e032a81afa8f27daee69a163b56ff1151ca7cc2540fe086"
     },
     "scan_jpeg_q30.pdf": {
       "bytes": 90584,
-      "truth": true
+      "truth": true,
+      "sha256": "b5c92ec3ccbd4efa171c5245b2cb2ac3f7623b14191940b4317a768f1ee4ec56"
     },
     "scan_lowcontrast.pdf": {
       "bytes": 105485,
-      "truth": true
+      "truth": true,
+      "sha256": "201d84b04136f7c0edc1e63538655f326e628d394e494a71c0741ef92bba31c3"
     },
     "scan_multi.tiff": {
       "bytes": 213680,
-      "truth": true
+      "truth": true,
+      "sha256": "a2254ce13ced11d239a47617813d1ca540750f74a0b13212855e001dba25a2a7"
     },
     "scan_single.tiff": {
       "bytes": 178204,
-      "truth": true
+      "truth": true,
+      "sha256": "4c27277f6eb383c2a1d3e61440ca36b2381b2a92eea1930121d54bde53afea6c"
     },
     "scan_skew.pdf": {
       "bytes": 170651,
-      "truth": true
+      "truth": true,
+      "sha256": "a8109df238b98b52bf0fd19444a533847075908ed23e11dffa835552c836eae0"
     },
     "statement.ods": {
       "bytes": 2304,
-      "truth": true
+      "truth": true,
+      "sha256": "4203135b960ec2b5907b64ac56e9a551cc428a54db8d612e151d050df798da6c"
     },
     "statement.xlsx": {
       "bytes": 7350,
-      "truth": true
+      "truth": true,
+      "sha256": "0e704df16dd09e779a69bdaa88153b061138f004fbac979d2cbffc0d2093b80d"
     },
     "statement_ole2.xls": {
       "bytes": 9728,
-      "truth": true
+      "truth": true,
+      "sha256": "d7dd426fc7bc1b222fb795f2cb3c8b9dd8640bd0c24962bc484e8f0f9a0ac4d5"
     },
     "usbank_mdy.csv": {
       "bytes": 2538,
-      "truth": true
+      "truth": true,
+      "sha256": "7f689d60d577f335f74026fe820185d014ac527bb67761281061b8b658a1d340"
     }
   },
   "skipped": {

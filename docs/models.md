@@ -70,7 +70,7 @@ uv run ocr-reader recipes test
 
 All numbers come from one benchmark. Machine: MacBook Pro **M4 Pro, 48 GB**, not the M1. Ollama 0.40.18.
 
-- **Test set:** 13 image documents, 114 pages. Five 465-row statements, three scan resolutions, five degraded scans.
+- **Test documents:** 13 image documents, 114 pages. Five 465-row statements, three scan resolutions, five degraded scans.
 - **Silent error:** a wrong amount or balance that the balance check did not flag. The limit is 0.
 - **Source:** the November 2026 image benchmark. The repo does not keep its scripts and raw notes.
 
@@ -113,6 +113,22 @@ Model load memory, not tied to the scans:
 - **gemma llama.cpp strength:** it gave 7/7 usable bank-detection answers, against 6/7 for qwen. A second 18 GB model is not worth it.
 - **glm-ocr plus code:** about 3x faster on known PDF layouts. Å/Ä/Ö drop to 85-90%. Each bank layout needs its own parser.
 - **Re-test triggers:** three cases. A new Ollama release fixes MLX reliability. A better 9B image model appears. Real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
+
+## Routes
+
+The route list is `docs/compliance/models.yaml`. `tests/model_list.py` checks it. The kit `devkit_regcheck` reads it for AIA-05 and GDPR-06.
+
+| Route | Use | Host | Key variable | Files |
+|---|---|---|---|---|
+| `ollama` | `app` | `127.0.0.1` | none | All files |
+| `openrouter` | `eval` | OpenRouter | `ROUTER_API_KEY` | Synthetic files only |
+
+- **App route:** each `use: app` route is on a loopback host. Its one model is `DEFAULT_MODEL` in `application.ports.settings`. The primary model of each role is that model.
+- **Evaluation route:** a `use: eval` route gives the name of its key variable in `key_env` and holds no key. Its `provider` sets `zdr: true` and `data_collection: deny`.
+- **Evaluation use only:** evaluation runs and development work use the evaluation route on synthetic files. The app never uses it. ADR 0004 and rule 2 stay true for the app and for each real file.
+- **Evaluation models:** three vision models with open weights are candidates to compare in evaluation runs. A value that starts with `verify:` is not confirmed from the card of the maker.
+- **Digest and price:** each model has a `digest` and a `price`. The `digest` is `null` until an evaluation run records the build that it measured.
+- **Synthetic inputs:** `tests/corpus/MANIFEST.json` and `tests/synthetic_digests.json` hold the SHA-256 of each synthetic file. `tests/test_synthetic_digests.py` checks them.
 
 ## See also
 

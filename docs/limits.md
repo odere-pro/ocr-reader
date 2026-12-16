@@ -99,6 +99,9 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard action without the page's token | refused | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
 | Config page | no password of an address | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
 | Sample data | generated from a fixed seed | `tests/test_samples_synthetic.py::test_no_sample_file_is_outside_the_proof` |
+| Synthetic input digest | the SHA-256 of the file bytes | `tests/test_synthetic_digests.py::test_each_listed_digest_matches_the_file_bytes` |
+| Model on a `use: app` route | `DEFAULT_MODEL` on a loopback host | `tests/test_model_list.py::test_the_model_list_names_the_one_default_model_on_loopback` |
+| Model route `use: eval` | `zdr: true`, `data_collection: deny`, key from `ROUTER_API_KEY` | `tests/test_model_list.py::test_the_eval_route_names_its_key_variable_and_keeps_no_data` |
 | Cancel of a run, API `Origin` | this computer | `src/application/runs/tests/test_cancel_runs.py::test_the_api_refuses_a_cancel_of_another_page` |
 | Cancel of a run, dashboard | its own page and token | `src/application/runs/tests/test_cancel_runs.py::test_a_cancel_of_another_page_or_without_the_token_is_refused` |
 | Inspector request file | `0600` | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_turning_on_writes_a_private_request` |
