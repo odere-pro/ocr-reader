@@ -20,6 +20,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `thresholds.yaml` | The pass bars, one for each metric, with its requirement ID |
 | `test.sha256` | The digest of the test split. `make test-hash` compares it |
 | `RESULTS.md` | The generated results of the last run. Do not edit by hand |
+| `compare/<model>/` | `RESULTS.md` and `calls.jsonl` of one model from `make eval-compare`. `compare/qwen3.5-latest/` holds one real run |
 | `calls.jsonl` | One row for each parse that called the model: IDs, token sums and the model time. No text |
 | `evaltask/task.py` | `run_parse`: runs `wiring.build_service` on one case. Model `replay` replays the cassettes and scripted answers. Other names run the real local model |
 | `evaltask/scorer.py` | `score`: the code graders. A miss holds counts and error codes, never document text |
