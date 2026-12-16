@@ -74,7 +74,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-agentic-dev-kit = { git = "https://github.com/odere-pro/agentic-dev-kit", rev = "9ff45d77dbce0a3e3fccf81ad554cc654139f1d9" }
+agentic-dev-kit = { git = "https://github.com/odere-pro/agentic-dev-kit", rev = "13aa3c5b7be17da458241ca2a50fe89b58fdcac5" }
 
 [tool.ruff]
 line-length = 120

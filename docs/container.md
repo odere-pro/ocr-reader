@@ -24,10 +24,10 @@ make image-scan                                  # trivy, and one SBOM per image
 | Service | Address | Network | Health check |
 |---|---|---|---|
 | `worker` | stdin and stdout | none | the file `alive` in `/tmp` is at most 30 s old |
-| `api` | `127.0.0.1:8000`, Swagger at `/docs` | internal | `GET /health/ready` |
+| `api` | `127.0.0.1` port 8000, Swagger at `/docs` | internal | `GET /health/ready` |
 | `mcp` | `127.0.0.1:8090/mcp` | internal | MCP handshake, then session end |
-| `dash` | `127.0.0.1:8770` | internal | `GET /health` |
-| `inspector` | `127.0.0.1:6274` | internal, with `mcp` | the file `status.json` in `/control` is at most 10 s old |
+| `dash` | `127.0.0.1` port 8770 | internal | `GET /health` |
+| `inspector` | `127.0.0.1` port 6274 | internal, with `mcp` | the file `status.json` in `/control` is at most 10 s old |
 | `edge` | publishes the four ports | internal and published | its ports listen |
 
 - **No model:** scans and photos fail with `model_unavailable`. `use_agents` and learned recipes are off.

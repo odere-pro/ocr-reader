@@ -53,7 +53,7 @@ lint:
 	uv run ruff format --check .
 	uv run pyright
 
-KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_lints.lint_structure devkit_privacy.scan devkit_regcheck
+KIT_CHECKS := devkit_lints.lint_tests devkit_lints.lint_code devkit_lints.lint_style devkit_lints.lint_general devkit_lints.lint_size devkit_lints.lint_links devkit_lints.lint_structure devkit_lints.lint_drift devkit_privacy.scan devkit_regcheck
 kit-lint:
 	@fail=0; for m in $(KIT_CHECKS); do \
 	  args=""; [ $$m = devkit_regcheck ] && args="--app ocr-reader"; \
