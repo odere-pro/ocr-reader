@@ -1,0 +1,77 @@
+from __future__ import annotations
+
+from dataclasses import fields
+from pathlib import Path
+
+import grimp
+import pytest
+
+from adapters.sidecar.settings import SidecarSettings
+from domain.kernel.errors import ConfigurationError
+from wiring import ReaderConfig
+
+pytestmark = pytest.mark.req("REQ-28")
+
+IMAGE_ADAPTERS = frozenset({"sidecar", "banks", "store", "models", "telemetry"})
+IMAGE_ROOTS = frozenset({"adapters", "application", "domain", "ops", "security"})
+
+
+def _feature(module: str) -> str:
+    parts = module.split(".")
+    return f"{parts[0]}.{parts[1]}" if parts[0] == "adapters" and len(parts) > 1 else parts[0]
+
+
+def _closure(graph: grimp.ImportGraph, start: str) -> set[str]:
+    found: set[str] = set()
+    todo = [m for m in graph.find_descendants(start) | {start} if ".tests" not in m]
+    while todo:
+        module = todo.pop()
+        if module in found or ".tests" in module:
+            continue
+        found.add(module)
+        todo += graph.find_modules_directly_imported_by(module)
+    return found
+
+
+def image_problems(closure: set[str]) -> list[str]:
+    allowed = {f"adapters.{name}" for name in IMAGE_ADAPTERS} | (IMAGE_ROOTS - {"adapters"})
+    features = {
+        _feature(module) for module in closure if module.split(".")[0] in IMAGE_ROOTS | {"wiring", "ocr_reader"}
+    }
+    return sorted(feature for feature in features if feature not in allowed and feature != "adapters")
+
+
+def test_the_sidecar_imports_only_what_its_image_holds() -> None:
+    graph = grimp.build_graph(*sorted(IMAGE_ROOTS), "wiring", "ocr_reader")
+    closure = _closure(graph, "adapters.sidecar")
+    assert "adapters.models.local" in closure
+    assert image_problems(closure) == []
+
+
+def test_the_image_rule_finds_a_planted_import() -> None:
+    assert image_problems({"adapters.sidecar.run", "adapters.readers.pdf", "wiring"}) == ["adapters.readers", "wiring"]
+
+
+def test_the_settings_defaults_match_the_core_config() -> None:
+    core = ReaderConfig()
+    own = SidecarSettings()
+    shared = [f.name for f in fields(SidecarSettings)]
+    assert {n: getattr(own, n) for n in shared} == {
+        n: tuple(v) if isinstance(v := getattr(core, n), list) else v for n in shared
+    }
+
+
+def test_the_settings_read_a_shared_config_file(tmp_path: Path) -> None:
+    path = tmp_path / "ocr-reader.toml"
+    path.write_text('preset = "m1-32gb"\nmodel_timeout_s = 30.0\nrun_db = "~/runs.db"\n', encoding="utf-8")
+    found = SidecarSettings.from_toml(path)
+    assert found.model_timeout_s == 30.0
+    assert found.run_db == Path("~/runs.db").expanduser()
+
+
+@pytest.mark.parametrize("text", ['provider = "none"', "max_concurrent_model_calls = 0", "model_timeout_s = ["])
+def test_bad_settings_raise_a_configuration_error(tmp_path: Path, text: str) -> None:
+    path = tmp_path / "bad.toml"
+    path.write_text(text + "\n", encoding="utf-8")
+    with pytest.raises(ConfigurationError):
+        SidecarSettings.from_toml(path)

@@ -18,7 +18,7 @@ The layers keep the rules testable without I/O ([ADR 0002](../docs/adr/0002-port
 |---|---|---|
 | [domain/](domain/AGENTS.md) | `kernel/` (`report`, `errors`, `audit`, `values`), `tables/` (`document`, `mapping`), `statement/` (`normalise`, `recipe`, `banks`), `checks/` (`gates`, `export`) | domain features of the same or a lower group only |
 | [application/](application/AGENTS.md) | `ports`, `validate`, `model_calls`, `runs`, `pipeline` (with `extract`, `transform`, `output`) | core features only |
-| [adapters/](adapters/AGENTS.md) | `readers`, `models`, `no_model`, `banks`, `recipes`, `store`, `telemetry`, `dashboard`, `cli`, `api`, `mcp`, `worker`, `container` | core, and the features that each guide names |
+| [adapters/](adapters/AGENTS.md) | `readers`, `models`, `no_model`, `banks`, `recipes`, `store`, `telemetry`, `dashboard`, `cli`, `api`, `mcp`, `worker`, `container`, `sidecar` | core, and the features that each guide names |
 | [ops/](ops/AGENTS.md) | `frames`, `secure`, `gateway`, `observe` | the standard library and its own third-party library only |
 
 - **Call order of one parse:** a reader makes a table or page images. The pipeline in `application/` finds the bank and the recipe. It calls the model through `models/` only when no recipe fits. The domain gates check the result, and `store/` and `telemetry/` keep it.
