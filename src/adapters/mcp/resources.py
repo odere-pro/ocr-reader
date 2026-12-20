@@ -7,6 +7,9 @@ import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import urlsplit
+
+import yaml
 
 from adapters.telemetry.sqlite import open_read_only
 from application.ports import (
@@ -26,6 +29,7 @@ RECENT_RUNS = 20
 NOT_FOUND_HINT = "Check the id."
 MAX_RECIPES = 200
 MAX_COLUMNS = 40
+MODEL_RECORD = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "models.yaml"
 
 
 class Views(PublicRunView, ValidateAccounts, SurfaceInput, RunDeadline, Protocol): ...
@@ -65,6 +69,26 @@ def banks_json(banks: BankRegistry) -> str:
         for b in banks.rules()
     ]
     return dumps({"banks": rows})
+
+
+def _model_row(name: str, model: dict[str, Any], routes: dict[str, Any]) -> dict[str, Any]:
+    route = routes.get(str(model.get("route")), {})
+    return {
+        "name": name,
+        "route": model.get("route"),
+        "use": route.get("use"),
+        "host": urlsplit(str(route.get("base_url", ""))).hostname,
+        "id": model.get("id"),
+        "digest_set": bool(model.get("digest")),
+    }
+
+
+def models_json(path: Path = MODEL_RECORD) -> str:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+    data = data or {}
+    routes = data.get("routes") or {}
+    rows = [_model_row(name, model, routes) for name, model in (data.get("models") or {}).items()]
+    return dumps({"models": rows})
 
 
 def recipes_json(recipes: RecipeCatalog, views: SurfaceInput) -> str:

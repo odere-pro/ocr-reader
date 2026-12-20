@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = Path(__file__).resolve().parent / "facts.py"
 SECTIONS = [
     "version", "cli", "config", "errors", "api", "mcp", "readers", "limits", "make", "modules", "tests", "docs",
-    "skills",
+    "skills", "models",
 ]  # fmt: skip
 
 
@@ -87,3 +87,15 @@ def test_run_creates_no_files() -> None:
     before = git_status()
     run_facts()
     assert git_status() == before
+
+
+@pytest.mark.req("REQ-31")
+def test_models_section_prints_routes_digests_and_the_sidecar_socket() -> None:
+    res = run_facts("--section", "models", "--strict")
+    assert res.returncode == 0, res.stdout
+    out = res.stdout
+    assert "| `local/qwen` | `ollama` | `app` | `127.0.0.1` | `qwen3.5:latest` | `d63f830f28d5` |" in out
+    gemma = "| `openrouter/gemma-3-27b` | `openrouter` | `eval` | `openrouter.ai` | `google/gemma-3-27b-it` | none |"
+    assert gemma in out
+    assert "`OCR_SIDECAR_SOCKET`: `/run/ocr-sidecar/sidecar.sock`" in out
+    assert "https://" not in out
