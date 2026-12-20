@@ -61,10 +61,10 @@ def write_out(text: str) -> None:
 
 
 def _options(**given: Any) -> ParseOptions:
-    from application.pipeline.parse_options import checked_options
+    from wiring import build_views
 
     try:
-        return checked_options(**given)
+        return build_views().checked_options(**given)
     except OcrReaderError as exc:
         err_console.print(Text(str(exc)))
         raise typer.Exit(exit_code_for(exc.code)) from exc

@@ -23,9 +23,8 @@ from adapters.telemetry.cancels import KEEP_REQUESTS, SqliteRunCancels
 from adapters.telemetry.progress import CANCELLING, RUNNING, STALLED, STALLED_S, active_jobs
 from adapters.telemetry.schema import connect
 from adapters.telemetry.sqlite import SqliteRunStore, open_read_only
-from application.ports import OCRResult, PageImage, ParseRequest, ParseResult
+from application.ports import CancelRuns, OCRResult, PageImage, ParseRequest, ParseResult
 from application.runs import job_scope
-from application.runs.cancel_runs import CancelRuns
 from domain.kernel.errors import ConfigurationError, StorageFailed
 from tests.test_use_case import GOOD_MD, scan_pdf
 from tests.waiting import wait_until

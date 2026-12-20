@@ -1,27 +1,13 @@
 from __future__ import annotations
 
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
+from application.ports import RunCancelStore
 from domain.kernel.errors import StorageFailed
 
 
-@runtime_checkable
-class CancelRuns(Protocol):
-    def active_runs(self) -> list[dict[str, Any]]: ...
-
-    def cancel_run(self, run_id: str) -> bool: ...
-
-
-class RunCancels(Protocol):
-    def active(self) -> list[dict[str, Any]]: ...
-
-    def request(self, run_id: str) -> bool: ...
-
-    def requested(self, run_id: str) -> bool: ...
-
-
 class ServiceCancel:
-    cancels: RunCancels | None
+    cancels: RunCancelStore | None
 
     def _open(self) -> None:
         raise NotImplementedError
@@ -32,7 +18,7 @@ class ServiceCancel:
     def cancel_run(self, run_id: str) -> bool:
         return self._wired().request(run_id)
 
-    def _wired(self) -> RunCancels:
+    def _wired(self) -> RunCancelStore:
         self._open()
         if self.cancels is None:
             raise StorageFailed("no run database is wired")

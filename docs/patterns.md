@@ -6,7 +6,7 @@ timestamp: 2026-12-16T00:50:39Z
 
 # Patterns
 
-**Bottom line:** ocr-reader uses 12 named patterns. The table gives the code, the decision record and the gate of each pattern. Before you add or change a pattern, read its row. Then extend the pattern in the same place, and make sure that its gate passes.
+**Bottom line:** ocr-reader uses 13 named patterns. The table gives the code, the decision record and the gate of each pattern. Before you add or change a pattern, read its row. Then extend the pattern in the same place, and make sure that its gate passes.
 
 ## Quickstart
 
@@ -27,7 +27,8 @@ Each code cell has the form `path::name`. The gate in `make test` fails when a p
 | Pattern | Why | Code | Decision | Gate |
 |---|---|---|---|---|
 | Composition root | One module builds the service, so each interface gets the same readers, models and stores | `src/wiring.py::build_service`, `src/wiring.py::build_worker_service`, `src/wiring.py::ReaderConfig` | [ADR 0002](adr/0002-ports-and-adapters.md) | `make lint-layers`, `src/adapters/models/tests/test_provider_client.py::test_build_service_shares_one_client_and_closes_it_once` |
-| Ports and adapters | The core asks for a Protocol, so a test gives a fake and a new adapter changes no rule | `src/application/ports/ports.py::DocumentReader`, `src/application/ports/ports.py::VisionOCR`, `src/application/ports/ports.py::RecipeStore`, `src/adapters/readers/registry.py::FileReader`, `tests/fakes.py::FakeProvider` | [ADR 0002](adr/0002-ports-and-adapters.md) | `make lint-layers`, `tests/test_architecture.py::test_core_does_not_import_adapters` |
+| Ports and adapters | The core asks for a narrow Protocol, so a test gives a fake and a new adapter changes no rule | `src/application/ports/outbound.py::DocumentReader`, `src/application/ports/outbound.py::ArtifactStore`, `src/application/ports/outbound.py::RecipeStore`, `src/application/ports/fakes.py::FAKES`, `src/adapters/readers/registry.py::FileReader`, `tests/fakes.py::FakeProvider` | [ADR 0002](adr/0002-ports-and-adapters.md) | `make lint-layers`, `src/application/ports/tests/test_port_rules.py::test_each_port_has_at_most_two_methods`, `src/application/ports/tests/test_port_rules.py::test_each_port_has_a_contract_test` |
+| Interfaces use inbound ports | The cli, api, mcp and dashboard call the application only through `application.ports`, so a interface cannot reach a stage | `src/application/ports/inbound.py::PublicRunView`, `src/application/pipeline/surface_views.py::SurfaceViews`, `src/wiring.py::build_views` | [ADR 0002](adr/0002-ports-and-adapters.md) | `make lint-layers` |
 | Deterministic first | Bank exchange files never call a model, so the same file gives the same rows | `src/domain/statement/recipe/recipe.py::BANK_FILE_KINDS`, `src/adapters/readers/detect.py::sniff` | [ADR 0003](adr/0003-deterministic-first.md) | `tests/test_bank_file_report.py::test_mt940_unknown_iban_never_calls_model` |
 | Recipes as data | The first file of a layout drafts a recipe once, and later files run it with no model | `src/domain/statement/recipe/recipe.py::Recipe`, `src/domain/statement/recipe/recipe.py::apply_recipe`, `src/adapters/recipes/__init__.py::FsRecipeStore` | [ADR 0001](adr/0001-model-and-architecture.md) | `src/adapters/recipes/tests/test_recipes.py::test_held_out_format_drafts_once_then_runs_without_a_model` |
 | Model gate | One model call runs at a time, so the 32 GB machine keeps its memory budget | `src/adapters/models/local.py::_ModelGate`, `src/adapters/models/local.py::configure_model_gate` | [ADR 0001](adr/0001-model-and-architecture.md) | `src/adapters/models/tests/test_models.py::test_gate_serialises_model_calls` |
@@ -42,7 +43,8 @@ Each code cell has the form `path::name`. The gate in `make test` fails when a p
 ## Use and extend each pattern
 
 - **Composition root:** add a new adapter to `build_service` only. A feature never imports `wiring` or `ocr_reader`.
-- **Ports and adapters:** add a Protocol to `src/application/ports/ports.py`, an adapter in `src/adapters/`, and a fake in `tests/fakes.py`.
+- **Ports and adapters:** add a Protocol with 2 methods or fewer to `src/application/ports/inbound.py` or `src/application/ports/outbound.py`. Add its fake to `FAKES` in `src/application/ports/fakes.py`, and a `test_contract_*.py` that runs the same checks on the fake and on the adapter.
+- **Interfaces use inbound ports:** a interface gets a new application function as a method of an inbound port. `wiring.py` gives the object. Only the worker imports `application.pipeline`.
 - **Deterministic first:** a new bank exchange format gets a reader and a kind in `BANK_FILE_KINDS`. It never gets a model call.
 - **Recipes as data:** add a built-in recipe file to `src/adapters/recipes/builtin/`. Never add parse code for one bank layout.
 - **Model gate:** wrap each new model call in the gate. Keep `max_concurrent_model_calls` at 1.

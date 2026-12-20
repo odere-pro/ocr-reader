@@ -157,7 +157,12 @@ def _register_tools(mcp: FastMCP, kit: Toolkit) -> None:
 
 
 def _register_resources(
-    mcp: FastMCP, holder: _Holder, registry: BankRegistry, recipes: RecipeStore, runs: resources.RunDb
+    mcp: FastMCP,
+    holder: _Holder,
+    registry: BankRegistry,
+    recipes: RecipeStore,
+    runs: resources.RunDb,
+    views: resources.Views,
 ) -> None:
     @mcp.resource(
         "ocr-reader://banks",
@@ -177,7 +182,7 @@ def _register_resources(
     )
     @resources.guarded
     def recipes_resource() -> str:
-        return resources.recipes_json(recipes)
+        return resources.recipes_json(recipes, views)
 
     @mcp.resource(
         "ocr-reader://runs/recent",
@@ -195,7 +200,7 @@ def _register_resources(
     )
     @resources.guarded
     def run_metadata_resource(run_id: str) -> str:
-        return resources.run_metadata_json(holder.get(), run_id)
+        return resources.run_metadata_json(holder.get(), run_id, views)
 
     @mcp.resource(
         "ocr-reader://jobs/{job_id}/metadata",
@@ -205,6 +210,12 @@ def _register_resources(
     @resources.guarded
     def job_metadata_resource(job_id: str) -> str:
         return runs.job_metadata_json(job_id)
+
+
+def _views() -> resources.Views:
+    from wiring import build_views
+
+    return build_views()
 
 
 def create_server(
@@ -220,12 +231,16 @@ def create_server(
     host: str = "127.0.0.1",
     port: int = DEFAULT_PORT,
     peer: str = "",
+    views: resources.Views | None = None,
 ) -> FastMCP:
     holder = _Holder(service, service_factory)
-    kit = Toolkit(holder.get, PathSandbox(allowed_roots), max_bytes, anyio.CapacityLimiter(max_concurrent_jobs))
+    surface = views if views is not None else _views()
+    kit = Toolkit(
+        holder.get, PathSandbox(allowed_roots), max_bytes, anyio.CapacityLimiter(max_concurrent_jobs), views=surface
+    )
     registry = banks or TomlBankRegistry()
     recipe_store = recipes if recipes is not None else MemoryRecipeStore(include_builtin=True)
-    runs = resources.RunDb(run_db)
+    runs = resources.RunDb(run_db, surface)
 
     mcp = FastMCP(
         "ocr-reader",
@@ -237,7 +252,7 @@ def create_server(
         transport_security=_hosts(peer),
     )
     _register_tools(mcp, kit)
-    _register_resources(mcp, holder, registry, recipe_store, runs)
+    _register_resources(mcp, holder, registry, recipe_store, runs, surface)
     return mcp
 
 

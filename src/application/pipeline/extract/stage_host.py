@@ -10,7 +10,7 @@ if TYPE_CHECKING:
         ArtifactStore,
         BankRegistry,
         Clock,
-        DocumentReader,
+        DocumentSource,
         EventSink,
         LanguageModel,
         OCRResult,
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 class StageHost:
     if TYPE_CHECKING:
-        reader: DocumentReader
+        reader: DocumentSource
         store: ArtifactStore
         banks: BankRegistry
         recipes: RecipeStore
