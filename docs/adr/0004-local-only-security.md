@@ -22,6 +22,7 @@ Amended by [ADR 0015](0015-sidecar-image-for-operations.md): in the containers, 
 ## Decision
 
 - **Loopback only:** we will accept only loopback hosts for the model server, and no setting widens that. We bind every interface to loopback on the host.
+- **Evaluation exception:** we will open one remote route only for the evaluation profile of the sidecar ([ADR 0015](0015-sidecar-image-for-operations.md)). It takes only synthetic inputs from a fixed list. The sidecar hashes the sent bytes and refuses each input off the list.
 - **Check the process:** we will accept only a known local model server on the model port. We check it again before a call once a fixed time has passed.
 - **No model elsewhere:** we will refuse a model that a local server runs on another machine.
 - **No proxies, no redirects:** we will skip proxy settings and follow no redirects in the HTTP client.

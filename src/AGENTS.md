@@ -22,7 +22,7 @@ The layers keep the rules testable without I/O ([ADR 0002](../docs/adr/0002-port
 | [ops/](ops/AGENTS.md) | `frames`, `secure`, `gateway`, `observe` | the standard library and its own third-party library only |
 
 - **Call order of one parse:** a reader makes a table or page images. The pipeline in `application/` finds the bank and the recipe. It calls the model through `models/` only when no recipe fits. The domain gates check the result, and `store/` and `telemetry/` keep it.
-- **Import rules:** a domain feature imports only domain features of its own group or a lower group. An application feature imports only core features. The core never imports `adapters` or `wiring`, and the core features have no import cycle. The entry points `cli`, `api`, `mcp` and `worker` never import each other at load time. `tests/test_architecture.py` holds these rules.
+- **Import rules:** a domain feature imports only domain features of its own group or a lower group. An application feature imports only core features. The core never imports `adapters` or `wiring`, and the core features have no import cycle. The entry points `cli`, `api`, `mcp`, `sidecar` and `worker` never import each other at load time. `tests/test_architecture.py` and `make lint-layers` hold these rules.
 - **Run:** `make test`: runs the tests of all folders.
 - **Open items:** [TODO.md](TODO.md) holds the kit gaps and the owner questions. Each feature has its own `TODO.md`.
 - **Tests:** a test of one feature sits in `<layer>/<feature>/tests/`, and a pipeline stage test in `application/pipeline/<stage>/tests/`. Tests of several features and end to end sit in `tests/`.

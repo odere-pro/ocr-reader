@@ -14,6 +14,9 @@ from adapters.dashboard import log_pages
 from adapters.dashboard import server as dashboard
 from adapters.mcp import resources, tools
 from adapters.readers import ofx
+from adapters.sidecar import serve as sidecar_serve
+from adapters.sidecar.settings import SidecarSettings
+from adapters.sidecar_client import link as sidecar_link
 from adapters.store import capped
 from adapters.telemetry import progress, queries, sqlite
 from adapters.worker import frames
@@ -23,6 +26,7 @@ from domain.checks.gates import input_quality
 from domain.kernel.values import values
 from domain.statement.recipe import safe_pattern
 from ocr_reader import ReaderConfig
+from ops.frames import config as sidecar_frames
 
 from . import (
     test_docs_style,
@@ -77,6 +81,11 @@ VALUES = {
     "Worker job limit, default": f"{worker.DEFAULT_TIMEOUT_S} s",
     "Worker job limit, most": f"{worker.MAX_TIMEOUT_S} s",
     "Worker frame header": str(frames.MAX_HEADER_BYTES),
+    "Sidecar frame header": str(sidecar_frames.DEFAULT_MAX_HEADER_BYTES),
+    "Sidecar frame payload": str(sidecar_frames.DEFAULT_MAX_PAYLOAD_BYTES),
+    "Sidecar socket mode": f"`{sidecar_serve.SOCKET_MODE:04o}`",
+    "Sidecar model calls at once": str(SidecarSettings().max_concurrent_model_calls),
+    "Sidecar call wait past the job time left": f"{sidecar_link.MARGIN_S} s",
     "Worker files per process": str(worker.MAX_JOBS),
     "Runs other processes may add": str(sqlite.MAX_ADDED_RUNS),
     "Worker run record size": str(routes.MAX_RUN_BYTES),

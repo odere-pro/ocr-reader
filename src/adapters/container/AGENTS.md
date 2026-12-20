@@ -10,7 +10,7 @@ timestamp: 2026-12-12T12:00:00Z
 
 ## Why
 
-One image runs all servers. The start code is the only place that imports them all.
+The core image runs all servers, and the sidecar image runs the model route and the run store. The start code is the only place that imports all servers.
 
 ## How
 

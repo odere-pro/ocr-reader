@@ -62,6 +62,11 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Worker job limit, default | 60.0 s | `src/adapters/worker/tests/test_worker.py::test_a_job_limit_is_capped` |
 | Worker job limit, most | 300.0 s | `src/adapters/worker/tests/test_worker.py::test_a_job_limit_is_capped` |
 | Worker frame header | 65536 | `src/adapters/worker/tests/test_worker.py::test_a_bad_frame_is_refused_without_quoting_it` |
+| Sidecar frame header | 65536 | `src/ops/frames/tests/test_frames.py::test_a_header_over_the_limit_is_refused` |
+| Sidecar frame payload | 268435456 | `src/ops/frames/tests/test_frames.py::test_a_payload_over_the_limit_is_refused_on_both_sides` |
+| Sidecar socket mode | `0660` | `src/adapters/sidecar/tests/test_sidecar.py::test_the_socket_is_a_socket_with_mode_0660` |
+| Sidecar model calls at once | 1 | `src/ops/gateway/tests/test_door.py::test_with_limit_one_a_second_call_waits_for_the_held_slot` |
+| Sidecar call wait past the job time left | 1.0 s | `src/adapters/sidecar_client/tests/test_link.py::test_a_job_with_little_time_left_gives_timeout_inside_that_time` |
 | Worker files per process | 50 | `src/adapters/worker/tests/test_worker.py::test_the_worker_ends_after_its_job_limit` |
 | Worker run record size | 1048576 | `src/adapters/container/tests/test_container.py::test_an_oversized_run_record_is_refused` |
 | Runs other processes may add | 10000 | `src/adapters/container/tests/test_container.py::test_a_full_run_database_takes_no_more_run_records` |
@@ -105,7 +110,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Model route `use: eval` | `zdr: true`, `data_collection: deny`, key from `ROUTER_API_KEY` | `tests/test_model_list.py::test_the_eval_route_names_its_key_variable_and_keeps_no_data` |
 | Model route `use: eval`, profile `app` | refused with `model_route_refused`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_the_app_profile_refuses_the_eval_route` |
 | Model route `use: eval`, input SHA-256 off the allow-list | refused with `model_route_refused`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_a_file_off_the_allow_list_is_refused_with_no_outbound_call` |
-| Model route `use: eval`, no `ROUTER_API_KEY` | refused with `model_key_missing`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_a_missing_key_gives_model_key_missing_with_no_call` |
+| Model route `use: eval`, no `ROUTER_API_KEY` | the `eval` profile stops at start with exit 78, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_the_entry_point_exits_78_and_names_the_route_without_its_key` |
 | `ROUTER_API_KEY` text | never in a frame, a log, an error or a repr | `src/adapters/sidecar/tests/test_eval_route.py::test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr` |
 | `ROUTER_BASE_URL` | changes the URL, not the host list | `src/adapters/sidecar/tests/test_eval_route.py::test_a_route_base_url_override_keeps_the_host_list_of_the_models_file` |
 | Cancel of a run, API `Origin` | this computer | `src/application/runs/tests/test_cancel_runs.py::test_the_api_refuses_a_cancel_of_another_page` |

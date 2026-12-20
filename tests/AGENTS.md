@@ -13,7 +13,7 @@ Offline tests and quality gates. Rules in [ADR 0007](../docs/adr/0007-quality-li
 - **Fakes over mocks:** use `FakeProvider` (`tests/fakes.py`, fixtures in the root `conftest.py`), `MemoryArtifactStore` (`adapters/store/memory.py`), `ReplayOCR` and `ReplayLanguageModel` (`adapters/models/replay.py`). Do not patch private methods.
 - **No live model:** the default run uses `-m "not model"` and needs no Ollama. The real-model tests sit in `tests/e2e/`, and `make test-model` runs them.
 - **Gate tests (keep them passing):**
-  - `test_architecture.py`: import rules, no domain I/O, no cross-interface imports.
+  - `test_architecture.py`: import rules, no domain I/O, no cross-interface imports. `make lint-layers` holds the import contracts in `pyproject.toml`.
   - `src/domain/kernel/report/tests/test_contract.py`: schema `3.1` against `tests/snapshots/`.
   - `test_security.py`: formula injection, loopback hosts, server allowlist, XML defusing.
   - `src/adapters/readers/tests/test_readers.py`: ZIP entry, ratio and size limits.

@@ -10,4 +10,4 @@ timestamp: 2026-12-16T12:00:00Z
 
 | Item | Why it is open | Who decides |
 |---|---|---|
-| Move the loopback checks of `src/security.py` to `ops/secure` | The app keeps its own checks until a later card moves the callers | card C4 |
+| Move the loopback checks of `src/security.py` to `ops/secure` | Only the sidecar socket check uses `ops/secure`. The app keeps its own loopback checks | owner |
