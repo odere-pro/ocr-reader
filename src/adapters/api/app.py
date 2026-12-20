@@ -150,10 +150,11 @@ def create_app(
 
 
 def app_from_env() -> FastAPI:
-    from wiring import ReaderConfig
+    from wiring import ReaderConfig, sidecar_socket_from
 
     path = os.environ.get("OCR_READER_CONFIG")
-    cfg = ReaderConfig.from_toml(path) if path else ReaderConfig()
+    socket = sidecar_socket_from(os.environ)
+    cfg = ReaderConfig.from_toml(path, sidecar_socket=socket) if path else ReaderConfig(sidecar_socket=socket)
     if "offline_guard" not in cfg.model_fields_set:
         cfg = cfg.model_copy(update={"offline_guard": True})
     return create_app(config=cfg)

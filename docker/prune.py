@@ -16,6 +16,8 @@ PILLOW_UNUSED = ("PIL/_avif*.so", "PIL/_imagingft*.so", "pillow.libs/libavif*", 
 DROP_DIRS = frozenset({"tests", "test", "__pycache__"})
 DROP_SUFFIXES = frozenset({".pyi", ".c", ".h", ".pxd", ".pyx", ".a"})
 DROP_NAMES = frozenset({"RECORD", "INSTALLER", "REQUESTED", "direct_url.json"})
+KEEP_MARK = ":"
+PACKAGE_FILE = "__init__.py"
 
 
 def remove(path: Path) -> None:
@@ -56,9 +58,23 @@ def prune_python(home: Path) -> None:
     compile_only(lib)
 
 
+def prune_folder(site: Path, spec: str) -> None:
+    name, _, kept = spec.partition(KEEP_MARK)
+    folder = site / name
+    if not kept:
+        shutil.rmtree(folder)
+        return
+    keep = {PACKAGE_FILE, *kept.split(",")}
+    if missing := sorted(keep - {path.name for path in folder.iterdir()}):
+        raise SystemExit(f"{name} has no {', '.join(missing)}")
+    for path in folder.iterdir():
+        if path.name not in keep:
+            remove(path)
+
+
 def prune_site(site: Path, project: Path, unused: list[str]) -> None:
-    for name in unused:
-        shutil.rmtree(site / name)
+    for spec in unused:
+        prune_folder(site, spec)
     for pattern in PILLOW_UNUSED:
         for path in [*site.glob(pattern)] or [site / pattern]:
             path.unlink()

@@ -21,7 +21,7 @@ COPY src /opt/core
 COPY src /opt/sidecar
 RUN PY="/opt/python/bin/python3.12 -I -B prune.py site" \
  && $PY /opt/worker pyproject.toml adapters/api adapters/mcp adapters/dashboard adapters/cli adapters/models \
- && $PY /opt/core pyproject.toml adapters/cli adapters/models adapters/worker ops/gateway \
+ && $PY /opt/core pyproject.toml adapters/cli adapters/models adapters/worker ops/gateway adapters/sidecar:wire.py \
  && $PY /opt/sidecar pyproject.toml adapters/api adapters/mcp adapters/dashboard adapters/container adapters/readers adapters/recipes adapters/no_model adapters/cli adapters/worker \
  && install -d -o 65532 -g 65532 -m 0700 /opt/data \
  && install -d -o 10002 -g 10001 -m 0700 /opt/sidecar-data

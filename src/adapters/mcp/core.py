@@ -262,10 +262,17 @@ def run_server(server: FastMCP, transport: str) -> None:
     server.run(transport)  # type: ignore[arg-type]
 
 
-def build_from_env(config_path: str | None, roots: Iterable[Path | str], **kwargs: Any) -> FastMCP:
+def build_from_env(
+    config_path: str | None, roots: Iterable[Path | str], *, sidecar_socket: Path | None = None, **kwargs: Any
+) -> FastMCP:
     from wiring import ReaderConfig
 
-    cfg = ReaderConfig.from_toml(config_path) if config_path else ReaderConfig()
+    socket = sidecar_socket
+    cfg = (
+        ReaderConfig.from_toml(config_path, sidecar_socket=socket)
+        if config_path
+        else ReaderConfig(sidecar_socket=socket)
+    )
     if "offline_guard" not in cfg.model_fields_set:
         cfg = cfg.model_copy(update={"offline_guard": True})
     return server_for(cfg, roots, **kwargs)

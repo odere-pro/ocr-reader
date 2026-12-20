@@ -11,7 +11,7 @@ from ocr_reader import ReaderConfig
 
 from .test_use_case import hb_csv
 
-PATH_FIELDS = ("out_dir", "recipes_dir", "events_file", "run_db")
+PATH_FIELDS = ("out_dir", "recipes_dir", "events_file", "run_db", "sidecar_socket")
 
 
 @pytest.fixture

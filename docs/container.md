@@ -41,7 +41,10 @@ make image-scan                                  # trivy, and one SBOM per image
 
 ## Sidecar
 
-- **Holds:** `ops/*`, the provider clients, the telemetry store and `docs/compliance/models.yaml` for the digest check. The core image holds no provider client and no `ops/gateway`.
+- **Holds:** `ops/*`, the provider clients, the telemetry store and `docs/compliance/models.yaml` for the digest check. The core image holds no provider client and no `ops/gateway`. Of `adapters/sidecar` it keeps only `wire.py`, which the sidecar client imports.
+- **Core use:** `core` and `mcp` set `OCR_SIDECAR_SOCKET`, so `wiring.build_service` makes the `adapters/sidecar_client` clients for all outbound calls, the events, the runs and the readiness check. The core makes no provider client and no run store. It sends `hello` at start: a missing sidecar gives `model_unavailable` and another protocol version gives `protocol_mismatch`, before the first parse.
+- **Digest record:** only the sidecar does the digest check, so the core image does not hold `docs/compliance/models.yaml`.
+- **Runs:** the sidecar writes runs to its volume `sidecar-runs`. The dashboard reads the SQLite file on the volume `runs`, so it does not show these runs ([docker/TODO.md](../docker/TODO.md)).
 - **Socket:** `OCR_SIDECAR_SOCKET` names it. In the containers it is the file `sidecar.sock` on the volume `sidecar-socket`, which each container mounts in its run folder. The volume is a tmpfs, mode `0770`, owner uid 10002, group `ocrsock` (gid 10001). The socket has mode `0660`.
 - **Users:** the sidecar runs as `10002:10001`. `core` and `mcp` run as `65532:65532` and add the group 10001.
 - **Start order:** `core` and `mcp` wait until the sidecar is healthy. The health check is `python -m adapters.sidecar --ping`. It exits 0 on a `pong` and 69 when no answer comes.
@@ -50,8 +53,6 @@ make image-scan                                  # trivy, and one SBOM per image
 - **Shutdown:** on SIGTERM the sidecar stops accepting, finishes the open calls up to the time limit and exits 0. The core finishes the current job, then exits.
 - **Route out:** the network `egress` and the name `host.docker.internal` reach Ollama on the host loopback. No other service has a route out, the edge excepted.
 - **Evaluation route:** `docker compose --profile eval up sidecar-eval` starts a second sidecar on the volume `eval-socket`. Only this service gets `ROUTER_API_KEY`, from the environment at start. A key never goes into a frame or a log.
-- **Until the entry point exists:** the sidecar health check fails, so `make up` does not start the core.
-
 ## MCP Inspector
 
 - **Open:** it starts with the other services of the `dev` profile. Click `MCP Inspector` in the dashboard, or open `http://127.0.0.1:6274`.

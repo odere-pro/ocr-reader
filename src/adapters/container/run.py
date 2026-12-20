@@ -32,7 +32,7 @@ QUIET_LOGGERS = ("httpx", "httpcore", "asyncio")
 
 
 def container_config() -> ReaderConfig:
-    from wiring import ReaderConfig
+    from wiring import ReaderConfig, sidecar_socket_from
 
     data = Path(os.environ.get(DATA_DIR_ENV, "/data"))
     work = Path(os.environ.get(WORK_DIR_ENV, "/tmp"))  # noqa: S108
@@ -45,6 +45,7 @@ def container_config() -> ReaderConfig:
         out_dir=work / "jobs",
         recipes_dir=work / "recipes",
         run_db=data / "ocr-reader.db",
+        sidecar_socket=sidecar_socket_from(os.environ),
     )
 
 

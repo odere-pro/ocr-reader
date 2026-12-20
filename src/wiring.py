@@ -3,6 +3,7 @@ from __future__ import annotations
 import platform
 import sys
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
@@ -17,6 +18,7 @@ from adapters.no_model import NoModelOCR
 from adapters.readers import FileReader
 from adapters.readers.images import pixel_budget
 from adapters.recipes import FsRecipeStore, MemoryRecipeStore
+from adapters.sidecar.wire import SOCKET_ENV
 from adapters.store.capped import CappedArtifactStore
 from adapters.store.discard import DiscardArtifactStore
 from adapters.store.fs import RUNS_FILE, FsArtifactStore
@@ -52,6 +54,10 @@ def _expand_home(path: Path) -> Path:
 
 
 UserPath = Annotated[Path, AfterValidator(_expand_home)]
+
+
+def sidecar_socket_from(env: Mapping[str, str]) -> Path | None:
+    return Path(found) if (found := env.get(SOCKET_ENV)) else None
 
 
 def _loopback_only(hosts: tuple[str, ...]) -> tuple[str, ...]:
@@ -117,6 +123,9 @@ class ReaderConfig(BaseModel):
     )
     allowed_model_servers: list[str] = Field(
         default_factory=lambda: ["ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server"]
+    )
+    sidecar_socket: UserPath | None = Field(
+        default=None, description="Sidecar Unix socket for model calls and runs; unset keeps them in this process."
     )
 
     @classmethod
@@ -220,6 +229,59 @@ def _settings(cfg: ReaderConfig) -> EngineSettings:
     )
 
 
+@dataclass
+class _Runs:
+    recorder: Any = None
+    lookup: Any = None
+    resetter: Any = None
+    cancels: Any = None
+    sink: Any = None
+    checks: list[Any] = field(default_factory=list)
+    closers: list[Any] = field(default_factory=list)
+
+
+def _local_runs(cfg: ReaderConfig, events_file: Path) -> _Runs:
+    if not cfg.record_runs:
+        return _Runs()
+    from adapters.telemetry.cancels import SqliteRunCancels
+    from adapters.telemetry.reset import SqliteLogResetter
+    from adapters.telemetry.run_lookup import SqliteReadinessCheck, SqliteRunLookup
+    from adapters.telemetry.sqlite import AsyncRunStore, SqliteRunStore
+
+    run_db = cfg.run_db or cfg.out_dir / "ocr-reader.db"
+    runs = AsyncRunStore(SqliteRunStore(run_db))
+    recorder = traced(runs, keep_file_name=not cfg.content_free_log)
+    return _Runs(
+        recorder=recorder,
+        lookup=SqliteRunLookup(run_db, runs.flush),
+        resetter=SqliteLogResetter(run_db, runs.flush, event_files=[events_file], run_files=[cfg.out_dir / RUNS_FILE]),
+        cancels=SqliteRunCancels(run_db, runs.flush),
+        sink=recorder,
+        checks=[SqliteReadinessCheck(run_db)],
+        closers=[runs.close],
+    )
+
+
+def _sidecar(cfg: ReaderConfig, socket: Path, ocr: Any, llm: Any) -> tuple[_Models, _Runs]:
+    from adapters.sidecar_client import (
+        SidecarEventSink,
+        SidecarLanguageModel,
+        SidecarLink,
+        SidecarReadinessCheck,
+        SidecarRunLookup,
+        SidecarRunRecorder,
+        SidecarVisionOCR,
+    )
+
+    link = SidecarLink(socket)
+    link.hello()
+    models = _Models(ocr or SidecarVisionOCR(link), llm or SidecarLanguageModel(link))
+    runs = _Runs(sink=SidecarEventSink(link), checks=[SidecarReadinessCheck(link)])
+    if cfg.record_runs:
+        runs.recorder, runs.lookup = SidecarRunRecorder(link), SidecarRunLookup(link)
+    return models, runs
+
+
 def build_service(
     config: ReaderConfig | None = None,
     *,
@@ -231,24 +293,12 @@ def build_service(
 ) -> ParseStatementService:
     cfg = config or ReaderConfig()
     _harden(cfg)
-    models = _models(cfg, ocr, llm)
-    run_db = cfg.run_db or cfg.out_dir / "ocr-reader.db"
-    runs = recorder = lookup = resetter = cancels = None
     events_file = cfg.events_file or cfg.out_dir / "events.jsonl"
-    checks: list[Any] = []
-    if cfg.record_runs:
-        from adapters.telemetry.cancels import SqliteRunCancels
-        from adapters.telemetry.reset import SqliteLogResetter
-        from adapters.telemetry.run_lookup import SqliteReadinessCheck, SqliteRunLookup
-        from adapters.telemetry.sqlite import AsyncRunStore, SqliteRunStore
-
-        runs = AsyncRunStore(SqliteRunStore(run_db))
-        recorder = traced(runs, keep_file_name=not cfg.content_free_log)
-        lookup = SqliteRunLookup(run_db, runs.flush)
-        cancels = SqliteRunCancels(run_db, runs.flush)
-        resetter = SqliteLogResetter(run_db, runs.flush, event_files=[events_file], run_files=[cfg.out_dir / RUNS_FILE])
-        checks.append(SqliteReadinessCheck(run_db))
-    sinks: list[Any] = [recorder] if recorder is not None else []
+    if cfg.sidecar_socket is not None:
+        models, runs = _sidecar(cfg, cfg.sidecar_socket, ocr, llm)
+    else:
+        models, runs = _models(cfg, ocr, llm), _local_runs(cfg, events_file)
+    sinks: list[Any] = [runs.sink] if runs.sink is not None else []
     if not cfg.content_free_log:
         sinks = [LoggingEventSink(), JsonlEventSink(events_file), *sinks]
     return ParseStatementService(
@@ -259,15 +309,15 @@ def build_service(
         llm=models.llm,
         recipes=recipes if recipes is not None else FsRecipeStore(cfg.recipes_dir),
         events=events or MultiEventSink(*sinks),
-        recorder=recorder,
-        runs=lookup,
-        log_reset=resetter,
-        cancels=cancels,
+        recorder=runs.recorder,
+        runs=runs.lookup,
+        log_reset=runs.resetter,
+        cancels=runs.cancels,
         settings=_settings(cfg),
         environment=lambda: _environment(cfg, models),
         clock=SystemClock(),
-        closers=[*models.closers, *([runs.close] if runs is not None else [])],
-        checks=[*checks, *models.checks],
+        closers=[*models.closers, *runs.closers],
+        checks=[*runs.checks, *models.checks],
     )
 
 

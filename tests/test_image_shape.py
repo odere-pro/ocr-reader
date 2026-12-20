@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ SIDECAR_USER = "10002:10001"
 CORE_USER = "65532:65532"
 CORE_SERVICES = ("core", "mcp", "dash", "edge")
 SOCKET_CLIENTS = ("core", "mcp")
-SIDECAR_ONLY = ("ops/gateway", "adapters/models")
+SIDECAR_ONLY = ("ops/gateway", "adapters/models", "adapters/sidecar:wire.py")
 CORE_ONLY = ("adapters/api", "adapters/mcp", "adapters/dashboard", "adapters/container", "adapters/readers")
 
 
@@ -68,6 +69,38 @@ def test_the_core_holds_no_model_route_and_the_sidecar_no_surface():
     assert set(SIDECAR_ONLY) <= _pruned("core")
     assert set(CORE_ONLY) <= _pruned("sidecar")
     assert not set(SIDECAR_ONLY) & _pruned("sidecar")
+
+
+def _prune() -> Any:
+    spec = importlib.util.spec_from_file_location("prune", ROOT / "docker" / "prune.py")
+    assert spec
+    assert spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _site(root: Path) -> Path:
+    for name in ("__init__.py", "wire.py", "serve.py", "tests/running.py"):
+        (root / "adapters" / "sidecar" / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / "adapters" / "sidecar" / name).write_text("")
+    (root / "adapters" / "models").mkdir()
+    return root
+
+
+def test_the_prune_keeps_the_named_files_of_a_folder_and_drops_whole_folders(tmp_path: Path):
+    site = _site(tmp_path)
+
+    _prune().prune_folder(site, "adapters/models")
+    _prune().prune_folder(site, "adapters/sidecar:wire.py")
+
+    assert not (site / "adapters" / "models").exists()
+    assert sorted(p.name for p in (site / "adapters" / "sidecar").iterdir()) == ["__init__.py", "wire.py"]
+
+
+def test_the_prune_stops_when_a_kept_file_is_missing(tmp_path: Path):
+    with pytest.raises(SystemExit, match=r"gone\.py"):
+        _prune().prune_folder(_site(tmp_path), "adapters/sidecar:gone.py")
 
 
 def test_the_sidecar_image_holds_the_digest_record_and_pings_its_socket():

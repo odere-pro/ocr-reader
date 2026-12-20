@@ -37,6 +37,7 @@ The model server must run on this machine.
 | `offline_guard` | `false` | `true` blocks every non-loopback socket in the process. A server started from the environment turns it on unless the file sets it. The CLI is always guarded. |
 | `model_digests` | read from `docs/compliance/models.yaml` | The Ollama model name and the digest of its eval run. A model with no match is not called: `model_not_evaluated`. |
 | `allowed_model_servers` | `["ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server"]` | The server names that `verify_model_server` accepts. |
+| `sidecar_socket` | not set | The Unix socket of the sidecar. When it is set, model calls, events and runs go to the sidecar, and the process makes no model client and no runs database. The API, MCP and container entry points read `OCR_SIDECAR_SOCKET` and it replaces the file value. A missing sidecar or another protocol version stops the start: `model_unavailable` or `protocol_mismatch`. |
 
 ## Storage and run metadata
 

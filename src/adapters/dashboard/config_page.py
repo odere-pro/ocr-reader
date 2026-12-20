@@ -23,7 +23,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
     ),
     "Network": (
         *("allowed_model_hosts", "allowed_model_servers", "verify_model_server", "offline_guard"),
-        "model_digests",
+        *("model_digests", "sidecar_socket"),
     ),
 }
 HIDDEN: frozenset[str] = frozenset()
