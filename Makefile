@@ -1,4 +1,4 @@
-.PHONY: kit-lint lint-structure lint-code lint-context lint-layers commit-lint ste-docs test-timing cov-gate image up down image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean help test-changed verify-changed slice-check land
+.PHONY: kit-lint lint-structure lint-code lint-context lint-layers lint-tests commit-lint ste-docs test-timing cov-gate image up down image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean help test-changed verify-changed slice-check land
 
 BASELINE := tests/fixtures.baseline
 TEST_CPU_BUDGET ?= 360
@@ -97,6 +97,9 @@ lint-code: ## Check that the Python code has no comments and no docstrings
 lint-layers: ## Check the import contracts in pyproject.toml
 	uv run lint-imports
 
+lint-tests: ## Check the tests for sleeps, skips and other weak patterns
+	uv run python -m devkit_lints.lint_tests
+
 CONTEXT_DOCS = git ls-files '*.md' ':!tests/cassettes'
 lint-context: ## Check the front matter, the folder docs and the context layers
 	uv run python -m devkit_context check
@@ -119,7 +122,7 @@ ste-docs: ## Check the docs for Simplified Technical English
 	for f in docs/adr/0*.md; do $(STE) --profile adr $$f || fail=1; done; \
 	exit $$fail
 
-check: test lint lint-structure lint-code lint-context lint-layers ## The gate before each commit: test, lint and the four lints
+check: test lint lint-structure lint-code lint-context lint-layers lint-tests ## The gate before each commit: test, lint and the five lints
 
 typecheck: ## Run pyright
 	uv run pyright

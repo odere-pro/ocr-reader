@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-CHECK_LINTS = ("lint-structure", "lint-code", "lint-context", "lint-layers")
+CHECK_LINTS = ("lint-structure", "lint-code", "lint-context", "lint-layers", "lint-tests")
 
 pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
 
@@ -75,6 +75,26 @@ def test_check_runs_the_structure_code_and_context_lints() -> None:
     assert "devkit_context validate $(git ls-files '*.md' ':!tests/cassettes')" in out
     assert "devkit_regcheck" not in out
     assert "lint-imports" in out
+    assert "devkit_lints.lint_tests" in out
+
+
+def _route_lines() -> str:
+    recipe = (ROOT / "Makefile").read_text().split("\neval-compare:", 1)[1].split("\n\n", 1)[0]
+    lines = [
+        line.strip().rstrip("\\").strip() for line in recipe.splitlines() if "route=" in line and "for m" not in line
+    ]
+    return " ".join(lines).replace("$$", "$")
+
+
+@pytest.mark.req("REQ-28")
+@pytest.mark.parametrize(
+    ("model", "route"), [("replay", "replay"), ("openrouter/x", "openrouter"), ("qwen3.5:latest", "ollama")]
+)
+def test_eval_compare_labels_each_model_with_its_route(model: str, route: str) -> None:
+    sh = shutil.which("sh") or "sh"
+    script = f'm="$1"; {_route_lines()} printf %s "$route"'
+    found = subprocess.run([sh, "-c", script, "sh", model], capture_output=True, text=True, check=True)  # noqa: S603
+    assert found.stdout == route
 
 
 @pytest.mark.req("REQ-28")

@@ -131,7 +131,7 @@ pythonVersion = "3.12"
 typeCheckingMode = "standard"
 
 [tool.importlinter]
-root_packages = ["adapters", "application", "domain"]
+root_packages = ["adapters", "application", "domain", "ops"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -152,6 +152,20 @@ ignore_imports = ["**.tests.** -> **"]
 type = "forbidden"
 source_modules = ["domain", "application"]
 forbidden_modules = ["wiring", "ocr_reader", "security", "httpx", "pypdfium2", "pdfplumber", "openpyxl", "sqlite3", "fastapi", "mcp", "uvicorn", "python_calamine"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0015: the ops modules import no app package and no top-level module"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["ops"]
+forbidden_modules = ["domain", "application", "adapters", "wiring", "security", "ocr_reader"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0015: the core imports no ops module"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["domain", "application"]
+forbidden_modules = ["ops"]
 
 [[tool.importlinter.contracts]]
 name = "ADR 0002: only the entry points import the composition root"
