@@ -92,7 +92,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         server, closers = _start(path)
     except Exception as exc:
-        _say(f"stopped: {type(exc).__name__}")
+        _say(f"stopped: {type(exc).__name__} {' '.join(getattr(exc, 'routes', ()))}".rstrip())
         return EXIT_CONFIGURATION
     _say("ready")
     try:

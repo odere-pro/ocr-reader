@@ -27,7 +27,7 @@ All model calls go through one door (rule 2 and rule 4). The evaluation route is
 
 - **App route:** the host must be loopback and on `allowed_hosts`, else `model_route_refused` before a call.
 - **Evaluation route:** it opens only on the `eval` profile, for an `https` host on `eval_hosts` and an input SHA-256 on `eval_digests`. Else `model_route_refused` before a call.
-- **Key:** a route that names `key_env` needs that key in `keys`. Else `model_key_missing`, and `missing_keys` lists the route. There is no default key.
+- **Key:** a route that names `key_env` needs that key in `keys`. Else `model_key_missing`, and `missing_keys` lists the route. The sidecar calls `missing_keys` at start on the `eval` profile. There is no default key.
 - **Gate and time limit:** the gate is an instance. A slot stays held until the call ends. One call gets `time_limit_s`, then `timeout`. There is no second try.
 - **Client:** the host gives the `ModelClient`. The sidecar gives `PortModelClient` (`src/adapters/sidecar/handlers.py`), which runs the `adapters.models` provider call and gives its token counts. `src/ops/gateway/tests/test_client_contract.py` holds the checks of `FakeModelClient`.
 - **Run:** `uv run pytest src/ops/gateway`.

@@ -19,7 +19,7 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 | `http.py` | The `httpx` client, the host list and the timeouts |
 | `local.py` | `_ModelGate`, the server check and the PII refusal of text calls |
 | `ollama.py, openai_compat.py` | The two providers |
-| `router.py` | `RouterProvider`: the `https` client of the evaluation route. Only the sidecar builds it, on the `eval` profile |
+| `router.py` | `RouterProvider`: the `https` client of the evaluation route. Only the sidecar builds it, on the `eval` profile. An empty key raises `ConfigurationError` |
 | `prompts.py` | The prompts of each page kind |
 | `abortable.py` | A transport that stops on cancel or deadline |
 | `check.py` | `check_model` for `ocr-reader doctor` |

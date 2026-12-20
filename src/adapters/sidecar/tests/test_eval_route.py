@@ -15,7 +15,8 @@ import pytest
 
 from adapters.models import local
 from adapters.models.router import RouterProvider
-from adapters.sidecar.build import Sidecar, build_sidecar
+from adapters.sidecar.build import RouteKeyMissing, Sidecar, build_sidecar
+from adapters.sidecar.run import EXIT_CONFIGURATION, main
 from adapters.sidecar.routes import ROOT, EvalSetup, load_digests, load_routes
 from adapters.sidecar.serve import start_sidecar
 from adapters.sidecar.settings import SidecarSettings
@@ -59,8 +60,8 @@ def _settings(tmp_path: Path, profile: str = "eval") -> SidecarSettings:
 
 
 @contextmanager
-def _sidecar(tmp_path: Path, router: FakeRouter, *, profile: str = "eval", keys: Any = KEYS) -> Iterator[Path]:
-    sidecar: Sidecar = build_sidecar(_settings(tmp_path, profile), keys, setup=_setup(router))
+def _sidecar(tmp_path: Path, router: FakeRouter, *, profile: str = "eval") -> Iterator[Path]:
+    sidecar: Sidecar = build_sidecar(_settings(tmp_path, profile), KEYS, setup=_setup(router))
     with tempfile.TemporaryDirectory(prefix="sc") as folder:
         server = start_sidecar(Path(folder) / "s.sock", sidecar.handlers, time_limit_s=5.0)
         try:
@@ -133,11 +134,32 @@ def test_the_app_profile_refuses_the_eval_route(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("keys", [{}, {"ROUTER_API_KEY": ""}, {"ROUTER_API_KEY": "  "}])
-def test_a_missing_key_gives_model_key_missing_with_no_call(tmp_path: Path, keys: dict[str, str]) -> None:
+def test_the_eval_profile_stops_at_start_without_a_key(tmp_path: Path, keys: dict[str, str]) -> None:
     router = FakeRouter()
-    with _sidecar(tmp_path, router, keys=keys) as path:
-        assert _code(_page(path, LISTED)) == "model_key_missing"
+    with pytest.raises(RouteKeyMissing) as caught:
+        build_sidecar(_settings(tmp_path), keys, setup=_setup(router))
+    assert caught.value.routes == tuple(route.name for route in load_routes())
     assert router.requests == []
+
+
+def test_the_app_profile_starts_without_a_key(tmp_path: Path) -> None:
+    sidecar = build_sidecar(_settings(tmp_path, "app"), {}, setup=_setup(FakeRouter()))
+    for close in sidecar.closers:
+        close()
+
+
+def test_the_entry_point_exits_78_and_names_the_route_without_its_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = tmp_path / "ocr-reader.toml"
+    config.write_text(f'profile = "eval"\nverify_model_server = false\nout_dir = "{tmp_path}"\n', encoding="utf-8")
+    monkeypatch.setenv("OCR_READER_CONFIG", str(config))
+    monkeypatch.setenv("OCR_SIDECAR_SOCKET", str(tmp_path / "s.sock"))
+    monkeypatch.setenv("ROUTER_API_KEY", "")
+    assert main([]) == EXIT_CONFIGURATION
+    said = capsys.readouterr().err
+    assert all(route.name in said for route in load_routes())
+    assert not (tmp_path / "s.sock").exists()
 
 
 def test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr(

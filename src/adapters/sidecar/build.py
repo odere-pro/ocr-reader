@@ -7,6 +7,13 @@ from typing import Any
 from adapters.sidecar.handlers import Handlers, ModelPorts, model_door
 from adapters.sidecar.routes import EvalSetup, load_eval_setup
 from adapters.sidecar.settings import SidecarSettings
+from domain.kernel.errors import ConfigurationError
+
+
+class RouteKeyMissing(ConfigurationError):
+    def __init__(self, routes: tuple[str, ...]) -> None:
+        super().__init__(f"no key for the eval route {', '.join(routes)}")
+        self.routes = routes
 
 
 @dataclass
@@ -62,6 +69,17 @@ def build_sidecar(
     from adapters.models.local import NO_GATE, LocalLanguageModel, LocalVisionOCR, ServerGuard
 
     url = cfg.base_url or DEFAULT_URLS[cfg.provider]
+    chosen = setup or load_eval_setup(router_base_url)
+    door = model_door(
+        url,
+        time_limit_s=cfg.model_timeout_s,
+        max_concurrent_calls=cfg.max_concurrent_model_calls,
+        keys=keys,
+        profile=cfg.profile,
+        setup=chosen,
+    )
+    if cfg.profile == "eval" and (missing := door.gateway.missing_keys()):
+        raise RouteKeyMissing(missing)
     hosts = tuple(cfg.allowed_model_hosts)
     shared = new_http_client(check_model_host(url, hosts))
     common: dict[str, Any] = {"num_ctx": cfg.num_ctx, "keep_alive": cfg.keep_alive, "think": cfg.think}
@@ -71,16 +89,7 @@ def build_sidecar(
     digest = evaluated_digests(cfg, vision)
     guard = ServerGuard(url, tuple(cfg.allowed_model_servers), enabled=cfg.verify_model_server)
     telemetry = _telemetry(cfg)
-    chosen = setup or load_eval_setup(router_base_url)
     routed = _eval_ports(cfg, keys, chosen)
-    door = model_door(
-        url,
-        time_limit_s=cfg.model_timeout_s,
-        max_concurrent_calls=cfg.max_concurrent_model_calls,
-        keys=keys,
-        profile=cfg.profile,
-        setup=chosen,
-    )
     handlers = Handlers(
         door=door,
         ocr=LocalVisionOCR(vision, guard=guard, digest=digest, gate=NO_GATE),

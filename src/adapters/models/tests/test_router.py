@@ -55,15 +55,12 @@ def test_a_json_call_sends_the_provider_rules_and_counts_tokens() -> None:
     assert json.loads(seen[0].content)["provider"] == PROVIDER
 
 
-def test_no_key_sends_no_authorization_header() -> None:
+@pytest.mark.parametrize("key", ["", "  "])
+def test_an_empty_key_is_a_configuration_error_with_no_call(key: str) -> None:
     seen: list[httpx.Request] = []
-
-    def handler(sent: httpx.Request) -> httpx.Response:
-        seen.append(sent)
-        return _answer("| a |")(sent)
-
-    assert _router(handler, key=" ").vision(model="m", prompt="p", image_png=b"x").text == "| a |"
-    assert "Authorization" not in seen[0].headers
+    with pytest.raises(ConfigurationError):
+        _router(seen.append, key=key)  # type: ignore[arg-type]
+    assert seen == []
 
 
 def test_the_router_lists_no_models_and_says_it_runs_remotely() -> None:

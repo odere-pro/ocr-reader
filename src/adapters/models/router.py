@@ -39,6 +39,8 @@ class RouterProvider:
         self.max_tokens = max_tokens
         self.last_usage: tuple[int, int] = (0, 0)
         self._key, self._provider = key.strip(), dict(provider)
+        if not self._key:
+            raise ConfigurationError("the eval route needs a key")
         limit = httpx.Timeout(connect=CONNECT_TIMEOUT_S, read=timeout, write=timeout, pool=timeout)
         self._client = httpx.Client(
             base_url=self.base_url, timeout=limit, trust_env=False, follow_redirects=False, transport=transport
@@ -60,7 +62,7 @@ class RouterProvider:
         return _parse_json(text_of(data))
 
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:
-        headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
+        headers = {"Authorization": f"Bearer {self._key}"}
         try:
             response = self._client.post(ROUTER_CHAT_PATH, json=body | {"provider": self._provider}, headers=headers)
         except httpx.TimeoutException as exc:
