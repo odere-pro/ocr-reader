@@ -32,7 +32,7 @@ The model server must run on this machine.
 | `model` | `"qwen3.5:latest"` | The one model. It reads images, names banks and drafts recipes. A cloud tag is refused. |
 | `num_ctx` | `8192` | The context window in tokens. |
 | `keep_alive` | `"5m"` | How long Ollama keeps the model loaded. |
-| `think` | `false` | Ollama only. TOML cannot set "let the server decide" (`None`). |
+| `think` | `false` | Ollama only. TOML cannot set "let the server decide" (`None`). A model that refuses `think` fails the call: set `false` for that model. The client never sends the call again without `think`. |
 | `verify_model_server` | `true` | Check that the process on the port is a known local server. |
 | `offline_guard` | `false` | `true` blocks every non-loopback socket in the process. A server started from the environment turns it on unless the file sets it. The CLI is always guarded. |
 | `model_digests` | read from `docs/compliance/models.yaml` | The Ollama model name and the digest of its eval run. A model with no match is not called: `model_not_evaluated`. |

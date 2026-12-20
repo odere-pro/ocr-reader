@@ -81,13 +81,6 @@ def one_call_gate(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(local, "_gate", local._ModelGate(1))
 
 
-@pytest.fixture
-def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    out: list[float] = []
-    monkeypatch.setattr(http.time, "sleep", out.append)
-    return out
-
-
 def ollama(handler: Callable[[httpx.Request], httpx.Response], timeout: float = 120) -> OllamaProvider:
     return OllamaProvider(URL, timeout=timeout, temperature=0, num_ctx=8192, max_tokens=4096, keep_alive="5m",
                           think=False, transport=httpx.MockTransport(handler))  # fmt: skip
@@ -178,7 +171,7 @@ def test_a_cancelled_job_does_not_start_a_call_on_a_free_gate():
 
 
 @pytest.mark.req("REQ-22")
-def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
+def test_the_read_timeout_is_clamped_to_the_time_left():
     seen: list[dict[str, float]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -199,7 +192,7 @@ def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
 
 
 @pytest.mark.req("REQ-22")
-def test_no_retry_and_no_backoff_for_a_job_cancelled_during_a_send(sleeps):
+def test_a_busy_answer_for_a_cancelled_job_is_sent_once():
     job, sent = Job(), []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -207,27 +200,13 @@ def test_no_retry_and_no_backoff_for_a_job_cancelled_during_a_send(sleeps):
         job.token.cancel()
         return httpx.Response(503)
 
-    with job_scope.activate(job.scope()), pytest.raises(JobCancelled):
-        ollama(handler).list_models()
-    assert (len(sent), sleeps) == (1, [])
-
-
-@pytest.mark.req("REQ-22")
-def test_no_resend_when_the_deadline_passes_during_the_backoff(monkeypatch):
-    job, sent = Job(deadline=1), []
-    monkeypatch.setattr(http.time, "sleep", lambda s: setattr(job.clock, "t", job.clock.t + 2))
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        sent.append(1)
-        raise httpx.ConnectError("refused")
-
-    with job_scope.activate(job.scope()), pytest.raises(JobTimeout):
+    with job_scope.activate(job.scope()), pytest.raises(ProviderError, match="503"):
         ollama(handler).list_models()
     assert len(sent) == 1
 
 
 @pytest.mark.req("REQ-22")
-def test_the_retry_without_think_is_not_sent_for_a_cancelled_job(sleeps):
+def test_a_refused_think_of_a_cancelled_job_is_sent_once():
     job, sent = Job(), []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -237,7 +216,7 @@ def test_the_retry_without_think_is_not_sent_for_a_cancelled_job(sleeps):
         job.token.cancel()
         return httpx.Response(400, text="model does not support thinking")
 
-    with job_scope.activate(job.scope()), pytest.raises(JobCancelled):
+    with job_scope.activate(job.scope()), pytest.raises(ProviderError, match="thinking"):
         ollama(handler).complete_json(model="m", system="s", prompt="p", schema={})
     assert len(sent) == 1
 

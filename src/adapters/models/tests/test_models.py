@@ -17,33 +17,27 @@ from wiring import ReaderConfig
 URL = "http://127.0.0.1:11434"
 
 
-@pytest.fixture(autouse=True)
-def no_sleep(monkeypatch):
-    sleeps: list[float] = []
-    monkeypatch.setattr(http.time, "sleep", sleeps.append)
-    return sleeps
-
-
 def ollama(handler, **kw):
     return OllamaProvider(URL, timeout=120, temperature=0, num_ctx=8192, max_tokens=4096, keep_alive="5m",
                           think=None, transport=httpx.MockTransport(handler), **kw)  # fmt: skip
 
 
 @pytest.mark.req("REQ-23")
-def test_retries_503_then_succeeds(no_sleep):
+@pytest.mark.parametrize("status", [502, 503, 504])
+def test_a_busy_server_answer_gets_one_call_and_its_status(status):
     calls = []
 
     def handler(req):
         calls.append(1)
-        return httpx.Response(503) if len(calls) < 3 else httpx.Response(200, json={"models": []})
+        return httpx.Response(status) if len(calls) < 2 else httpx.Response(200, json={"models": []})
 
-    assert ollama(handler).list_models() == []
-    assert len(calls) == 3
-    assert no_sleep == [0.5, 1.5]
+    with pytest.raises(ProviderError, match=str(status)):
+        ollama(handler).list_models()
+    assert len(calls) == 1
 
 
 @pytest.mark.req("REQ-23")
-def test_retries_connect_error_then_gives_up(no_sleep):
+def test_a_refused_connection_gets_one_call_and_unreachable():
     calls = []
 
     def handler(req):
@@ -52,7 +46,28 @@ def test_retries_connect_error_then_gives_up(no_sleep):
 
     with pytest.raises(ProviderError, match="unreachable"):
         ollama(handler).list_models()
-    assert len(calls) == 3
+    assert len(calls) == 1
+
+
+@pytest.mark.req("REQ-23")
+@pytest.mark.parametrize("call", ["vision", "complete_json"])
+def test_a_model_that_rejects_think_fails_with_one_chat_call(call):
+    chats = []
+
+    def handler(req):
+        if req.url.path == "/api/show":
+            return httpx.Response(200, json={})
+        chats.append(json.loads(req.content))
+        return httpx.Response(400, text="model does not support thinking")
+
+    provider = ollama(handler)
+    provider.think = True
+    with pytest.raises(ProviderError, match="thinking"):
+        if call == "vision":
+            provider.vision(model="m", prompt="p", image_png=b"png")
+        else:
+            provider.complete_json(model="m", system="s", prompt="p", schema={})
+    assert [chat["think"] for chat in chats] == [True]
 
 
 @pytest.mark.req("REQ-23")

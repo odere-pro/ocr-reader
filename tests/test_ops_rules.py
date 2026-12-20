@@ -16,7 +16,7 @@ pytestmark = pytest.mark.req("REQ-28")
 OPS = Path(__file__).resolve().parents[1] / "src" / "ops"
 MODULES = ("frames", "secure", "gateway", "observe")
 ADAPTERS = OPS.parent / "adapters"
-SIDECARS = ("sidecar", "sidecar_client")
+ONE_TRY_ADAPTERS = ("sidecar", "sidecar_client", "models")
 APP_PACKAGES = frozenset({"domain", "application", "adapters", "wiring", "security", "ocr_reader"})
 OWN_PARTS = ("config.py", "codes.py", "ports.py", "fakes.py", "AGENTS.md", "TODO.md")
 MAX_PORT_METHODS = 2
@@ -85,8 +85,8 @@ def test_an_ops_module_has_no_retry_backoff_or_sleep(module: str) -> None:
     assert found == {}
 
 
-@pytest.mark.parametrize("feature", SIDECARS)
-def test_a_sidecar_adapter_has_no_retry_backoff_or_sleep(feature: str) -> None:
+@pytest.mark.parametrize("feature", ONE_TRY_ADAPTERS)
+def test_a_model_or_sidecar_adapter_has_no_retry_backoff_or_sleep(feature: str) -> None:
     folder = ADAPTERS / feature
     paths = [p for p in folder.rglob("*.py") if "tests" not in p.relative_to(folder).parts]
     trees = {str(p.relative_to(ADAPTERS)): ast.parse(p.read_text(encoding="utf-8")) for p in paths}
