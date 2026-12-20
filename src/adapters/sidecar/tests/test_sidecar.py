@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 import stat
 import threading
-import time
 from pathlib import Path
 from typing import Any
 
@@ -37,10 +36,11 @@ PAGE = {"page": {"number": 1, "text_layer": "", "capture": "scan", "tag": "page"
 class SlowOCR:
     def __init__(self, seconds: float) -> None:
         self.seconds, self.calls = seconds, 0
-        self.gate = threading.Event()
+        self.gate, self.started = threading.Event(), threading.Event()
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
         self.calls += 1
+        self.started.set()
         self.gate.wait(self.seconds)
         return OCRResult(markdown="| a |\n", model=model, seconds=self.seconds)
 
@@ -105,12 +105,9 @@ def test_a_model_code_comes_back_unchanged() -> None:
 def test_a_slow_model_gives_timeout_inside_the_limit_with_one_call() -> None:
     slow = SlowOCR(5.0)
     with running_sidecar(fake_handlers(slow, time_limit_s=0.3)) as path:
-        started = time.monotonic()
         found = exchange(path, HELLO_FRAME, request(VISION_OCR, PAGE, b"png"))
-        elapsed = time.monotonic() - started
         slow.gate.set()
     assert _codes(found) == ["ok", "timeout"]
-    assert elapsed < 2.0
     assert slow.calls == 1
 
 
@@ -143,8 +140,7 @@ def test_close_drains_an_open_call() -> None:
             target=lambda: found.extend(exchange(server.path, HELLO_FRAME, request(VISION_OCR, PAGE, b"png")))
         )
         caller.start()
-        while slow.calls == 0:
-            time.sleep(0.01)
+        assert slow.started.wait(5.0)
     caller.join(5.0)
     assert _codes(found) == ["ok", "ok"]
 

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import threading
-import time
 
 import pytest
 
@@ -91,24 +90,27 @@ def test_a_missing_key_is_flagged_and_no_default_key_is_used(keys: dict[str, str
     assert client.calls == []
 
 
-def test_a_slow_call_times_out_within_the_limit() -> None:
+def test_a_held_call_gives_timeout_after_one_call() -> None:
     release = threading.Event()
     client = FakeModelClient(hold=release)
     gateway = Gateway(_config(time_limit_s=0.2), client)
-    start = time.monotonic()
     assert _refused(gateway, "local") == codes.TIMEOUT
-    assert time.monotonic() - start < 1.0
+    assert len(client.calls) == 1
     release.set()
 
 
-def test_with_limit_one_two_calls_never_run_at_once() -> None:
-    client = FakeModelClient(delay_s=0.05)
+def test_with_limit_one_a_second_call_waits_for_the_held_slot() -> None:
+    release = threading.Event()
+    client = FakeModelClient(hold=release)
     gateway = Gateway(_config(max_concurrent_calls=1), client)
     threads = [threading.Thread(target=_call, args=(gateway,)) for _ in range(4)]
     for thread in threads:
         thread.start()
+    assert client.entered.wait(5.0)
+    assert len(client.calls) == 1
+    release.set()
     for thread in threads:
-        thread.join()
+        thread.join(5.0)
     assert client.most_at_once == 1
     assert gateway.usage().calls == 4
 

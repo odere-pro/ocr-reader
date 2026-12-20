@@ -13,10 +13,10 @@ class FakeModelClient:
         reply: Completion = EMPTY,
         *,
         error: Exception | None = None,
-        delay_s: float = 0.0,
         hold: threading.Event | None = None,
     ) -> None:
-        self.reply, self.error, self.delay_s, self.hold = reply, error, delay_s, hold
+        self.reply, self.error, self.hold = reply, error, hold
+        self.entered = threading.Event()
         self.calls: list[ModelCall] = []
         self.most_at_once = 0
         self._active = 0
@@ -27,11 +27,10 @@ class FakeModelClient:
             self.calls.append(call)
             self._active += 1
             self.most_at_once = max(self.most_at_once, self._active)
+        self.entered.set()
         try:
             if self.hold is not None:
                 self.hold.wait()
-            elif self.delay_s:
-                threading.Event().wait(self.delay_s)
             if self.error is not None:
                 raise self.error
             return self.reply

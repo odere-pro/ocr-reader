@@ -146,6 +146,7 @@ def test_the_app_profile_starts_without_a_key(tmp_path: Path) -> None:
     sidecar = build_sidecar(_settings(tmp_path, "app"), {}, setup=_setup(FakeRouter()))
     for close in sidecar.closers:
         close()
+    assert sidecar.handlers.routed == {}
 
 
 def test_the_entry_point_exits_78_and_names_the_route_without_its_key(
