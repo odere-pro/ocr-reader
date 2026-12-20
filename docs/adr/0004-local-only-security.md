@@ -10,6 +10,8 @@ timestamp: 2026-12-06T22:22:04Z
 
 Accepted (2026-11-29)
 
+Amended by [ADR 0015](0015-sidecar-image-for-operations.md): in the containers, only the sidecar image holds a model route.
+
 ## Context
 
 - **Asset:** bank statements are personal financial data.

@@ -1,4 +1,4 @@
-.PHONY: kit-lint lint-structure lint-code lint-context lint-layers commit-lint ste-docs test-timing cov-gate image image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
+.PHONY: kit-lint lint-structure lint-code lint-context lint-layers commit-lint ste-docs test-timing cov-gate image up down image-test image-scan setup format ci dash test-model test test-run test-fast test-skills lint check typecheck qa qa-baseline golden-refresh dev-api dev-mcp meta start stop restart status clean
 
 BASELINE := tests/fixtures.baseline
 TEST_CPU_BUDGET ?= 360
@@ -154,15 +154,22 @@ clean: stop
 
 image:
 	docker build --target worker -t ocr-reader-worker:$(TAG) .
-	docker build --target server -t ocr-reader-server:$(TAG) .
+	docker build --target core -t ocr-reader-core:$(TAG) .
+	docker build --target sidecar -t ocr-reader-sidecar:$(TAG) .
 	docker build --target inspector -t ocr-reader-inspector:$(TAG) .
+
+up:
+	OCR_READER_TAG=$(TAG) docker compose up -d --wait
+
+down:
+	OCR_READER_TAG=$(TAG) docker compose --profile dev --profile eval down
 
 image-test: image
 	OCR_READER_TAG=$(TAG) uv run pytest docker/image_test.py -q -p no:cacheprovider
 
 image-scan: image
 	@mkdir -p out
-	@for i in worker server inspector; do \
+	@for i in worker core sidecar inspector; do \
 	  trivy image --quiet --scanners vuln,secret --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 ocr-reader-$$i:$(TAG) || exit 1; \
 	  trivy image --quiet --format cyclonedx --output out/sbom-$$i.cdx.json ocr-reader-$$i:$(TAG) || exit 1; \
 	done

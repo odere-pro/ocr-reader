@@ -107,3 +107,4 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/adr/0012-dashboard-actions-and-inspector.md](docs/adr/0012-dashboard-actions-and-inspector.md): guarded dashboard actions and a contained inspector
 - [docs/adr/0013-feature-folders.md](docs/adr/0013-feature-folders.md): one folder per adapter feature with its docs and tests
 - [docs/adr/0014-foundations-and-domain-groups.md](docs/adr/0014-foundations-and-domain-groups.md): declared layer contracts, boundary reads, closed error codes and domain groups
+- [docs/adr/0015-sidecar-image-for-operations.md](docs/adr/0015-sidecar-image-for-operations.md): a core image without a route out and a sidecar image with the only model route
