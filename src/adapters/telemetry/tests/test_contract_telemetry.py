@@ -1,10 +1,20 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from adapters.sidecar.tests.running import fake_handlers, running_sidecar
+from adapters.sidecar_client import (
+    SidecarEventSink,
+    SidecarLink,
+    SidecarReadinessCheck,
+    SidecarRunLookup,
+    SidecarRunRecorder,
+)
 from adapters.telemetry.cancels import SqliteRunCancels
 from adapters.telemetry.reset import SqliteLogResetter
 from adapters.telemetry.run_lookup import SqliteReadinessCheck, SqliteRunLookup
@@ -50,12 +60,43 @@ def _real(tmp_path: Path) -> RunLog:
     )
 
 
-@pytest.fixture(params=["fake", "real"])
-def log(request: pytest.FixtureRequest, tmp_path: Path) -> RunLog:
+def _sidecar(tmp_path: Path) -> Iterator[RunLog]:
+    real = _real(tmp_path)
+    log = RunLookupStore(real.recorder, real.lookup)
+    with running_sidecar(fake_handlers(events=real.sink, log=log, checks=[real.check])) as path:
+        link = SidecarLink(path)
+        yield RunLog(
+            SidecarRunRecorder(link),
+            SidecarRunLookup(link),
+            real.cancels,
+            real.resetter,
+            SidecarReadinessCheck(link),
+            SidecarEventSink(link),
+        )
+
+
+@dataclass
+class RunLookupStore:
+    recorder: RunRecorder
+    lookup: RunLookup
+
+    def record_run(self, meta: dict[str, Any]) -> None:
+        self.recorder.record_run(meta)
+
+    def get_run(self, run_id: str) -> dict[str, Any] | None:
+        return self.lookup.get_run(run_id)
+
+
+@pytest.fixture(params=["fake", "real", "sidecar"])
+def log(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[RunLog]:
+    if request.param == "sidecar":
+        yield from _sidecar(tmp_path)
+        return
     if request.param == "real":
-        return _real(tmp_path)
+        yield _real(tmp_path)
+        return
     fake = FakeRunLog()
-    return RunLog(fake, fake, fake, fake, FakeReadinessCheck(), FakeEventSink())
+    yield RunLog(fake, fake, fake, fake, FakeReadinessCheck(), FakeEventSink())
 
 
 def test_a_recorded_run_is_found_until_a_full_reset(log: RunLog) -> None:

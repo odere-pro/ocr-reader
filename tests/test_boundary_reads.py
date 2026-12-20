@@ -19,6 +19,7 @@ ENV_READERS = (
     "adapters/container/health.py",
     "adapters/container/run.py",
     "adapters/mcp/server.py",
+    "adapters/sidecar/run.py",
     "adapters/worker/serve.py",
 )
 
