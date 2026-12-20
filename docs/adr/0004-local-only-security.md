@@ -44,6 +44,7 @@ Amended by [ADR 0015](0015-sidecar-image-for-operations.md): in the containers, 
 | Rule | Gate | Fails when |
 |---|---|---|
 | Loopback only | `src/adapters/models/tests/test_models.py::test_a_listed_host_that_is_not_loopback_is_refused`, `tests/test_servers.py::test_servers_bind_loopback_only` | A model host or a server bind is not loopback |
+| Evaluation route | `src/adapters/sidecar/tests/test_eval_route.py::test_the_app_profile_refuses_the_eval_route`, `src/adapters/sidecar/tests/test_eval_route.py::test_a_file_off_the_allow_list_is_refused_with_no_outbound_call` | The app profile or a file off the synthetic allow-list reaches the `use: eval` route |
 | Check the process | `tests/test_security.py::test_ssh_tunnel_on_model_port_is_refused` | A tunnel on the model port passes the check |
 | No model elsewhere | `src/domain/kernel/errors/tests/test_local_model.py::test_a_model_the_server_runs_elsewhere_gets_no_document` | A model that runs on another machine gets a document |
 | No redirects | `src/adapters/models/tests/test_models.py::test_redirect_not_followed` | The HTTP client follows a redirect |

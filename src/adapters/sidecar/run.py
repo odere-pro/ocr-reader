@@ -6,7 +6,8 @@ import signal
 import socket
 import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,9 @@ PING_LIMIT_S = 5.0
 PING_FLAG = "--ping"
 CONFIG_ENV = "OCR_READER_CONFIG"
 ROUTER_KEY_ENV = "ROUTER_API_KEY"
+ROUTER_URL_ENV = "ROUTER_BASE_URL"
+DATA_DIR_ENV = "OCR_READER_DATA_DIR"
+RUN_DB_NAME = "ocr-reader.db"
 
 
 def _say(text: str) -> None:
@@ -51,12 +55,21 @@ def ping(path: Path) -> int:
         return EXIT_UNAVAILABLE
 
 
+def with_data_dir(settings: SidecarSettings, environ: Mapping[str, str]) -> SidecarSettings:
+    named = environ.get(DATA_DIR_ENV)
+    if not named:
+        return settings
+    data = Path(named)
+    return replace(settings, out_dir=data, run_db=settings.run_db or data / RUN_DB_NAME)
+
+
 def _start(path: Path) -> tuple[SidecarServer, list[Callable[[], Any]]]:
     from adapters.sidecar.build import build_sidecar
 
     named = os.environ.get(CONFIG_ENV)
-    settings = SidecarSettings.from_toml(named) if named else SidecarSettings()
-    sidecar = build_sidecar(settings, {ROUTER_KEY_ENV: os.environ.get(ROUTER_KEY_ENV, "")})
+    settings = with_data_dir(SidecarSettings.from_toml(named) if named else SidecarSettings(), os.environ)
+    keys = {ROUTER_KEY_ENV: os.environ.get(ROUTER_KEY_ENV, "")}
+    sidecar = build_sidecar(settings, keys, router_base_url=os.environ.get(ROUTER_URL_ENV) or None)
     return start_sidecar(path, sidecar.handlers, time_limit_s=sidecar.time_limit_s), sidecar.closers
 
 

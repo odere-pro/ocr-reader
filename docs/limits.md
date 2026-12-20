@@ -103,6 +103,11 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Synthetic input digest | the SHA-256 of the file bytes | `tests/test_synthetic_digests.py::test_each_listed_digest_matches_the_file_bytes` |
 | Model on a `use: app` route | `DEFAULT_MODEL` on a loopback host | `tests/test_model_list.py::test_the_model_list_names_the_one_default_model_on_loopback` |
 | Model route `use: eval` | `zdr: true`, `data_collection: deny`, key from `ROUTER_API_KEY` | `tests/test_model_list.py::test_the_eval_route_names_its_key_variable_and_keeps_no_data` |
+| Model route `use: eval`, profile `app` | refused with `model_route_refused`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_the_app_profile_refuses_the_eval_route` |
+| Model route `use: eval`, input SHA-256 off the allow-list | refused with `model_route_refused`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_a_file_off_the_allow_list_is_refused_with_no_outbound_call` |
+| Model route `use: eval`, no `ROUTER_API_KEY` | refused with `model_key_missing`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_a_missing_key_gives_model_key_missing_with_no_call` |
+| `ROUTER_API_KEY` text | never in a frame, a log, an error or a repr | `src/adapters/sidecar/tests/test_eval_route.py::test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr` |
+| `ROUTER_BASE_URL` | changes the URL, not the host list | `src/adapters/sidecar/tests/test_eval_route.py::test_a_route_base_url_override_keeps_the_host_list_of_the_models_file` |
 | Cancel of a run, API `Origin` | this computer | `src/application/runs/tests/test_cancel_runs.py::test_the_api_refuses_a_cancel_of_another_page` |
 | Cancel of a run, dashboard | its own page and token | `src/application/runs/tests/test_cancel_runs.py::test_a_cancel_of_another_page_or_without_the_token_is_refused` |
 | Inspector request file | `0600` | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_turning_on_writes_a_private_request` |

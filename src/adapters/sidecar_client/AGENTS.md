@@ -21,6 +21,7 @@ The core process has no route out. The sidecar holds the model door and the run 
 
 - **Ports:** each client has the methods of its port in `application/ports/outbound.py`. The contract tests of `models/` and `telemetry/` run each client against a sidecar on a temporary socket.
 - **Wiring:** `wiring.build_service` makes these clients when `ReaderConfig.sidecar_socket` is set, and calls `SidecarLink.hello` at start.
+- **Input digest:** `SidecarVisionOCR` and `SidecarLanguageModel` take `input_sha256`, the SHA-256 of the file bytes. They send it in each call. The sidecar opens its evaluation route only for a listed digest.
 - **Hello:** each call sends `hello` first. `SidecarLink.hello` lets a caller check the version at start. A version mismatch gives a `ConfigurationError` with `protocol_mismatch`.
 - **Time limit:** each socket step of a call waits for at most `time_limit_s`. A late sidecar gives `timeout`.
 - **Sidecar down:** a missing socket or a closed connection gives `model_unavailable` for a model or readiness call. It gives `storage_error` for an event or a run call.
