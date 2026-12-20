@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -64,18 +65,28 @@ def test_docs_and_deleted_files_select_nothing(tree: Path) -> None:
     assert select(tree, ["docs/dx.md", "tests/test_gone.py", "Makefile"]) == []
 
 
+def _git(root: Path, *args: str) -> None:
+    quiet = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": ""}
+    env = {**os.environ, **quiet, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    subprocess.run(["git", *args], cwd=root, check=True, env=env, capture_output=True)  # noqa: S603, S607
+
+
 @pytest.mark.req("REQ-28")
-def test_cli_prints_one_path_per_line_and_exits_zero() -> None:
+def test_cli_prints_one_path_per_line_and_exits_zero(tree: Path) -> None:
+    _git(tree, "init", "-q")
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-q", "-m", "base")
+    (tree / "src/wiring.py").write_text("W = 2\n", encoding="utf-8")
+    (tree / "README.md").write_text("changed\n", encoding="utf-8")
     res = subprocess.run(  # noqa: S603
-        [sys.executable, str(SCRIPT), "--base", "HEAD", "--kind", "python"],
+        [sys.executable, str(SCRIPT), "--base", "HEAD", "--kind", "python", "--root", str(tree)],
         capture_output=True,
         text=True,
-        cwd=ROOT,
         timeout=60,
         check=False,
     )
     assert res.returncode == 0, res.stderr
-    assert all(line.endswith(".py") for line in res.stdout.splitlines())
+    assert res.stdout.splitlines() == ["src/wiring.py"]
 
 
 @pytest.mark.req("REQ-28")
