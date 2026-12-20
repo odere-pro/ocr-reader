@@ -62,11 +62,12 @@ def test_a_model_that_rejects_think_fails_with_one_chat_call(call):
 
     provider = ollama(handler)
     provider.think = True
+    calls = {
+        "vision": lambda: provider.vision(model="m", prompt="p", image_png=b"png"),
+        "complete_json": lambda: provider.complete_json(model="m", system="s", prompt="p", schema={}),
+    }
     with pytest.raises(ProviderError, match="thinking"):
-        if call == "vision":
-            provider.vision(model="m", prompt="p", image_png=b"png")
-        else:
-            provider.complete_json(model="m", system="s", prompt="p", schema={})
+        calls[call]()
     assert [chat["think"] for chat in chats] == [True]
 
 
