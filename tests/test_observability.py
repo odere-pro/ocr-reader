@@ -184,6 +184,9 @@ def test_recorder_failure_does_not_fail_job():
         def record_run(self, meta):
             raise RuntimeError("db locked")
 
+        def add_run(self, meta):
+            raise RuntimeError("db locked")
+
     svc = ParseStatementService(
         reader=FileReader(),
         store=MemoryArtifactStore(),

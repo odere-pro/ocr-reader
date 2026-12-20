@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from dataclasses import fields
+from importlib.metadata import packages_distributions
 from pathlib import Path
 
 import grimp
 import pytest
 
-from adapters.sidecar.run import with_data_dir
+from adapters.sidecar.run import with_data_dir, with_environment
 from adapters.sidecar.settings import SidecarSettings
 from domain.kernel.errors import ConfigurationError
 from wiring import ReaderConfig
@@ -50,6 +53,37 @@ def test_the_sidecar_imports_only_what_its_image_holds() -> None:
     assert image_problems(closure) == []
 
 
+def _image_server_distributions() -> set[str]:
+    out = subprocess.run(
+        ["uv", "export", "--frozen", "--no-hashes", "--no-emit-project", "--only-group", "image-server"],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    ).stdout
+    names = (line.split("==")[0].strip() for line in out.splitlines() if "==" in line and not line.startswith("#"))
+    return {name.lower().replace("_", "-") for name in names}
+
+
+def missing_distributions(closure: set[str], installed: set[str]) -> list[str]:
+    owners = packages_distributions()
+    tops = {module.split(".")[0] for module in closure} - set(sys.stdlib_module_names) - IMAGE_ROOTS
+    tops -= {"wiring", "ocr_reader", "__future__"}
+    dists = {top: {d.lower().replace("_", "-") for d in owners.get(top, [top])} for top in tops}
+    return sorted(top for top, names in dists.items() if not names & installed)
+
+
+def test_each_library_the_sidecar_imports_is_in_its_image_group() -> None:
+    graph = grimp.build_graph(*sorted(IMAGE_ROOTS), "wiring", "ocr_reader", include_external_packages=True)
+    closure = _closure(graph, "adapters.sidecar")
+    assert "yaml" in closure
+    assert missing_distributions(closure, _image_server_distributions()) == []
+
+
+def test_the_library_rule_finds_a_missing_package() -> None:
+    assert missing_distributions({"yaml", "json", "adapters.sidecar"}, {"httpx"}) == ["yaml"]
+
+
 def test_the_image_rule_finds_a_planted_import() -> None:
     assert image_problems({"adapters.sidecar.run", "adapters.readers.pdf", "wiring"}) == ["adapters.readers", "wiring"]
 
@@ -71,7 +105,7 @@ def test_the_settings_read_a_shared_config_file(tmp_path: Path) -> None:
     assert found.run_db == Path("~/runs.db").expanduser()
 
 
-@pytest.mark.parametrize("text", ['provider = "none"', "max_concurrent_model_calls = 0", "model_timeout_s = ["])
+@pytest.mark.parametrize("text", ['provider = "cloud"', "max_concurrent_model_calls = 0", "model_timeout_s = ["])
 def test_bad_settings_raise_a_configuration_error(tmp_path: Path, text: str) -> None:
     path = tmp_path / "bad.toml"
     path.write_text(text + "\n", encoding="utf-8")
@@ -93,3 +127,24 @@ def test_with_the_data_dir_set_nothing_writes_under_the_working_folder() -> None
     assert found.run_db is not None
     assert all(path.is_absolute() and path.is_relative_to("/data") for path in (found.out_dir, found.run_db))
     assert with_data_dir(SidecarSettings(), {}) == SidecarSettings()
+
+
+def test_the_provider_variable_sets_the_sidecar_provider() -> None:
+    assert with_environment(SidecarSettings(), {"OCR_READER_PROVIDER": "none"}).provider == "none"
+    assert with_environment(SidecarSettings(), {}).provider == "ollama"
+
+
+def test_with_no_provider_the_sidecar_skips_the_model_server_and_refuses_model_calls(tmp_path: Path) -> None:
+    from adapters.sidecar.build import build_sidecar
+    from adapters.sidecar.tests.running import exchange, running_sidecar
+    from adapters.sidecar.tests.test_sidecar import HELLO_FRAME, PAGE, _codes
+    from adapters.sidecar.wire import READY, VISION_OCR, request
+
+    settings = SidecarSettings(provider="none", out_dir=tmp_path, run_db=tmp_path / "runs.db")
+    sidecar = build_sidecar(settings, {})
+    assert [check.name for check in sidecar.handlers.checks] == ["run_db"]
+    with running_sidecar(sidecar.handlers) as path:
+        found = exchange(path, HELLO_FRAME, request(READY), request(VISION_OCR, PAGE, b"png"))
+    assert _codes(found) == ["ok", "ok", "model_unavailable"]
+    for close in sidecar.closers:
+        close()

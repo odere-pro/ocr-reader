@@ -165,10 +165,9 @@ class ParseStatementService(
 
     def record_run(self, meta: ProcessMetadata) -> bool:
         self._open()
-        add = getattr(self.recorder, "add_run", None)
-        if add is None:
+        if self.recorder is None:
             raise StorageFailed("no run database is wired")
-        return add(meta.model_dump(mode="json"))
+        return self.recorder.add_run(meta.model_dump(mode="json"))
 
     def get_job_rows(self, job_id: str, *, offset: int = 0, limit: int = 100) -> PageSlice | None:
         self._open()

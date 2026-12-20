@@ -232,6 +232,12 @@ class FakeRunLog:
     def record_run(self, meta: dict[str, Any]) -> None:
         self.runs[meta["run_id"]] = meta
 
+    def add_run(self, meta: dict[str, Any]) -> bool:
+        if meta["run_id"] in self.runs:
+            return False
+        self.runs[meta["run_id"]] = meta
+        return True
+
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         return self.runs.get(run_id)
 

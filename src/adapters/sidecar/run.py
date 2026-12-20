@@ -25,6 +25,7 @@ CONFIG_ENV = "OCR_READER_CONFIG"
 ROUTER_KEY_ENV = "ROUTER_API_KEY"
 ROUTER_URL_ENV = "ROUTER_BASE_URL"
 DATA_DIR_ENV = "OCR_READER_DATA_DIR"
+PROVIDER_ENV = "OCR_READER_PROVIDER"
 RUN_DB_NAME = "ocr-reader.db"
 
 
@@ -63,11 +64,17 @@ def with_data_dir(settings: SidecarSettings, environ: Mapping[str, str]) -> Side
     return replace(settings, out_dir=data, run_db=settings.run_db or data / RUN_DB_NAME)
 
 
+def with_environment(settings: SidecarSettings, environ: Mapping[str, str]) -> SidecarSettings:
+    named = environ.get(PROVIDER_ENV)
+    found = with_data_dir(settings, environ)
+    return replace(found, provider=named) if named else found  # type: ignore[arg-type]
+
+
 def _start(path: Path) -> tuple[SidecarServer, list[Callable[[], Any]]]:
     from adapters.sidecar.build import build_sidecar
 
     named = os.environ.get(CONFIG_ENV)
-    settings = with_data_dir(SidecarSettings.from_toml(named) if named else SidecarSettings(), os.environ)
+    settings = with_environment(SidecarSettings.from_toml(named) if named else SidecarSettings(), os.environ)
     keys = {ROUTER_KEY_ENV: os.environ.get(ROUTER_KEY_ENV, "")}
     sidecar = build_sidecar(settings, keys, router_base_url=os.environ.get(ROUTER_URL_ENV) or None)
     return start_sidecar(path, sidecar.handlers, time_limit_s=sidecar.time_limit_s), sidecar.closers

@@ -14,6 +14,7 @@ VISION_OCR = "vision_ocr"
 LANGUAGE_MODEL = "language_model"
 EVENT = "event"
 RECORD_RUN = "record_run"
+ADD_RUN = "add_run"
 LOOKUP_RUN = "lookup_run"
 READY = "ready"
 ACTIVE_RUNS = "active_runs"
@@ -28,6 +29,7 @@ OPS = frozenset(
         LANGUAGE_MODEL,
         EVENT,
         RECORD_RUN,
+        ADD_RUN,
         LOOKUP_RUN,
         READY,
         ACTIVE_RUNS,

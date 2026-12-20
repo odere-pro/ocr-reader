@@ -170,3 +170,18 @@ def test_a_deadline_that_is_not_a_time_is_an_invalid_request(left: object) -> No
 def test_no_deadline_leaves_the_sidecar_limit() -> None:
     assert left_of({}) is None
     assert left_of({"deadline_s": 2}) == 2.0
+
+
+class BrokenCheck:
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def check(self) -> str:
+        raise RuntimeError("unreachable")
+
+
+@pytest.mark.parametrize(("name", "code"), [("model_server", "model_unavailable"), ("run_db", "storage_error")])
+def test_a_failing_ready_check_gives_its_code_and_not_internal(name: str, code: str) -> None:
+    with running_sidecar(fake_handlers(checks=[BrokenCheck(name)])) as path:
+        found = exchange(path, HELLO_FRAME, request(READY))
+    assert _codes(found) == ["ok", code]

@@ -7,13 +7,21 @@ from typing import Any
 from adapters.sidecar.handlers import Handlers, ModelPorts, model_door
 from adapters.sidecar.routes import EvalSetup, load_eval_setup
 from adapters.sidecar.settings import SidecarSettings
-from domain.kernel.errors import ConfigurationError
+from domain.kernel.errors import ConfigurationError, ModelUnavailable
 
 
 class RouteKeyMissing(ConfigurationError):
     def __init__(self, routes: tuple[str, ...]) -> None:
         super().__init__(f"no key for the eval route {', '.join(routes)}")
         self.routes = routes
+
+
+class ModelsOff:
+    def transcribe(self, *args: Any, **kwargs: Any) -> Any:
+        raise ModelUnavailable("the sidecar has no model provider")
+
+    def complete_json(self, *args: Any, **kwargs: Any) -> Any:
+        raise ModelUnavailable("the sidecar has no model provider")
 
 
 @dataclass
@@ -72,8 +80,10 @@ def build_sidecar(
     from adapters.models.http import ModelServerCheck, check_model_host, new_http_client
     from adapters.models.local import NO_GATE, LocalLanguageModel, LocalVisionOCR, ServerGuard
 
-    url = cfg.base_url or DEFAULT_URLS[cfg.provider]
     chosen = setup or load_eval_setup(router_base_url)
+    if cfg.provider == "none":
+        return _without_models(cfg, keys, chosen, DEFAULT_URLS["ollama"])
+    url = cfg.base_url or DEFAULT_URLS[cfg.provider]
     door = model_door(
         url,
         time_limit_s=cfg.model_timeout_s,
@@ -108,3 +118,20 @@ def build_sidecar(
     )
     closers = [*routed["closers"], text.close, vision.close, shared.close, telemetry["close"]]
     return Sidecar(handlers, cfg.model_timeout_s, closers)
+
+
+def _without_models(cfg: SidecarSettings, keys: Mapping[str, str], chosen: EvalSetup, url: str) -> Sidecar:
+    door = model_door(url, time_limit_s=cfg.model_timeout_s, max_concurrent_calls=1, keys=keys, setup=chosen)
+    telemetry, off = _telemetry(cfg), ModelsOff()
+    handlers = Handlers(
+        door=door,
+        ocr=off,  # type: ignore[arg-type]
+        llm=off,  # type: ignore[arg-type]
+        events=telemetry["events"],
+        recorder=telemetry["recorder"],
+        lookup=telemetry["lookup"],
+        cancels=telemetry["cancels"],
+        resetter=telemetry["resetter"],
+        checks=list(telemetry["checks"]),
+    )
+    return Sidecar(handlers, cfg.model_timeout_s, [telemetry["close"]])

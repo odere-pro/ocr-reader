@@ -25,6 +25,9 @@ The sidecar is the only process with a route to the model host. The core process
 | `run.py` | `main`: the start, the `--ping` health mode and the SIGTERM stop |
 | `__main__.py` | `python -m adapters.sidecar` |
 
+- **Provider:** `OCR_READER_PROVIDER` sets the provider; `run.py` reads it with `with_environment`. With `none`, the model ports refuse with `model_unavailable` and readiness skips the model server.
+- **Readiness:** each check runs on its own. A failed `run_db` check gives `storage_error`; any other failed check gives `model_unavailable`.
+
 - **Ops:** `ping`, `hello`, `vision_ocr`, `language_model`, `event`, `record_run`, `lookup_run`, `ready`, `active_runs`, `cancel_run`, `cancel_requested` and `reset_log`. The first frame of a connection must be `hello`. An other first frame, an unknown op or a bad body gives `invalid_request`.
 - **Frames:** `ops.frames` with `FramesConfig`. A frame of an other version gives `protocol_mismatch`, and the connection stops.
 - **Codes:** a handler error with a code gives a refusal frame with that code. An other error gives `internal`. The sidecar never stops on a bad frame.

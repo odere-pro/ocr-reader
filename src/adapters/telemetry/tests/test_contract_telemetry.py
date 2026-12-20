@@ -88,6 +88,9 @@ class RunLookupStore:
     def record_run(self, meta: dict[str, Any]) -> None:
         self.recorder.record_run(meta)
 
+    def add_run(self, meta: dict[str, Any]) -> bool:
+        return self.recorder.add_run(meta)
+
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         return self.lookup.get_run(run_id)
 
@@ -112,6 +115,15 @@ def test_a_recorded_run_is_found_until_a_full_reset(log: RunLog) -> None:
     assert found["run_id"] == "fake"
     assert log.resetter.reset("all").scope == "all"
     assert log.lookup.get_run("fake") is None
+
+
+def test_an_added_run_is_new_once_and_then_found(log: RunLog) -> None:
+    meta = failed_metadata("x.csv", "empty_file").model_dump(mode="json")
+    assert log.recorder.add_run(meta) is True
+    assert log.recorder.add_run(meta) is False
+    found = log.lookup.get_run("fake")
+    assert found is not None
+    assert found["run_id"] == "fake"
 
 
 def test_no_run_is_active_or_cancelled(log: RunLog) -> None:

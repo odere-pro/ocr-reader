@@ -12,6 +12,7 @@ from typing import Any
 from adapters.sidecar.routes import EvalSetup
 from adapters.sidecar.wire import (
     ACTIVE_RUNS,
+    ADD_RUN,
     CANCEL_REQUESTED,
     CANCEL_RUN,
     DEADLINE_KEY,
@@ -42,7 +43,7 @@ from application.ports import (
     RunRecorder,
     VisionOCR,
 )
-from domain.kernel.errors import Code, InvalidRequest, OcrReaderError
+from domain.kernel.errors import Code, InvalidRequest, ModelUnavailable, OcrReaderError, StorageFailed
 from ops.frames import Frame, FrameError
 from ops.gateway import Completion, Gateway, GatewayConfig, GatewayError, ModelCall, RouteConfig
 from ops.gateway.config import APP, EVAL
@@ -215,6 +216,7 @@ class Handlers:
             LANGUAGE_MODEL: self._language,
             EVENT: self._event,
             RECORD_RUN: self._record,
+            ADD_RUN: self._add,
             LOOKUP_RUN: self._lookup,
             READY: self._ready,
             ACTIVE_RUNS: lambda body, payload: {"runs": self.cancels.active()},
@@ -266,11 +268,26 @@ class Handlers:
         self.recorder.record_run(meta)
         return {}
 
+    def _add(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
+        meta = body.get("meta")
+        if not isinstance(meta, dict):
+            raise InvalidRequest("add_run needs metadata")
+        return {"added": bool(self.recorder.add_run(meta))}
+
     def _lookup(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         return {"run": self.lookup.get_run(str(body.get("run_id", "")))}
 
     def _ready(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
-        return {"detail": "; ".join(f"{check.name}: {check.check()}" for check in self.checks)}
+        details, failing = [], []
+        for check in self.checks:
+            try:
+                details.append(f"{check.name}: {check.check()}")
+            except Exception:
+                failing.append(check.name)
+        if failing:
+            error = StorageFailed if "run_db" in failing else ModelUnavailable
+            raise error(f"sidecar checks failed: {', '.join(failing)}")
+        return {"detail": "; ".join(details)}
 
     def _reset(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         scope = body.get("scope")

@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from domain.kernel.errors import ConfigurationError
 
-PROVIDERS = frozenset({"ollama", "openai"})
+PROVIDERS = frozenset({"ollama", "openai", "none"})
 PROFILES = frozenset({"app", "eval"})
 DEFAULT_HOSTS = ("127.0.0.1", "::1", "localhost")
 DEFAULT_SERVERS = ("ollama", "llama-server", "llama-cpp-server", "LM Studio", "lms", "mlx_lm.server")
@@ -17,7 +17,7 @@ _PATHS = ("out_dir", "run_db")
 
 @dataclass(frozen=True)
 class SidecarSettings:
-    provider: Literal["ollama", "openai"] = "ollama"
+    provider: Literal["ollama", "openai", "none"] = "ollama"
     base_url: str | None = None
     text_timeout_s: float = 45.0
     num_ctx: int = 8192

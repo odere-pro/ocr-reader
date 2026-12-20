@@ -53,6 +53,7 @@ make image-scan                                  # trivy, and one SBOM per image
 - **Deadline:** each call to read a page or a table sends the job time left in `deadline_s`. The sidecar uses the smaller of that and its own limit. The core waits for at most that time and `MARGIN_S` (1 s) in `src/adapters/sidecar_client/link.py`.
 - **Shutdown:** on SIGTERM the sidecar stops accepting, finishes the open calls up to the time limit and exits 0. The core finishes the current job, then exits.
 - **Route out:** the network `egress` and the name `host.docker.internal` reach Ollama on the host loopback. No other service has a route out, the edge excepted.
+- **No provider:** the app sidecar sets `OCR_READER_PROVIDER=none`, as the core does. Its readiness then checks the run log only. `src/adapters/sidecar/AGENTS.md` has the rule.
 - **Evaluation route:** `docker compose --profile eval up sidecar-eval` starts a second sidecar on the volume `eval-socket`. Only this service gets `ROUTER_API_KEY`, from the environment at start. A key never goes into a frame or a log.
 ## MCP Inspector
 

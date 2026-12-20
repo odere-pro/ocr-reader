@@ -6,6 +6,7 @@ from typing import Any
 
 from adapters.sidecar.wire import (
     ACTIVE_RUNS,
+    ADD_RUN,
     CANCEL_REQUESTED,
     CANCEL_RUN,
     EVENT,
@@ -76,6 +77,9 @@ class SidecarRunRecorder:
 
     def record_run(self, meta: dict[str, Any]) -> None:
         self.link.call(RECORD_RUN, {"meta": _plain(meta)}, down=StorageFailed)
+
+    def add_run(self, meta: dict[str, Any]) -> bool:
+        return body_of(self.link.call(ADD_RUN, {"meta": _plain(meta)}, down=StorageFailed)).get("added") is True
 
 
 class SidecarRunLookup:
