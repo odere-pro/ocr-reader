@@ -220,8 +220,9 @@ eval: ## Run the eval set on MODEL (replay needs no model server)
 eval-compare: ## Run the eval set on each model of MODELS
 	@rc=0; for m in $(MODELS); do \
 	  slug=$$(printf '%s' "$$m" | tr -c 'A-Za-z0-9.\n' '-'); \
-	  route=$$([ "$$m" = replay ] && echo replay || echo ollama); \
-	  $(EVAL_RUN) --model "$$m" --route $$route || rc=1; \
+	  route=ollama; [ "$$m" = replay ] && route=replay; \
+	  [ "$${m#openrouter/}" != "$$m" ] && route=openrouter; \
+	  $(EVAL_RUN) --model "$$m" --route $$route $$([ "$$m" = replay ] || echo --warm-up) || rc=1; \
 	  mkdir -p "eval/compare/$$slug"; cp eval/RESULTS.md eval/calls.jsonl "eval/compare/$$slug/"; \
 	  uv run python -m devkit_context stamp --description "The generated eval results of one model." \
 	    --tags generated,eval "eval/compare/$$slug/RESULTS.md"; \
