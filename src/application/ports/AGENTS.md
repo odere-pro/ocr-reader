@@ -16,7 +16,7 @@ The core stays free of adapters, and tests use fakes ([ADR 0002](../../../docs/a
 
 | File | What it holds |
 |---|---|
-| `inbound.py` | The Protocols that the interfaces call: parse, inspect, validate, runs, cancels and log reset |
+| `inbound.py` | The Protocols that the interfaces call: parse, inspect, validate, runs, cancels, log reset and the interface views |
 | `outbound.py` | The Protocols that the core calls: readers, models, stores, recipes, banks and the run log |
 | `settings.py` | `EngineSettings` |
 | `clock.py` | `Clock`: `now()` and `monotonic()` |

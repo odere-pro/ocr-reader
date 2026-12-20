@@ -22,7 +22,7 @@ from adapters.store.discard import DiscardArtifactStore
 from adapters.store.fs import RUNS_FILE, FsArtifactStore
 from adapters.telemetry.private import traced
 from adapters.telemetry.sinks import JsonlEventSink, LoggingEventSink, MultiEventSink
-from application.pipeline import ParseStatementService
+from application.pipeline import ParseStatementService, SurfaceViews
 from application.ports.settings import DEFAULT_MODEL, EngineSettings, KeepFiles
 from domain.kernel.errors import ConfigurationError, LocalModelName
 from domain.kernel.report import EnvironmentInfo
@@ -263,6 +263,10 @@ def build_service(
         closers=[*models.closers, *([runs.close] if runs is not None else [])],
         checks=[*checks, *models.checks],
     )
+
+
+def build_views() -> SurfaceViews:
+    return SurfaceViews()
 
 
 def build_worker_service(config: ReaderConfig | None = None) -> ParseStatementService:

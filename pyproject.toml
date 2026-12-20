@@ -167,6 +167,14 @@ type = "independence"
 modules = ["adapters.api", "adapters.mcp", "adapters.worker"]
 
 [[tool.importlinter.contracts]]
+name = "ADR 0002: the interfaces import from application only application.ports"
+ignore_imports = ["**.tests.** -> **", "adapters.worker.serve -> application.pipeline"]
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["adapters.cli", "adapters.api", "adapters.mcp", "adapters.dashboard", "adapters.worker"]
+forbidden_modules = ["application.model_calls", "application.pipeline", "application.runs", "application.validate"]
+
+[[tool.importlinter.contracts]]
 name = "ADR 0002: only the cli imports a sibling entry point"
 ignore_imports = ["**.tests.** -> **"]
 type = "forbidden"

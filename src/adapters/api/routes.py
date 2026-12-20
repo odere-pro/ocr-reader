@@ -4,7 +4,7 @@ import functools
 import json
 from collections.abc import Callable
 from dataclasses import asdict
-from typing import Annotated, Any
+from typing import Annotated, Any, Protocol
 from urllib.parse import urlsplit
 
 import anyio.to_thread
@@ -15,7 +15,6 @@ from pydantic import ValidationError
 from adapters.api.errors import not_found, problem, problem_response
 from adapters.api.schemas import ParseResponse, ValidateBody
 from adapters.api.upload import read_body, read_upload, safe_filename, trace_id
-from application.pipeline.parse_options import checked_currency, checked_options
 from application.ports import (
     CancelRuns,
     CancelToken,
@@ -27,12 +26,13 @@ from application.ports import (
     ParseRequest,
     ParseResult,
     ParseStatement,
+    PublicRunView,
     RecordRun,
     ResetLogs,
+    SurfaceInput,
+    ValidateAccounts,
     ValidateStatement,
 )
-from application.runs.public_view import public_error, public_metadata
-from application.validate.validate_accounts import transactions_csv
 from domain.kernel.errors import Code, InvalidRequest
 from domain.kernel.report import ProcessMetadata, Quality
 
@@ -49,6 +49,9 @@ class Service(
     ResetLogs,
     CancelRuns,
 ): ...
+
+
+class Views(PublicRunView, ValidateAccounts, SurfaceInput, Protocol): ...
 
 
 async def in_thread[T](
@@ -88,6 +91,10 @@ def service_of(request: Request) -> Service:
     return request.app.state.service
 
 
+def views_of(request: Request) -> Views:
+    return request.app.state.views
+
+
 def limiter_of(request: Request) -> anyio.CapacityLimiter:
     return request.app.state.limiter
 
@@ -96,11 +103,11 @@ def limit_of(request: Request) -> int:
     return request.app.state.max_upload_bytes
 
 
-def failed_response(result: ParseResult) -> JSONResponse:
+def failed_response(views: Views, result: ParseResult) -> JSONResponse:
     meta = result.metadata
     code = meta.error_code or Code.INTERNAL
-    message = public_error(code, meta.error)
-    body = public_metadata(meta.model_dump(mode="json")) | {"problem": problem(code, message)}
+    message = views.public_error(code, meta.error)
+    body = views.public_metadata(meta.model_dump(mode="json")) | {"problem": problem(code, message)}
     return problem_response(code, message, body=body)
 
 
@@ -161,7 +168,7 @@ async def parse(
     force_ocr: Annotated[bool | None, Form()] = None,
     use_cache: Annotated[bool | None, Form()] = None,
 ) -> Response:
-    options = checked_options(
+    options = views_of(request).checked_options(
         dialects=dialects, wide=wide, use_agents=use_agents, pages=pages, timeout_s=timeout_s, day_first=day_first,
         default_currency=default_currency, force_ocr=force_ocr, use_cache=use_cache,
     )  # fmt: skip
@@ -177,7 +184,7 @@ async def parse(
     if result is None:
         return Response(status_code=499)
     if result.metadata.status == "failed":
-        return failed_response(result)
+        return failed_response(views_of(request), result)
     if "text/csv" in request.headers.get("accept", ""):
         straight = str(result.metadata.quality.straight_through).lower()
         headers = {"X-OCR-Reader-Run-Id": result.metadata.run_id, "X-OCR-Reader-Straight-Through": straight}
@@ -187,7 +194,7 @@ async def parse(
         report=result.report, metadata=result.metadata, csv=result.csv,
     )  # fmt: skip
     out = body.model_dump(mode="json")
-    return JSONResponse(out | {"metadata": public_metadata(out["metadata"])})
+    return JSONResponse(out | {"metadata": views_of(request).public_metadata(out["metadata"])})
 
 
 @router.post(
@@ -209,7 +216,7 @@ async def validate(request: Request) -> Quality:
                 f'body must be JSON like {{"csv": ...}}, {{"transactions": [...]}} or a transaction array: '
                 f"{str(exc)[:200]}"
             ) from exc
-        text = body.csv if body.csv is not None else transactions_csv(body.transactions or [])
+        text = body.csv if body.csv is not None else views_of(request).transactions_csv(body.transactions or [])
         currency = body.default_currency
     else:
         try:
@@ -219,7 +226,7 @@ async def validate(request: Request) -> Quality:
     return await in_thread(
         service_of(request).validate_csv,
         text,
-        default_currency=checked_currency(currency),
+        default_currency=views_of(request).checked_currency(currency),
         limiter=limiter_of(request),
     )
 
@@ -266,7 +273,11 @@ async def cancel_run(request: Request, run_id: str) -> JSONResponse:
 @router.get("/v1/runs/{run_id}", response_model=None)
 async def run_metadata(request: Request, run_id: str) -> Response:
     run = await in_thread(service_of(request).get_run, run_id, limiter=limiter_of(request))
-    return JSONResponse(public_metadata(run)) if run is not None else not_found(f"No stored run {run_id}.")
+    return (
+        JSONResponse(views_of(request).public_metadata(run))
+        if run is not None
+        else not_found(f"No stored run {run_id}.")
+    )
 
 
 @router.post(

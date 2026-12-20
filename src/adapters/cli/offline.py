@@ -53,7 +53,13 @@ def validate(
     currency: Annotated[str | None, typer.Option(help="Currency for rows without one, e.g. SEK.")] = None,
     m1: M1Opt = False,
 ) -> None:
-    from application.pipeline.parse_options import checked_currency
+    from wiring import build_views
 
     text = file.read_text(encoding="utf-8-sig")
-    _run(lambda s: s.validate_csv(text, default_currency=checked_currency(currency)), config, m1, out, review=True)
+    _run(
+        lambda s: s.validate_csv(text, default_currency=build_views().checked_currency(currency)),
+        config,
+        m1,
+        out,
+        review=True,
+    )

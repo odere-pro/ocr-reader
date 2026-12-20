@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterator, Sequence
+from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -10,6 +11,7 @@ from application.ports.inbound import (
     InspectResult,
     LogReset,
     PageSlice,
+    ParseOptions,
     ParseRequest,
     ParseResult,
     ProgressFn,
@@ -18,11 +20,12 @@ from application.ports.inbound import (
 )
 from application.ports.outbound import OCRResult, PageImage, ReadResult, RepairContext
 from domain.kernel.errors import Code, InvalidRequest, MappingFailed, StorageFailed
-from domain.kernel.report import EnvironmentInfo, InputInfo, ProcessMetadata, Quality, StatementReport
+from domain.kernel.report import EnvironmentInfo, InputInfo, ProcessMetadata, Quality, StatementReport, Transaction
 from domain.statement.banks import BankRule
 from domain.statement.recipe import Recipe, RecipeSample, matches
 
 START = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+PRIVATE_CODES = (Code.INTERNAL, Code.STORAGE_ERROR, Code.UNTRUSTED_SERVER)
 JOB_ID = re.compile(r"[0-9a-f]{16}")
 
 
@@ -103,6 +106,36 @@ class FakeStatementService:
         if scope not in ("events", "all"):
             raise InvalidRequest("scope must be one of events, all")
         raise StorageFailed("no run database is wired")
+
+
+class FakeSurfaceViews:
+    def public_error(self, code: str | None, message: str | None) -> str:
+        return message if message and code not in PRIVATE_CODES else "The run failed."
+
+    def public_metadata(self, meta: Any) -> Any:
+        return meta
+
+    def transactions_csv(self, transactions: Sequence[Transaction]) -> str:
+        return "transaction_id,booking_date\n"
+
+    def checked_currency(self, currency: str | None) -> str | None:
+        if currency is not None and not re.fullmatch(r"[A-Z]{3}", currency):
+            raise InvalidRequest("default_currency must be a three-letter upper-case code, e.g. SEK")
+        return currency
+
+    def checked_options(self, **given: Any) -> ParseOptions:
+        return ParseOptions(**{k: v for k, v in given.items() if v is not None})
+
+    def untrusted_label(self, text: str) -> str:
+        return text[:48]
+
+    def default_limit(self, seconds: float) -> AbstractContextManager[None]:
+        return _no_limit()
+
+
+@contextmanager
+def _no_limit() -> Iterator[None]:
+    yield
 
 
 class FakeDocumentSource:
@@ -243,6 +276,10 @@ FAKES: dict[str, type] = {
     "CheckReadiness": FakeStatementService,
     "CancelRuns": FakeStatementService,
     "ResetLogs": FakeStatementService,
+    "PublicRunView": FakeSurfaceViews,
+    "ValidateAccounts": FakeSurfaceViews,
+    "SurfaceInput": FakeSurfaceViews,
+    "RunDeadline": FakeSurfaceViews,
     "DocumentReader": FakeDocumentSource,
     "PageRenderer": FakeDocumentSource,
     "DocumentSource": FakeDocumentSource,

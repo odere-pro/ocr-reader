@@ -32,7 +32,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 
 - **domain/:** imports nothing from `application`, `adapters` or `wiring`. It never imports the infrastructure libraries in `INFRASTRUCTURE` (`tests/test_architecture.py`): `httpx`, `pypdfium2`, `pdfplumber`, `openpyxl`, `sqlite3`, `fastapi`, `mcp`, `uvicorn`, `python_calamine`.
 - **domain/ has no I/O:** no `open()`, `print()`, `input()`, `.read_text()`, `.write_text()`, `.read_bytes()` or `.write_bytes()`.
-- **application/:** imports nothing from `adapters` or `wiring`, and none of those libraries. It reaches the outside through the Protocols in `application/ports/` (`inbound.py`, `outbound.py`, `clock.py`). It reads a file only when the caller passes a path.
+- **application/:** imports nothing from `adapters` or `wiring`, and none of those libraries. It reaches the outside through the Protocols in `application/ports/` (`inbound.py`, `outbound.py`, `clock.py`). The cli, api, mcp and dashboard import only `application.ports`. It reads a file only when the caller passes a path.
 - **wiring.py:** the composition root, the only place that builds `ParseStatementService` (`build_service()`, `build_worker_service()`). `drift.py` of the `ocr-develop` skill checks it.
 - **cli, api, mcp, worker:** never import each other at module level. And `api`, `mcp` and `worker` never import a sibling at all.
 - **container:** `run.py` starts `api`, `mcp` and `dashboard`, each inside a function. `cli`, `mcp`, `dashboard` and `container` share `telemetry`.

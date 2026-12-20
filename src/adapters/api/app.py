@@ -12,7 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from adapters.api import swagger
 from adapters.api.errors import install_handlers, problem_response
-from adapters.api.routes import Service, router
+from adapters.api.routes import Service, Views, router
 from adapters.api.upload import too_large
 from domain.kernel.errors import Code
 
@@ -97,6 +97,12 @@ class HostGuardMiddleware:
         await self.app(scope, receive, send)
 
 
+def _views() -> Views:
+    from wiring import build_views
+
+    return build_views()
+
+
 def create_app(
     service_factory: Callable[[], Service] | None = None,
     *,
@@ -104,6 +110,7 @@ def create_app(
     max_upload_bytes: int | None = None,
     max_concurrent_jobs: int | None = None,
     allowed_hosts: tuple[str, ...] = LOOPBACK_HOSTS,
+    views: Views | None = None,
 ) -> FastAPI:
     limit = max_upload_bytes or getattr(config, "max_bytes", None) or DEFAULT_MAX_UPLOAD
 
@@ -130,6 +137,7 @@ def create_app(
 
     app = FastAPI(title="ocr-reader", version="1", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.max_upload_bytes = limit
+    app.state.views = views if views is not None else _views()
     install_handlers(app)
     app.include_router(router)
     app.include_router(swagger.router)

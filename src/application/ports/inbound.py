@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -196,3 +197,29 @@ class CancelRuns(Protocol):
 @runtime_checkable
 class ResetLogs(Protocol):
     def reset_logs(self, scope: str) -> LogReset: ...
+
+
+@runtime_checkable
+class PublicRunView(Protocol):
+    def public_error(self, code: str | None, message: str | None) -> str: ...
+
+    def public_metadata(self, meta: Any) -> Any: ...
+
+
+@runtime_checkable
+class ValidateAccounts(Protocol):
+    def transactions_csv(self, transactions: Sequence[Transaction]) -> str: ...
+
+    def checked_currency(self, currency: str | None) -> str | None: ...
+
+
+@runtime_checkable
+class SurfaceInput(Protocol):
+    def checked_options(self, **given: Any) -> ParseOptions: ...
+
+    def untrusted_label(self, text: str) -> str: ...
+
+
+@runtime_checkable
+class RunDeadline(Protocol):
+    def default_limit(self, seconds: float) -> AbstractContextManager[None]: ...

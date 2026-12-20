@@ -3,9 +3,11 @@ from application.pipeline.pipeline import (
     _Job,
     plain_name,
 )
+from application.pipeline.surface_views import SurfaceViews
 
 __all__ = [
     "ParseStatementService",
+    "SurfaceViews",
     "_Job",
     "plain_name",
 ]

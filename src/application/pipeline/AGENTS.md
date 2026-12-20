@@ -18,6 +18,7 @@ The pipeline is over 1,000 lines, so its stages are sub-features with their own 
 |---|---|
 | `pipeline.py` | `ParseStatementService` |
 | `parse_options.py` | Check the parse options |
+| `surface_views.py` | `SurfaceViews`: the inbound view ports (`PublicRunView`, `ValidateAccounts`, `SurfaceInput`, `RunDeadline`) that `wiring.py` gives to the interfaces |
 | `extract/` | Read pages and re-read them |
 | `transform/` | Map, normalise, learn and build the report |
 | `output/` | Write the outputs |

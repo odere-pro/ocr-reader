@@ -14,6 +14,7 @@ from adapters.mcp import resources
 from adapters.mcp.core import build_from_env
 from adapters.mcp.server import create_server
 from adapters.recipes import FsRecipeStore, MemoryRecipeStore, builtin_folder
+from application.model_calls.untrusted import MAX_CELL_CHARS
 from domain.statement.recipe import Fingerprint, Recipe, RecipeColumn, RecipeSample
 
 from .test_mcp import as_service, make_service, read
@@ -102,7 +103,7 @@ def test_labels_from_a_document_are_cleaned_and_capped():
     body = listing(store)
     columns = body["recipes"][0]["columns"]
     assert len(columns) == resources.MAX_COLUMNS
-    assert all(len(c["source"]) <= resources.MAX_LABEL_CHARS for c in columns)
+    assert all(len(c["source"]) <= MAX_CELL_CHARS for c in columns)
     text = json.dumps(body)
     assert "untrusted_table_sample>" not in text
     assert "\\u001b" not in text

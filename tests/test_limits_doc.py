@@ -18,6 +18,7 @@ from adapters.store import capped
 from adapters.telemetry import progress, queries, sqlite
 from adapters.worker import frames
 from adapters.worker import serve as worker
+from application.model_calls.untrusted import MAX_CELL_CHARS
 from domain.checks.gates import input_quality
 from domain.kernel.values import values
 from domain.statement.recipe import safe_pattern
@@ -58,7 +59,7 @@ VALUES = {
     "MCP parse without `timeout_s`": f"{tools.DEFAULT_TIMEOUT_S} s",
     "MCP recipes resource: recipes listed": str(resources.MAX_RECIPES),
     "MCP recipes resource: columns per recipe": str(resources.MAX_COLUMNS),
-    "MCP recipes resource: label length": f"{resources.MAX_LABEL_CHARS} chars",
+    "MCP recipes resource: label length": f"{MAX_CELL_CHARS} chars",
     "`make test` CPU time": f"{test_suite_budget.CPU_BUDGET_SECONDS} s",
     "`make test` wall ceiling": f"{test_suite_budget.WALL_CEILING_SECONDS} s",
     "`ocr-reader --help` wall time": f"{test_limits.CLI_HELP_SECONDS} s",
