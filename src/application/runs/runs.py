@@ -4,7 +4,7 @@ import contextlib
 import hashlib
 import re
 
-from application.ports import ArtifactStore, EventSink, PageSlice, ParseOptions, ParseResult, ProgressFn
+from application.ports import ArtifactReader, EventSink, PageSlice, ParseOptions, ParseResult, ProgressFn
 from domain.checks.export import dialect_files
 from domain.kernel.errors import InvalidRequest, OcrReaderError, StorageFailed
 from domain.kernel.report import SCHEMA_VERSION, ProcessMetadata, StatementReport
@@ -25,7 +25,7 @@ def idempotency_key(data: bytes, opts: ParseOptions, *, tool_version: str, model
     return digest.hexdigest()
 
 
-def job_rows(store: ArtifactStore, job_id: str, offset: int, limit: int) -> PageSlice | None:
+def job_rows(store: ArtifactReader, job_id: str, offset: int, limit: int) -> PageSlice | None:
     if not JOB_ID.match(job_id):
         raise InvalidRequest("job_id must be 16 lowercase hex characters")
     if offset < 0 or not 1 <= limit <= MAX_PAGE_ROWS:
@@ -50,7 +50,7 @@ def output_files(opts: ParseOptions, accounts: int) -> dict[str, str]:
 
 
 def cached_result(
-    store: ArtifactStore,
+    store: ArtifactReader,
     events: EventSink,
     key: str,
     filename: str,

@@ -1,19 +1,15 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from domain.checks.gates import PageQuality
 from domain.kernel.errors import LocalModelName
 from domain.kernel.report import BankInfo, ProcessMetadata, Quality, StatementReport, Transaction
-from domain.statement.banks import BankRule
-from domain.statement.recipe import Recipe, RecipeSample
-from domain.tables.document import Document, SourceTable
 
 
 class ParseOptions(BaseModel):
@@ -178,141 +174,25 @@ class CheckReadiness(Protocol):
     def ready(self) -> Readiness: ...
 
 
-@dataclass
-class PageImage:
-    number: int
-    image_png: bytes
-    text_layer: str = ""
-    tables: list[SourceTable] = field(default_factory=list)
-    capture: Literal["scan", "photo"] = "scan"
-    quality: PageQuality = field(default_factory=PageQuality)
-    tag: str = "page"
-
-
-@dataclass
-class ReadResult:
-    file_type: str
-    mime: str | None
-    document: Document = field(default_factory=Document)
-    images: list[PageImage] = field(default_factory=list)
-    pages: int | None = None
-    sheets: list[str] = field(default_factory=list)
-    encoding: str | None = None
-    delimiter: str | None = None
-    warnings: list[str] = field(default_factory=list)
-
-
-class DocumentReader(Protocol):
-    def read(self, data: bytes, filename: str, *, pages: str | None = None, preview: bool = False) -> ReadResult: ...
-
-    def render_page(self, data: bytes, filename: str, page: int, *, dpi: int | None = None) -> PageImage | None: ...
-
-    def render_bands(self, data: bytes, filename: str, page: int) -> list[PageImage]: ...
-
-
-@dataclass
-class OCRResult:
-    markdown: str
-    model: str
-    seconds: float
-    truncated: bool = False
-    prompt_tokens: int = 0
-    completion_tokens: int = 0
-    prompt_hash: str | None = None
+Scope = Literal["events", "all"]
 
 
 @dataclass(frozen=True)
-class RepairContext:
-    page: int
-    expected_opening_balance: str | None = None
-    break_details: tuple[str, ...] = ()
+class LogReset:
+    scope: Scope
+    events: int
+    runs: int = 0
+    pages: int = 0
+    wiped: bool = True
 
 
-class VisionOCR(Protocol):
-    def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult: ...
+@runtime_checkable
+class CancelRuns(Protocol):
+    def active_runs(self) -> list[dict[str, Any]]: ...
+
+    def cancel_run(self, run_id: str) -> bool: ...
 
 
-class LanguageModel(Protocol):
-    def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]: ...
-
-
-class ArtifactStore(Protocol):
-    def find_job(self, idempotency_key: str) -> str | None: ...
-
-    def save_bytes(self, job_id: str, name: str, data: bytes) -> str: ...
-
-    def save_text(self, job_id: str, name: str, text: str) -> str: ...
-
-    def load_text(self, job_id: str, name: str) -> tuple[str, str] | None: ...
-
-    def discard(self, job_id: str, folders: Sequence[str], *, keep: Collection[str]) -> None: ...
-
-    def append_run(self, record: dict[str, Any]) -> None: ...
-
-
-class RecipeStore(Protocol):
-    def find(self, kind: str, header: list[str], text: str) -> Recipe | None: ...
-
-    def get(self, recipe_id: str) -> tuple[Recipe, RecipeSample | None, str] | None: ...
-
-    def list(self) -> list[tuple[Recipe, RecipeSample | None, str]]: ...
-
-    def save(self, recipe: Recipe, sample: RecipeSample | None) -> str: ...
-
-
-class BankRegistry(Protocol):
-    def rules(self) -> list[BankRule]: ...
-
-    def get(self, name: str) -> BankRule | None: ...
-
-
-class RunRecorder(Protocol):
-    def record_run(self, meta: dict[str, Any]) -> None: ...
-
-
-class RunLookup(Protocol):
-    def get_run(self, run_id: str) -> dict[str, Any] | None: ...
-
-
-class ReadinessCheck(Protocol):
-    name: str
-
-    def check(self) -> str: ...
-
-
-class EventSink(Protocol):
-    def emit(self, event: str, **fields: Any) -> None: ...
-
-
-__all__ = [
-    "ArtifactStore",
-    "BankInfo",
-    "BankRegistry",
-    "BankRule",
-    "CancelToken",
-    "CheckReadiness",
-    "CheckResult",
-    "DocumentReader",
-    "EventSink",
-    "GetRunMetadata",
-    "InspectResult",
-    "InspectStatement",
-    "LanguageModel",
-    "OCRResult",
-    "PageImage",
-    "PageSlice",
-    "ParseOptions",
-    "ParseRequest",
-    "ParseResult",
-    "ParseStatement",
-    "ReadResult",
-    "Readiness",
-    "ReadinessCheck",
-    "RecipeStore",
-    "RecordRun",
-    "RepairContext",
-    "RunLookup",
-    "RunRecorder",
-    "ValidateStatement",
-    "VisionOCR",
-]
+@runtime_checkable
+class ResetLogs(Protocol):
+    def reset_logs(self, scope: str) -> LogReset: ...

@@ -22,10 +22,11 @@ from application.ports import (
     BankRegistry,
     CancelToken,
     Clock,
-    DocumentReader,
+    DocumentSource,
     EventSink,
     InspectResult,
     LanguageModel,
+    LogResetter,
     PageImage,
     PageSlice,
     ParseRequest,
@@ -33,14 +34,15 @@ from application.ports import (
     ProgressFn,
     ReadResult,
     RecipeStore,
+    RunCancelStore,
     RunLookup,
     RunRecorder,
     VisionOCR,
 )
 from application.ports.settings import EngineSettings
 from application.runs import cached_result, idempotency_key, job_rows, job_scope
-from application.runs.cancel_runs import RunCancels, ServiceCancel
-from application.runs.log_reset import LogResetter, ServiceLogReset
+from application.runs.cancel_runs import ServiceCancel
+from application.runs.log_reset import ServiceLogReset
 from application.runs.public_view import without_paths
 from application.runs.readiness import ReadinessCheck, ServiceReadiness
 from application.validate import accuracy_into, validate_csv_text
@@ -98,7 +100,7 @@ class ParseStatementService(
     def __init__(
         self,
         *,
-        reader: DocumentReader,
+        reader: DocumentSource,
         store: ArtifactStore,
         banks: BankRegistry,
         recipes: RecipeStore,
@@ -108,7 +110,7 @@ class ParseStatementService(
         recorder: RunRecorder | None = None,
         runs: RunLookup | None = None,
         log_reset: LogResetter | None = None,
-        cancels: RunCancels | None = None,
+        cancels: RunCancelStore | None = None,
         settings: EngineSettings | None = None,
         environment: Callable[[], EnvironmentInfo] | None = None,
         clock: Clock,
