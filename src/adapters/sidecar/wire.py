@@ -23,6 +23,7 @@ BODY_KEY = "body"
 OK_KEY = "ok"
 CODE_KEY = "code"
 INPUT_SHA256_KEY = "input_sha256"
+INPUT_BYTES_KEY = "input_bytes"
 
 
 def request(op: str, body: dict[str, Any] | None = None, payload: bytes = b"") -> Frame:

@@ -73,10 +73,8 @@ def test_an_eval_model_runs_a_corpus_photo_through_the_eval_sidecar() -> None:
     assert [call.model for call in result.calls] == [ROUTED]
 
 
-def test_a_missing_key_stops_the_eval_run_with_model_key_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_missing_key_stops_the_eval_run_at_start(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ROUTER_API_KEY", raising=False)
     monkeypatch.delenv("ROUTER_BASE_URL", raising=False)
-    out = parse_case(_photo(), ROUTED).output
-    assert isinstance(out, dict)
-    assert out["status"] == "failed"
-    assert out["error_code"] == "model_key_missing"
+    with pytest.raises(RuntimeError, match="exit 78"):
+        parse_case(_photo(), ROUTED)

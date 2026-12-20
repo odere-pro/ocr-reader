@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import os
 import subprocess
 import sys
@@ -33,14 +32,12 @@ def eval_model(name: str, path: Path = MODELS_FILE) -> str | None:
     return str(model["id"]) if route.get("use") == EVAL_USE else None
 
 
-def file_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _wait(path: Path, process: subprocess.Popen[bytes]) -> None:
     deadline = time.monotonic() + START_LIMIT_S
     while ping(path) != EXIT_OK:
-        if process.poll() is not None or time.monotonic() > deadline:
+        if (code := process.poll()) is not None:
+            raise RuntimeError(f"the eval sidecar stopped at start with exit {code}")
+        if time.monotonic() > deadline:
             raise RuntimeError("the eval sidecar did not start")
         time.sleep(POLL_S)
 
@@ -68,4 +65,4 @@ class RoutedModels:
         self.ocr, self.llm = SidecarVisionOCR(link), SidecarLanguageModel(link)
 
     def point_at(self, path: Path) -> None:
-        self.ocr.input_sha256 = self.llm.input_sha256 = file_sha256(path)
+        self.ocr.input_file = self.llm.input_file = path.read_bytes()

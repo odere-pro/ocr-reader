@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import logging
@@ -16,16 +17,27 @@ import pytest
 from adapters.models import local
 from adapters.models.router import RouterProvider
 from adapters.sidecar.build import RouteKeyMissing, Sidecar, build_sidecar
-from adapters.sidecar.run import EXIT_CONFIGURATION, main
+from adapters.sidecar.handlers import model_door
 from adapters.sidecar.routes import ROOT, EvalSetup, load_digests, load_routes
+from adapters.sidecar.run import EXIT_CONFIGURATION, main
 from adapters.sidecar.serve import start_sidecar
 from adapters.sidecar.settings import SidecarSettings
 from adapters.sidecar.tests.running import exchange
-from adapters.sidecar.wire import CODE_KEY, HELLO, INPUT_SHA256_KEY, LANGUAGE_MODEL, OK_KEY, VISION_OCR, body_of, request
+from adapters.sidecar.wire import (
+    CODE_KEY,
+    HELLO,
+    INPUT_BYTES_KEY,
+    INPUT_SHA256_KEY,
+    LANGUAGE_MODEL,
+    OK_KEY,
+    VISION_OCR,
+    body_of,
+    request,
+)
 from adapters.sidecar_client import SidecarLink, SidecarVisionOCR
 from application.ports import PageImage
 from domain.kernel.errors import ConfigurationError, OcrReaderError
-from ops.gateway import Usage
+from ops.gateway import Completion, GatewayError, Usage
 
 pytestmark = pytest.mark.req("REQ-22")
 
@@ -118,11 +130,41 @@ def test_the_sidecar_hashes_the_bytes_and_not_the_callers_digest(tmp_path: Path)
     assert len(router.requests) == 1
 
 
-def test_a_text_call_never_opens_the_eval_route(tmp_path: Path) -> None:
-    router = FakeRouter()
+def _text(path: Path, input_file: bytes = b"") -> list[Any]:
     body = {"model": MODEL, "system": "s", "prompt": "p", "schema": {}, INPUT_SHA256_KEY: LISTED}
+    body[INPUT_BYTES_KEY] = len(input_file)
+    return exchange(path, request(HELLO), request(LANGUAGE_MODEL, body, input_file))
+
+
+def test_a_text_call_without_file_bytes_never_opens_the_eval_route(tmp_path: Path) -> None:
+    router = FakeRouter()
     with _sidecar(tmp_path, router) as path:
-        assert _code(exchange(path, request(HELLO), request(LANGUAGE_MODEL, body))) == "model_route_refused"
+        assert _code(_text(path)) == "model_route_refused"
+        assert _code(_text(path, b"a real statement of a real person")) == "model_route_refused"
+    assert router.requests == []
+
+
+def test_a_call_that_leads_with_the_listed_file_bytes_opens_the_eval_route(tmp_path: Path) -> None:
+    router = FakeRouter()
+    page = {"number": 1, "text_layer": "", "capture": "photo", "tag": "page"}
+    vision = {"model": MODEL, "page": page, INPUT_BYTES_KEY: len(CORPUS_FILE.read_bytes())}
+    with _sidecar(tmp_path, router) as path:
+        assert _code(_text(path, CORPUS_FILE.read_bytes())) == "model_error"
+        found = exchange(path, request(HELLO), request(VISION_OCR, vision, CORPUS_FILE.read_bytes() + b"png"))
+    assert _code(found) == "ok"
+    assert len(router.requests) == 2
+    assert base64.b64encode(b"png").decode() in router.requests[1].content.decode()
+
+
+@pytest.mark.parametrize("size", [-1, 10**9, "12"])
+def test_an_input_size_off_the_payload_is_an_invalid_request(tmp_path: Path, size: Any) -> None:
+    router = FakeRouter()
+    page = {"number": 1, "text_layer": "", "capture": "photo", "tag": "page"}
+    with _sidecar(tmp_path, router) as path:
+        found = exchange(
+            path, request(HELLO), request(VISION_OCR, {"model": MODEL, "page": page, INPUT_BYTES_KEY: size})
+        )
+    assert _code(found) == "invalid_request"
     assert router.requests == []
 
 
@@ -140,6 +182,16 @@ def test_the_eval_profile_stops_at_start_without_a_key(tmp_path: Path, keys: dic
         build_sidecar(_settings(tmp_path), keys, setup=_setup(router))
     assert caught.value.routes == tuple(route.name for route in load_routes())
     assert router.requests == []
+
+
+@pytest.mark.parametrize("keys", [{}, {"ROUTER_API_KEY": ""}, {"ROUTER_API_KEY": "  "}])
+def test_a_missing_key_gives_model_key_missing_with_no_call(keys: dict[str, str]) -> None:
+    calls: list[str] = []
+    door = model_door("http://127.0.0.1:11434", time_limit_s=5.0, keys=keys, profile="eval", setup=_setup(FakeRouter()))
+    with pytest.raises(GatewayError) as caught:
+        door.run(MODEL, lambda: Completion(calls.append("sent") or ""), input_sha256=LISTED)
+    assert caught.value.code == "model_key_missing"
+    assert calls == []
 
 
 def test_the_app_profile_starts_without_a_key(tmp_path: Path) -> None:
@@ -170,9 +222,9 @@ def test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr(
     router = FakeRouter(status=401)
     with _sidecar(tmp_path, router) as path:
         frames = _page(path, LISTED)
-        client = SidecarVisionOCR(SidecarLink(path), input_sha256=LISTED)
+        client = SidecarVisionOCR(SidecarLink(path), input_file=CORPUS_FILE.read_bytes())
         with pytest.raises(OcrReaderError) as caught:
-            client.transcribe(PageImage(number=1, image_png=CORPUS_FILE.read_bytes(), capture="photo"), model=MODEL)
+            client.transcribe(PageImage(number=1, image_png=b"png", capture="photo"), model=MODEL)
     assert len(router.requests) == 2
     route = load_routes()[0]
     provider = RouterProvider(route.base_url, key=KEY, provider=route.provider, timeout=1.0, max_tokens=1)
@@ -194,9 +246,7 @@ def test_the_gateway_counts_the_tokens_of_a_routed_call(tmp_path: Path) -> None:
     assert sidecar.handlers.door.gateway.usage() == Usage(calls=1, in_tokens=9, out_tokens=4)
 
 
-def test_a_sidecar_call_does_not_wait_on_the_in_process_gate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_sidecar_call_does_not_wait_on_the_in_process_gate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(local, "_gate", local._ModelGate(1))
     cfg = replace(_settings(tmp_path), model_timeout_s=1.0)
     sidecar = build_sidecar(cfg, KEYS, setup=_setup(FakeRouter()))

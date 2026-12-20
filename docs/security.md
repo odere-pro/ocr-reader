@@ -28,8 +28,9 @@ uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_loca
   - Any error but 404, 405 or 501 sends no document. Those three mean the server has no such call or no such model.
   - `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
 - **Evaluation route:** the `openrouter` route in `docs/compliance/models.yaml` is for evaluation runs only. It never takes a file that is not synthetic.
-  - **Trust boundary:** the sidecar does not trust the `input_sha256` of the core. For a `vision_ocr` call it computes the SHA-256 of the image bytes it got, and it checks only that value.
-  - A `language_model` call has no bytes, so it never opens the route. It gets `model_route_refused`.
+  - **Trust boundary:** the sidecar does not trust a digest from the core. It checks only a SHA-256 that it computes from bytes in the same frame.
+  - The core can put the input file bytes first in the payload of `vision_ocr` and `language_model`, and give their length in `input_bytes`. The sidecar hashes those bytes.
+  - A `vision_ocr` call with no `input_bytes` gets the SHA-256 of its image bytes. A `language_model` call with no `input_bytes` never opens the route.
   - The sidecar opens the route only on the `eval` profile and for the `https` host of the route.
   - The computed SHA-256 must be in `tests/synthetic_digests.json` or `tests/corpus/MANIFEST.json`.
   - Else the call gets `model_route_refused` before a byte leaves. `src/adapters/sidecar/tests/test_eval_route.py::test_a_listed_digest_with_other_bytes_is_refused_with_no_call` holds this.

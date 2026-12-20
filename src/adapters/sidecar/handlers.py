@@ -12,6 +12,7 @@ from adapters.sidecar.routes import EvalSetup
 from adapters.sidecar.wire import (
     EVENT,
     HELLO,
+    INPUT_BYTES_KEY,
     LANGUAGE_MODEL,
     LOOKUP_RUN,
     OP_KEY,
@@ -144,6 +145,13 @@ def _repair(body: dict[str, Any]) -> RepairContext | None:
     )
 
 
+def _split(body: dict[str, Any], payload: bytes) -> tuple[str, bytes]:
+    size = body.get(INPUT_BYTES_KEY, 0)
+    if type(size) is not int or not 0 <= size <= len(payload):
+        raise InvalidRequest("input_bytes is off the payload")
+    return (hashlib.sha256(payload[:size]).hexdigest() if size else ""), payload[size:]
+
+
 @dataclass
 class Handlers:
     door: ModelDoor
@@ -183,20 +191,22 @@ class Handlers:
         return self.routed.get(self.door.route_of(model)) or ModelPorts(self.ocr, self.llm)
 
     def _vision(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
-        model, page, repair = str(body.get("model", "")), _page(body, payload), _repair(body)
+        digest, image = _split(body, payload)
+        model, page, repair = str(body.get("model", "")), _page(body, image), _repair(body)
         ocr = self._ports(model).ocr
 
         def work() -> Completion:
             found = ocr.transcribe(page, model=model, repair_context=repair)
             return Completion(json.dumps(asdict(found)), found.prompt_tokens, found.completion_tokens)
 
-        digest = hashlib.sha256(payload).hexdigest()
-        return {"result": json.loads(self.door.run(model, work, input_sha256=digest))}
+        found = digest or hashlib.sha256(image).hexdigest()
+        return {"result": json.loads(self.door.run(model, work, input_sha256=found))}
 
     def _language(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         model, schema = str(body.get("model", "")), body.get("schema")
         if not isinstance(schema, dict):
             raise InvalidRequest("language_model needs a schema")
+        digest, _ = _split(body, payload)
         system, prompt = str(body.get("system", "")), str(body.get("prompt", ""))
         llm = self._ports(model).llm
 
@@ -204,7 +214,7 @@ class Handlers:
             found = llm.complete_json(model=model, system=system, prompt=prompt, schema=schema)
             return Completion(json.dumps(found), *getattr(llm, "last_usage", (0, 0)))
 
-        return {"answer": json.loads(self.door.run(model, work))}
+        return {"answer": json.loads(self.door.run(model, work, input_sha256=digest))}
 
     def _event(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         name, fields = body.get("event"), body.get("fields", {})
