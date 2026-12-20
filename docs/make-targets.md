@@ -19,6 +19,7 @@ make kit-lint
 
 | Target | What it does |
 |---|---|
+| `help` | Print each target with its one line of help. The text comes from the `## ` comment after the target name. `tests/test_make_targets.py` fails when a `.PHONY` target has no help line. |
 | `setup` | Install the package, every extra and the dev tools. |
 | `format` | Rewrite code to the ruff style and apply the safe lint fixes. |
 | `ci` | Run lint (with pyright), typecheck and test. Stop at the first failure. |
@@ -26,7 +27,11 @@ make kit-lint
 | `test-run` | Run the suite without the timing tests, then the timing tests, with no budget. |
 | `cov-gate` | Check two gates over the data of one `pytest --cov` run: core (domain, application) and adapters (adapters, security, wiring, entry module). Both always run. Each fails under its minimum. |
 | `test-timing` | Run the wall-clock budgets one test at a time and without coverage. Beside the parallel suite, they would measure the other workers. A failure is real, or the machine is busy. |
-| `test-fast` | No coverage. Stop at the first failure. Skip the slow, timing and model tests. |
+| `test-fast` | No coverage. Run the last failures first (`--lf --ff`). Stop at the first failure. Skip the slow, timing and model tests. |
+| `test-changed` | Run the tests that the change since `BASE` (default `main`) reaches: the changed test files, the `tests/` folder of each changed feature, and each test that imports a changed module. `select_tests.py` of the `ocr-verify` skill picks them. |
+| `verify-changed` | Run `ruff check` and `ruff format --check` on the changed Python files, then `test-changed`. |
+| `slice-check` | Fail when one commit since `BASE` adds over 300 production lines in `src/`. Tests, docs and pure moves (git rename detection) do not count. `REPORT=1` prints the counts and exits 0. |
+| `land` | Stop on open changes. Run `check`. Then fast-forward `main` to the current branch, in the worktree that holds `main`. It never pushes and never merges. |
 | `test-skills` | Run the skill script tests. `make test-skills SKILL=ocr-map` runs one skill. |
 | `typecheck` | Run pyright over the folders of `[tool.pyright]` in `pyproject.toml`. |
 | `lint-structure` | Run the kit `lint_structure`: each feature folder has `AGENTS.md`, `TODO.md` and tests. `devkit.toml [structure]` sets the roots. |
@@ -56,6 +61,7 @@ make kit-lint
 | `dev-mcp` | The MCP Inspector on the dev server. It needs the `mcp` extra. `OCR_READER_MCP_ROOTS=dir[:dir]` allows `file_path` inputs. |
 | `meta` | Development metadata, for example `make meta ARGS="runs -n 10"`. With no `ARGS`, it lists the limits and access rules. |
 | `start`, `stop`, `restart`, `status` | The local servers in the background: api on 8000, mcp on 8090, dash on 8771. The pids and logs are in the folder `run/` in `out/`. `SERVERS="api dash"` picks some. `stop` sends SIGTERM, then SIGKILL after `GRACE` seconds. |
+| `status` (containers) | After the servers, `status` runs `docker compose ps` when the Docker daemon runs. With no Docker, it prints nothing more and does not fail. |
 | `clean` | Stop the servers, then delete `out/`: the job folders, the run database, `events.jsonl` and `runs.jsonl`. |
 
 ## Container images
