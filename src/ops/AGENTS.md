@@ -18,7 +18,7 @@ Operational logic in one place can move to a sidecar process, and a different pr
 |---|---|---|
 | `frames/` | The versioned frame protocol with fixed byte vectors | none |
 | `secure/` | Loopback checks, body and frame limits, socket permission checks | none |
-| `gateway/` | The one model door: route checks, one concurrency gate, one time limit, token and cost counts | `httpx` |
+| `gateway/` | The one model door: route checks, one concurrency gate, one time limit, token and cost counts | none |
 | `observe/` | Events with codes, IDs, counts and times only, and metrics from events | none |
 
 - **Own parts:** each module has `config.py` with `from_mapping`, `codes.py`, `ports.py` with narrow `Protocol` types, `fakes.py` with one fake for each port, and `tests/`.

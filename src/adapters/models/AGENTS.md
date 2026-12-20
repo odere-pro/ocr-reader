@@ -27,7 +27,7 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 | `replay.py` | Cassette record and replay for tests |
 
 - **Client:** keep `trust_env=False` and `follow_redirects=False` on the `httpx.Client` (`http.py`).
-- **Gate:** gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/runs/job_scope.py`).
+- **Gate:** in process, gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/runs/job_scope.py`). In the sidecar, `build_sidecar` gives each model port `NO_GATE`, and the `Gateway` instance of `ops.gateway` is the one gate.
 - **One try:** `HttpProvider._send` sends a call one time. A `502`, `503` or `504` answer, a refused connection or a refused `think` gives the stable code of that failure. There is no retry, no backoff and no second call without `think`. `tests/test_ops_rules.py` scans this folder for retry, backoff and sleep names.
 - **Prompts:** keep separate prompts for `VISION_SCAN`, `PHOTO`, `DIGITAL_HYBRID` and `BALANCE_REPAIR` (`prompts.py`).
 - **PII refusal:** `LocalLanguageModel.complete_json` calls `find_pii` (`application/model_calls/untrusted.py`) on the system and user prompt. On a match it raises `PiiRefusedError`, a `ModelCallFailed`, before the gate and the model. This is regcheck GDPR-03.

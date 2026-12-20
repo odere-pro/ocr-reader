@@ -61,7 +61,7 @@ uv run ocr-reader recipes test
 - **GPU budget:** the M1 32 GB gives the GPU about 21 GB. The model needs 5.8 GB.
 - **`num_ctx`:** keep 8192. Raising it to 16384 adds 0.3 GB.
 - **`keep_alive`:** keep `"5m"`. Ollama unloads the model 5 minutes after the last call.
-- **`max_concurrent_model_calls`:** keep 1. The class `_ModelGate` in `src/adapters/models/local.py` lets that many model calls run at once per process.
+- **`max_concurrent_model_calls`:** keep 1. In process, the class `_ModelGate` in `src/adapters/models/local.py` lets that many model calls run at once. In the sidecar, the `Gateway` of `ops.gateway` is the one gate, and the model ports skip `_ModelGate` (`NO_GATE`).
 - **Waiting calls:** a second request from the API or MCP waits at the gate. It never loads the model a second time. A cancelled or expired job leaves the gate within 0.5 s.
 - **Sent calls:** the read timeout is the provider limit or the time left of `timeout_s`, whichever is shorter. A cancel closes a sent call.
 - **Guardrail:** a candidate model must stay at or below 18 GB at `num_ctx` 8192. This leaves headroom under the 21 GB limit.

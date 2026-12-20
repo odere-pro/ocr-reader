@@ -34,7 +34,7 @@ def _telemetry(cfg: SidecarSettings) -> dict[str, Any]:
 
 
 def _eval_ports(cfg: SidecarSettings, keys: Mapping[str, str], setup: EvalSetup) -> dict[str, Any]:
-    from adapters.models.local import LocalLanguageModel, LocalVisionOCR
+    from adapters.models.local import NO_GATE, LocalLanguageModel, LocalVisionOCR
     from adapters.models.router import RouterProvider
 
     ports: dict[str, ModelPorts] = {}
@@ -44,7 +44,7 @@ def _eval_ports(cfg: SidecarSettings, keys: Mapping[str, str], setup: EvalSetup)
         common |= {"transport": setup.transport}
         vision = RouterProvider(route.base_url, timeout=cfg.model_timeout_s, max_tokens=cfg.max_tokens, **common)
         text = RouterProvider(route.base_url, timeout=cfg.text_timeout_s, max_tokens=2048, **common)
-        ports[route.name] = ModelPorts(LocalVisionOCR(vision), LocalLanguageModel(text))
+        ports[route.name] = ModelPorts(LocalVisionOCR(vision, gate=NO_GATE), LocalLanguageModel(text, gate=NO_GATE))
         closers += [vision.close, text.close]
     return {"ports": ports, "closers": closers}
 
@@ -59,9 +59,8 @@ def build_sidecar(
     from adapters.models import DEFAULT_URLS, make_client
     from adapters.models.digest import evaluated_digests
     from adapters.models.http import ModelServerCheck, check_model_host, new_http_client
-    from adapters.models.local import LocalLanguageModel, LocalVisionOCR, ServerGuard, configure_model_gate
+    from adapters.models.local import NO_GATE, LocalLanguageModel, LocalVisionOCR, ServerGuard
 
-    configure_model_gate(cfg.max_concurrent_model_calls)
     url = cfg.base_url or DEFAULT_URLS[cfg.provider]
     hosts = tuple(cfg.allowed_model_hosts)
     shared = new_http_client(check_model_host(url, hosts))
@@ -84,8 +83,8 @@ def build_sidecar(
     )
     handlers = Handlers(
         door=door,
-        ocr=LocalVisionOCR(vision, guard=guard, digest=digest),
-        llm=LocalLanguageModel(text, guard=guard, digest=digest),
+        ocr=LocalVisionOCR(vision, guard=guard, digest=digest, gate=NO_GATE),
+        llm=LocalLanguageModel(text, guard=guard, digest=digest, gate=NO_GATE),
         events=telemetry["events"],
         recorder=telemetry["recorder"],
         lookup=telemetry["lookup"],

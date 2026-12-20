@@ -45,16 +45,16 @@ _CODED = (OcrReaderError, GatewayError, FrameError, SecureError)
 
 class PortModelClient:
     def __init__(self) -> None:
-        self._pending: dict[str, Callable[[], str]] = {}
+        self._pending: dict[str, Callable[[], Completion]] = {}
         self._lock = threading.Lock()
 
-    def hold(self, work: Callable[[], str]) -> str:
+    def hold(self, work: Callable[[], Completion]) -> str:
         key = uuid.uuid4().hex
         with self._lock:
             self._pending[key] = work
         return key
 
-    def drop(self, key: str) -> Callable[[], str] | None:
+    def drop(self, key: str) -> Callable[[], Completion] | None:
         with self._lock:
             return self._pending.pop(key, None)
 
@@ -63,7 +63,7 @@ class PortModelClient:
         if work is None:
             raise GatewayError(Code.INTERNAL)
         try:
-            return Completion(work())
+            return work()
         except OcrReaderError as exc:
             raise GatewayError(str(exc.code)) from exc
 
@@ -82,7 +82,7 @@ class ModelDoor:
     def route_of(self, model: str) -> str:
         return self.routes.get(model, MODEL_ROUTE)
 
-    def run(self, model: str, work: Callable[[], str], *, input_sha256: str = "") -> str:
+    def run(self, model: str, work: Callable[[], Completion], *, input_sha256: str = "") -> str:
         key = self.client.hold(work)
         try:
             return self.gateway.call(self.route_of(model), model=model, prompt=key, input_sha256=input_sha256).text
@@ -190,8 +190,9 @@ class Handlers:
         model, page, repair = str(body.get("model", "")), _page(body, payload), _repair(body)
         ocr = self._ports(model).ocr
 
-        def work() -> str:
-            return json.dumps(asdict(ocr.transcribe(page, model=model, repair_context=repair)))
+        def work() -> Completion:
+            found = ocr.transcribe(page, model=model, repair_context=repair)
+            return Completion(json.dumps(asdict(found)), found.prompt_tokens, found.completion_tokens)
 
         return {"result": json.loads(self.door.run(model, work, input_sha256=_digest(body)))}
 
@@ -202,8 +203,9 @@ class Handlers:
         system, prompt = str(body.get("system", "")), str(body.get("prompt", ""))
         llm = self._ports(model).llm
 
-        def work() -> str:
-            return json.dumps(llm.complete_json(model=model, system=system, prompt=prompt, schema=schema))
+        def work() -> Completion:
+            found = llm.complete_json(model=model, system=system, prompt=prompt, schema=schema)
+            return Completion(json.dumps(found), *getattr(llm, "last_usage", (0, 0)))
 
         return {"answer": json.loads(self.door.run(model, work, input_sha256=_digest(body)))}
 

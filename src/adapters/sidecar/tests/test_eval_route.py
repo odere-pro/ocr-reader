@@ -6,12 +6,14 @@ import logging
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
+from adapters.models import local
 from adapters.models.router import RouterProvider
 from adapters.sidecar.build import Sidecar, build_sidecar
 from adapters.sidecar.routes import ROOT, EvalSetup, load_digests, load_routes
@@ -22,6 +24,7 @@ from adapters.sidecar.wire import CODE_KEY, HELLO, INPUT_SHA256_KEY, OK_KEY, VIS
 from adapters.sidecar_client import SidecarLink, SidecarVisionOCR
 from application.ports import PageImage
 from domain.kernel.errors import ConfigurationError, OcrReaderError
+from ops.gateway import Usage
 
 pytestmark = pytest.mark.req("REQ-22")
 
@@ -132,6 +135,28 @@ def test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr(
     provider.close()
     shown += [path.read_bytes().decode("latin-1") for path in tmp_path.rglob("*") if path.is_file()]
     assert all(KEY not in text for text in shown)
+
+
+def _answered(sidecar: Sidecar, digest: str = LISTED) -> str:
+    page = {"number": 1, "text_layer": "", "capture": "photo", "tag": "page"}
+    body = {"model": MODEL, "page": page, INPUT_SHA256_KEY: digest}
+    return _code([sidecar.handlers.answer(request(VISION_OCR, body, CORPUS_FILE.read_bytes()))])
+
+
+def test_the_gateway_counts_the_tokens_of_a_routed_call(tmp_path: Path) -> None:
+    sidecar = build_sidecar(_settings(tmp_path), KEYS, setup=_setup(FakeRouter()))
+    assert _answered(sidecar) == "ok"
+    assert sidecar.handlers.door.gateway.usage() == Usage(calls=1, in_tokens=9, out_tokens=4)
+
+
+def test_a_sidecar_call_does_not_wait_on_the_in_process_gate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(local, "_gate", local._ModelGate(1))
+    cfg = replace(_settings(tmp_path), model_timeout_s=1.0)
+    sidecar = build_sidecar(cfg, KEYS, setup=_setup(FakeRouter()))
+    with local._gate:
+        assert _answered(sidecar) == "ok"
 
 
 def test_a_route_base_url_override_keeps_the_host_list_of_the_models_file() -> None:

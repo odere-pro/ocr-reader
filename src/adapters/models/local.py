@@ -5,7 +5,7 @@ import re
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import Any
 
 from adapters.models.digest import DigestGuard
@@ -48,6 +48,7 @@ class _ModelGate:
 
 
 _gate = _ModelGate(1)
+NO_GATE: AbstractContextManager[None] = nullcontext()
 
 
 def configure_model_gate(limit: int) -> None:
@@ -119,9 +120,9 @@ def refuse_pii(*texts: str) -> None:
 
 
 @contextmanager
-def _model_call() -> Iterator[None]:
+def _model_call(gate: AbstractContextManager[None] | None) -> Iterator[None]:
     try:
-        with _gate:
+        with _gate if gate is None else gate:
             job_scope.check()
             yield
     except ProviderError as exc:
@@ -139,9 +140,10 @@ class LocalVisionOCR:
         profile: str | None = None,
         guard: ServerGuard | None = None,
         digest: DigestGuard | None = None,
+        gate: AbstractContextManager[None] | None = None,
     ) -> None:
         self.provider, self.profile = provider, profile
-        self.guard, self.digest = guard, digest
+        self.guard, self.digest, self.gate = guard, digest, gate
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
         if self.guard:
@@ -150,7 +152,7 @@ class LocalVisionOCR:
         system, prompt = chosen.messages(page.text_layer or None, capture=page.capture, repair=repair_context)
         prompt_hash = chosen.prompt_hash(page.text_layer or None, capture=page.capture, repair=repair_context)
         start = time.monotonic()
-        with _model_call():
+        with _model_call(self.gate):
             if self.digest:
                 self.digest.check(model)
             result = self.provider.vision(model=model, prompt=prompt, image_png=page.image_png, system=system)
@@ -166,9 +168,16 @@ class LocalVisionOCR:
 
 
 class LocalLanguageModel:
-    def __init__(self, provider: Any, *, guard: ServerGuard | None = None, digest: DigestGuard | None = None) -> None:
+    def __init__(
+        self,
+        provider: Any,
+        *,
+        guard: ServerGuard | None = None,
+        digest: DigestGuard | None = None,
+        gate: AbstractContextManager[None] | None = None,
+    ) -> None:
         self.provider = provider
-        self.guard, self.digest = guard, digest
+        self.guard, self.digest, self.gate = guard, digest, gate
         self._local = threading.local()
 
     @property
@@ -180,7 +189,7 @@ class LocalLanguageModel:
         refuse_pii(system, prompt)
         if self.guard:
             self.guard.check()
-        with _model_call():
+        with _model_call(self.gate):
             if self.digest:
                 self.digest.check(model)
             self.provider.last_usage = (0, 0)
