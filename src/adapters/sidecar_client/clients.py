@@ -5,18 +5,22 @@ from dataclasses import asdict
 from typing import Any
 
 from adapters.sidecar.wire import (
+    ACTIVE_RUNS,
+    CANCEL_REQUESTED,
+    CANCEL_RUN,
     EVENT,
     INPUT_BYTES_KEY,
     LANGUAGE_MODEL,
     LOOKUP_RUN,
     READY,
     RECORD_RUN,
+    RESET_LOG,
     VISION_OCR,
     body_of,
 )
 from adapters.sidecar_client.link import SidecarLink
-from application.ports import OCRResult, PageImage, RepairContext
-from domain.kernel.errors import ModelCallFailed, ModelUnavailable, StorageFailed
+from application.ports import LogReset, OCRResult, PageImage, RepairContext, Scope
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable, OcrReaderError, StorageFailed
 
 READINESS_NAME = "sidecar"
 
@@ -37,7 +41,7 @@ class SidecarVisionOCR:
             INPUT_BYTES_KEY: len(self.input_file),
         }
         payload = self.input_file + page.image_png
-        found = body_of(self.link.call(VISION_OCR, body, payload, down=ModelUnavailable))
+        found = body_of(self.link.call(VISION_OCR, body, payload, down=ModelUnavailable, timed=True))
         try:
             return OCRResult(**found["result"])
         except (KeyError, TypeError) as exc:
@@ -51,7 +55,8 @@ class SidecarLanguageModel:
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         body = {"model": model, "system": system, "prompt": prompt, "schema": schema}
         body[INPUT_BYTES_KEY] = len(self.input_file)
-        found = body_of(self.link.call(LANGUAGE_MODEL, body, self.input_file, down=ModelUnavailable)).get("answer")
+        sent = self.link.call(LANGUAGE_MODEL, body, self.input_file, down=ModelUnavailable, timed=True)
+        found = body_of(sent).get("answer")
         if not isinstance(found, dict):
             raise ModelCallFailed("the sidecar sent an unusable answer")
         return found
@@ -90,3 +95,35 @@ class SidecarReadinessCheck:
 
     def check(self) -> str:
         return str(body_of(self.link.call(READY, down=ModelUnavailable)).get("detail", ""))
+
+
+class SidecarRunCancels:
+    def __init__(self, link: SidecarLink) -> None:
+        self.link = link
+
+    def active(self) -> list[dict[str, Any]]:
+        found = body_of(self.link.call(ACTIVE_RUNS, down=StorageFailed)).get("runs")
+        return [run for run in found if isinstance(run, dict)] if isinstance(found, list) else []
+
+    def request(self, run_id: str) -> bool:
+        return body_of(self.link.call(CANCEL_RUN, {"run_id": run_id}, down=StorageFailed)).get("found") is True
+
+    def requested(self, run_id: str) -> bool:
+        try:
+            found = body_of(self.link.call(CANCEL_REQUESTED, {"run_id": run_id}, down=StorageFailed))
+        except OcrReaderError:
+            return False
+        return found.get("found") is True
+
+
+class SidecarLogResetter:
+    def __init__(self, link: SidecarLink) -> None:
+        self.link = link
+
+    def reset(self, scope: Scope) -> LogReset:
+        found = body_of(self.link.call(RESET_LOG, {"scope": scope}, down=StorageFailed)).get("reset")
+        fields = {str(name): value for name, value in found.items()} if isinstance(found, dict) else {}
+        try:
+            return LogReset(**fields)
+        except TypeError as exc:
+            raise StorageFailed("the sidecar sent an unusable reset result") from exc

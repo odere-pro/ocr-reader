@@ -142,3 +142,23 @@ def test_the_time_limit_reads_the_clock_port() -> None:
     gateway = Gateway(_config(), FakeModelClient(), clock=clock)
     _call(gateway)
     assert clock.reads >= 1
+
+
+def test_a_shorter_call_limit_wins_over_the_gateway_limit() -> None:
+    release = threading.Event()
+    client = FakeModelClient(hold=release)
+    gateway = Gateway(_config(time_limit_s=60.0), client)
+    with pytest.raises(GatewayError) as caught:
+        gateway.call("local", model="m", prompt="p", input_sha256=SYNTHETIC, time_limit_s=0.1)
+    release.set()
+    assert caught.value.code == codes.TIMEOUT
+    assert len(client.calls) == 1
+
+
+def test_no_time_left_gives_timeout_before_any_call() -> None:
+    client = FakeModelClient()
+    gateway = Gateway(_config(), client)
+    with pytest.raises(GatewayError) as caught:
+        gateway.call("local", model="m", prompt="p", input_sha256=SYNTHETIC, time_limit_s=0.0)
+    assert caught.value.code == codes.TIMEOUT
+    assert client.calls == []

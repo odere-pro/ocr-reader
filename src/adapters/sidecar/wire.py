@@ -16,7 +16,26 @@ EVENT = "event"
 RECORD_RUN = "record_run"
 LOOKUP_RUN = "lookup_run"
 READY = "ready"
-OPS = frozenset({PING, HELLO, VISION_OCR, LANGUAGE_MODEL, EVENT, RECORD_RUN, LOOKUP_RUN, READY})
+ACTIVE_RUNS = "active_runs"
+CANCEL_RUN = "cancel_run"
+CANCEL_REQUESTED = "cancel_requested"
+RESET_LOG = "reset_log"
+OPS = frozenset(
+    {
+        PING,
+        HELLO,
+        VISION_OCR,
+        LANGUAGE_MODEL,
+        EVENT,
+        RECORD_RUN,
+        LOOKUP_RUN,
+        READY,
+        ACTIVE_RUNS,
+        CANCEL_RUN,
+        CANCEL_REQUESTED,
+        RESET_LOG,
+    }
+)
 
 OP_KEY = "op"
 BODY_KEY = "body"
@@ -24,6 +43,7 @@ OK_KEY = "ok"
 CODE_KEY = "code"
 INPUT_SHA256_KEY = "input_sha256"
 INPUT_BYTES_KEY = "input_bytes"
+DEADLINE_KEY = "deadline_s"
 
 
 def request(op: str, body: dict[str, Any] | None = None, payload: bytes = b"") -> Frame:

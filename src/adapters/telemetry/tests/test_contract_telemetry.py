@@ -11,7 +11,9 @@ from adapters.sidecar.tests.running import fake_handlers, running_sidecar
 from adapters.sidecar_client import (
     SidecarEventSink,
     SidecarLink,
+    SidecarLogResetter,
     SidecarReadinessCheck,
+    SidecarRunCancels,
     SidecarRunLookup,
     SidecarRunRecorder,
 )
@@ -63,13 +65,16 @@ def _real(tmp_path: Path) -> RunLog:
 def _sidecar(tmp_path: Path) -> Iterator[RunLog]:
     real = _real(tmp_path)
     log = RunLookupStore(real.recorder, real.lookup)
-    with running_sidecar(fake_handlers(events=real.sink, log=log, checks=[real.check])) as path:
+    handlers = fake_handlers(
+        events=real.sink, log=log, checks=[real.check], cancels=real.cancels, resetter=real.resetter
+    )
+    with running_sidecar(handlers) as path:
         link = SidecarLink(path)
         yield RunLog(
             SidecarRunRecorder(link),
             SidecarRunLookup(link),
-            real.cancels,
-            real.resetter,
+            SidecarRunCancels(link),
+            SidecarLogResetter(link),
             SidecarReadinessCheck(link),
             SidecarEventSink(link),
         )

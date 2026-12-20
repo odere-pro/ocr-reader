@@ -11,7 +11,16 @@ from typing import Any
 from adapters.models.local import LocalVisionOCR
 from adapters.sidecar.handlers import Handlers, model_door
 from adapters.sidecar.serve import SidecarServer, start_sidecar
-from application.ports import EventSink, LanguageModel, ReadinessCheck, RunLookup, RunRecorder, VisionOCR
+from application.ports import (
+    EventSink,
+    LanguageModel,
+    LogResetter,
+    ReadinessCheck,
+    RunCancelStore,
+    RunLookup,
+    RunRecorder,
+    VisionOCR,
+)
 from application.ports.fakes import FakeEventSink, FakeLanguageModel, FakeReadinessCheck, FakeRunLog
 from ops.frames import Frame, FramesConfig, read_frame, write_frame
 from tests.fakes import FakeProvider
@@ -27,8 +36,11 @@ def fake_handlers(
     events: EventSink | None = None,
     log: Any = None,
     checks: Sequence[ReadinessCheck] = (),
+    cancels: RunCancelStore | None = None,
+    resetter: LogResetter | None = None,
 ) -> Handlers:
     runs = log or FakeRunLog()
+    spare = runs if isinstance(runs, FakeRunLog) else FakeRunLog()
     recorder: RunRecorder = runs
     lookup: RunLookup = runs
     return Handlers(
@@ -38,6 +50,8 @@ def fake_handlers(
         events=events or FakeEventSink(),
         recorder=recorder,
         lookup=lookup,
+        cancels=cancels or spare,
+        resetter=resetter or spare,
         checks=list(checks) or [FakeReadinessCheck()],
     )
 

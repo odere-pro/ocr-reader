@@ -17,14 +17,15 @@ The core process has no route out. The sidecar holds the model door and the run 
 | File | What it holds |
 |---|---|
 | `link.py` | `SidecarLink`: one connection for each call, `hello` first, one time limit; `error_for` maps a code to an error |
-| `clients.py` | `SidecarVisionOCR`, `SidecarLanguageModel`, `SidecarEventSink`, `SidecarRunRecorder`, `SidecarRunLookup` and `SidecarReadinessCheck` |
+| `clients.py` | `SidecarVisionOCR`, `SidecarLanguageModel`, `SidecarEventSink`, `SidecarRunRecorder`, `SidecarRunLookup`, `SidecarReadinessCheck`, `SidecarRunCancels` and `SidecarLogResetter` |
 
 - **Ports:** each client has the methods of its port in `application/ports/outbound.py`. The contract tests of `models/` and `telemetry/` run each client against a sidecar on a temporary socket.
 - **Wiring:** `wiring.build_service` makes these clients when `ReaderConfig.sidecar_socket` is set, and calls `SidecarLink.hello` at start.
 - **Input file:** `SidecarVisionOCR` and `SidecarLanguageModel` take `input_file`, the bytes of the input file. They put them first in the payload of each call and give their length in `input_bytes`. The sidecar hashes them and opens its evaluation route only for a listed digest.
 - **Hello:** each call sends `hello` first. `SidecarLink.hello` lets a caller check the version at start. A version mismatch gives a `ConfigurationError` with `protocol_mismatch`.
-- **Time limit:** each socket step of a call waits for at most `time_limit_s`. A late sidecar gives `timeout`.
-- **Sidecar down:** a missing socket or a closed connection gives `model_unavailable` for a model or readiness call. It gives `storage_error` for an event or a run call.
+- **Time limit:** each socket step of a call waits for at most `time_limit_s`. A model call sends the job time left from `left` as `deadline_s`. It waits for at most that time and `MARGIN_S`. `wiring.py` gives `job_scope.remaining` as `left`. A late sidecar gives `timeout`.
+- **Cancel check:** `SidecarRunCancels.requested` gives `False` when the sidecar does not answer, as the local store does on a read error.
+- **Sidecar down:** a missing socket or a closed connection gives `model_unavailable` for a model or readiness call. It gives `storage_error` for an event, a run, a cancel or a reset call.
 - **Codes:** a refusal frame from the sidecar gives the error of its code. A known code keeps its error class, for example `ModelUnavailable`.
 - **Imports:** this folder imports `adapters.sidecar.wire`, `application.ports`, `domain.kernel.errors` and `ops.frames`. It never imports `models/`, `httpx` or `wiring`.
 - **Run:** `uv run pytest src/adapters/sidecar_client`: runs the tests of this folder.

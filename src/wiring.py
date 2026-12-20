@@ -267,18 +267,22 @@ def _sidecar(cfg: ReaderConfig, socket: Path, ocr: Any, llm: Any) -> tuple[_Mode
         SidecarEventSink,
         SidecarLanguageModel,
         SidecarLink,
+        SidecarLogResetter,
         SidecarReadinessCheck,
+        SidecarRunCancels,
         SidecarRunLookup,
         SidecarRunRecorder,
         SidecarVisionOCR,
     )
+    from application.runs import job_scope
 
-    link = SidecarLink(socket)
+    link = SidecarLink(socket, left=job_scope.remaining)
     link.hello()
     models = _Models(ocr or SidecarVisionOCR(link), llm or SidecarLanguageModel(link))
     runs = _Runs(sink=SidecarEventSink(link), checks=[SidecarReadinessCheck(link)])
     if cfg.record_runs:
         runs.recorder, runs.lookup = SidecarRunRecorder(link), SidecarRunLookup(link)
+        runs.resetter, runs.cancels = SidecarLogResetter(link), SidecarRunCancels(link)
     return models, runs
 
 

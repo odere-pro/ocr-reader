@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -10,6 +11,10 @@ from typing import Any
 
 from adapters.sidecar.routes import EvalSetup
 from adapters.sidecar.wire import (
+    ACTIVE_RUNS,
+    CANCEL_REQUESTED,
+    CANCEL_RUN,
+    DEADLINE_KEY,
     EVENT,
     HELLO,
     INPUT_BYTES_KEY,
@@ -19,6 +24,7 @@ from adapters.sidecar.wire import (
     PING,
     READY,
     RECORD_RUN,
+    RESET_LOG,
     VISION_OCR,
     answer,
     body_of,
@@ -27,9 +33,11 @@ from adapters.sidecar.wire import (
 from application.ports import (
     EventSink,
     LanguageModel,
+    LogResetter,
     PageImage,
     ReadinessCheck,
     RepairContext,
+    RunCancelStore,
     RunLookup,
     RunRecorder,
     VisionOCR,
@@ -41,6 +49,7 @@ from ops.gateway.config import APP, EVAL
 from ops.secure import SecureError
 
 MODEL_ROUTE = "app"
+SCOPES = ("events", "all")
 _CODED = (OcrReaderError, GatewayError, FrameError, SecureError)
 
 
@@ -83,12 +92,26 @@ class ModelDoor:
     def route_of(self, model: str) -> str:
         return self.routes.get(model, MODEL_ROUTE)
 
-    def run(self, model: str, work: Callable[[], Completion], *, input_sha256: str = "") -> str:
+    def run(
+        self, model: str, work: Callable[[], Completion], *, input_sha256: str = "", left_s: float | None = None
+    ) -> str:
         key = self.client.hold(work)
         try:
-            return self.gateway.call(self.route_of(model), model=model, prompt=key, input_sha256=input_sha256).text
+            route = self.route_of(model)
+            return self.gateway.call(
+                route, model=model, prompt=key, input_sha256=input_sha256, time_limit_s=left_s
+            ).text
         finally:
             self.client.drop(key)
+
+
+def left_of(body: dict[str, Any]) -> float | None:
+    left = body.get(DEADLINE_KEY)
+    if left is None:
+        return None
+    if type(left) not in (int, float) or not math.isfinite(left) or left < 0:
+        raise InvalidRequest("deadline_s is not a time")
+    return float(left)
 
 
 def model_door(
@@ -152,6 +175,13 @@ def _split(body: dict[str, Any], payload: bytes) -> tuple[str, bytes]:
     return (hashlib.sha256(payload[:size]).hexdigest() if size else ""), payload[size:]
 
 
+def _run_id(body: dict[str, Any]) -> str:
+    found = body.get("run_id")
+    if not isinstance(found, str):
+        raise InvalidRequest("the call needs a run_id")
+    return found
+
+
 @dataclass
 class Handlers:
     door: ModelDoor
@@ -160,6 +190,8 @@ class Handlers:
     events: EventSink
     recorder: RunRecorder
     lookup: RunLookup
+    cancels: RunCancelStore
+    resetter: LogResetter
     checks: Sequence[ReadinessCheck] = field(default_factory=list)
     routed: Mapping[str, ModelPorts] = field(default_factory=dict)
 
@@ -185,6 +217,10 @@ class Handlers:
             RECORD_RUN: self._record,
             LOOKUP_RUN: self._lookup,
             READY: self._ready,
+            ACTIVE_RUNS: lambda body, payload: {"runs": self.cancels.active()},
+            CANCEL_RUN: lambda body, payload: {"found": self.cancels.request(_run_id(body))},
+            CANCEL_REQUESTED: lambda body, payload: {"found": self.cancels.requested(_run_id(body))},
+            RESET_LOG: self._reset,
         }
 
     def _ports(self, model: str) -> ModelPorts:
@@ -200,7 +236,7 @@ class Handlers:
             return Completion(json.dumps(asdict(found)), found.prompt_tokens, found.completion_tokens)
 
         found = digest or hashlib.sha256(image).hexdigest()
-        return {"result": json.loads(self.door.run(model, work, input_sha256=found))}
+        return {"result": json.loads(self.door.run(model, work, input_sha256=found, left_s=left_of(body)))}
 
     def _language(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         model, schema = str(body.get("model", "")), body.get("schema")
@@ -214,7 +250,7 @@ class Handlers:
             found = llm.complete_json(model=model, system=system, prompt=prompt, schema=schema)
             return Completion(json.dumps(found), *getattr(llm, "last_usage", (0, 0)))
 
-        return {"answer": json.loads(self.door.run(model, work, input_sha256=digest))}
+        return {"answer": json.loads(self.door.run(model, work, input_sha256=digest, left_s=left_of(body)))}
 
     def _event(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         name, fields = body.get("event"), body.get("fields", {})
@@ -235,3 +271,9 @@ class Handlers:
 
     def _ready(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         return {"detail": "; ".join(f"{check.name}: {check.check()}" for check in self.checks)}
+
+    def _reset(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
+        scope = body.get("scope")
+        if scope not in SCOPES:
+            raise InvalidRequest("reset_log needs a scope")
+        return {"reset": asdict(self.resetter.reset(scope))}

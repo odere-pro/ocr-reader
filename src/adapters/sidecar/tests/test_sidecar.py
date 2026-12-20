@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from adapters.sidecar.handlers import left_of
 from adapters.sidecar.run import EXIT_CONFIGURATION, EXIT_UNAVAILABLE, main
 from adapters.sidecar.tests.running import exchange, fake_handlers, running_sidecar, serving
 from adapters.sidecar.wire import (
@@ -24,7 +25,7 @@ from adapters.sidecar.wire import (
     request,
 )
 from application.ports import OCRResult, PageImage, RepairContext
-from domain.kernel.errors import ModelUnavailable
+from domain.kernel.errors import InvalidRequest, ModelUnavailable
 from ops.frames import FramesConfig
 
 pytestmark = pytest.mark.req("REQ-28")
@@ -158,3 +159,14 @@ def test_ping_mode_exits_0_when_the_sidecar_answers(monkeypatch: pytest.MonkeyPa
 
 def test_an_unknown_argument_exits_78() -> None:
     assert main(["--serve-forever"]) == EXIT_CONFIGURATION
+
+
+@pytest.mark.parametrize("left", [-1.0, "soon", float("nan"), True])
+def test_a_deadline_that_is_not_a_time_is_an_invalid_request(left: object) -> None:
+    with pytest.raises(InvalidRequest):
+        left_of({"deadline_s": left})
+
+
+def test_no_deadline_leaves_the_sidecar_limit() -> None:
+    assert left_of({}) is None
+    assert left_of({"deadline_s": 2}) == 2.0

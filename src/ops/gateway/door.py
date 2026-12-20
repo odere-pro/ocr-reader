@@ -55,12 +55,15 @@ class Gateway:
         routes = self._config.routes.items()
         return tuple(sorted(name for name, route in routes if route.key_env and not self._key_of(route)))
 
-    def call(self, route: str, *, model: str, prompt: str, input_sha256: str) -> Completion:
+    def call(
+        self, route: str, *, model: str, prompt: str, input_sha256: str, time_limit_s: float | None = None
+    ) -> Completion:
         chosen = self._open(route, input_sha256)
         key = self._key_of(chosen)
         if chosen.key_env and not key:
             raise GatewayError(KEY_MISSING)
-        completion = self._run(ModelCall(base_url=chosen.base_url, model=model, prompt=prompt, key=key))
+        limit = self._config.time_limit_s if time_limit_s is None else min(self._config.time_limit_s, time_limit_s)
+        completion = self._run(ModelCall(base_url=chosen.base_url, model=model, prompt=prompt, key=key), limit)
         self._usage.add(chosen, completion)
         return completion
 
@@ -80,8 +83,9 @@ class Gateway:
             return config.profile == EVAL and listed and route.scheme == EVAL_SCHEME and route.host in config.eval_hosts
         return route.host in config.allowed_hosts and is_loopback_host(route.host)
 
-    def _run(self, call: ModelCall) -> Completion:
-        limit = self._config.time_limit_s
+    def _run(self, call: ModelCall, limit: float) -> Completion:
+        if not limit > 0:
+            raise GatewayError(TIMEOUT)
         deadline = self._clock.monotonic() + limit
         if not self._slots.acquire(timeout=limit):
             raise GatewayError(TIMEOUT)

@@ -25,10 +25,11 @@ The sidecar is the only process with a route to the model host. The core process
 | `run.py` | `main`: the start, the `--ping` health mode and the SIGTERM stop |
 | `__main__.py` | `python -m adapters.sidecar` |
 
-- **Ops:** `ping`, `hello`, `vision_ocr`, `language_model`, `event`, `record_run`, `lookup_run` and `ready`. The first frame of a connection must be `hello`. An other first frame, an unknown op or a bad body gives `invalid_request`.
+- **Ops:** `ping`, `hello`, `vision_ocr`, `language_model`, `event`, `record_run`, `lookup_run`, `ready`, `active_runs`, `cancel_run`, `cancel_requested` and `reset_log`. The first frame of a connection must be `hello`. An other first frame, an unknown op or a bad body gives `invalid_request`.
 - **Frames:** `ops.frames` with `FramesConfig`. A frame of an other version gives `protocol_mismatch`, and the connection stops.
 - **Codes:** a handler error with a code gives a refusal frame with that code. An other error gives `internal`. The sidecar never stops on a bad frame.
 - **Model door:** `ModelDoor.run` sends each model call through `ops.gateway.Gateway`. A model `id` of a `use: eval` route goes to that route. Each other model goes to the `app` route. The gateway holds the route check, the one concurrency gate, the one time limit and the token count of the provider call. A late call gives `timeout`. No handler tries a call again.
+- **Deadline:** a model frame can carry `deadline_s`, the job time left. The gateway then uses the smaller of that and its own limit.
 - **One gate:** the model ports get `NO_GATE`, so `_ModelGate` does not gate a sidecar call.
 - **Socket:** `OCR_SIDECAR_SOCKET` gives the path. The default is `DEFAULT_SOCKET` in `wire.py`. `SidecarServer.start` makes the socket with mode `0660` and checks it with `ops.secure.check_socket`.
 - **Health:** `python -m adapters.sidecar --ping` sends `hello` and `ping`. It exits 0 on an answer and 69 when no sidecar answers. It prints no document text.

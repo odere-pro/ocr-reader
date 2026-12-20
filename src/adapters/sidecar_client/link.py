@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import socket
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from adapters.sidecar.wire import CODE_KEY, HELLO, OK_KEY, OP_KEY, PING, request
+from adapters.sidecar.wire import CODE_KEY, DEADLINE_KEY, HELLO, OK_KEY, OP_KEY, PING, request
 from domain.kernel.errors import (
     Code,
     ConfigurationError,
@@ -21,6 +22,7 @@ from domain.kernel.errors import (
 from ops.frames import Frame, FrameError, FramesConfig, read_frame, write_frame
 
 DEFAULT_TIME_LIMIT_S = 660.0
+MARGIN_S = 1.0
 _TYPED: tuple[type[OcrReaderError], ...] = (
     InvalidRequest,
     JobTimeout,
@@ -45,9 +47,10 @@ class SidecarLink:
         *,
         time_limit_s: float = DEFAULT_TIME_LIMIT_S,
         frames: FramesConfig | None = None,
+        left: Callable[[], float | None] = lambda: None,
     ) -> None:
         self.path, self.time_limit_s = Path(path), time_limit_s
-        self.frames = frames or FramesConfig()
+        self.frames, self.left = frames or FramesConfig(), left
 
     def hello(self) -> None:
         self.call(HELLO, down=ModelUnavailable)
@@ -59,6 +62,11 @@ class SidecarLink:
             return False
         return True
 
+    def wait_s(self, left_s: float | None) -> float:
+        if left_s is None:
+            return self.time_limit_s
+        return min(self.time_limit_s, max(0.0, left_s) + MARGIN_S)
+
     def call(
         self,
         op: str,
@@ -66,19 +74,24 @@ class SidecarLink:
         payload: bytes = b"",
         *,
         down: type[OcrReaderError],
+        timed: bool = False,
     ) -> Frame:
+        sent, left_s = dict(body or {}), self.left() if timed else None
+        if left_s is not None:
+            sent[DEADLINE_KEY] = max(0.0, left_s)
+        wait = self.wait_s(left_s)
         try:
-            return self._call(request(op, body, payload))
+            return self._call(request(op, sent, payload), wait)
         except TimeoutError as exc:
-            raise JobTimeout(f"the sidecar gave no answer to {op} in {self.time_limit_s:.1f}s") from exc
+            raise JobTimeout(f"the sidecar gave no answer to {op} in {wait:.1f}s") from exc
         except FrameError as exc:
             raise error_for(exc.code) from exc
         except OSError as exc:
             raise down(f"the sidecar is not reachable for {op}: {type(exc).__name__}") from exc
 
-    def _call(self, frame: Frame) -> Frame:
+    def _call(self, frame: Frame, wait: float) -> Frame:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
-            conn.settimeout(self.time_limit_s)
+            conn.settimeout(wait)
             conn.connect(str(self.path))
             with conn.makefile("rb") as source, conn.makefile("wb") as sink:
                 if frame.header.get(OP_KEY) != HELLO:

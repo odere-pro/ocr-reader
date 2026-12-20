@@ -16,13 +16,16 @@ from adapters.sidecar.wire import SOCKET_ENV
 from adapters.sidecar_client import (
     SidecarLanguageModel,
     SidecarLink,
+    SidecarLogResetter,
     SidecarReadinessCheck,
+    SidecarRunCancels,
     SidecarRunLookup,
     SidecarRunRecorder,
     SidecarVisionOCR,
 )
 from application.ports import ParseRequest, ParseResult, VisionOCR
 from application.ports.fakes import FakeRunLog
+from application.runs import job_scope
 from domain.kernel.errors import OcrReaderError
 from wiring import ReaderConfig, build_service, sidecar_socket_from
 
@@ -95,12 +98,13 @@ def test_a_service_wired_to_the_sidecar_holds_only_sidecar_clients(tmp_path: Pat
     _, handlers = _sidecar_log()
     with running_sidecar(handlers) as path, build_service(_config(tmp_path, sidecar_socket=path)) as svc:
         assert isinstance(svc.ocr, SidecarVisionOCR)
+        assert svc.ocr.link.left is job_scope.remaining
         assert isinstance(svc.llm, SidecarLanguageModel)
         assert isinstance(svc.recorder, SidecarRunRecorder)
         assert isinstance(svc.runs, SidecarRunLookup)
         assert [type(c) for c in svc.checks] == [SidecarReadinessCheck]
-        assert svc.log_reset is None
-        assert svc.cancels is None
+        assert isinstance(svc.log_reset, SidecarLogResetter)
+        assert isinstance(svc.cancels, SidecarRunCancels)
         assert svc.environment().ollama_version is None
     assert not (tmp_path / "out" / "ocr-reader.db").exists()
 

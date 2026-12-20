@@ -24,7 +24,9 @@ class Sidecar:
 
 
 def _telemetry(cfg: SidecarSettings) -> dict[str, Any]:
+    from adapters.telemetry.cancels import SqliteRunCancels
     from adapters.telemetry.private import traced
+    from adapters.telemetry.reset import SqliteLogResetter
     from adapters.telemetry.run_lookup import SqliteReadinessCheck, SqliteRunLookup
     from adapters.telemetry.sqlite import SqliteRunStore
 
@@ -35,6 +37,8 @@ def _telemetry(cfg: SidecarSettings) -> dict[str, Any]:
         "events": recorder,
         "recorder": recorder,
         "lookup": SqliteRunLookup(run_db),
+        "cancels": SqliteRunCancels(run_db),
+        "resetter": SqliteLogResetter(run_db, lambda: None),
         "checks": [SqliteReadinessCheck(run_db)],
         "close": store.close,
     }
@@ -97,6 +101,8 @@ def build_sidecar(
         events=telemetry["events"],
         recorder=telemetry["recorder"],
         lookup=telemetry["lookup"],
+        cancels=telemetry["cancels"],
+        resetter=telemetry["resetter"],
         checks=[*telemetry["checks"], ModelServerCheck(shared, cfg.provider)],
         routed=routed["ports"],
     )

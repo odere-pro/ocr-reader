@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 
 from adapters.sidecar.tests.running import fake_handlers, running_sidecar
-from adapters.sidecar_client import SidecarLink, SidecarReadinessCheck, SidecarVisionOCR
+from adapters.sidecar_client import (
+    SidecarLink,
+    SidecarLogResetter,
+    SidecarReadinessCheck,
+    SidecarRunCancels,
+    SidecarVisionOCR,
+)
+from adapters.sidecar_client.link import MARGIN_S
 from application.ports import OCRResult, PageImage, RepairContext
 from domain.kernel.errors import ConfigurationError, OcrReaderError
 from ops.frames import FramesConfig
@@ -86,3 +93,31 @@ def test_ready_gives_the_detail_of_each_sidecar_check() -> None:
     with running_sidecar() as path:
         check = SidecarReadinessCheck(SidecarLink(path))
         assert (check.name, check.check()) == ("sidecar", "fake: ok")
+
+
+def test_a_job_with_little_time_left_gives_timeout_inside_that_time() -> None:
+    slow = SlowOCR()
+    with running_sidecar(fake_handlers(slow, time_limit_s=5.0)) as path:
+        link = SidecarLink(path, time_limit_s=5.0, left=lambda: 0.2)
+        started = time.monotonic()
+        with pytest.raises(OcrReaderError) as error:
+            SidecarVisionOCR(link).transcribe(PAGE, model="m")
+        elapsed = time.monotonic() - started
+        slow.gate.set()
+    assert _code(error) == "timeout"
+    assert elapsed < 0.2 + MARGIN_S
+    assert slow.calls == 1
+
+
+@pytest.mark.parametrize(("left", "wait"), [(None, 5.0), (100.0, 5.0), (0.2, 0.2 + MARGIN_S), (-1.0, MARGIN_S)])
+def test_the_client_waits_at_most_the_job_time_left_and_a_margin(left: float | None, wait: float) -> None:
+    assert SidecarLink("s.sock", time_limit_s=5.0).wait_s(left) == pytest.approx(wait)
+
+
+def test_a_cancel_check_on_a_missing_sidecar_says_no_and_a_reset_fails_with_a_code() -> None:
+    with tempfile.TemporaryDirectory(prefix="sc") as folder:
+        link = SidecarLink(Path(folder) / "gone.sock", time_limit_s=5.0)
+        assert SidecarRunCancels(link).requested("r") is False
+        with pytest.raises(OcrReaderError) as error:
+            SidecarLogResetter(link).reset("events")
+    assert _code(error) == "storage_error"
