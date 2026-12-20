@@ -391,6 +391,31 @@ def test_the_core_has_no_route_out_and_the_sidecar_has_one(stack: None):
     assert networks("sidecar") == [False]
 
 
+def png() -> bytes:
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (60, 40), "white").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+@pytest.mark.req("REQ-28")
+def test_a_parse_goes_through_the_sidecar_and_a_stopped_sidecar_gives_a_code(stack: None):
+    status, reply = upload((CORPUS / "hb_export.csv").read_bytes(), "a.csv")
+    assert (status, reply["status"]) == (200, "ok")
+    assert http("api", f"/v1/runs/{reply['run_id']}")[0] == 200
+    compose("stop", "sidecar", timeout=60)
+    try:
+        start = time.monotonic()
+        status, reply = upload(png(), "p.png")
+        assert status != 200
+        assert (reply["status"], reply["error_code"]) == ("failed", "model_unavailable")
+        assert time.monotonic() - start < MAX_READY_S
+    finally:
+        compose("start", "sidecar", timeout=120)
+        compose("up", "-d", "--wait", "--wait-timeout", "120", timeout=180)
+
+
 @pytest.mark.req("REQ-20")
 @pytest.mark.parametrize("service", ["sidecar", "core", "mcp", "dash", "inspector", "edge"])
 def test_a_server_container_is_closed(stack: None, service: str):
@@ -587,6 +612,7 @@ def http_ready() -> bool:
 def test_a_lost_database_makes_the_servers_unhealthy(stack: None):
     code = "import os, pathlib; [p.unlink() for p in pathlib.Path('/data').iterdir()]; os.mkdir('/data/ocr-reader.db')"
     compose("exec", "-T", "dash", PYTHON, "-c", code)
+    compose("exec", "-T", "sidecar", PYTHON, "-c", code)
 
     assert http("dash", "/health")[0] == 503
     assert http("dash", "/")[0] == 503
