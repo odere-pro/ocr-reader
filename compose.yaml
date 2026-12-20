@@ -44,7 +44,7 @@ services:
   sidecar:
     <<: *sidecar
     build: { context: ., target: sidecar }
-    environment: { OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock }
+    environment: { OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock, OCR_READER_DATA_DIR: /data }
     volumes: ["sidecar-socket:/run/ocr-sidecar", "sidecar-runs:/data"]
   sidecar-eval:
     <<: *sidecar
@@ -52,6 +52,7 @@ services:
     restart: "no"
     environment:
       OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock
+      OCR_READER_DATA_DIR: /data
       ROUTER_API_KEY:
     volumes: ["eval-socket:/run/ocr-sidecar", "sidecar-runs:/data"]
   core:

@@ -211,7 +211,7 @@ MODELS ?= qwen3.5:latest
 RUNS ?= 5
 EVAL_RUN = EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m devkit_evals.run --app . \
   --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs $(RUNS)
-EVAL_ROUTE = $(if $(filter replay,$(1)),replay,ollama)
+EVAL_ROUTE = $(if $(filter replay,$(1)),replay,$(if $(filter openrouter/%,$(1)),openrouter,ollama))
 
 eval: ## Run the eval set on MODEL (replay needs no model server)
 	@rc=0; $(EVAL_RUN) --model $(MODEL) --route $(call EVAL_ROUTE,$(MODEL)) $(if $(filter replay,$(MODEL)),,--warm-up) || rc=$$?; \
