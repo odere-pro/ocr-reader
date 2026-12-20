@@ -132,6 +132,17 @@ The route list is `docs/compliance/models.yaml`. `tests/model_list.py` checks it
 - **Record a digest:** after a real evaluation run, copy the full digest from the `Model digest` line of `eval/compare/<model>/RESULTS.md` into `digest` of the model in `docs/compliance/models.yaml`. A new `ollama pull` of the same tag can change the build: then run the evaluation again before you record the new digest.
 - **Digest source:** `wiring.py` gives the record to the check from the `model_digests` configuration key. When the key is not set, `load_digests` reads `docs/compliance/models.yaml`. A container image has no `docs/` folder: set `model_digests` in its configuration file.
 - **Synthetic inputs:** `tests/corpus/MANIFEST.json` and `tests/synthetic_digests.json` hold the SHA-256 of each synthetic file. `tests/test_synthetic_digests.py` checks them.
+- **Route check:** `build_sidecar` loads the evaluation routes and the two digest lists from `src/adapters/sidecar/routes.py`. The gateway opens the route only on the `eval` profile, for its `https` host and a listed input SHA-256. Else the call gets `model_route_refused`. A missing key gives `model_key_missing`. There is no default key.
+- **Client:** `RouterProvider` (`src/adapters/models/router.py`) sends the same chat body as `OpenAICompatProvider`, with the `provider` rules of the route. It makes one try for each call.
+
+### Run an evaluation on OpenRouter
+
+Use only the synthetic files of `eval/cases.yaml`. A real file gets `model_route_refused`.
+
+1. Set `ROUTER_API_KEY` in the environment. You can set `ROUTER_BASE_URL` to change the URL of the route. Its host must stay the host in `docs/compliance/models.yaml`.
+2. Run `make eval MODEL=openrouter/gemma-3-27b RUNS=1`. The name is a key of `models` in `docs/compliance/models.yaml`.
+3. `eval/evaltask/routed.py` starts `python -m adapters.sidecar` with `profile = "eval"` on a temporary socket. The core process keeps its offline guard and sends each model call to that sidecar.
+4. Without a key, each model case stops with `model_key_missing`, and no call leaves this computer.
 
 ## See also
 

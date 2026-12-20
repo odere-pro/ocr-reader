@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from adapters.models.router import RouterProvider
+from adapters.sidecar.build import Sidecar, build_sidecar
+from adapters.sidecar.routes import ROOT, EvalSetup, load_digests, load_routes
+from adapters.sidecar.serve import start_sidecar
+from adapters.sidecar.settings import SidecarSettings
+from adapters.sidecar.tests.running import exchange
+from adapters.sidecar.wire import CODE_KEY, HELLO, INPUT_SHA256_KEY, OK_KEY, VISION_OCR, body_of, request
+from adapters.sidecar_client import SidecarLink, SidecarVisionOCR
+from application.ports import PageImage
+from domain.kernel.errors import ConfigurationError, OcrReaderError
+
+pytestmark = pytest.mark.req("REQ-22")
+
+KEY = "sk-or-test-not-a-real-key-7f3a"
+KEYS = {"ROUTER_API_KEY": KEY}
+MODEL = "google/gemma-3-27b-it"
+CORPUS_FILE = ROOT / "tests" / "corpus" / "photo_800px.jpg"
+LISTED = hashlib.sha256(CORPUS_FILE.read_bytes()).hexdigest()
+REAL = hashlib.sha256(b"a real statement of a real person").hexdigest()
+TABLE = "| Date | Description | Amount |\n|---|---|---|\n| 2026-01-02 | Coffee | -3.50 |\n"
+
+
+class FakeRouter:
+    def __init__(self, status: int = 200) -> None:
+        self.status = status
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, sent: httpx.Request) -> httpx.Response:
+        self.requests.append(sent)
+        if self.status != 200:
+            return httpx.Response(self.status, text=f"bad key {sent.headers.get('Authorization')}")
+        answer = {"choices": [{"message": {"content": TABLE}}], "usage": {"prompt_tokens": 9, "completion_tokens": 4}}
+        return httpx.Response(200, json=answer)
+
+
+def _setup(router: FakeRouter) -> EvalSetup:
+    return EvalSetup(routes=load_routes(), digests=load_digests(), transport=httpx.MockTransport(router))
+
+
+def _settings(tmp_path: Path, profile: str = "eval") -> SidecarSettings:
+    return SidecarSettings(profile=profile, out_dir=tmp_path, verify_model_server=False)  # type: ignore[arg-type]
+
+
+@contextmanager
+def _sidecar(tmp_path: Path, router: FakeRouter, *, profile: str = "eval", keys: Any = KEYS) -> Iterator[Path]:
+    sidecar: Sidecar = build_sidecar(_settings(tmp_path, profile), keys, setup=_setup(router))
+    with tempfile.TemporaryDirectory(prefix="sc") as folder:
+        server = start_sidecar(Path(folder) / "s.sock", sidecar.handlers, time_limit_s=5.0)
+        try:
+            yield server.path
+        finally:
+            server.close()
+            for close in sidecar.closers:
+                close()
+
+
+def _page(path: Path, digest: str, model: str = MODEL) -> list[Any]:
+    page = {"number": 1, "text_layer": "", "capture": "photo", "tag": "page"}
+    body = {"model": model, "page": page, INPUT_SHA256_KEY: digest}
+    return exchange(path, request(HELLO), request(VISION_OCR, body, CORPUS_FILE.read_bytes()))
+
+
+def _code(frames: list[Any]) -> Any:
+    last = frames[-1].header
+    return "ok" if last.get(OK_KEY) is True else last.get(CODE_KEY)
+
+
+def test_a_listed_corpus_file_passes_the_eval_route_with_one_call(tmp_path: Path) -> None:
+    router = FakeRouter()
+    with _sidecar(tmp_path, router) as path:
+        frames = _page(path, LISTED)
+    assert _code(frames) == "ok"
+    assert body_of(frames[-1])["result"]["markdown"].startswith("| Date")
+    assert len(router.requests) == 1
+    sent = json.loads(router.requests[0].content)
+    assert sent["provider"] == {"data_collection": "deny", "zdr": True}
+    assert router.requests[0].url.scheme == "https"
+    assert router.requests[0].headers["Authorization"] == f"Bearer {KEY}"
+
+
+def test_a_file_off_the_allow_list_is_refused_with_no_outbound_call(tmp_path: Path) -> None:
+    router = FakeRouter()
+    with _sidecar(tmp_path, router) as path:
+        assert _code(_page(path, REAL)) == "model_route_refused"
+        assert _code(_page(path, "")) == "model_route_refused"
+    assert router.requests == []
+
+
+def test_the_app_profile_refuses_the_eval_route(tmp_path: Path) -> None:
+    router = FakeRouter()
+    with _sidecar(tmp_path, router, profile="app") as path:
+        assert _code(_page(path, LISTED)) == "model_route_refused"
+    assert router.requests == []
+
+
+@pytest.mark.parametrize("keys", [{}, {"ROUTER_API_KEY": ""}, {"ROUTER_API_KEY": "  "}])
+def test_a_missing_key_gives_model_key_missing_with_no_call(tmp_path: Path, keys: dict[str, str]) -> None:
+    router = FakeRouter()
+    with _sidecar(tmp_path, router, keys=keys) as path:
+        assert _code(_page(path, LISTED)) == "model_key_missing"
+    assert router.requests == []
+
+
+def test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    router = FakeRouter(status=401)
+    with _sidecar(tmp_path, router) as path:
+        frames = _page(path, LISTED)
+        client = SidecarVisionOCR(SidecarLink(path), input_sha256=LISTED)
+        with pytest.raises(OcrReaderError) as caught:
+            client.transcribe(PageImage(number=1, image_png=b"png", capture="photo"), model=MODEL)
+    assert len(router.requests) == 2
+    route = load_routes()[0]
+    provider = RouterProvider(route.base_url, key=KEY, provider=route.provider, timeout=1.0, max_tokens=1)
+    shown = [caplog.text, repr(frames), str(caught.value), repr(caught.value), repr(client), repr(provider)]
+    provider.close()
+    shown += [path.read_bytes().decode("latin-1") for path in tmp_path.rglob("*") if path.is_file()]
+    assert all(KEY not in text for text in shown)
+
+
+def test_a_route_base_url_override_keeps_the_host_list_of_the_models_file() -> None:
+    route = load_routes(base_url="https://elsewhere.example/api/v1")[0]
+    assert route.base_url == "https://elsewhere.example/api/v1"
+    assert route.host == "openrouter.ai"
+    assert MODEL in route.models
+
+
+def test_the_digest_list_holds_the_corpus_and_the_synthetic_files() -> None:
+    digests = load_digests()
+    manifest = json.loads((ROOT / "tests" / "corpus" / "MANIFEST.json").read_text(encoding="utf-8"))
+    assert {entry["sha256"] for entry in manifest["files"].values()} <= digests
+    assert REAL not in digests
+
+
+def test_missing_route_files_give_an_empty_setup(tmp_path: Path) -> None:
+    assert load_routes(tmp_path / "none.yaml") == ()
+    assert load_digests((tmp_path / "none.json",)) == frozenset()
+
+
+def test_a_profile_off_the_list_is_a_configuration_error(tmp_path: Path) -> None:
+    with pytest.raises(ConfigurationError):
+        _settings(tmp_path, "public")

@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ from devkit_evals.selection import Selection
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR
 from application.pipeline import ParseStatementService
 from domain.kernel.errors import ModelCallFailed
+from evaltask.routed import RoutedModels, SidecarStarter, eval_model, sidecar_process
 from evaltask.synthetic import TRUTH_HEADER
 from ocr_reader import ParseOptions, ParseRequest, ParseResult, ReaderConfig, build_service
 
@@ -52,10 +54,12 @@ def _replay_models(case: Case) -> tuple[Any, Any]:
     return ReplayOCR({}), ScriptedModel(scripted)
 
 
-def _service(case: Case, model: str, tmp: Path) -> ParseStatementService:
+def _service(case: Case, model: str, tmp: Path, routed: RoutedModels | None) -> ParseStatementService:
     if model == REPLAY:
         ocr, llm = _replay_models(case)
         return build_service(config_for(REPLAY, tmp), ocr=ocr, llm=llm)
+    if routed is not None:
+        return build_service(config_for(model, tmp), ocr=routed.ocr, llm=routed.llm)
     return build_service(config_for(model, tmp))
 
 
@@ -81,20 +85,28 @@ def _stat(result: ParseResult, model: str) -> CallStat:
     return CallStat(model, m.tokens_in, m.tokens_out, int(m.seconds * 1000), result.metadata.status == "failed")
 
 
-def _parse(service: ParseStatementService, path: str) -> ParseResult:
+def _parse(service: ParseStatementService, path: str, routed: RoutedModels | None) -> ParseResult:
+    if routed is not None:
+        routed.point_at(ROOT / path)
     request = ParseRequest(path=ROOT / path, options=ParseOptions(use_cache=False), interface="library")
     return service.parse(request)
 
 
-def parse_case(case: Case, model: str) -> Traced:
+def _results(case: Case, model: str, tmp: Path, sidecar: SidecarStarter) -> list[ParseResult]:
+    routed_id = eval_model(model)
+    with sidecar(tmp) if routed_id else nullcontext(None) as socket_path:
+        routed = RoutedModels(socket_path) if socket_path is not None else None
+        service = _service(case, routed_id or model, tmp, routed)
+        files = [str(case.input["file"]), *([str(case.input["second_file"])] if case.input.get("second_file") else [])]
+        return [_parse(service, path, routed) for path in files]
+
+
+def parse_case(case: Case, model: str, *, sidecar: SidecarStarter = sidecar_process) -> Traced:
     with tempfile.TemporaryDirectory(prefix="ocr-eval-") as tmp:
-        service = _service(case, model, Path(tmp))
-        results = [_parse(service, str(case.input["file"]))]
-        out = _summary(results[0])
-        second = case.input.get("second_file")
-        if second:
-            results.append(_parse(service, str(second)))
-            out["second"] = _summary(results[1])
+        results = _results(case, model, Path(tmp), sidecar)
+    out = _summary(results[0])
+    if len(results) > 1:
+        out["second"] = _summary(results[1])
     calls = tuple(_stat(r, model) for r in results if r.metadata.models.calls)
     return Traced(out, calls)
 

@@ -22,7 +22,8 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `RESULTS.md` | The generated results of the last run. Do not edit by hand |
 | `compare/<model>/` | `RESULTS.md` and `calls.jsonl` of one model from `make eval-compare`. `compare/qwen3.5-latest/` holds one real run |
 | `calls.jsonl` | One row for each parse that called the model: IDs, token sums and the model time. No text |
-| `evaltask/task.py` | `run_parse`: runs `wiring.build_service` on one case. Model `replay` replays the cassettes and scripted answers. Other names run the real local model |
+| `evaltask/task.py` | `run_parse`: runs `wiring.build_service` on one case. Model `replay` replays the cassettes and scripted answers. A model of a `use: eval` route runs through `evaltask/routed.py`. Other names run the real local model |
+| `evaltask/routed.py` | `eval_model` and `sidecar_process`: a model of a `use: eval` route runs through a sidecar with `profile = "eval"` |
 | `evaltask/scorer.py` | `score`: the code graders. A miss holds counts and error codes, never document text |
 | `evaltask/stamp.py` | `code_hash`: the hash of the import closure of `wiring` and `ocr_reader`, their data files and `docs/compliance/models.yaml` |
 | `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
@@ -38,6 +39,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 - **Model digest:** a real run writes the digest of the model build in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
 - **Run:** `make eval MODEL=replay RUNS=1` runs the cassettes with no model, in about 20 s.
 - **Run:** `make eval` runs the real local model `qwen3.5:latest` 5 times. It is opt-in and slow: `make check` does not run it.
+- **Run:** `make eval MODEL=openrouter/gemma-3-27b RUNS=1` runs the cases on the evaluation route. It needs `ROUTER_API_KEY` ([docs/models.md](../docs/models.md#run-an-evaluation-on-openrouter)).
 - **Run:** `make eval-compare MODELS="a b"` writes `compare/<model>/RESULTS.md` and `compare/<model>/calls.jsonl` for each model.
 - **Run:** `make label-check` checks the labels. `make test-hash` checks the test split.
 - **Run:** `make fixtures-eval` writes `tests/fixtures/eval/` again from the seed.

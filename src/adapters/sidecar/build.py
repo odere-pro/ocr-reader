@@ -4,7 +4,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from adapters.sidecar.handlers import Handlers, model_door
+from adapters.sidecar.handlers import Handlers, ModelPorts, model_door
+from adapters.sidecar.routes import EvalSetup, load_eval_setup
 from adapters.sidecar.settings import SidecarSettings
 
 
@@ -32,7 +33,29 @@ def _telemetry(cfg: SidecarSettings) -> dict[str, Any]:
     }
 
 
-def build_sidecar(cfg: SidecarSettings, keys: Mapping[str, str]) -> Sidecar:
+def _eval_ports(cfg: SidecarSettings, keys: Mapping[str, str], setup: EvalSetup) -> dict[str, Any]:
+    from adapters.models.local import LocalLanguageModel, LocalVisionOCR
+    from adapters.models.router import RouterProvider
+
+    ports: dict[str, ModelPorts] = {}
+    closers: list[Callable[[], Any]] = []
+    for route in setup.routes if cfg.profile == "eval" else ():
+        common: dict[str, Any] = {"key": keys.get(route.key_env, ""), "provider": route.provider}
+        common |= {"transport": setup.transport}
+        vision = RouterProvider(route.base_url, timeout=cfg.model_timeout_s, max_tokens=cfg.max_tokens, **common)
+        text = RouterProvider(route.base_url, timeout=cfg.text_timeout_s, max_tokens=2048, **common)
+        ports[route.name] = ModelPorts(LocalVisionOCR(vision), LocalLanguageModel(text))
+        closers += [vision.close, text.close]
+    return {"ports": ports, "closers": closers}
+
+
+def build_sidecar(
+    cfg: SidecarSettings,
+    keys: Mapping[str, str],
+    *,
+    router_base_url: str | None = None,
+    setup: EvalSetup | None = None,
+) -> Sidecar:
     from adapters.models import DEFAULT_URLS, make_client
     from adapters.models.digest import evaluated_digests
     from adapters.models.http import ModelServerCheck, check_model_host, new_http_client
@@ -49,8 +72,15 @@ def build_sidecar(cfg: SidecarSettings, keys: Mapping[str, str]) -> Sidecar:
     digest = evaluated_digests(cfg, vision)
     guard = ServerGuard(url, tuple(cfg.allowed_model_servers), enabled=cfg.verify_model_server)
     telemetry = _telemetry(cfg)
+    chosen = setup or load_eval_setup(router_base_url)
+    routed = _eval_ports(cfg, keys, chosen)
     door = model_door(
-        url, time_limit_s=cfg.model_timeout_s, max_concurrent_calls=cfg.max_concurrent_model_calls, keys=keys
+        url,
+        time_limit_s=cfg.model_timeout_s,
+        max_concurrent_calls=cfg.max_concurrent_model_calls,
+        keys=keys,
+        profile=cfg.profile,
+        setup=chosen,
     )
     handlers = Handlers(
         door=door,
@@ -60,5 +90,7 @@ def build_sidecar(cfg: SidecarSettings, keys: Mapping[str, str]) -> Sidecar:
         recorder=telemetry["recorder"],
         lookup=telemetry["lookup"],
         checks=[*telemetry["checks"], ModelServerCheck(shared, cfg.provider)],
+        routed=routed["ports"],
     )
-    return Sidecar(handlers, cfg.model_timeout_s, [text.close, vision.close, shared.close, telemetry["close"]])
+    closers = [*routed["closers"], text.close, vision.close, shared.close, telemetry["close"]]
+    return Sidecar(handlers, cfg.model_timeout_s, closers)

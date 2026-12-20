@@ -7,9 +7,11 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from adapters.sidecar.routes import EvalSetup
 from adapters.sidecar.wire import (
     EVENT,
     HELLO,
+    INPUT_SHA256_KEY,
     LANGUAGE_MODEL,
     LOOKUP_RUN,
     OP_KEY,
@@ -34,6 +36,7 @@ from application.ports import (
 from domain.kernel.errors import Code, InvalidRequest, OcrReaderError
 from ops.frames import Frame, FrameError
 from ops.gateway import Completion, Gateway, GatewayConfig, GatewayError, ModelCall, RouteConfig
+from ops.gateway.config import APP, EVAL
 from ops.secure import SecureError
 
 MODEL_ROUTE = "app"
@@ -66,13 +69,23 @@ class PortModelClient:
 
 
 class ModelDoor:
-    def __init__(self, gateway_config: GatewayConfig, client: PortModelClient, keys: Mapping[str, str]) -> None:
+    def __init__(
+        self,
+        gateway_config: GatewayConfig,
+        client: PortModelClient,
+        keys: Mapping[str, str],
+        routes: Mapping[str, str] | None = None,
+    ) -> None:
         self.gateway, self.client = Gateway(gateway_config, client, keys=keys), client
+        self.routes = dict(routes or {})
 
-    def run(self, model: str, work: Callable[[], str]) -> str:
+    def route_of(self, model: str) -> str:
+        return self.routes.get(model, MODEL_ROUTE)
+
+    def run(self, model: str, work: Callable[[], str], *, input_sha256: str = "") -> str:
         key = self.client.hold(work)
         try:
-            return self.gateway.call(MODEL_ROUTE, model=model, prompt=key, input_sha256="").text
+            return self.gateway.call(self.route_of(model), model=model, prompt=key, input_sha256=input_sha256).text
         finally:
             self.client.drop(key)
 
@@ -83,13 +96,28 @@ def model_door(
     time_limit_s: float,
     max_concurrent_calls: int = 1,
     keys: Mapping[str, str] | None = None,
+    profile: str = APP,
+    setup: EvalSetup | None = None,
 ) -> ModelDoor:
+    chosen = setup or EvalSetup()
+    routes = {MODEL_ROUTE: RouteConfig(base_url=base_url)}
+    routes |= {r.name: RouteConfig(base_url=r.base_url, use=EVAL, key_env=r.key_env) for r in chosen.routes}
     config = GatewayConfig(
-        routes={MODEL_ROUTE: RouteConfig(base_url=base_url)},
+        routes=routes,
+        profile=profile,
+        eval_hosts=frozenset(r.host for r in chosen.routes),
+        eval_digests=chosen.digests,
         time_limit_s=time_limit_s,
         max_concurrent_calls=max_concurrent_calls,
     )
-    return ModelDoor(config, PortModelClient(), keys or {})
+    models = {model: r.name for r in chosen.routes for model in r.models}
+    return ModelDoor(config, PortModelClient(), keys or {}, models)
+
+
+@dataclass(frozen=True)
+class ModelPorts:
+    ocr: VisionOCR
+    llm: LanguageModel
 
 
 def _page(body: dict[str, Any], payload: bytes) -> PageImage:
@@ -116,6 +144,10 @@ def _repair(body: dict[str, Any]) -> RepairContext | None:
     )
 
 
+def _digest(body: dict[str, Any]) -> str:
+    return str(body.get(INPUT_SHA256_KEY) or "")
+
+
 @dataclass
 class Handlers:
     door: ModelDoor
@@ -125,6 +157,7 @@ class Handlers:
     recorder: RunRecorder
     lookup: RunLookup
     checks: Sequence[ReadinessCheck] = field(default_factory=list)
+    routed: Mapping[str, ModelPorts] = field(default_factory=dict)
 
     def answer(self, frame: Frame) -> Frame:
         op = frame.header.get(OP_KEY)
@@ -150,24 +183,29 @@ class Handlers:
             READY: self._ready,
         }
 
+    def _ports(self, model: str) -> ModelPorts:
+        return self.routed.get(self.door.route_of(model)) or ModelPorts(self.ocr, self.llm)
+
     def _vision(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         model, page, repair = str(body.get("model", "")), _page(body, payload), _repair(body)
+        ocr = self._ports(model).ocr
 
         def work() -> str:
-            return json.dumps(asdict(self.ocr.transcribe(page, model=model, repair_context=repair)))
+            return json.dumps(asdict(ocr.transcribe(page, model=model, repair_context=repair)))
 
-        return {"result": json.loads(self.door.run(model, work))}
+        return {"result": json.loads(self.door.run(model, work, input_sha256=_digest(body)))}
 
     def _language(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         model, schema = str(body.get("model", "")), body.get("schema")
         if not isinstance(schema, dict):
             raise InvalidRequest("language_model needs a schema")
         system, prompt = str(body.get("system", "")), str(body.get("prompt", ""))
+        llm = self._ports(model).llm
 
         def work() -> str:
-            return json.dumps(self.llm.complete_json(model=model, system=system, prompt=prompt, schema=schema))
+            return json.dumps(llm.complete_json(model=model, system=system, prompt=prompt, schema=schema))
 
-        return {"answer": json.loads(self.door.run(model, work))}
+        return {"answer": json.loads(self.door.run(model, work, input_sha256=_digest(body)))}
 
     def _event(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         name, fields = body.get("event"), body.get("fields", {})

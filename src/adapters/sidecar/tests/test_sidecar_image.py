@@ -6,6 +6,7 @@ from pathlib import Path
 import grimp
 import pytest
 
+from adapters.sidecar.run import with_data_dir
 from adapters.sidecar.settings import SidecarSettings
 from domain.kernel.errors import ConfigurationError
 from wiring import ReaderConfig
@@ -14,6 +15,7 @@ pytestmark = pytest.mark.req("REQ-28")
 
 IMAGE_ADAPTERS = frozenset({"sidecar", "banks", "store", "models", "telemetry"})
 IMAGE_ROOTS = frozenset({"adapters", "application", "domain", "ops", "security"})
+SIDECAR_ONLY = frozenset({"profile"})
 
 
 def _feature(module: str) -> str:
@@ -55,7 +57,7 @@ def test_the_image_rule_finds_a_planted_import() -> None:
 def test_the_settings_defaults_match_the_core_config() -> None:
     core = ReaderConfig()
     own = SidecarSettings()
-    shared = [f.name for f in fields(SidecarSettings)]
+    shared = [f.name for f in fields(SidecarSettings) if f.name not in SIDECAR_ONLY]
     assert {n: getattr(own, n) for n in shared} == {
         n: tuple(v) if isinstance(v := getattr(core, n), list) else v for n in shared
     }
@@ -75,3 +77,19 @@ def test_bad_settings_raise_a_configuration_error(tmp_path: Path, text: str) -> 
     path.write_text(text + "\n", encoding="utf-8")
     with pytest.raises(ConfigurationError):
         SidecarSettings.from_toml(path)
+
+
+def test_the_run_database_follows_the_data_dir_variable(tmp_path: Path) -> None:
+    found = with_data_dir(SidecarSettings(), {"OCR_READER_DATA_DIR": str(tmp_path)})
+    assert found.run_db == tmp_path / "ocr-reader.db"
+    assert found.out_dir == tmp_path
+    assert with_data_dir(SidecarSettings(run_db=Path("/x/runs.db")), {"OCR_READER_DATA_DIR": "/data"}).run_db == Path(
+        "/x/runs.db"
+    )
+
+
+def test_with_the_data_dir_set_nothing_writes_under_the_working_folder() -> None:
+    found = with_data_dir(SidecarSettings(), {"OCR_READER_DATA_DIR": "/data"})
+    assert found.run_db is not None
+    assert all(path.is_absolute() and path.is_relative_to("/data") for path in (found.out_dir, found.run_db))
+    assert with_data_dir(SidecarSettings(), {}) == SidecarSettings()

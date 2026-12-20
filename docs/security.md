@@ -27,7 +27,12 @@ uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_loca
   - Before each model call, the Ollama call `POST /api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
   - Any error but 404, 405 or 501 sends no document. Those three mean the server has no such call or no such model.
   - `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
-- **Evaluation route:** the `openrouter` route in `docs/compliance/models.yaml` is for evaluation runs only. It never takes a file that is not synthetic. A gateway check of the input SHA-256 is planned.
+- **Evaluation route:** the `openrouter` route in `docs/compliance/models.yaml` is for evaluation runs only. It never takes a file that is not synthetic.
+  - The core sends the SHA-256 of the file bytes with each model call.
+  - The sidecar opens the route only on the `eval` profile and for the `https` host of the route.
+  - The input SHA-256 must be in `tests/synthetic_digests.json` or `tests/corpus/MANIFEST.json`.
+  - Else the call gets `model_route_refused` before a byte leaves.
+  - The key comes only from `ROUTER_API_KEY` in the environment of the sidecar. It is never in a frame, a log, an error or a repr.
 - **Offline guard:** `install_network_guard()` blocks every non-loopback DNS lookup and socket connect in the process. It raises `NetworkBlockedError`.
 - **Guard scope:** every CLI command runs with the guard on. This includes `serve-api` and `serve-mcp`; also, `parse`, `rebuild`, `inspect` and `validate` set `offline_guard=True` in `ReaderConfig`. Three starts turn it on: Uvicorn started directly (`make dev-api`), `mcp dev` and the `serve-api --reload` child process. Setting `offline_guard = false` in their TOML turns it off; it stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.
 - **Offline env:** the guard sets `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, `HF_DATASETS_OFFLINE`, `DO_NOT_TRACK` and `ANONYMIZED_TELEMETRY`.

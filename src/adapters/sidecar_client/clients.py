@@ -6,6 +6,7 @@ from typing import Any
 
 from adapters.sidecar.wire import (
     EVENT,
+    INPUT_SHA256_KEY,
     LANGUAGE_MODEL,
     LOOKUP_RUN,
     READY,
@@ -25,14 +26,15 @@ def _plain(value: Any) -> Any:
 
 
 class SidecarVisionOCR:
-    def __init__(self, link: SidecarLink) -> None:
-        self.link = link
+    def __init__(self, link: SidecarLink, *, input_sha256: str = "") -> None:
+        self.link, self.input_sha256 = link, input_sha256
 
     def transcribe(self, page: PageImage, *, model: str, repair_context: RepairContext | None = None) -> OCRResult:
         body = {
             "model": model,
             "page": {"number": page.number, "text_layer": page.text_layer, "capture": page.capture, "tag": page.tag},
             "repair": asdict(repair_context) if repair_context is not None else None,
+            INPUT_SHA256_KEY: self.input_sha256,
         }
         found = body_of(self.link.call(VISION_OCR, body, page.image_png, down=ModelUnavailable))
         try:
@@ -42,11 +44,12 @@ class SidecarVisionOCR:
 
 
 class SidecarLanguageModel:
-    def __init__(self, link: SidecarLink) -> None:
-        self.link = link
+    def __init__(self, link: SidecarLink, *, input_sha256: str = "") -> None:
+        self.link, self.input_sha256 = link, input_sha256
 
     def complete_json(self, *, model: str, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         body = {"model": model, "system": system, "prompt": prompt, "schema": schema}
+        body[INPUT_SHA256_KEY] = self.input_sha256
         found = body_of(self.link.call(LANGUAGE_MODEL, body, down=ModelUnavailable)).get("answer")
         if not isinstance(found, dict):
             raise ModelCallFailed("the sidecar sent an unusable answer")
