@@ -28,10 +28,11 @@ uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_loca
   - Any error but 404, 405 or 501 sends no document. Those three mean the server has no such call or no such model.
   - `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
 - **Evaluation route:** the `openrouter` route in `docs/compliance/models.yaml` is for evaluation runs only. It never takes a file that is not synthetic.
-  - The core sends the SHA-256 of the file bytes with each model call.
+  - **Trust boundary:** the sidecar does not trust the `input_sha256` of the core. For a `vision_ocr` call it computes the SHA-256 of the image bytes it got, and it checks only that value.
+  - A `language_model` call has no bytes, so it never opens the route. It gets `model_route_refused`.
   - The sidecar opens the route only on the `eval` profile and for the `https` host of the route.
-  - The input SHA-256 must be in `tests/synthetic_digests.json` or `tests/corpus/MANIFEST.json`.
-  - Else the call gets `model_route_refused` before a byte leaves.
+  - The computed SHA-256 must be in `tests/synthetic_digests.json` or `tests/corpus/MANIFEST.json`.
+  - Else the call gets `model_route_refused` before a byte leaves. `src/adapters/sidecar/tests/test_eval_route.py::test_a_listed_digest_with_other_bytes_is_refused_with_no_call` holds this.
   - The key comes only from `ROUTER_API_KEY` in the environment of the sidecar. It is never in a frame, a log, an error or a repr.
 - **Offline guard:** `install_network_guard()` blocks every non-loopback DNS lookup and socket connect in the process. It raises `NetworkBlockedError`.
 - **Guard scope:** every CLI command runs with the guard on. This includes `serve-api` and `serve-mcp`; also, `parse`, `rebuild`, `inspect` and `validate` set `offline_guard=True` in `ReaderConfig`. Three starts turn it on: Uvicorn started directly (`make dev-api`), `mcp dev` and the `serve-api --reload` child process. Setting `offline_guard = false` in their TOML turns it off; it stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.

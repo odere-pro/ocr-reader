@@ -20,7 +20,7 @@ from adapters.sidecar.routes import ROOT, EvalSetup, load_digests, load_routes
 from adapters.sidecar.serve import start_sidecar
 from adapters.sidecar.settings import SidecarSettings
 from adapters.sidecar.tests.running import exchange
-from adapters.sidecar.wire import CODE_KEY, HELLO, INPUT_SHA256_KEY, OK_KEY, VISION_OCR, body_of, request
+from adapters.sidecar.wire import CODE_KEY, HELLO, INPUT_SHA256_KEY, LANGUAGE_MODEL, OK_KEY, VISION_OCR, body_of, request
 from adapters.sidecar_client import SidecarLink, SidecarVisionOCR
 from application.ports import PageImage
 from domain.kernel.errors import ConfigurationError, OcrReaderError
@@ -71,10 +71,10 @@ def _sidecar(tmp_path: Path, router: FakeRouter, *, profile: str = "eval", keys:
                 close()
 
 
-def _page(path: Path, digest: str, model: str = MODEL) -> list[Any]:
+def _page(path: Path, digest: str, payload: bytes = CORPUS_FILE.read_bytes()) -> list[Any]:
     page = {"number": 1, "text_layer": "", "capture": "photo", "tag": "page"}
-    body = {"model": model, "page": page, INPUT_SHA256_KEY: digest}
-    return exchange(path, request(HELLO), request(VISION_OCR, body, CORPUS_FILE.read_bytes()))
+    body = {"model": MODEL, "page": page, INPUT_SHA256_KEY: digest}
+    return exchange(path, request(HELLO), request(VISION_OCR, body, payload))
 
 
 def _code(frames: list[Any]) -> Any:
@@ -98,8 +98,30 @@ def test_a_listed_corpus_file_passes_the_eval_route_with_one_call(tmp_path: Path
 def test_a_file_off_the_allow_list_is_refused_with_no_outbound_call(tmp_path: Path) -> None:
     router = FakeRouter()
     with _sidecar(tmp_path, router) as path:
-        assert _code(_page(path, REAL)) == "model_route_refused"
-        assert _code(_page(path, "")) == "model_route_refused"
+        assert _code(_page(path, REAL, b"a real statement of a real person")) == "model_route_refused"
+        assert _code(_page(path, "", b"other bytes")) == "model_route_refused"
+    assert router.requests == []
+
+
+def test_a_listed_digest_with_other_bytes_is_refused_with_no_call(tmp_path: Path) -> None:
+    router = FakeRouter()
+    with _sidecar(tmp_path, router) as path:
+        assert _code(_page(path, LISTED, b"a real statement of a real person")) == "model_route_refused"
+    assert router.requests == []
+
+
+def test_the_sidecar_hashes_the_bytes_and_not_the_callers_digest(tmp_path: Path) -> None:
+    router = FakeRouter()
+    with _sidecar(tmp_path, router) as path:
+        assert _code(_page(path, REAL)) == "ok"
+    assert len(router.requests) == 1
+
+
+def test_a_text_call_never_opens_the_eval_route(tmp_path: Path) -> None:
+    router = FakeRouter()
+    body = {"model": MODEL, "system": "s", "prompt": "p", "schema": {}, INPUT_SHA256_KEY: LISTED}
+    with _sidecar(tmp_path, router) as path:
+        assert _code(exchange(path, request(HELLO), request(LANGUAGE_MODEL, body))) == "model_route_refused"
     assert router.requests == []
 
 
@@ -127,7 +149,7 @@ def test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr(
         frames = _page(path, LISTED)
         client = SidecarVisionOCR(SidecarLink(path), input_sha256=LISTED)
         with pytest.raises(OcrReaderError) as caught:
-            client.transcribe(PageImage(number=1, image_png=b"png", capture="photo"), model=MODEL)
+            client.transcribe(PageImage(number=1, image_png=CORPUS_FILE.read_bytes(), capture="photo"), model=MODEL)
     assert len(router.requests) == 2
     route = load_routes()[0]
     provider = RouterProvider(route.base_url, key=KEY, provider=route.provider, timeout=1.0, max_tokens=1)

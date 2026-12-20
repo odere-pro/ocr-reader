@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import uuid
@@ -11,7 +12,6 @@ from adapters.sidecar.routes import EvalSetup
 from adapters.sidecar.wire import (
     EVENT,
     HELLO,
-    INPUT_SHA256_KEY,
     LANGUAGE_MODEL,
     LOOKUP_RUN,
     OP_KEY,
@@ -144,10 +144,6 @@ def _repair(body: dict[str, Any]) -> RepairContext | None:
     )
 
 
-def _digest(body: dict[str, Any]) -> str:
-    return str(body.get(INPUT_SHA256_KEY) or "")
-
-
 @dataclass
 class Handlers:
     door: ModelDoor
@@ -194,7 +190,8 @@ class Handlers:
             found = ocr.transcribe(page, model=model, repair_context=repair)
             return Completion(json.dumps(asdict(found)), found.prompt_tokens, found.completion_tokens)
 
-        return {"result": json.loads(self.door.run(model, work, input_sha256=_digest(body)))}
+        digest = hashlib.sha256(payload).hexdigest()
+        return {"result": json.loads(self.door.run(model, work, input_sha256=digest))}
 
     def _language(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         model, schema = str(body.get("model", "")), body.get("schema")
@@ -207,7 +204,7 @@ class Handlers:
             found = llm.complete_json(model=model, system=system, prompt=prompt, schema=schema)
             return Completion(json.dumps(found), *getattr(llm, "last_usage", (0, 0)))
 
-        return {"answer": json.loads(self.door.run(model, work, input_sha256=_digest(body)))}
+        return {"answer": json.loads(self.door.run(model, work))}
 
     def _event(self, body: dict[str, Any], payload: bytes) -> dict[str, Any]:
         name, fields = body.get("event"), body.get("fields", {})
