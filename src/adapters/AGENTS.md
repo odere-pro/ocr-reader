@@ -30,6 +30,7 @@ Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs
 | `worker/` | The stdio worker for a host app | core |
 | `container/` | The container start of the api, mcp and dashboard | `api`, `dashboard`, `mcp`, `telemetry` inside a function only |
 | `sidecar/` | The model door, the events and the run records on a Unix socket | core, `ops`; `models` and `telemetry` inside a function only |
+| `sidecar_client/` | The outbound ports of the core over the sidecar socket | core, `ops`, `sidecar.wire` |
 
 - **No cross-interface imports:** `cli/`, `api/`, `mcp/` and `worker/` never import each other at module level. Only `cli/` can import a sibling, inside a function (`serve-mcp`). They call the inbound ports that `wiring.py` builds.
 - **Container entry point:** only `container/run.py` starts `api`, `mcp` and `dashboard`, each inside a function.

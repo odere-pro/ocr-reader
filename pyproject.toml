@@ -157,7 +157,7 @@ forbidden_modules = ["wiring", "ocr_reader", "security", "httpx", "pypdfium2", "
 name = "ADR 0002: only the entry points import the composition root"
 ignore_imports = ["**.tests.** -> **"]
 type = "forbidden"
-source_modules = ["adapters.banks", "adapters.dashboard", "adapters.models", "adapters.no_model", "adapters.readers", "adapters.recipes", "adapters.store", "adapters.telemetry"]
+source_modules = ["adapters.banks", "adapters.dashboard", "adapters.models", "adapters.no_model", "adapters.readers", "adapters.recipes", "adapters.sidecar_client", "adapters.store", "adapters.telemetry"]
 forbidden_modules = ["wiring", "ocr_reader"]
 
 [[tool.importlinter.contracts]]
@@ -171,7 +171,7 @@ name = "ADR 0002: the interfaces import from application only application.ports"
 ignore_imports = ["**.tests.** -> **", "adapters.worker.serve -> application.pipeline"]
 type = "forbidden"
 allow_indirect_imports = true
-source_modules = ["adapters.cli", "adapters.api", "adapters.mcp", "adapters.dashboard", "adapters.worker", "adapters.sidecar"]
+source_modules = ["adapters.cli", "adapters.api", "adapters.mcp", "adapters.dashboard", "adapters.worker", "adapters.sidecar", "adapters.sidecar_client"]
 forbidden_modules = ["application.model_calls", "application.pipeline", "application.runs", "application.validate"]
 
 [[tool.importlinter.contracts]]
