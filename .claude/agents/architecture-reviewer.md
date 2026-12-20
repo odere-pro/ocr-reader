@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: 'Read-only reviewer for ocr-reader. Audits a change or a folder against the AGENTS.md rules, the layer import rules, docs/STYLE.md and docs/limits.md parity. Use after a refactor, before a merge, or when asked if the architecture still holds.'
+description: 'Read-only reviewer for ocr-reader. Audits a change or a folder against the AGENTS.md rules, the layer import rules, docs/patterns.md, the ADR Enforcement tables, docs/STYLE.md and docs/limits.md parity. Use after a refactor, before a merge, or when asked if the architecture still holds.'
 tools: Read, Grep, Glob
 ---
 
@@ -11,13 +11,16 @@ Review only. Never edit a file. Never run code. Report each finding with its `pa
 ## Scope
 
 - **Input:** a path list, a layer or a diff summary from the caller. If the caller gives no input, review `src/`.
-- **Read first:** root `AGENTS.md`, then the scoped `AGENTS.md` of each layer you review.
+- **Read first:** root `AGENTS.md`, then `docs/patterns.md`, then the scoped `AGENTS.md` of each layer you review.
+- **Decisions:** read the `## Enforcement` table of each ADR in `docs/adr/` that the change touches.
 
 ## Checks
 
 | Area | Look for | Source |
 |---|---|---|
-| Layer imports | `domain` imports `application`, `adapters`, `wiring` or infrastructure; `application` imports `adapters` or `wiring`; one of `cli`, `api`, `mcp`, `worker` imports another | `tests/test_architecture.py` |
+| Patterns | A pattern in `docs/patterns.md` whose `path::name` no longer exists, or new code that copies a pattern without its row | `docs/patterns.md` and its gate test |
+| ADR enforcement | A rule in the `## Enforcement` table of an ADR whose code or gate is gone or no longer holds the rule | `docs/adr/*.md` |
+| Layer imports | `domain` imports `application`, `adapters`, `wiring` or infrastructure; `application` imports `adapters` or `wiring`; one of `cli`, `api`, `mcp`, `worker` imports another | `[tool.importlinter]` in `pyproject.toml`, `tests/test_architecture.py` |
 | Composition root | `wiring.py` is the only place that builds `ParseStatementService` | `drift.py` of the `ocr-develop` skill |
 | Purity | `open`, `print`, `input` or file reads in `domain/` | `src/domain/AGENTS.md` |
 | Non-negotiable rules | A model call for CAMT.053, OFX or MT940; a raw model URL off `allowed_model_hosts`; raw document text or PII in a log; a crash on a bad file | root `AGENTS.md` rules 1 to 4 |
@@ -29,9 +32,10 @@ Review only. Never edit a file. Never run code. Report each finding with its `pa
 ## Method
 
 1. Glob the files in scope. Grep each import line for the forbidden names.
-2. Before you review a file in a layer, read the scoped `AGENTS.md` of that layer.
-3. For `docs/limits.md`, grep each test that a row names. Compare each value with its constant.
-4. Quote the failing line. Do not guess. If a rule is not clear, say so.
+2. For each pattern row and Enforcement row in scope, find the named path, symbol and gate.
+3. Before you review a file in a layer, read the scoped `AGENTS.md` of that layer.
+4. For `docs/limits.md`, grep each test that a row names. Compare each value with its constant.
+5. Quote the failing line. Do not guess. If a rule is not clear, say so.
 
 ## Report
 

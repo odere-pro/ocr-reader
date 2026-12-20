@@ -13,6 +13,8 @@ import typing
 from collections.abc import Callable
 from pathlib import Path
 
+from facts_models import section_models
+
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -313,6 +315,7 @@ SECTIONS: dict[str, Callable[[], list[str]]] = {
     "tests": section_tests,
     "docs": section_docs,
     "skills": section_skills,
+    "models": section_models,
 }
 
 

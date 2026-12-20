@@ -103,6 +103,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 | Resource | Content |
 |---|---|
 | `ocr-reader://banks` | Registered banks from the TOML registry. |
+| `ocr-reader://models` | Model routes from `docs/compliance/models.yaml`: name, route, use, host name, model id and `digest_set`. No key and no full URL. |
 | `ocr-reader://recipes` | Recipe id, origin, bank, kind and columns. Labels are untrusted, masked and capped. No samples or folders. |
 | `ocr-reader://runs/recent` | Last 20 runs and their straight-through rate. |
 | `ocr-reader://runs/{run_id}/metadata` | Full metadata of one run. |
@@ -114,8 +115,7 @@ Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mc
 - **For host apps:** `bank.key`, `layout_id`, `source_columns`, `file_type`, `pending_rows`; per row `raw`, `description_raw`, `bank_reference`. See [budget-buddy.md](budget-buddy.md).
 - **Accounts:** `accounts` has one record per account and currency, in file order. `account_index` of a row points into it.
 - **Several accounts:** `account` is empty and the balances are null; `currency` is the common one. The field `metadata.quality.accounts` holds the gates of each, without details. The file's own gates hold the details and can quote a bad line. Ids come from the account and currency, so they equal those of the same statement in its own file. Two limits, both counted on: a file that is not split, and equal rows in two statements of one account.
-- **Amounts:** exact, at least two decimals.
-- **Currency:** three capital letters or null.
+- **Amounts and currency:** amounts are exact, with at least two decimals. A currency is three capital letters or null.
 - **Worker:** a host process can parse over stdio. See [container.md](container.md).
 - **JSON Schemas:** `report_json_schema()` and `metadata_json_schema()`. Version `SCHEMA_VERSION` is `3.1`.
 

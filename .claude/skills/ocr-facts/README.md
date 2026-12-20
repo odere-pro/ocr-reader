@@ -25,5 +25,6 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section cli
 ocr-facts/
   SKILL.md                # what Claude runs
   scripts/facts.py        # the fact sheet
+  scripts/facts_models.py # the models section: routes, digests, sidecar socket
   scripts/facts_test.py   # its test
 ```

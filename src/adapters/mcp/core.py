@@ -185,6 +185,15 @@ def _register_resources(
         return resources.recipes_json(recipes, views)
 
     @mcp.resource(
+        "ocr-reader://models",
+        mime_type="application/json",
+        description="Model routes: name, route, use, host name, model id and whether a digest is recorded.",
+    )
+    @resources.guarded
+    def models_resource() -> str:
+        return resources.models_json()
+
+    @mcp.resource(
         "ocr-reader://runs/recent",
         mime_type="application/json",
         description="The last 20 runs with the straight-through rate of that window.",

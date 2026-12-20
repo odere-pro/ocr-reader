@@ -157,7 +157,7 @@ def test_lists_the_documented_tools_and_resources(server):
 
     tools, res, tpl = run_async(go())
     assert tools == {"inspect_statement", "parse_statement", "get_statement_transactions", "validate_statement_csv"}
-    assert res == {"ocr-reader://banks", "ocr-reader://recipes", "ocr-reader://runs/recent"}
+    assert res == {"ocr-reader://banks", "ocr-reader://models", "ocr-reader://recipes", "ocr-reader://runs/recent"}
     assert tpl == {"ocr-reader://jobs/{job_id}/metadata", "ocr-reader://runs/{run_id}/metadata"}
 
 
