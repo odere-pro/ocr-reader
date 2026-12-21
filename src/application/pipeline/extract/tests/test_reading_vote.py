@@ -69,11 +69,19 @@ def test_money_and_the_booking_date_are_never_voted():
 
 
 @pytest.mark.req("REQ-05")
-def test_a_value_date_disagreement_is_noted_and_the_page_kept():
+def test_a_value_date_takes_the_strict_majority():
     other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 |", "| 2026-09-29 | 2026-09-27 |")
     v = vote(t(GOOD_MD), {"zoom": t(other), "native": t(other)})
+    assert v.tables[0].rows[2][1] == "2026-09-27"
+    assert v.disagreements[0].endswith("→ '2026-09-27'")
+
+
+@pytest.mark.req("REQ-05")
+def test_a_value_date_tie_keeps_the_page():
+    other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 |", "| 2026-09-29 | 2026-09-27 |")
+    v = vote(t(GOOD_MD), {"zoom": t(other)})
     assert v.tables[0].rows[2][1] == "2026-09-28"
-    assert v.disagreements[0].startswith("table 1 row 3 column 2: page '2026-09-28'")
+    assert v.disagreements[0].endswith("→ tie, page kept")
 
 
 @pytest.mark.req("REQ-05")
