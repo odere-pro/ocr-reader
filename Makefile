@@ -222,7 +222,7 @@ eval: ## Run the eval set on MODEL (replay needs no model server)
 	$(EVAL_MARK) eval/RESULTS.md; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
 
 eval-record: ## Record the cassettes of the model cases with MODEL (real model, no eval result)
-	EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m evaltask.record_run --model $(MODEL)
+	EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m evaltask.record_run --model $(MODEL) $(ARGS)
 
 eval-compare: ## Run the eval set on each model of MODELS
 	@rc=0; for m in $(MODELS); do \

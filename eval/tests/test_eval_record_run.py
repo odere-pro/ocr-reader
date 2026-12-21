@@ -36,3 +36,19 @@ def test_the_recorder_parses_only_model_cases_without_scripted_answers() -> None
 def test_the_recorder_refuses_the_replay_model() -> None:
     with pytest.raises(SystemExit):
         record_run.main(["--model", "replay"])
+
+
+@pytest.mark.req("REQ-24")
+def test_the_stale_option_skips_a_cassette_of_the_current_prompt_set() -> None:
+    cases = [
+        _case("current", ("pdf", "model"), cassette="tests/cassettes/scan_300dpi.pdf"),
+        _case("missing", ("pdf", "model"), cassette="tests/fixtures/eval/cassettes/none.pdf"),
+    ]
+    seen: list[str] = []
+
+    def parse(case: Case, model: str) -> Traced:
+        seen.append(case.id)
+        return Traced({"status": "ok", "rows": []}, ())
+
+    record_run.record_all(cases, "qwen3.5:latest", parse, stale_only=True)
+    assert seen == ["missing"]
