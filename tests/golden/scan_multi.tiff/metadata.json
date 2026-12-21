@@ -93,7 +93,7 @@
     "row 30: description: expected 'COOP KONSUM ÅNGSTRÖM', got 'COOP KONSUM ÄNGSTRÖM'",
     "row 31: description: expected 'COOP KONSUM ÅNGSTRÖM', got 'COOP KONSUM ÄNGSTRÖM'",
     "row 36: description: expected 'SWISH TILL MÄRTA TESTSSON', got 'SWISH TILL MÅRTA TESTSSON'",
-    "row 46: description: expected 'COOP KONSUM ÅNGSTRÖM', got 'COOP KÖNSUM ÄNGSTRÖM'"
+    "row 46: description: expected 'COOP KONSUM ÅNGSTRÖM', got 'COOP KONSUM ÄNGSTRÖM'"
    ],
    "missing_rows": 0,
    "per_column": {
@@ -121,8 +121,8 @@
    "period_end": "2026-04-10",
    "period_start": "2026-03-03"
   },
-  "error_rate": 0.0213,
-  "estimated_quality": 0.9787,
+  "error_rate": 0.0,
+  "estimated_quality": 1.0,
   "failed_pages": 0,
   "gates": [
    {
@@ -133,9 +133,9 @@
    },
    {
     "applicable": true,
-    "detail": "page 1 row 1: amount None",
+    "detail": "",
     "name": "no_parse_errors",
-    "passed": false
+    "passed": true
    },
    {
     "applicable": true,
@@ -144,8 +144,8 @@
     "passed": true
    },
    {
-    "applicable": false,
-    "detail": "opening/closing balance not printed",
+    "applicable": true,
+    "detail": "",
     "name": "opening_plus_sum_is_closing",
     "passed": true
    },
@@ -204,20 +204,18 @@
     "passed": false
    }
   ],
-  "parse_errors": 1,
+  "parse_errors": 0,
   "review_reasons": [
-   "no_parse_errors: page 1 row 1: amount None",
    "input_quality: page 1: 100 dpi-equivalent (below 120); page 2: 100 dpi-equivalent (below 120): text cells cannot be verified",
    "ocr_cross_read: 2 disagreement(s) with the zoomed reading: page 1: no zoomed reading (not made: input_quality fails anyway (100 dpi-equivalent (below 120))); page 2: no zoomed reading (not made: input_quality fails anyway (100 dpi-equivalent (below 120)))",
    "model_text_verified: rows on page(s) 1, 2 were read by the model alone: no text layer checks their names and descriptions"
   ],
   "rows": 46,
-  "skipped_lines": 1,
+  "skipped_lines": 2,
   "straight_through": false,
   "warnings": [
    "page 1: low_quality_input: low resolution, 100 dpi-equivalent (below 160), upscaled (Lanczos) to 2000 px for the model",
-   "page 2: low_quality_input: low resolution, 100 dpi-equivalent (below 160), upscaled (Lanczos) to 2000 px for the model",
-   "parse error: page 1 row 1: amount None"
+   "page 2: low_quality_input: low resolution, 100 dpi-equivalent (below 160), upscaled (Lanczos) to 2000 px for the model"
   ]
  },
  "recipe": {

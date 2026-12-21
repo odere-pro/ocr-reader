@@ -5,6 +5,18 @@
    "outcome": "zoomed reading in 2 band(s), tokens in [0, 0]",
    "reason": "page 1: check the reading",
    "step": "ocr_cross_read"
+  },
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "retry reading at 300 dpi, tokens in 0",
+   "reason": "page 1: a text cell is tied between readings",
+   "step": "ocr_cross_read"
+  },
+  {
+   "model": "qwen3.5:latest",
+   "outcome": "2 cell(s) differ over 3 reading(s); majority kept",
+   "reason": "page 1: vote the text cells",
+   "step": "ocr_cross_read"
   }
  ],
  "bank": {
@@ -45,7 +57,7 @@
  },
  "interface": "cli",
  "models": {
-  "calls": 3,
+  "calls": 4,
   "execution_path": "vlm",
   "model": "qwen3.5:latest",
   "pages_vlm": 1,
@@ -167,9 +179,9 @@
    },
    {
     "applicable": true,
-    "detail": "",
+    "detail": "4 disagreement(s) with the zoomed reading: page 1: row 2: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: row 6: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: readings differ, table 1 row 2 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', retry 'CIRKLE K 4711' → 'CIRKLE K 4711'; page 1: readings differ, table 1 row 6 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', retry 'CIRKLE K 4711' → 'CIRKLE K 4711'",
     "name": "ocr_cross_read",
-    "passed": true
+    "passed": false
    },
    {
     "applicable": true,
@@ -186,6 +198,7 @@
   ],
   "parse_errors": 0,
   "review_reasons": [
+   "ocr_cross_read: 4 disagreement(s) with the zoomed reading: page 1: row 2: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: row 6: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: readings differ, table 1 row 2 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', retry 'CIRKLE K 4711' → 'CIRKLE K 4711'; page 1: readings differ, table 1 row 6 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', retry 'CIRKLE K 4711' → 'CIRKLE K 4711'",
    "model_text_verified: rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions"
   ],
   "rows": 20,
