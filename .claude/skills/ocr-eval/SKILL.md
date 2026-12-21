@@ -35,7 +35,7 @@ Model digest: replay.
 1. **Hash:** run `hash` first. If it fails, the held-out cases changed. Stop and tell the owner.
 2. **Replay:** run `run --model replay --runs 1`. It needs no model server.
 3. **Model:** run `run` only when Ollama runs on loopback. It takes minutes.
-4. **Read:** run `results`. Exit 0 is a pass, exit 1 is a failed threshold, exit 2 is a missing file.
+4. **Read:** run `results`. Exit 0 is a pass. Exit 1 is a failed threshold or a `STALE` line. Exit 2 is a missing file. A `STALE` line means the code changed after the run: run the evaluation again.
 5. **Report:** quote the `Overall` line, the model digest and each line that starts with `FAIL`.
 
 ## Never

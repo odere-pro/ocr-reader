@@ -31,7 +31,7 @@ def _cases() -> list[Case]:
 
 @pytest.mark.req("REQ-24")
 def test_the_notes_hold_the_spread_the_tokens_the_digest_and_no_text() -> None:
-    lines = app_notes(_report("m1", [[True, True], [True, False]]), _cases(), lambda _: "sha256:abc")
+    lines = app_notes(_report("m1", [[True, True], [True, False]]), _cases(), lambda _: "sha256:abc", ())
     assert "Model digest: sha256:abc." in lines
     assert "Pass rate per run: mean 0.750, spread 0.500 to 1.000 over 2 runs." in lines
     assert "Model tokens: 20 in, 10 out over 2 parses that called the model." in lines

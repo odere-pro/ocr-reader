@@ -45,7 +45,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 - **Random numbers:** `evaltask/synthetic.py` uses `random.Random` with a fixed seed for test data, not for security, so it has `# noqa: S311`.
 - **Rules:** do not change `cases.yaml`, `thresholds.yaml` or the test split to get a pass. A new synthetic case goes to `dev`. The exception is the 3 `held_out_*` structured files: they give CAMT.053, OFX and MT940 a test case. Each reported incident becomes a synthetic case in the same change.
 - **Code hash:** a change of the hash needs a new evaluation run.
-- **Model digest:** a real run writes the digest of the model build in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
+- **Model digest:** each parse reads the digest of the model build before and after it. A change fails the case. A real run writes the digest and the prompt version (`PROMPT_VERSION` in `evaltask/task.py`) in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
 - **Run:** `make eval MODEL=replay RUNS=1` runs the cassettes with no model, in about 20 s.
 - **Run:** `make eval` runs the real local model `qwen3.5:latest` 5 times. It is opt-in and slow: `make check` does not run it.
 - **Run:** `make eval MODEL=openrouter/gemma-3-27b RUNS=1` runs the cases on the evaluation route. It needs `ROUTER_API_KEY` ([docs/models.md](../docs/models.md#run-an-evaluation-on-openrouter)).

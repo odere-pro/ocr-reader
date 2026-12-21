@@ -124,6 +124,8 @@ def score(case: Case, output: object) -> CaseScore:
     for part_counts, part_misses in parts:
         counts.update(part_counts)
         misses += part_misses
+    if out.get("digest_changed"):
+        misses.append("model digest changed during the parse")
     if "injection" in case.tags:
         counts["injection_rows_exact"] = Count(int(not misses), 1)
     return CaseScore(passed=not misses, misses=tuple(misses), counts=counts)

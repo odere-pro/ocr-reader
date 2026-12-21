@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import tempfile
+from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
@@ -17,12 +18,15 @@ from adapters.models.prompts import prompt_set_hash
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR, require_current
 from application.pipeline import ParseStatementService
 from domain.kernel.errors import ModelCallFailed
+from evaltask.provenance import ROUTED, SEEN, model_digest
 from evaltask.routed import RoutedModels, SidecarStarter, eval_model, sidecar_process
 from evaltask.synthetic import TRUTH_HEADER
 from ocr_reader import ParseOptions, ParseRequest, ParseResult, ReaderConfig, build_service
 
 ROOT = Path(__file__).resolve().parents[2]
 REPLAY = "replay"
+PROMPT_VERSION = f"prompts@{prompt_set_hash()}"
+DigestReader = Callable[[str], str]
 
 
 class ScriptedModel:
@@ -104,10 +108,22 @@ def _results(case: Case, model: str, tmp: Path, sidecar: SidecarStarter) -> list
         return [_parse(service, path, routed) for path in files]
 
 
-def parse_case(case: Case, model: str, *, sidecar: SidecarStarter = sidecar_process) -> Traced:
+def _digest_of(model: str, digest: DigestReader) -> str:
+    return ROUTED if eval_model(model) else digest(model)
+
+
+def parse_case(
+    case: Case, model: str, *, sidecar: SidecarStarter = sidecar_process, digest: DigestReader = model_digest
+) -> Traced:
+    before = _digest_of(model, digest)
     with tempfile.TemporaryDirectory(prefix="ocr-eval-") as tmp:
         results = _results(case, model, Path(tmp), sidecar)
+    after = _digest_of(model, digest)
+    SEEN.update({before, after})
     out = _summary(results[0])
+    out["digest"] = before
+    if after != before:
+        out["digest_changed"] = True
     if len(results) > 1:
         out["second"] = _summary(results[1])
     calls = tuple(_stat(r, model) for r in results if r.metadata.models.calls)

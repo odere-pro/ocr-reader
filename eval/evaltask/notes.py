@@ -1,38 +1,21 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from collections.abc import Callable, Iterable, Sequence
 
-import httpx
 from devkit_evals.cases import Case
 from devkit_evals.runner import EvalReport
 
+from evaltask.provenance import SEEN, digest_line, model_digest
 from evaltask.stamp import stamp_lines
 from evaltask.stats import stat_lines
-from evaltask.task import REPLAY, ROOT
+from evaltask.task import ROOT
 
-TAGS_URL = "http://127.0.0.1:11434/api/tags"
-UNKNOWN = "unknown"
 KIND_TAGS = frozenset({"model", "no_model", "recipe", "injection"})
 FIXED_LINES = (
     "Cost: no price; the model runs on this computer.",
     "One row of calls.jsonl is one parse that called the model: its token sums and its model time.",
     "Graders: code only. A failed check holds counts and error codes, never document text.",
 )
-
-
-def _fetch_tags() -> Mapping[str, Any]:
-    return httpx.get(TAGS_URL, timeout=3.0).json()
-
-
-def model_digest(model: str, fetch: Callable[[], Mapping[str, Any]] = _fetch_tags) -> str:
-    if model == REPLAY:
-        return REPLAY
-    try:
-        listed = fetch().get("models", [])
-    except (OSError, httpx.HTTPError, ValueError):
-        return UNKNOWN
-    return next((str(m.get("digest")) for m in listed if m.get("name") == model), UNKNOWN)
 
 
 def _spread(report: EvalReport) -> str:
@@ -59,6 +42,11 @@ def _tags(report: EvalReport, cases: Sequence[Case]) -> list[str]:
     return lines
 
 
-def app_notes(report: EvalReport, cases: Sequence[Case], digest: Callable[[str], str] = model_digest) -> list[str]:
-    head = [*stamp_lines(ROOT), f"Model digest: {digest(report.info.model)}."]
+def app_notes(
+    report: EvalReport,
+    cases: Sequence[Case],
+    digest: Callable[[str], str] = model_digest,
+    seen: Iterable[str] = SEEN,
+) -> list[str]:
+    head = [*stamp_lines(ROOT), digest_line(seen, lambda: digest(report.info.model))]
     return [*head, _spread(report), *stat_lines(report), _tokens(report), *FIXED_LINES, *_tags(report, cases)]
