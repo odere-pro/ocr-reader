@@ -44,10 +44,14 @@ def page_size(text: str | None) -> int:
     return next((size for size in PAGE_SIZES if str(size) == text), DEFAULT_PAGE_SIZE)
 
 
+def is_read_query(sql: str) -> bool:
+    return sql.lstrip().lower().startswith(_ALLOWED)
+
+
 def read_only_query(
     conn: sqlite3.Connection, sql: str, args: dict[str, Any] | None = None
 ) -> tuple[list[str], list[tuple]]:
-    if not sql.lstrip().lower().startswith(_ALLOWED):
+    if not is_read_query(sql):
         raise ValueError("Only SELECT / WITH queries are allowed.")
     with time_limit(conn):
         cur = conn.execute(sql, args or {})

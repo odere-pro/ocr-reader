@@ -32,6 +32,7 @@ class Sidecar:
 
 
 def _telemetry(cfg: SidecarSettings) -> dict[str, Any]:
+    from adapters.sidecar.store_ops import StoreOps
     from adapters.telemetry.cancels import SqliteRunCancels
     from adapters.telemetry.private import traced
     from adapters.telemetry.reset import SqliteLogResetter
@@ -48,6 +49,7 @@ def _telemetry(cfg: SidecarSettings) -> dict[str, Any]:
         "cancels": SqliteRunCancels(run_db),
         "resetter": SqliteLogResetter(run_db, lambda: None),
         "checks": [SqliteReadinessCheck(run_db)],
+        "extra": StoreOps(run_db, store).handlers(),
         "close": store.close,
     }
 
@@ -115,6 +117,7 @@ def build_sidecar(
         resetter=telemetry["resetter"],
         checks=[*telemetry["checks"], ModelServerCheck(shared, cfg.provider)],
         routed=routed["ports"],
+        extra=telemetry["extra"],
     )
     closers = [*routed["closers"], text.close, vision.close, shared.close, telemetry["close"]]
     return Sidecar(handlers, cfg.model_timeout_s, closers)
@@ -133,5 +136,6 @@ def _without_models(cfg: SidecarSettings, keys: Mapping[str, str], chosen: EvalS
         cancels=telemetry["cancels"],
         resetter=telemetry["resetter"],
         checks=list(telemetry["checks"]),
+        extra=telemetry["extra"],
     )
     return Sidecar(handlers, cfg.model_timeout_s, [telemetry["close"]])

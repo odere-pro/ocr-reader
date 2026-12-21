@@ -425,8 +425,13 @@ def test_a_server_container_is_closed(stack: None, service: str):
     assert (host["ReadonlyRootfs"], host["CapDrop"], host["Privileged"]) == (True, ["ALL"], False)
     assert found["Config"]["User"] == (SIDECAR_USER if service == "sidecar" else CORE_USER)
     assert host["SecurityOpt"] == ["no-new-privileges:true"]
-    volumes = {"edge": [], "dash": ["/control", "/data"], "inspector": ["/control"]}
-    assert sorted(m["Destination"] for m in found["Mounts"]) == volumes.get(service, ["/data", "/run/ocr-sidecar"])
+    volumes = {
+        "edge": [],
+        "dash": ["/control", "/run/ocr-sidecar"],
+        "inspector": ["/control"],
+        "sidecar": ["/data", "/run/ocr-sidecar"],
+    }
+    assert sorted(m["Destination"] for m in found["Mounts"]) == volumes.get(service, ["/run/ocr-sidecar"])
     assert bool(host["PortBindings"]) == (service == "edge")
 
 
@@ -579,7 +584,7 @@ def test_no_document_content_is_kept_or_logged(stack: None):
     upload(b"%PDF-1.7 " + CANARY.encode(), "b.pdf")
     time.sleep(1)  # lint-tests: ok the dashboard stores uploads in the background and shows no done signal
     code = "import pathlib, sys; sys.stdout.write(''.join(p.read_bytes().decode('latin-1') for p in pathlib.Path('/data').iterdir()))"
-    stored = compose("exec", "-T", "dash", PYTHON, "-c", code)
+    stored = compose("exec", "-T", "sidecar", PYTHON, "-c", code)
 
     assert "parse_errors" in stored
     assert CANARY not in stored
@@ -611,7 +616,6 @@ def http_ready() -> bool:
 @pytest.mark.req("REQ-21")
 def test_a_lost_database_makes_the_servers_unhealthy(stack: None):
     code = "import os, pathlib; [p.unlink() for p in pathlib.Path('/data').iterdir()]; os.mkdir('/data/ocr-reader.db')"
-    compose("exec", "-T", "dash", PYTHON, "-c", code)
     compose("exec", "-T", "sidecar", PYTHON, "-c", code)
 
     assert http("dash", "/health")[0] == 503

@@ -24,7 +24,7 @@ The owner checks runs on the laptop. The dashboard reads through `telemetry/` an
 
 - **Bind:** listen on a loopback address only (`LOOPBACK_BINDS` in `server.py`).
 - **Wildcard bind:** `WILDCARD_BIND` is used only with `allow_wildcard`, for the published port of a container. Ruff `S104` is off on that line.
-- **Data:** read runs only through `telemetry/`.
+- **Data:** read runs only through `telemetry/`. With a sidecar, `serve` takes `connect` and `cancel` from `adapters/container/run.py`, and each query goes over the socket.
 - **Run:** `uv run pytest src/adapters/dashboard`: runs the tests of this folder.
 - **Tests:** `src/adapters/dashboard/tests/`. Tests of several features sit in `tests/`.
 - **Open items:** [TODO.md](TODO.md).

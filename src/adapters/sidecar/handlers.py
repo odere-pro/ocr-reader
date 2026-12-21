@@ -195,6 +195,7 @@ class Handlers:
     resetter: LogResetter
     checks: Sequence[ReadinessCheck] = field(default_factory=list)
     routed: Mapping[str, ModelPorts] = field(default_factory=dict)
+    extra: Mapping[str, Callable[[dict[str, Any], bytes], dict[str, Any] | Frame]] = field(default_factory=dict)
 
     def answer(self, frame: Frame) -> Frame:
         op = frame.header.get(OP_KEY)
@@ -202,14 +203,16 @@ class Handlers:
         if handler is None:
             return refusal(Code.INVALID_REQUEST)
         try:
-            return answer(handler(body_of(frame), frame.payload))
+            found = handler(body_of(frame), frame.payload)
+            return found if isinstance(found, Frame) else answer(found)
         except _CODED as exc:
             return refusal(str(exc.code))
         except Exception:
             return refusal(Code.INTERNAL)
 
-    def _handlers(self) -> dict[str, Callable[[dict[str, Any], bytes], dict[str, Any]]]:
+    def _handlers(self) -> dict[str, Callable[[dict[str, Any], bytes], dict[str, Any] | Frame]]:
         return {
+            **self.extra,
             HELLO: lambda body, payload: {},
             PING: lambda body, payload: {"pong": True},
             VISION_OCR: self._vision,

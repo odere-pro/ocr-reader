@@ -60,7 +60,7 @@ services:
     build: { context: ., target: core }
     command: [api]
     environment: { OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock }
-    volumes: ["runs:/data", "sidecar-socket:/run/ocr-sidecar"]
+    volumes: ["sidecar-socket:/run/ocr-sidecar"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=512m,mode=0700,uid=65532,gid=65532"]
     networks: { api: { aliases: [api] } }
   mcp:
@@ -69,16 +69,17 @@ services:
     environment:
       OCR_READER_MCP_PEER: "mcp:8090"
       OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock
-    volumes: ["runs:/data", "sidecar-socket:/run/ocr-sidecar"]
+    volumes: ["sidecar-socket:/run/ocr-sidecar"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=512m,mode=0700,uid=65532,gid=65532"]
     networks: [mcp, inspector]
   dash:
-    <<: *base
+    <<: [*base, *socket-client]
     command: [dash]
     environment:
       OCR_READER_API_PORT: "${OCR_READER_API_PORT:-8000}"
       OCR_READER_INSPECTOR_PORT: "${OCR_READER_INSPECTOR_PORT:-6274}"
-    volumes: ["runs:/data", "control:/control"]
+      OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock
+    volumes: ["control:/control", "sidecar-socket:/run/ocr-sidecar"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=16m,mode=0700,uid=65532,gid=65532"]
     networks: [dash]
   inspector:
@@ -105,7 +106,6 @@ services:
       - "127.0.0.1:${OCR_READER_INSPECTOR_PORT:-6274}:6274"
 
 volumes:
-  runs: {}
   sidecar-runs: {}
   control:
     driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,nr_inodes=64,mode=0700,uid=65532,gid=65532" }

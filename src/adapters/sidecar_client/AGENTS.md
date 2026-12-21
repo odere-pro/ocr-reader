@@ -17,6 +17,7 @@ The core process has no route out. The sidecar holds the model door and the run 
 | File | What it holds |
 |---|---|
 | `link.py` | `SidecarLink`: one connection for each call, `hello` first, one time limit; `error_for` maps a code to an error |
+| `query.py` | `SidecarConnection`: the part of a SQLite connection that the dashboard uses, over the `query` op; `SidecarServiceNotes`: logs, health notes and prune of a container service |
 | `clients.py` | `SidecarVisionOCR`, `SidecarLanguageModel`, `SidecarEventSink`, `SidecarRunRecorder`, `SidecarRunLookup`, `SidecarReadinessCheck`, `SidecarRunCancels` and `SidecarLogResetter` |
 
 - **Ports:** each client has the methods of its port in `application/ports/outbound.py`. The contract tests of `models/` and `telemetry/` run each client against a sidecar on a temporary socket.

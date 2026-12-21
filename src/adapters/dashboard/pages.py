@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -54,10 +54,17 @@ def _tiles(kind: str, kpi: dict[str, Any]) -> str:
 
 
 class Dashboard:
-    def __init__(self, db: Path, context: DashboardContext | None = None) -> None:
-        self.db = db
+    def __init__(
+        self,
+        db: Path,
+        context: DashboardContext | None = None,
+        *,
+        connect: Callable[[], sqlite3.Connection] | None = None,
+        cancel: Callable[[str], bool] | None = None,
+    ) -> None:
+        self.db, self.connect = db, connect
         self.context = context or DashboardContext()
-        self.actions = Actions(self.context, SqliteRunCancels(db).request)
+        self.actions = Actions(self.context, cancel or SqliteRunCancels(db).request)
 
     def config(self) -> bytes:
         return config_page(self.context, self.actions.csrf, self.actions.last.get("/config"))
@@ -71,6 +78,8 @@ class Dashboard:
         return self.context.inspector.state() == "on"
 
     def conn(self) -> sqlite3.Connection:
+        if self.connect is not None:
+            return self.connect()
         conn = open_read_only(self.db)
 
         def deny_attach(action: int, *_: Any) -> int:

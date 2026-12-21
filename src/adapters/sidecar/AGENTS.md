@@ -20,6 +20,7 @@ The sidecar is the only process with a route to the model host. The core process
 | `handlers.py` | `Handlers`: one handler for each op; `ModelDoor`: each model call goes through `ops.gateway.Gateway` |
 | `serve.py` | `SidecarServer` and `start_sidecar`: the socket, its mode and the frame loop of one connection |
 | `settings.py` | `SidecarSettings`: the model and run settings that the sidecar reads from the shared config file |
+| `store_ops.py` | `StoreOps`: the `query`, `service_seen` and `prune` ops on the run database; a query is read-only, with no `ATTACH`, 3.0 s and `QUERY_ROWS` rows |
 | `build.py` | `build_sidecar`: the model clients, the `DigestGuard`, the evaluation route clients and the run database from `SidecarSettings` |
 | `routes.py` | `EvalRoute`, `EvalSetup`, `load_routes` and `load_digests`: the `use: eval` routes of `docs/compliance/models.yaml` and the synthetic digest lists |
 | `run.py` | `main`: the start, the `--ping` health mode and the SIGTERM stop |

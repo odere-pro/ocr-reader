@@ -580,3 +580,20 @@ def test_a_service_starts_answers_its_probe_and_stops_on_sigterm(service: str, t
         process.terminate()
         code_left = process.wait(timeout=30)
     assert code_left in (0, -15)
+
+
+@pytest.mark.req("REQ-28")
+def test_with_a_socket_the_notes_and_the_dashboard_use_the_sidecar(tmp_path: Path) -> None:
+    from adapters.sidecar_client import SidecarServiceNotes
+    from adapters.telemetry.sqlite import SqliteRunStore
+    from wiring import ReaderConfig
+
+    remote = ReaderConfig(provider="none", out_dir=tmp_path, run_db=tmp_path / "r.db", sidecar_socket=tmp_path / "s")
+    local = remote.model_copy(update={"sidecar_socket": None})
+    store = run.service_notes(local)
+
+    assert isinstance(run.service_notes(remote), SidecarServiceNotes)
+    assert sorted(run.dash_store(remote)) == ["cancel", "connect"]
+    assert isinstance(store, SqliteRunStore)
+    assert run.dash_store(local) == {}
+    store.close()

@@ -21,6 +21,9 @@ ACTIVE_RUNS = "active_runs"
 CANCEL_RUN = "cancel_run"
 CANCEL_REQUESTED = "cancel_requested"
 RESET_LOG = "reset_log"
+QUERY = "query"
+SERVICE_SEEN = "service_seen"
+PRUNE = "prune"
 OPS = frozenset(
     {
         PING,
@@ -36,6 +39,9 @@ OPS = frozenset(
         CANCEL_RUN,
         CANCEL_REQUESTED,
         RESET_LOG,
+        QUERY,
+        SERVICE_SEEN,
+        PRUNE,
     }
 )
 

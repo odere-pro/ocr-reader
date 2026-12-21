@@ -74,6 +74,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Container log retention | 30 days | `src/adapters/container/tests/test_container.py::test_old_runs_and_events_are_pruned` |
 | Log and run page sizes | 25, 50, 100, 200 | `src/adapters/telemetry/tests/test_event_log.py::test_small_helpers` |
 | Dashboard query time | 3.0 s | `src/adapters/telemetry/tests/test_event_log.py::test_a_query_past_its_time_is_stopped` |
+| Sidecar query rows | 20000 | `src/adapters/sidecar_client/tests/test_query.py::test_a_query_gives_at_most_the_row_limit` |
 | Job counts as stalled after | 660.0 s | `src/adapters/telemetry/tests/test_active_jobs.py::test_a_quiet_job_is_stalled_after_the_model_timeout` |
 | Cancel request is looked at every | 0.5 s | `src/application/runs/tests/test_cancel_runs.py::test_the_table_is_not_read_at_every_check` |
 | Dashboard action body | 4096 | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_that_is_too_large_or_odd_is_refused` |
@@ -102,6 +103,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard `Host` header | loopback only | `tests/test_host_header.py::test_dashboard_rejects_bad_host_and_accepts_localhost` |
 | Dashboard action `Host` | loopback only | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_to_another_host_name_is_refused` |
 | Dashboard action `Origin` | the dashboard itself | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_of_another_page_is_refused` |
+| Write query through the sidecar | refused | `src/adapters/sidecar_client/tests/test_query.py::test_a_write_query_through_the_sidecar_is_refused` |
 | Dashboard action without the page's token | refused | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
 | Config page | no password of an address | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
 | Sample data | generated from a fixed seed | `tests/test_samples_synthetic.py::test_no_sample_file_is_outside_the_proof` |
