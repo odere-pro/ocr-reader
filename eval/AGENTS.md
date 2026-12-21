@@ -25,6 +25,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `evaltask/task.py` | `run_parse`: runs `wiring.build_service` on one case. Model `replay` replays the cassettes and scripted answers. A model of a `use: eval` route runs through `evaltask/routed.py`. Other names run the real local model |
 | `evaltask/routed.py` | `eval_model` and `sidecar_process`: a model of a `use: eval` route runs through a sidecar with `profile = "eval"` |
 | `evaltask/scorer.py` | `score`: the code graders. A miss holds counts and error codes, never document text |
+| `evaltask/rowmatch.py` | `pair_rows` and `field_counts`: the row pairs and the count of each field |
 | `evaltask/stamp.py` | `code_hash`: the hash of the import closure of `wiring` and `ocr_reader`, their data files and `docs/compliance/models.yaml` |
 | `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
 | `evaltask/synthetic.py` | The seeded generator of `tests/fixtures/eval/`. Same seed, same bytes |
@@ -32,7 +33,8 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `TODO.md` | The open items and the owner decisions |
 
 - **Tags:** each case has a format tag and `no_model` or `model`. The tag `recipe` marks file 2 of a new layout. The tag `injection` marks a description with an instruction to the model.
-- **Metrics:** `row_f1`, `amounts_exact`, `dates_exact` and `balance_chain` count the `no_model` cases. The same names with `_model` count the `model` cases. `zero_model_calls`, `recipe_reuse`, `error_code_exact` and `injection_rows_exact` are pass or fail for each case.
+- **Metrics:** `row_f1`, the field metrics and `balance_chain` count the `no_model` cases. The same names with `_model` count the `model` cases. `zero_model_calls`, `recipe_reuse`, `error_code_exact` and `injection_rows_exact` are pass or fail for each case.
+- **Field metrics:** `evaltask/rowmatch.py` pairs each output row with a truth row: first by booking date and amount, then by the fewest different fields. Then `amounts_exact`, `booking_date_exact`, `value_date_exact`, `description_exact`, `reference_exact` and `balance_exact` count each field of each pair. A row with no pair is a miss in each field. A field that is not in the truth header has no count.
 - **Status:** the grader reads `status` and `review_reasons`. `silent_error_free` fails a case with a wrong row and status `ok`. `review_precision` is the share of `needs_review` cases that have a wrong row.
 - **Random numbers:** `evaltask/synthetic.py` uses `random.Random` with a fixed seed for test data, not for security, so it has `# noqa: S311`.
 - **Rules:** do not change `cases.yaml`, `thresholds.yaml` or the test split to get a pass. A new synthetic case goes to `dev`. Each reported incident becomes a synthetic case in the same change.

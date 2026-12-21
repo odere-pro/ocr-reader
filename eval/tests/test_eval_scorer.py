@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -35,7 +36,7 @@ def test_exact_rows_pass_every_count() -> None:
     assert result.misses == ()
     assert result.counts["row_f1"] == Count(16, 16)
     assert result.counts["amounts_exact"] == Count(8, 8)
-    assert result.counts["dates_exact"] == Count(8, 8)
+    assert result.counts["booking_date_exact"] == Count(8, 8)
     assert result.counts["zero_model_calls"] == Count(1, 1)
 
 
@@ -47,8 +48,8 @@ def test_a_changed_amount_counts_one_row_miss_and_names_no_text() -> None:
     assert not result.passed
     assert result.counts["row_f1"] == Count(14, 16)
     assert result.counts["amounts_exact"] == Count(7, 8)
-    assert result.counts["dates_exact"] == Count(8, 8)
-    assert result.misses == ("rows: 1 missing, 1 extra of 8", "silent error: wrong rows with status ok")
+    assert result.counts["booking_date_exact"] == Count(8, 8)
+    assert result.misses == ("amount: 1 of 8 rows wrong", "silent error: wrong rows with status ok")
 
 
 @pytest.mark.req("REQ-03")
@@ -136,3 +137,63 @@ def test_review_precision_counts_only_needs_review_cases_with_a_real_error() -> 
     assert needless.counts["review_precision"] == Count(0, 1)
     assert needed.counts["review_precision"] == Count(1, 1)
     assert "review_precision" not in score(case, _out(rows, calls=1)).counts
+
+
+FIELDS = ("amounts_exact", "booking_date_exact", "value_date_exact", "description_exact", "reference_exact")
+
+
+@pytest.mark.req("REQ-08")
+def test_exact_rows_count_each_field_on_every_row() -> None:
+    result = score(_case(("camt053", "no_model"), truth=TRUTH), _out(_rows()))
+    assert {name: result.counts[name] for name in FIELDS} == {name: Count(8, 8) for name in FIELDS}
+    assert result.counts["balance_exact"] == Count(8, 8)
+
+
+@pytest.mark.req("REQ-08")
+def test_two_swapped_amounts_fail_amounts_exact() -> None:
+    rows = _rows()
+    rows[0], rows[1] = {**rows[0], "amount": rows[1]["amount"]}, {**rows[1], "amount": rows[0]["amount"]}
+    result = score(_case(("camt053", "no_model"), truth=TRUTH), _out(rows, status="needs_review"))
+    assert result.counts["amounts_exact"] == Count(6, 8)
+    assert result.counts["description_exact"] == Count(8, 8)
+    assert result.misses == ("amount: 2 of 8 rows wrong",)
+
+
+@pytest.mark.req("REQ-05")
+def test_a_one_letter_description_error_is_a_description_miss() -> None:
+    rows = _rows()
+    rows[3] = {**rows[3], "description": rows[3]["description"][:-1] + "Q"}
+    result = score(_case(("image", "model"), truth=TRUTH), _out(rows, calls=1, status="needs_review"))
+    assert result.counts["description_exact_model"] == Count(7, 8)
+    assert result.counts["amounts_exact_model"] == Count(8, 8)
+    assert result.misses == ("description: 1 of 8 rows wrong",)
+
+
+@pytest.mark.req("REQ-02")
+def test_a_dropped_row_is_missing_and_misses_every_field() -> None:
+    rows = _rows()
+    result = score(_case(("camt053", "no_model"), truth=TRUTH), _out(rows[1:], status="needs_review"))
+    assert result.counts["amounts_exact"] == Count(7, 8)
+    assert result.counts["reference_exact"] == Count(7, 8)
+    assert result.misses == ("rows: 1 missing, 0 extra of 8",)
+
+
+@pytest.mark.req("REQ-11")
+def test_a_wrong_balance_on_one_row_fails_balance_exact() -> None:
+    rows = _rows(SECOND)
+    rows[2] = {**rows[2], "balance": "1.00"}
+    case = _case(("csv", "no_model"), truth=SECOND)
+    result = score(case, _out(rows, status="needs_review", balance_links=7))
+    assert result.counts["balance_exact"] == Count(len(rows) - 1, len(rows))
+    assert "balance: 1 of 8 rows wrong" in result.misses
+
+
+@pytest.mark.req("REQ-08")
+def test_a_field_missing_from_the_truth_header_has_no_count(tmp_path: Path) -> None:
+    truth = tmp_path / "short.truth.csv"
+    truth.write_text("booking_date,description,amount\n2026-01-02,SHOP,-1.00\n", encoding="utf-8")
+    rows = [{"booking_date": "2026-01-02", "description": "SHOP", "amount": "-1.00", "value_date": "x"}]
+    result = score(_case(("csv", "no_model"), truth=str(truth)), _out(rows))
+    assert result.passed
+    assert "value_date_exact" not in result.counts
+    assert result.counts["amounts_exact"] == Count(1, 1)

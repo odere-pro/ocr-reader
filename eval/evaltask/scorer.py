@@ -3,13 +3,13 @@ from __future__ import annotations
 import csv
 import io
 from collections import Counter
-from collections.abc import Hashable, Mapping, Sequence
-from decimal import Decimal, InvalidOperation
+from collections.abc import Mapping
 from typing import Any
 
 from devkit_evals.cases import Case
 from devkit_evals.runner import CaseScore, Count, f1
 
+from evaltask.rowmatch import FIELD_METRICS, cell, field_counts, pair_rows
 from evaltask.task import ROOT
 
 NO_MODEL = "no_model"
@@ -23,32 +23,26 @@ def read_truth(path: str) -> tuple[list[str], list[Row]]:
     return list(reader.fieldnames or []), rows
 
 
-def _amount(text: str) -> Hashable:
-    try:
-        return Decimal(text)
-    except InvalidOperation:
-        return text
-
-
-def _overlap(got: Sequence[Hashable], want: Sequence[Hashable]) -> Count:
-    hits = sum((Counter(got) & Counter(want)).values())
-    return Count(hits, max(len(got), len(want)))
-
-
 def _rows(value: object) -> list[Row]:
     return [r for r in value if isinstance(r, Mapping)] if isinstance(value, list) else []
 
 
-def _row_counts(columns: list[str], got: list[Row], want: list[Row]) -> tuple[Count, Count, Count, int, int]:
-    a = [tuple(r.get(c, "") for c in columns) for r in got]
-    e = [tuple(r.get(c, "") for c in columns) for r in want]
+def _row_f1(columns: list[str], got: list[Row], want: list[Row]) -> Count:
+    a = [tuple(cell(r, c) for c in columns) for r in got]
+    e = [tuple(cell(r, c) for c in columns) for r in want]
     tp = sum((Counter(a) & Counter(e)).values())
-    amounts = _overlap([_amount(r.get("amount", "")) for r in got], [_amount(r.get("amount", "")) for r in want])
-    pairs = ("booking_date", "value_date")
-    dates = _overlap(
-        [tuple(r.get(c, "") for c in pairs) for r in got], [tuple(r.get(c, "") for c in pairs) for r in want]
-    )
-    return f1(tp, len(a) - tp, len(e) - tp), amounts, dates, len(e) - tp, len(a) - tp
+    return f1(tp, len(a) - tp, len(e) - tp)
+
+
+def _fields(columns: list[str], got: list[Row], want: list[Row], suffix: str) -> tuple[dict[str, Count], list[str]]:
+    pairing = pair_rows(got, want, columns)
+    misses = [f"rows: {pairing.missing} missing, {pairing.extra} extra of {len(want)}"]
+    misses = misses if pairing.missing or pairing.extra else []
+    counts: dict[str, Count] = {}
+    for column, (count, wrong) in field_counts(got, want, columns, pairing).items():
+        counts[f"{FIELD_METRICS[column]}{suffix}"] = count
+        misses += [f"{column}: {wrong} of {len(want)} rows wrong"] if wrong else []
+    return counts, misses
 
 
 def _balance(out: Mapping[str, Any], want: list[Row]) -> tuple[Count, list[str]] | None:
@@ -77,14 +71,15 @@ def _status_part(out: Mapping[str, Any], wrong: bool) -> tuple[dict[str, Count],
 
 def _truth_part(case: Case, out: Mapping[str, Any], suffix: str) -> tuple[dict[str, Count], list[str]]:
     columns, want = read_truth(str(case.expected["truth"]))
-    rows, amounts, dates, missing, extra = _row_counts(columns, _rows(out.get("rows")), want)
-    counts = {f"row_f1{suffix}": rows, f"amounts_exact{suffix}": amounts, f"dates_exact{suffix}": dates}
-    misses = [f"rows: {missing} missing, {extra} extra of {len(want)}"] if missing or extra else []
+    got = _rows(out.get("rows"))
+    rows = _row_f1(columns, got, want)
+    counts, misses = _fields(columns, got, want, suffix)
+    counts[f"row_f1{suffix}"] = rows
     balance = _balance(out, want)
     if balance is not None:
         counts[f"balance_chain{suffix}"] = balance[0]
         misses += balance[1]
-    status_counts, status_misses = _status_part(out, bool(missing or extra))
+    status_counts, status_misses = _status_part(out, rows.hits != rows.total)
     return {**counts, **status_counts}, misses + status_misses
 
 
@@ -92,8 +87,8 @@ def _second(case: Case, out: Mapping[str, Any]) -> tuple[dict[str, Count], list[
     second = out.get("second")
     second = second if isinstance(second, Mapping) else {}
     columns, want = read_truth(str(case.expected["second_truth"]))
-    _, _, _, missing, extra = _row_counts(columns, _rows(second.get("rows")), want)
-    calls, exact = int(second.get("calls") or 0), not (missing or extra)
+    rows = _row_f1(columns, _rows(second.get("rows")), want)
+    calls, exact = int(second.get("calls") or 0), rows.hits == rows.total
     ok = calls == 0 and exact
     return {"recipe_reuse": Count(int(ok), 1)}, [] if ok else [f"second file: model calls {calls}, rows exact {exact}"]
 
