@@ -13,7 +13,16 @@ if TYPE_CHECKING:
     from application.pipeline import _Job
 
 _log = logging.getLogger("ocr_reader")
-NOT_ASKED = frozenset({Code.MODEL_UNAVAILABLE, Code.UNTRUSTED_SERVER, Code.CONFIGURATION, Code.CANCELLED, Code.TIMEOUT})
+NOT_ASKED = frozenset(
+    {
+        Code.MODEL_UNAVAILABLE,
+        Code.MODEL_NOT_EVALUATED,
+        Code.UNTRUSTED_SERVER,
+        Code.CONFIGURATION,
+        Code.CANCELLED,
+        Code.TIMEOUT,
+    }
+)
 Role = ModelRole
 
 
