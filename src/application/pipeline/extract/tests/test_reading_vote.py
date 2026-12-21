@@ -10,7 +10,6 @@ from application.pipeline.extract.zoom_read import ZoomRead
 from application.ports import OCRResult, PageImage
 from application.ports.settings import EngineSettings
 from domain.checks.gates import PageQuality, cross_read_gate, vote_problems
-from domain.kernel.errors import ModelCallFailed
 from domain.statement.recipe import Recipe, RecipeColumn, apply_recipe, fingerprint_for
 from domain.tables.document import DocPage, SourceTable, band_key, band_tables, same_rows, vote, vote_key
 from domain.tables.mapping import ColumnMapping
@@ -34,33 +33,25 @@ def text_of_row_3(tables: list[SourceTable]) -> str:
 @pytest.mark.req("REQ-05")
 def test_unanimous_readings_change_nothing():
     v = vote(t(CIRKLE_MD), {"zoom": t(CIRKLE_MD)})
-    assert (v.disagreements, v.tied) == ([], False)
+    assert v.disagreements == []
     assert v.tables == t(CIRKLE_MD)
 
 
 @pytest.mark.req("REQ-05")
-def test_two_readings_that_disagree_tie_and_keep_the_page():
+def test_two_readings_that_disagree_keep_the_page():
     v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD)})
-    assert v.tied
     assert text_of_row_3(v.tables) == "CIRCLE K 4711"
-    assert v.disagreements == ["table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711' → tie, page kept"]
+    assert v.disagreements == ["table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711' → page kept"]
 
 
 @pytest.mark.req("REQ-05")
-def test_the_strict_majority_is_reported_and_the_disagreement_kept():
-    v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD), "native": t(CIRKLE_MD)})
-    assert not v.tied
+def test_a_majority_of_other_readings_never_overrides_the_page_text():
+    v = vote(t(CIRKLE_MD), {"zoom": t(CIRCLE_MD), "native": t(CIRCLE_MD), "retry": t(OTHER_MD)})
     assert text_of_row_3(v.tables) == "CIRKLE K 4711"
     assert v.disagreements == [
-        "table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711', native 'CIRKLE K 4711' → 'CIRKLE K 4711'"
+        "table 1 row 3 column 3: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', native 'CIRCLE K 4711', "
+        "retry 'CIRCIE K 4711' → page kept"
     ]
-
-
-@pytest.mark.req("REQ-05")
-def test_a_plurality_is_not_a_majority():
-    v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD), "native": t(OTHER_MD), "retry": t(CIRKLE_MD)})
-    assert v.tied
-    assert text_of_row_3(v.tables) == "CIRCLE K 4711"
 
 
 @pytest.mark.req("REQ-05")
@@ -78,18 +69,25 @@ def test_money_and_the_booking_date_are_never_voted():
 
 
 @pytest.mark.req("REQ-05")
-def test_the_value_date_is_voted():
+def test_a_value_date_takes_the_strict_majority():
     other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 |", "| 2026-09-29 | 2026-09-27 |")
     v = vote(t(GOOD_MD), {"zoom": t(other), "native": t(other)})
     assert v.tables[0].rows[2][1] == "2026-09-27"
+    assert v.disagreements[0].endswith("→ '2026-09-27'")
+
+
+@pytest.mark.req("REQ-05")
+def test_a_value_date_tie_keeps_the_page():
+    other = GOOD_MD.replace("| 2026-09-29 | 2026-09-28 |", "| 2026-09-29 | 2026-09-27 |")
+    v = vote(t(GOOD_MD), {"zoom": t(other)})
+    assert v.tables[0].rows[2][1] == "2026-09-28"
+    assert v.disagreements[0].endswith("→ tie, page kept")
 
 
 @pytest.mark.req("REQ-05")
 def test_a_reading_without_the_row_abstains():
     v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD), "native": t(WITHOUT_ROW_3)})
-    assert v.tied
-    v = vote(t(CIRCLE_MD), {"zoom": t(CIRKLE_MD), "native": t(WITHOUT_ROW_3), "retry": t(CIRKLE_MD)})
-    assert text_of_row_3(v.tables) == "CIRKLE K 4711"
+    assert v.disagreements == ["table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711' → page kept"]
 
 
 @pytest.mark.req("REQ-05")
@@ -100,7 +98,7 @@ def test_rows_of_two_bands_count_as_one_reading_and_summary_lines_are_not_voted(
     bottom = "| " + lines[1].strip()[2:] + "\n|---|---|---|---:|---:|\n" + lines[2]
     total = "|  |  | Utgående saldo |  | 86 586,84 |\n"
     v = vote(t(CIRCLE_MD + total), {"zoom": [*t(top), *t(bottom + total.replace("Utgående", "Utgaende"))]})
-    assert v.disagreements == ["table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711' → tie, page kept"]
+    assert v.disagreements == ["table 1 row 3 column 3: page 'CIRCLE K 4711', zoom 'CIRKLE K 4711' → page kept"]
 
 
 @pytest.mark.req("REQ-05")
@@ -159,34 +157,16 @@ def test_readings_that_agree_cost_no_extra_call():
 
 
 @pytest.mark.req("REQ-05")
-def test_below_160_dpi_a_tie_is_broken_by_the_native_reading():
-    host, j = Host({"band-0": CIRKLE_MD, "native": CIRKLE_MD}), job()
-    voted = host._zoom_read(j, page(150), t(CIRCLE_MD))
-    assert host.tags == ["band-0", "native"]
-    assert cast(Reader, host.reader).renders == [150]
-    assert text_of_row_3(voted) == "CIRKLE K 4711"
-    assert j.debug["debug/native-001.md"] == CIRKLE_MD
-    assert "zoom 'CIRKLE K 4711', native 'CIRKLE K 4711' → 'CIRKLE K 4711'" in j.debug[vote_key(1)]
-    assert "2 cell(s)" not in j.meta.agent_actions[-1].outcome
-    assert "1 cell(s) differ over 3 reading(s); majority kept" in j.meta.agent_actions[-1].outcome
-
-
-@pytest.mark.req("REQ-05")
-def test_a_tie_left_by_the_native_reading_gets_one_rescaled_reading():
-    host, j = Host({"band-0": CIRKLE_MD, "native": WITHOUT_ROW_3, "retry": CIRKLE_MD}), job()
-    voted = host._zoom_read(j, page(150), t(CIRCLE_MD))
-    assert host.tags == ["band-0", "native", "retry"]
-    assert cast(Reader, host.reader).renders == [150, 300]
-    assert text_of_row_3(voted) == "CIRKLE K 4711"
-
-
-@pytest.mark.req("REQ-05")
-def test_from_160_dpi_the_tie_break_is_the_rescaled_reading_only():
-    host, j = Host({"band-0": CIRKLE_MD, "retry": OTHER_MD}), job()
-    voted = host._zoom_read(j, page(300, upscaled_to=0), t(CIRCLE_MD))
-    assert host.tags == ["band-0", "retry"]
+@pytest.mark.parametrize("dpi", [68, 150, 300])
+def test_a_text_disagreement_costs_no_extra_call_and_keeps_the_page(dpi):
+    host, j = Host({"band-0": CIRKLE_MD}), job()
+    voted = host._zoom_read(j, page(dpi, upscaled_to=2000 if dpi < 160 else 0), t(CIRCLE_MD))
+    assert host.tags == (["band-0"] if dpi > 100 else [])
+    assert cast(Reader, host.reader).renders == []
     assert text_of_row_3(voted) == "CIRCLE K 4711"
-    assert "tie left" in j.meta.agent_actions[-1].outcome
+    if dpi > 100:
+        assert "zoom 'CIRKLE K 4711' → page kept" in j.debug[vote_key(1)]
+        assert "1 cell(s) differ over 2 reading(s); page kept" in j.meta.agent_actions[-1].outcome
 
 
 @pytest.mark.req("REQ-05")
@@ -197,23 +177,15 @@ def test_a_page_read_once_is_left_as_it_is():
 
 
 @pytest.mark.req("REQ-05")
-def test_an_unkept_retry_votes_and_a_kept_one_does_not():
-    host, j = Host({"native": CIRKLE_MD}), job(**{"debug/retry-001.md": CIRKLE_MD})
+def test_an_unkept_retry_is_noted_and_a_kept_one_is_not():
+    host, j = Host({}), job(**{"debug/retry-001.md": CIRKLE_MD})
     voted = host._zoom_read(j, page(68), t(CIRCLE_MD))
-    assert host.tags == ["native"]
-    assert text_of_row_3(voted) == "CIRKLE K 4711"
+    assert host.tags == []
+    assert text_of_row_3(voted) == "CIRCLE K 4711"
+    assert "retry 'CIRKLE K 4711' → page kept" in j.debug[vote_key(1)]
     host, j = Host({}), job(**{"debug/retry-001.md": CIRCLE_MD})
     assert host._zoom_read(j, page(68), t(CIRCLE_MD)) == t(CIRCLE_MD)
-    assert host.tags == []
-
-
-@pytest.mark.req("REQ-05")
-def test_a_failed_tie_break_keeps_the_page_value():
-    host, j = Host({"band-0": CIRKLE_MD, "native": ModelCallFailed("timed out"), "retry": ModelCallFailed("x")}), job()
-    voted = host._zoom_read(j, page(150), t(CIRCLE_MD))
-    assert text_of_row_3(voted) == "CIRCLE K 4711"
-    assert any("native reading failed: timed out" in a.outcome for a in j.meta.agent_actions)
-    assert j.debug[vote_key(1)]
+    assert vote_key(1) not in j.debug
 
 
 def _run(markdown: str) -> Any:
@@ -251,9 +223,9 @@ def test_a_page_without_a_zoom_lists_its_vote_too():
 
 @pytest.mark.req("REQ-05")
 def test_vote_problems_name_the_column_by_its_field_when_the_mapping_is_known():
-    debug = {vote_key(2): "table 1 row 1 column 2: page 'a', zoom 'b' → tie, page kept\n"}
+    debug = {vote_key(2): "table 1 row 1 column 2: page 'a', zoom 'b' → page kept\n"}
     mapping = ColumnMapping(header=HEADER, targets=["booking_date", "value_date", "description", "amount", "balance"])
     assert vote_problems(debug, 2) == [
-        "page 2: readings differ, table 1 row 1 column 2: page 'a', zoom 'b' → tie, page kept"
+        "page 2: readings differ, table 1 row 1 column 2: page 'a', zoom 'b' → page kept"
     ]
     assert vote_problems(debug, 2, mapping)[0].startswith("page 2: readings differ, table 1 row 1 value_date: page")

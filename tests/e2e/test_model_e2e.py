@@ -10,10 +10,8 @@ pytestmark = pytest.mark.model
 
 NAMES = [p.name for p in model_files()]
 CLEAN = [n for n in NAMES if n not in DEGRADED]
-MODEL_TEXT_LIMIT = "model text limit: the page reads a made-up brand right, the zoomed and native readings outvote it"
 LOW_DPI = "input limit: below the 120 dpi floor, ends needs_review; measured {} rows on qwen3.5:latest"
 XFAIL_CLEAN = {
-    "scan_150dpi.pdf": MODEL_TEXT_LIMIT,
     "photo_800px.jpg": LOW_DPI.format("90%"),
     "photo_exif3.jpg": LOW_DPI.format("90%"),
     "photo_exif6.jpg": LOW_DPI.format("70% to 85%"),

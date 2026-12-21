@@ -8,14 +8,8 @@
   },
   {
    "model": "qwen3.5:latest",
-   "outcome": "native reading at 150 dpi, tokens in 0",
-   "reason": "page 1: a text cell is tied between readings",
-   "step": "ocr_cross_read"
-  },
-  {
-   "model": "qwen3.5:latest",
-   "outcome": "2 cell(s) differ over 3 reading(s); majority kept",
-   "reason": "page 1: vote the text cells",
+   "outcome": "2 cell(s) differ over 2 reading(s); page kept",
+   "reason": "page 1: compare the text cells",
    "step": "ocr_cross_read"
   }
  ],
@@ -57,7 +51,7 @@
  },
  "interface": "cli",
  "models": {
-  "calls": 4,
+  "calls": 3,
   "execution_path": "vlm",
   "model": "qwen3.5:latest",
   "pages_vlm": 1,
@@ -80,23 +74,20 @@
  },
  "quality": {
   "accounts": [],
-  "accuracy": 0.985714,
+  "accuracy": 1.0,
   "accuracy_details": {
    "actual_rows": 20,
-   "exact_rows": 18,
+   "exact_rows": 20,
    "expected_rows": 20,
    "extra_rows": 0,
-   "mismatches": [
-    "row 1: description: expected 'CIRKLE K 4711', got 'CIRCLE K 4711'",
-    "row 5: description: expected 'CIRKLE K 4711', got 'CIRCLE K 4711'"
-   ],
+   "mismatches": [],
    "missing_rows": 0,
    "per_column": {
     "amount": 1.0,
     "balance": 1.0,
     "booking_date": 1.0,
     "currency": 1.0,
-    "description": 0.9,
+    "description": 1.0,
     "reference": 1.0,
     "value_date": 1.0
    }
@@ -182,7 +173,7 @@
    },
    {
     "applicable": true,
-    "detail": "2 disagreement(s) with the zoomed reading: page 1: readings differ, table 1 row 2 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', native 'CIRCLE K 4711' → 'CIRCLE K 4711'; page 1: readings differ, table 1 row 6 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', native 'CIRCLE K 4711' → 'CIRCLE K 4711'",
+    "detail": "4 disagreement(s) with the zoomed reading: page 1: row 2: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: row 6: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: readings differ, table 1 row 2 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711' → page kept; page 1: readings differ, table 1 row 6 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711' → page kept",
     "name": "ocr_cross_read",
     "passed": false
    },
@@ -201,7 +192,7 @@
   ],
   "parse_errors": 0,
   "review_reasons": [
-   "ocr_cross_read: 2 disagreement(s) with the zoomed reading: page 1: readings differ, table 1 row 2 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', native 'CIRCLE K 4711' → 'CIRCLE K 4711'; page 1: readings differ, table 1 row 6 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', native 'CIRCLE K 4711' → 'CIRCLE K 4711'",
+   "ocr_cross_read: 4 disagreement(s) with the zoomed reading: page 1: row 2: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: row 6: description 'CIRKLE K 4711' vs 'CIRCLE K 4711'; page 1: readings differ, table 1 row 2 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711' → page kept; page 1: readings differ, table 1 row 6 description: page 'CIRKLE K 4711', zoom 'CIRCLE K 4711' → page kept",
    "model_text_verified: rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions"
   ],
   "rows": 20,

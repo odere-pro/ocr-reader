@@ -19,7 +19,7 @@ The pipeline works on one shape for every file format.
 | `document.py` | `Document`, `DocPage`, `SourceTable` |
 | `markdown_tables.py` | Parse Markdown tables |
 | `table_checks.py` | Checks on table text |
-| `reading_vote.py` | Vote between two readings of a page |
+| `reading_vote.py` | Compare the readings of a page cell by cell; a text cell keeps the page value, a value date takes the strict majority |
 | `bands.py` | Debug keys of the zoomed bands and votes, band tables, `TXN_DATE` and `TXN_AMOUNT` |
 
 - **One shape:** every reader returns a `Document`. Do not add a format-specific field.

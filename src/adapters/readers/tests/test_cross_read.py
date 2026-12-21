@@ -131,10 +131,11 @@ def test_a_photo_is_read_in_zoomed_bands_from_its_own_pixels():
     ocr = TagOCR([CIRKLE_MD, CIRCLE_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("p.jpg", corpus_file("photo_2400px.jpg")[1]))
-    assert ocr.tags == ["page", "band-0", "band-1", "retry"]
+    assert ocr.tags == ["page", "band-0", "band-1"]
     assert all(c[2] > 0 for c in ocr.calls)
     assert r.metadata.status == "needs_review"
-    assert "page 'CIRKLE K 4711', zoom 'CIRCLE K 4711', retry 'CIRCLE K 4711'" in _gate(r).detail
+    assert "page 'CIRKLE K 4711', zoom 'CIRCLE K 4711' → page kept" in _gate(r).detail
+    assert "CIRKLE K 4711" in {t.description for t in r.report.transactions}
 
 
 @pytest.mark.req("REQ-05")
@@ -153,7 +154,7 @@ def test_a_clean_300_dpi_page_whose_chain_verifies_is_still_zoomed():
     svc, _, _ = service(ocr)
     svc.reader = FileReader()
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
-    assert ocr.tags == ["page", "band-0", "band-1", "retry"]
+    assert ocr.tags == ["page", "band-0", "band-1"]
     assert next(g for g in r.metadata.quality.gates if g.name == "balance_chain").passed
     assert not _gate(r).passed
     assert r.metadata.status == "needs_review"

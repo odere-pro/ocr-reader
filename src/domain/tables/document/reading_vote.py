@@ -24,6 +24,7 @@ def _money(cell: str) -> str:
 class _Roles:
     date: int | None
     money: frozenset[int]
+    later_dates: frozenset[int] = frozenset()
 
     def voted(self, width: int) -> list[int]:
         return [c for c in range(width) if c != self.date and c not in self.money]
@@ -40,7 +41,7 @@ def _roles(table: SourceTable) -> _Roles:
     dates = [c for c in range(width) if _share(cols[c], _DATE)]
     money = {c for c in range(width) if c not in dates and _share(cols[c], _AMOUNT)}
     money |= {c for c in range(width) if any(cols[c]) and all(len(v) <= _FLAG_MAX for v in cols[c])}
-    return _Roles(dates[0] if dates else None, frozenset(money))
+    return _Roles(dates[0] if dates else None, frozenset(money), frozenset(dates[1:]))
 
 
 def _key(row: list[str], roles: _Roles) -> tuple[str, tuple[str, ...]]:
@@ -80,63 +81,59 @@ class _Reading:
 class Vote:
     tables: list[SourceTable]
     disagreements: list[str]
-    tied: bool
 
 
 FIRST = "page"
 
 
-def _tally(values: list[tuple[str, str]]) -> tuple[str | None, str]:
-    counts = Counter(v for _, v in values)
-    top, n = counts.most_common(1)[0]
-    shown = ", ".join(f"{name} {value!r}" for name, value in values)
-    return (top if 2 * n > len(values) else None), shown
+def _majority(values: list[str]) -> str | None:
+    top, n = Counter(values).most_common(1)[0]
+    return top if 2 * n > len(values) else None
 
 
 def _vote_row(
     row: list[str], partners: list[tuple[str, list[str]]], roles: _Roles, where: str
-) -> tuple[list[str], list[str], bool]:
-    out, notes, tied = list(row), [], False
+) -> tuple[list[str], list[str]]:
+    out, notes = list(row), []
     for c in roles.voted(len(row)):
         values = [(FIRST, _cell(row, c)), *((name, _cell(r, c)) for name, r in partners)]
         if len({v for _, v in values}) == 1:
             continue
-        winner, shown = _tally(values)
-        tied = tied or winner is None
-        if winner is not None and c < len(out) and winner != _text(out[c]):
+        shown = ", ".join(f"{name} {value!r}" for name, value in values)
+        winner = _majority([v for _, v in values]) if c in roles.later_dates else None
+        if winner is not None and c < len(out):
             out[c] = winner
-        notes.append(f"{where} column {c + 1}: {shown} → " + (repr(winner) if winner is not None else "tie, page kept"))
-    return out, notes, tied
+        verdict = repr(winner) if winner is not None else ("tie, page kept" if c in roles.later_dates else "page kept")
+        notes.append(f"{where} column {c + 1}: {shown} → {verdict}")
+    return out, notes
 
 
-def _vote_table(table: SourceTable, others: list[_Reading]) -> tuple[SourceTable, list[str], bool]:
+def _vote_table(table: SourceTable, others: list[_Reading]) -> tuple[SourceTable, list[str]]:
     roles = _roles(table)
-    rows, notes, tied = [], [], False
+    rows, notes = [], []
     for i, row in enumerate(table.rows):
         if roles.date is None or not any(ch.isdigit() for ch in _key(row, roles)[0]):
             rows.append(row)
             continue
         partners = [(o.name, p) for o in others if (p := o.partner(row, roles)) is not None]
-        voted, row_notes, row_tied = _vote_row(row, partners, roles, f"table {table.index} row {i + 1}")
+        voted, row_notes = _vote_row(row, partners, roles, f"table {table.index} row {i + 1}")
         rows.append(voted)
         notes += row_notes
-        tied = tied or row_tied
-    return replace(table, rows=rows), notes, tied
+    return replace(table, rows=rows), notes
 
 
 def vote(first: list[SourceTable], others: Mapping[str, Sequence[SourceTable]]) -> Vote:
-    tables, notes, tied = [], [], False
+    tables, notes = [], []
     for table in first:
         width = len(table.header)
         readings = [
             _Reading(name, [r for t in ts if len(t.header) == width for r in t.rows], set())
             for name, ts in others.items()
         ]
-        voted, table_notes, table_tied = _vote_table(table, readings)
+        voted, table_notes = _vote_table(table, readings)
         tables.append(voted)
         notes += table_notes
-        tied = tied or table_tied
-    return Vote(tables=tables, disagreements=notes, tied=tied)
+    return Vote(tables=tables, disagreements=notes)
 
 
 def same_rows(a: Sequence[SourceTable], b: Sequence[SourceTable]) -> bool:
