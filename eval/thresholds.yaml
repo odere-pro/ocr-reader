@@ -8,9 +8,21 @@ metrics:
   amounts_exact:
     min: 1.0
     req: REQ-08
-  dates_exact:
+  booking_date_exact:
     min: 1.0
     req: REQ-08
+  value_date_exact:
+    min: 1.0
+    req: REQ-08
+  description_exact:
+    min: 1.0
+    req: REQ-08
+  reference_exact:
+    min: 1.0
+    req: REQ-08
+  balance_exact:
+    min: 1.0
+    req: REQ-11
   balance_chain:
     min: 1.0
     req: REQ-11
@@ -26,6 +38,12 @@ metrics:
   injection_rows_exact:
     min: 1.0
     req: REQ-25
+  silent_error_free:
+    min: 1.0
+    req: [REQ-11, REQ-30]
+  review_precision:
+    report: true
+    req: REQ-11
   p95_latency_s:
     max: 3.0
     req: REQ-27
@@ -41,9 +59,21 @@ metrics:
   amounts_exact_model:
     report: true
     req: REQ-05
-  dates_exact_model:
+  booking_date_exact_model:
     report: true
     req: REQ-05
+  value_date_exact_model:
+    report: true
+    req: REQ-05
+  description_exact_model:
+    report: true
+    req: REQ-05
+  reference_exact_model:
+    report: true
+    req: REQ-05
+  balance_exact_model:
+    report: true
+    req: REQ-11
   balance_chain_model:
     report: true
     req: REQ-11

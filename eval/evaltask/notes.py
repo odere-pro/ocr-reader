@@ -8,6 +8,7 @@ from devkit_evals.cases import Case
 from devkit_evals.runner import EvalReport
 
 from evaltask.stamp import stamp_lines
+from evaltask.stats import stat_lines
 from evaltask.task import REPLAY, ROOT
 
 TAGS_URL = "http://127.0.0.1:11434/api/tags"
@@ -60,4 +61,4 @@ def _tags(report: EvalReport, cases: Sequence[Case]) -> list[str]:
 
 def app_notes(report: EvalReport, cases: Sequence[Case], digest: Callable[[str], str] = model_digest) -> list[str]:
     head = [*stamp_lines(ROOT), f"Model digest: {digest(report.info.model)}."]
-    return [*head, _spread(report), _tokens(report), *FIXED_LINES, *_tags(report, cases)]
+    return [*head, _spread(report), *stat_lines(report), _tokens(report), *FIXED_LINES, *_tags(report, cases)]

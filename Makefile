@@ -207,18 +207,19 @@ image-scan: image ## Build the images, scan them and write one SBOM for each
 	  trivy image --quiet --format cyclonedx --output out/sbom-$$i.cdx.json ocr-reader-$$i:$(TAG) || exit 1; \
 	done
 
-.PHONY: eval eval-compare label-check test-hash fixtures-eval
+.PHONY: eval eval-compare label-check test-hash test-hash-freeze fixtures-eval
 
 MODEL ?= qwen3.5:latest
 MODELS ?= qwen3.5:latest
 RUNS ?= 5
 EVAL_RUN = EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m devkit_evals.run --app . \
   --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs $(RUNS)
+EVAL_MARK = PYTHONPATH=eval uv run python -m evaltask.stats
 EVAL_ROUTE = $(if $(filter replay,$(1)),replay,$(if $(filter openrouter/%,$(1)),openrouter,ollama))
 
 eval: ## Run the eval set on MODEL (replay needs no model server)
 	@rc=0; $(EVAL_RUN) --model $(MODEL) --route $(call EVAL_ROUTE,$(MODEL)) $(if $(filter replay,$(MODEL)),,--warm-up) || rc=$$?; \
-	uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
+	$(EVAL_MARK) eval/RESULTS.md; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
 
 eval-compare: ## Run the eval set on each model of MODELS
 	@rc=0; for m in $(MODELS); do \
@@ -226,7 +227,7 @@ eval-compare: ## Run the eval set on each model of MODELS
 	  route=ollama; [ "$$m" = replay ] && route=replay; \
 	  [ "$${m#openrouter/}" != "$$m" ] && route=openrouter; \
 	  $(EVAL_RUN) --model "$$m" --route $$route $$([ "$$m" = replay ] || echo --warm-up) || rc=1; \
-	  mkdir -p "eval/compare/$$slug"; cp eval/RESULTS.md eval/calls.jsonl "eval/compare/$$slug/"; \
+	  $(EVAL_MARK) eval/RESULTS.md; mkdir -p "eval/compare/$$slug"; cp eval/RESULTS.md eval/calls.jsonl "eval/compare/$$slug/"; \
 	  uv run python -m devkit_context stamp --description "The generated eval results of one model." \
 	    --tags generated,eval "eval/compare/$$slug/RESULTS.md"; \
 	done; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
@@ -234,11 +235,15 @@ eval-compare: ## Run the eval set on each model of MODELS
 label-check: ## Check the eval labels
 	uv run python -m devkit_evals.labels check --app .
 
-test-hash: ## Check that the held-out eval cases did not change
+test-hash: ## Check that the held-out eval cases and their files did not change
 	@uv run python -c "from pathlib import Path; from devkit_evals.cases import held_out_digest, load_cases; \
 	f = Path('eval/test.sha256').read_text(encoding='utf-8').strip(); \
 	d = held_out_digest(load_cases(Path('eval')).cases); \
 	print('eval/test.sha256: OK' if d == f else 'eval/test.sha256: FAILED ' + d); raise SystemExit(d != f)"
+	@PYTHONPATH=eval uv run python -m evaltask.split check
+
+test-hash-freeze: ## Write the digest of the held-out eval files again; the owner runs it
+	PYTHONPATH=eval uv run python -m evaltask.split freeze
 
 fixtures-eval: ## Write the synthetic eval fixtures again
 	PYTHONPATH=eval uv run python -m evaltask.synthetic

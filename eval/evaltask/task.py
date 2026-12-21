@@ -72,6 +72,7 @@ def _summary(result: ParseResult) -> dict[str, Any]:
     balance = m.quality.balance_check
     return {
         "status": m.status,
+        "review_reasons": list(m.quality.review_reasons),
         "error_code": m.error_code,
         "calls": m.models.calls,
         "rows": _rows(result) if result.ok else [],
