@@ -53,6 +53,28 @@ git checkout eval/RESULTS.md eval/calls.jsonl     # the run rewrites them; this 
 4. **Score fields per row (F10, F11, F12):** pair the rows, then score amount, date, description, reference and balance alone.
 5. **Make a real run a result (F6, F7, F8):** allow one named digest in the evaluation. Run 5 times. Report pass^5 and a case-level interval.
 
+## Fix status
+
+**Bottom line:** 16 of 20 findings have a fix on `main` and an evaluation-visible proof. F7 and F8 need the 5-run real result, and F15 and F16 wait for owner steps.
+
+The replay numbers come from one run at `da48eb3` with the 14 new cassettes and a local freeze of the split. The owner has not frozen the split yet.
+
+| # | Status | Proof |
+|---|---|---|
+| F1, F2 | Fixed: `2af0c68` | With the status forced to `ok`, `silent_error_free` drops to 23 of 34 model cases. Replay gives 1.000 and `review_precision` 11 of 31 |
+| F3, F4 | Fixed: `16fa34a`, `46fabe1` | Each cassette holds `provenance.json`. Replay refuses another prompt set. The 14 new cassettes replay the recorded status and row count on 14 of 14 cases |
+| F5, F19 | Fixed: `fcef940` | `RESULTS.md` shows `Prompt version: prompts@6c28b93f96c3042a`. A digest change during a parse fails the case |
+| F6 | Fixed: `81c86fe` | `EVAL_ALLOW_DIGEST` runs one named build. No real run with a new build was needed |
+| F7, F8 | Code fixed: `525cdb3` | Case intervals and pass^k print in each result. The 5-run real result is open |
+| F9 | Fixed: `181147a`, `3500b67` | 13 seeded scans of 4 banks and 3 layouts. The 4 test scans give `row_f1_model` 1.000 |
+| F10, F11, F12 | Fixed: `1ae3ca6` | Fields are scored on paired rows. All 32 field errors of the replay are descriptions |
+| F13 | Fixed: `eeab364` | `report_fields_exact_model` 0.897. On 8 of 13 scans the app gives the first booking date, not the printed period start. A disabled formula escape fails `csv_safe` |
+| F14 | Fixed: `e24b889`, `351d0cd` | 7 bad-file cases give a stable error code. The injection scan keeps every amount, but its description takes the amount text, so `injection_rows_exact` fails |
+| F15 | Partly fixed: `e24b889`, `3500b67` | CAMT.053, OFX and MT940 have test cases. `photo_page1.jpg` is a case. HEIC and 2 bench scans stay open in `eval/TODO.md` |
+| F16 | Prepared: `3500b67` | Tests fail when a bank layout or a model document is in both splits. The owner freezes the split |
+| F17 | Fixed: `df4db5b` | `make test-hash` checks the bytes of the test files |
+| F18, F20 | Fixed: `8d0b960` | The result prints the p95 model parse time. The e2e xfails are strict, and the e2e report shows review precision |
+
 ## Answers to the brief
 
 - **Q1, metrics:** F1, F10 to F13 and F18 list the metrics that pass while the output is wrong.
