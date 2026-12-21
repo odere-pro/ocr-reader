@@ -281,7 +281,7 @@ def test_without_a_switch_the_page_names_the_command(tmp_path: Path):
     try:
         ui = Page(server.server_address[1])
         text = ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
-        assert "make dev-mcp" in text
+        assert "make server mcp" in text
         assert "disabled" in text
     finally:
         server.shutdown()

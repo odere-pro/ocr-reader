@@ -2,7 +2,7 @@
 name: ocr-develop
 description: 'Make a change to ocr-reader the house way, test first, inside the layer rules, and check it has not drifted from the product idea. Use when adding a feature, fixing a bug or refactoring code in src/.'
 argument-hint: '[what to change]'
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uv run python .claude/skills/*), Bash(uv run pytest *), Bash(uv run ruff *), Bash(uv run pyright*), Bash(make test*), Bash(make check), Bash(make format)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uv run python .claude/skills/*), Bash(uv run pytest *), Bash(uv run ruff *), Bash(uv run pyright*), Bash(make test *), Bash(make check), Bash(make dev format)
 ---
 
 # ocr-develop
@@ -14,7 +14,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uv run python .claude/skills/
 ```bash
 uv run python .claude/skills/ocr-map/scripts/map.py symbols TERM        # where the change goes
 uv run pytest -q -p no:cacheprovider tests/test_X.py -k NAME            # the new test fails first
-make test-fast                                                           # stops at first failure, no model
+make test fast                                                           # stops at first failure, no model
 uv run python .claude/skills/ocr-develop/scripts/drift.py               # still the same product?
 make check                                                               # tests with coverage, ruff, pyright, kit lints
 ```

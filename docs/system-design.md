@@ -12,7 +12,7 @@ This guide shows the system in five diagrams. The files are hand-written Scalabl
 
 ```bash
 uv run pytest -q tests/test_system_design_diagrams.py   # each SVG parses, each drawn component exists
-make lint-layers                                        # the import contracts of the module layout
+make lint layers                                        # the import contracts of the module layout
 ```
 
 ## Target architecture
@@ -63,7 +63,7 @@ The layers import inward. The domain groups import down. The core never imports 
 - **Layers:** `adapters` imports `application`, and `application` imports `domain`. See [ADR 0002](adr/0002-ports-and-adapters.md).
 - **Domain groups:** `checks`, then `statement`, then `tables`, then `kernel`. See [ADR 0014](adr/0014-foundations-and-domain-groups.md).
 - **Ops:** an `ops` module imports no app package. Only `sidecar` and `sidecar_client` use it. See [ADR 0015](adr/0015-sidecar-image-for-operations.md).
-- **Contracts:** `[tool.importlinter]` in `pyproject.toml` holds the 9 contracts. `make lint-layers` runs them.
+- **Contracts:** `[tool.importlinter]` in `pyproject.toml` holds the 9 contracts. `make lint layers` runs them.
 
 ## Sidecar down
 

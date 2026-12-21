@@ -17,7 +17,7 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section cli
 - **Problem:** if facts come from memory, docs and answers drift from the code.
 - **Arguments:** `--section NAME` (repeatable), `--list`, `--strict`.
 - **Claude loads it:** when a task names a flag, route, error code or limit.
-- **Test:** `make test-skills SKILL=ocr-facts`.
+- **Test:** `make test skills SKILL=ocr-facts`.
 
 ## Folder
 

@@ -1,8 +1,8 @@
 ---
 name: ocr-eval
-description: 'Run the ocr-reader evals (make eval, eval-compare, test-hash) and read the verdict and failed thresholds from eval/RESULTS.md. Use after a change to a prompt, a model or the eval cases, or when asked how well the model works.'
+description: 'Run the ocr-reader evals (make eval run, eval-compare, test-hash) and read the verdict and failed thresholds from eval/RESULTS.md. Use after a change to a prompt, a model or the eval cases, or when asked how well the model works.'
 argument-hint: '[run --model M | compare --models "A B" | hash | results]'
-allowed-tools: Read, Glob, Grep, Bash(uv run python .claude/skills/ocr-eval/scripts/evals.py *), Bash(make eval*), Bash(make test-hash)
+allowed-tools: Read, Glob, Grep, Bash(uv run python .claude/skills/ocr-eval/scripts/evals.py *), Bash(make eval *), Bash(make eval hash)
 ---
 
 # ocr-eval
@@ -13,10 +13,10 @@ Run the evals through `make`. Read the verdict from `eval/RESULTS.md`. The scrip
 
 ```bash
 uv run python .claude/skills/ocr-eval/scripts/evals.py results                                 # verdict and failed thresholds
-uv run python .claude/skills/ocr-eval/scripts/evals.py hash                                    # make test-hash: the held-out cases did not change
-uv run python .claude/skills/ocr-eval/scripts/evals.py run --model replay --runs 1             # make eval with the recorded model answers
-uv run python .claude/skills/ocr-eval/scripts/evals.py run                                     # make eval with the local model, 5 runs
-uv run python .claude/skills/ocr-eval/scripts/evals.py compare --models "replay qwen3.5:latest" # make eval-compare
+uv run python .claude/skills/ocr-eval/scripts/evals.py hash                                    # make eval hash: the held-out cases did not change
+uv run python .claude/skills/ocr-eval/scripts/evals.py run --model replay --runs 1             # make eval run with the recorded model answers
+uv run python .claude/skills/ocr-eval/scripts/evals.py run                                     # make eval run with the local model, 5 runs
+uv run python .claude/skills/ocr-eval/scripts/evals.py compare --models "replay qwen3.5:latest" # make eval compare
 uv run python .claude/skills/ocr-eval/scripts/evals.py run --dry-run                           # print the make command only
 ```
 

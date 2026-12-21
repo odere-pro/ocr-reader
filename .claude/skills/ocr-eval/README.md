@@ -17,7 +17,7 @@ uv run python .claude/skills/ocr-eval/scripts/evals.py results
 - **Problem:** if an agent reads the full results file, it spends context and can miss a failed threshold.
 - **Arguments:** `run`, `compare`, `hash` or `results`. `--dry-run` prints the `make` command only.
 - **Claude loads it:** after a change to a prompt, a model or the eval cases.
-- **Test:** `make test-skills SKILL=ocr-eval`.
+- **Test:** `make test skills SKILL=ocr-eval`.
 
 ## Folder
 

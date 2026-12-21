@@ -78,7 +78,7 @@ Start: `uv run ocr-reader serve-api` (port 8000, bind `127.0.0.1` or `::1` only)
 
 ## MCP server
 
-Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make dev-mcp`). In Docker one starts with the other servers, see [container.md](container.md).
+Dev inspector: `uv run mcp dev src/adapters/mcp/server.py` (same as `make server mcp`). In Docker one starts with the other servers, see [container.md](container.md).
 
 - **stdio:** `uv run ocr-reader serve-mcp --transport stdio` for local agents.
 - **streamable-http:** `uv run ocr-reader serve-mcp --transport streamable-http --port 8090`. Endpoint `/mcp`, loopback only.

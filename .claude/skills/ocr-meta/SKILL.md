@@ -46,7 +46,7 @@ $ uv run python .claude/skills/ocr-meta/scripts/meta.py cassettes
 | **Tables** | `runs`, `pages`, `events`, `services` |
 | **Views** | `v_kpi`, `v_daily`, `v_input_mix`, `v_interfaces`, `v_recipe_methods`, `v_recipes`, `v_banks`, `v_errors`, `v_models`, `v_model_calls` |
 | **SQL limits** | `SELECT`, `WITH`, `VALUES`, `EXPLAIN` only; 500 rows; 3 s |
-| **Cassette `missing`** | No recorded model replay; record with `make golden-refresh` |
+| **Cassette `missing`** | No recorded model replay; record with `make test golden` |
 
 ## Steps
 
@@ -57,4 +57,4 @@ $ uv run python .claude/skills/ocr-meta/scripts/meta.py cassettes
 ## Never
 
 - **Never write** to `out/` or the database.
-- **Never run** `make golden-refresh` without the user's yes. It calls the real model.
+- **Never run** `make test golden` without the user's yes. It calls the real model.

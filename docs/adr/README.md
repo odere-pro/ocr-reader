@@ -33,7 +33,7 @@ uv run python .claude/skills/ocr-docs/scripts/docs_check.py docs/adr/*.md
 | [0011](0011-per-account-results.md) | Per-account results in one report | Accepted | A file splits by account only when it names them all; gates judged per account |
 | [0012](0012-dashboard-actions-and-inspector.md) | Guarded dashboard actions and a contained inspector | Accepted | Four guarded clicks, settings shown only, the test page contained, a cancel stored as a request |
 | [0013](0013-feature-folders.md) | Feature folders | Accepted | Each layer is split by domain into feature folders, each with its docs, open items and tests |
-| [0014](0014-foundations-and-domain-groups.md) | Foundations and domain groups | Proposed | Contracts hold the layers, closed codes, a clock port, narrow ports, domain groups and surfaces; `make lint-layers` and `test_port_rules.py::test_each_port_has_at_most_two_methods` check them |
+| [0014](0014-foundations-and-domain-groups.md) | Foundations and domain groups | Proposed | Contracts hold the layers, closed codes, a clock port, narrow ports, domain groups and surfaces; `make lint layers` and `test_port_rules.py::test_each_port_has_at_most_two_methods` check them |
 | [0015](0015-sidecar-image-for-operations.md) | Sidecar image for operations | Proposed | A core image without a route out, a sidecar image with the operations modules, one socket |
 
 ## Rules

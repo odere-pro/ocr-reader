@@ -2,7 +2,7 @@
 name: ocr-health
 description: 'Check ocr-reader is stable and fast: repeat the suite, compare fixtures with the truth baseline, time model-free parses against a budget. Use before a release, after a refactor, or when asked if the project is stable or performant.'
 argument-hint: '[qa | bench [--runs N] [--budget-ms MS]]'
-allowed-tools: Read, Glob, Grep, Bash(make qa), Bash(make test), Bash(uv run python .claude/skills/*), Bash(uv run pytest *), Bash(uv run ocr-reader doctor)
+allowed-tools: Read, Glob, Grep, Bash(make test qa), Bash(make test all), Bash(uv run python .claude/skills/*), Bash(uv run pytest *), Bash(uv run ocr-reader doctor)
 ---
 
 # ocr-health
@@ -12,8 +12,8 @@ Stable means the same result every run. Fast means each budget below holds.
 ## Run
 
 ```bash
-make qa                                                            # pytest twice, ruff, pyright, fixtures vs truth, doctor
-make test                                                          # prints "make test: Ns (budget 60s)"
+make test qa                                                            # pytest twice, ruff, pyright, fixtures vs truth, doctor
+make test all                                                          # prints "make test all: Ns (budget 60s)"
 uv run python .claude/skills/ocr-health/scripts/bench.py           # model-free parse time per corpus file
 uv run python .claude/skills/ocr-health/scripts/bench.py --runs 10 --budget-ms 25
 uv run pytest -q -p no:cacheprovider tests/test_inspect_speed.py   # inspect budget 25 ms
@@ -23,7 +23,7 @@ uv run ocr-reader doctor                                           # model serve
 ## Sample
 
 ```text
-$ make qa
+$ make test qa
 PASS pytest run 1
 PASS fixtures vs truth (tests/corpus)
 PASS doctor
@@ -38,16 +38,16 @@ statement.xlsx median_ms=10.3 max_ms=10.3 status=ok rows=46
 
 | Check | Budget | Held by |
 |---|---|---|
-| `make test` CPU time | 360 s | `tests/test_suite_budget.py` |
-| `make test` wall ceiling | 300 s | `tests/test_suite_budget.py` |
+| `make test all` CPU time | 360 s | `tests/test_suite_budget.py` |
+| `make test all` wall ceiling | 300 s | `tests/test_suite_budget.py` |
 | `inspect` median | 25 ms | `tests/test_inspect_speed.py` |
 | Model-free parse median | 50 ms per file | `bench_test.py`, row in `docs/limits.md` |
-| Fixtures vs truth | no file worse than baseline | `tests/fixtures.baseline` via `make qa` |
-| Coverage | core 90%, adapters 92% | `make test` (`cov-gate`) |
+| Fixtures vs truth | no file worse than baseline | `tests/fixtures.baseline` via `make test qa` |
+| Coverage | core 90%, adapters 92% | `make test all` (`test cov`) |
 
 ## Steps
 
-1. **Stable:** run `make qa`. Every line must say `PASS`.
+1. **Stable:** run `make test qa`. Every line must say `PASS`.
 2. **Fast:** run `bench.py`. If a line says `OVER`, bisect that regression.
 3. **Report:** paste the `FAIL` and `OVER` lines with the command that printed them.
 

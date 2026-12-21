@@ -25,4 +25,4 @@ The use cases stay the same for each interface and each adapter ([ADR 0002](../.
 - **No adapter imports:** depend only on domain features and the Protocols in `ports/`.
 - **Imports:** import another feature by its package name. Inside a feature, and between the pipeline stages, import the inner module.
 - **Re-exports:** a feature `__init__.py` lists in `__all__` the names that other features import.
-- **Checks:** `tests/test_architecture.py` holds the import rules and the rule that core features have no import cycle. `make lint-layers` holds the import contracts in `pyproject.toml`.
+- **Checks:** `tests/test_architecture.py` holds the import rules and the rule that core features have no import cycle. `make lint layers` holds the import contracts in `pyproject.toml`.

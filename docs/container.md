@@ -11,13 +11,13 @@ Four images come from one `Dockerfile`. The `worker` image reads files for a hos
 ## Quickstart
 
 ```bash
-make image                                       # the four images
-make up                                          # sidecar, then API, MCP, dashboard, edge
+make image build                                       # the four images
+make image up                                          # sidecar, then API, MCP, dashboard, edge
 docker compose --profile dev up -d --wait        # the same, with the inspector
 curl -F file=@samples/formats/hb_export.csv http://127.0.0.1:8000/v1/statements/parse
-make down                                        # docker compose down -v also deletes the run log
-make image-test                                  # needs Docker; outside make check
-make image-scan                                  # trivy, and one SBOM per image in out/
+make image down                                        # docker compose down -v also deletes the run log
+make image test                                  # needs Docker; outside make check
+make image scan                                  # trivy, and one SBOM per image in out/
 ```
 
 ## What runs where
@@ -36,7 +36,7 @@ make image-scan                                  # trivy, and one SBOM per image
 - **Edge:** Docker cannot publish a port of an internal network. The edge forwards bytes, reads no document and has no volume. It listens on the published network only, so no server reaches another through it.
 - **Other ports:** set `OCR_READER_API_PORT`, `OCR_READER_MCP_PORT`, `OCR_READER_DASH_PORT`, `OCR_READER_INSPECTOR_PORT`.
 - **MCP server:** it takes base64 only, never a path.
-- **Other tag:** `make image TAG=x` builds, and `OCR_READER_TAG=x docker compose up` runs, images of that tag.
+- **Other tag:** `make image build TAG=x` builds, and `OCR_READER_TAG=x docker compose up` runs, images of that tag.
 - **Dashboard port:** 8770 here, 8771 on the host. 8765 and 8766 belong to Budget Buddy. A page it saved in the browser answers there, whatever server runs.
 
 ## Sidecar

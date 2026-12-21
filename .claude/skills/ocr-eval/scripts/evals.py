@@ -18,10 +18,10 @@ EXPECTED = " (expected for a model route)"
 
 def make_command(args: argparse.Namespace) -> list[str]:
     if args.command == "run":
-        return ["make", "eval", f"MODEL={args.model}", f"RUNS={args.runs}"]
+        return ["make", "eval", "run", f"MODEL={args.model}", f"RUNS={args.runs}"]
     if args.command == "compare":
-        return ["make", "eval-compare", f"MODELS={args.models}", f"RUNS={args.runs}"]
-    return ["make", "test-hash"]
+        return ["make", "eval", "compare", f"MODELS={args.models}", f"RUNS={args.runs}"]
+    return ["make", "eval", "hash"]
 
 
 def head_lines(text: str) -> list[str]:
@@ -60,12 +60,14 @@ def stale_lines(text: str, current: str) -> list[str]:
     )
     if recorded is None or recorded == current:
         return []
-    return [f"STALE: the code hash {recorded} is not the code hash of this tree; run `make eval MODEL=replay RUNS=1`"]
+    return [
+        f"STALE: the code hash {recorded} is not the code hash of this tree; run `make eval run MODEL=replay RUNS=1`"
+    ]
 
 
 def results(file: Path) -> int:
     if not file.is_file():
-        print(f"evals: no results file {file}; run `make eval MODEL=replay RUNS=1`", file=sys.stderr)
+        print(f"evals: no results file {file}; run `make eval run MODEL=replay RUNS=1`", file=sys.stderr)
         return EXIT_ERROR
     text = file.read_text(encoding="utf-8")
     stale = stale_lines(text, tree_hash())
@@ -76,11 +78,11 @@ def results(file: Path) -> int:
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(description="Run the ocr-reader evals through make and read eval/RESULTS.md.")
     sub = top.add_subparsers(dest="command", required=True)
-    run = sub.add_parser("run", help="make eval")
+    run = sub.add_parser("run", help="make eval run")
     run.add_argument("--model", default=DEFAULT_MODEL)
-    compare = sub.add_parser("compare", help="make eval-compare")
+    compare = sub.add_parser("compare", help="make eval compare")
     compare.add_argument("--models", default=DEFAULT_MODEL)
-    hashed = sub.add_parser("hash", help="make test-hash")
+    hashed = sub.add_parser("hash", help="make eval hash")
     for one in (run, compare):
         one.add_argument("--runs", type=int, default=DEFAULT_RUNS)
     for one in (run, compare, hashed):

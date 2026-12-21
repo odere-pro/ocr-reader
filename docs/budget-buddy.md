@@ -11,7 +11,7 @@ How Budget Buddy (BB) reads any dropped file through ocr-reader. BB stays a PWA 
 ## Quickstart
 
 ```bash
-make image
+make image build
 uv run pytest -q src/domain/kernel/report/tests/test_schema_v2.py -k permanent_ids   # BB's ids from report 3.0
 docker/run-worker.sh                                        # what BB starts; frames on stdin
 ```

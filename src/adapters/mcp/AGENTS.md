@@ -22,7 +22,7 @@ The MCP server is one of the interfaces of one service ([ADR 0006](../../../docs
 | `sandbox.py` | `PathSandbox` |
 | `core.py` | Shared limits and models |
 
-- **Check:** run `make dev-mcp` after a change to `server.py`.
+- **Check:** run `make server mcp` after a change to `server.py`.
 - **Rows:** limit previews to `MAX_PREVIEW_ROWS = 100` and page rows by `job_id`.
 - **Paths:** accept a file path only inside the `PathSandbox` roots (`--root`).
 - **Text:** `tests/snapshots/mcp.json` pins the tool text.

@@ -19,7 +19,7 @@ uv run python .claude/skills/ocr-debug/scripts/debug.py diagnose
 - **Data:** the run database, `<out>/ocr-reader.db` by default. `--db PATH` reads another run database, for example the database of a container. If there is no database, `logs` reads `events.jsonl`.
 - **Queries:** `src/adapters/telemetry/insights.py`. The dashboard SQL page lists the same queries.
 - **Claude loads it:** when a parse failed, is stuck, needs review or gives wrong rows. A question about the logs also loads it.
-- **Test:** `make test-skills SKILL=ocr-debug`.
+- **Test:** `make test skills SKILL=ocr-debug`.
 
 ## Folder
 

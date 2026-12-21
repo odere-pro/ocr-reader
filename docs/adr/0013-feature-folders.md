@@ -41,9 +41,9 @@ Accepted (2026-12-13)
 
 | Rule | Gate | Fails when |
 |---|---|---|
-| Folder docs | `make lint-structure`, `tests/test_feature_folders.py::test_each_feature_folder_has_docs_and_tests` | A feature folder has no `AGENTS.md`, no `TODO.md` or no tests |
+| Folder docs | `make lint structure`, `tests/test_feature_folders.py::test_each_feature_folder_has_docs_and_tests` | A feature folder has no `AGENTS.md`, no `TODO.md` or no tests |
 | Feature roots | `tests/test_feature_folders.py::test_structure_keys_name_every_feature_root` | A feature root is not in the structure keys of the kit configuration |
-| Import rule | `make lint-layers`, `tests/test_architecture.py::test_core_does_not_import_adapters` | A core feature imports an adapter |
+| Import rule | `make lint layers`, `tests/test_architecture.py::test_core_does_not_import_adapters` | A core feature imports an adapter |
 | No import cycle | `tests/test_architecture.py::test_core_features_have_no_import_cycle` | Two core features import each other, also through a third |
-| No free text in code | `make lint-code`, `tests/test_no_free_text.py::test_code_and_config_have_no_free_text` | A module holds a docstring or a comment |
+| No free text in code | `make lint code`, `tests/test_no_free_text.py::test_code_and_config_have_no_free_text` | A module holds a docstring or a comment |
 | Packaging | `tests/test_feature_folders.py::test_wheel_and_coverage_leave_out_feature_tests` | The wheel or a coverage gate takes a test folder inside the source |

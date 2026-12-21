@@ -64,7 +64,7 @@ def test_make_check_runs_the_structure_lint() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     check = re.search(r"^check:(.*)$", makefile, re.M)
     assert check is not None
-    assert "lint-structure" in check.group(1).split()
+    assert "lint.structure" in check.group(1).split()
 
 
 @pytest.mark.req("REQ-28")

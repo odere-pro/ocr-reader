@@ -11,14 +11,14 @@ Check that ocr-reader is stable across runs and within its time budgets.
 ## Get started
 
 ```bash
-make qa
+make test qa
 uv run python .claude/skills/ocr-health/scripts/bench.py
 ```
 
 - **Problem:** without a repeatable check, unstable results and slow parses get into the project.
 - **Arguments:** `bench.py [--runs N] [--budget-ms MS] [--dir DIR]`.
 - **Claude loads it:** before a release, after a refactor, or when the user asks about stability or speed.
-- **Test:** `make test-skills SKILL=ocr-health`.
+- **Test:** `make test skills SKILL=ocr-health`.
 
 ## Folder
 

@@ -12,7 +12,7 @@ from domain.kernel.errors import ConfigurationError, ModelCallFailed, ModelUnava
 
 _READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")
 PROVENANCE = "provenance.json"
-REFRESH = "run make golden-refresh"
+REFRESH = "run make test golden"
 
 
 class StaleCassette(ConfigurationError):

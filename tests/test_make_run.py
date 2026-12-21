@@ -41,24 +41,24 @@ EVERY_VALUE = [
 ]
 
 TARGETS = {
-    "parse": ("parse",),
-    "inspect": ("inspect",),
-    "validate": ("validate",),
-    "rebuild": ("rebuild",),
-    "doctor": ("doctor",),
-    "recipes": ("recipes", "list"),
-    "recipe-show": ("recipes", "show"),
-    "recipe-test": ("recipes", "test"),
-    "share-runs": ("share-runs",),
-    "dash": ("dash",),
+    "app parse": ("parse",),
+    "app inspect": ("inspect",),
+    "app validate": ("validate",),
+    "app rebuild": ("rebuild",),
+    "app doctor": ("doctor",),
+    "app recipes": ("recipes", "list"),
+    "app recipe": ("recipes", "show"),
+    "app recipe-test": ("recipes", "test"),
+    "app share-runs": ("share-runs",),
+    "app dash": ("dash",),
 }
 
 
-def make_n(*args: str) -> str:
+def make_n(command: str, *args: str) -> str:
     make = shutil.which("make") or "make"
-    found = subprocess.run([make, "-n", *args], cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603
+    found = subprocess.run([make, "-n", *command.split(), *args], cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603
     assert found.returncode == 0, found.stderr
-    return found.stdout
+    return "".join(line for line in found.stdout.splitlines(keepends=True) if line.strip() != ":")
 
 
 def run_line(*args: str) -> str:
@@ -76,14 +76,14 @@ def cli_options(path: tuple[str, ...]) -> list[Any]:
 @pytest.mark.parametrize(
     ("target", "line"),
     [
-        ("parse", 'uv run ocr-reader parse "samples/statements" --out "out"'),
-        ("inspect", 'uv run ocr-reader inspect "samples/csv/sample.csv" --out "out"'),
-        ("validate", 'uv run ocr-reader validate "samples/csv/sample.csv" --out "out"'),
-        ("doctor", "uv run ocr-reader doctor"),
-        ("recipes", "uv run ocr-reader recipes list"),
-        ("recipe-test", "uv run ocr-reader recipes test"),
-        ("share-runs", 'uv run ocr-reader share-runs --out "out"'),
-        ("dash", "uv run ocr-reader dash"),
+        ("app parse", 'uv run ocr-reader parse "samples/statements" --out "out"'),
+        ("app inspect", 'uv run ocr-reader inspect "samples/csv/sample.csv" --out "out"'),
+        ("app validate", 'uv run ocr-reader validate "samples/csv/sample.csv" --out "out"'),
+        ("app doctor", "uv run ocr-reader doctor"),
+        ("app recipes", "uv run ocr-reader recipes list"),
+        ("app recipe-test", "uv run ocr-reader recipes test"),
+        ("app share-runs", 'uv run ocr-reader share-runs --out "out"'),
+        ("app dash", "uv run ocr-reader dash"),
     ],
 )
 def test_the_shortest_form_runs_the_cli_with_its_own_defaults(target: str, line: str) -> None:
@@ -110,13 +110,13 @@ def test_the_shortest_form_runs_the_cli_with_its_own_defaults(target: str, line:
     ],
 )
 def test_each_parameter_reaches_its_cli_flag(args: tuple[str, ...], flags: str) -> None:
-    assert flags in run_line("parse", *args)
+    assert flags in run_line("app", "parse", *args)
 
 
 @pytest.mark.req("REQ-28")
 def test_an_unset_parameter_adds_no_flag_and_the_eval_model_stays_out() -> None:
-    assert run_line("parse").split()[-1] == '"out"'
-    assert "--model" not in run_line("parse")
+    assert run_line("app", "parse").split()[-1] == '"out"'
+    assert "--model" not in run_line("app", "parse")
 
 
 @pytest.mark.req("REQ-28")
@@ -131,9 +131,9 @@ def test_every_cli_option_has_a_make_parameter(target: str) -> None:
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (("parse", "IN=/no/such/dir"), "make parse: IN=/no/such/dir does not exist"),
-        (("rebuild", "OUT=/no/such/dir"), "make rebuild: no job folder in /no/such/dir"),
-        (("recipe-show",), "make recipe-show: set ID=<recipe id>"),
+        (("app", "parse", "IN=/no/such/dir"), "make app parse: IN=/no/such/dir does not exist"),
+        (("app", "rebuild", "OUT=/no/such/dir"), "make app rebuild: no job folder in /no/such/dir"),
+        (("app", "recipe"), "make app recipe: set ID=<recipe id>"),
     ],
 )
 def test_a_missing_input_stops_with_one_plain_line(args: tuple[str, ...], message: str) -> None:
@@ -152,12 +152,12 @@ def test_rebuild_picks_the_newest_job_folder(tmp_path: Path) -> None:
     newer = (tmp_path / "old" / "metadata.json").stat().st_mtime + 10
 
     os.utime(tmp_path / "new" / "metadata.json", (newer, newer))
-    assert f'rebuild "{tmp_path}/new"' in run_line("rebuild", f"OUT={tmp_path}")
+    assert f'rebuild "{tmp_path}/new"' in run_line("app", "rebuild", f"OUT={tmp_path}")
 
 
 @pytest.mark.req("REQ-28")
 def test_try_checks_the_setup_then_parses_the_sample_against_its_truth() -> None:
-    out = make_n("try")
+    out = make_n("app", "try")
     assert "ocr-reader doctor" in out
     assert "parse samples/csv/sample.csv" in out
     assert "--expected samples/csv/sample.standard.csv" in out
@@ -166,16 +166,16 @@ def test_try_checks_the_setup_then_parses_the_sample_against_its_truth() -> None
 @pytest.mark.req("REQ-28")
 def test_run_help_names_every_run_target_and_parameter() -> None:
     make = shutil.which("make") or "make"
-    out = subprocess.run([make, "-s", "run-help"], cwd=ROOT, capture_output=True, text=True, check=True).stdout  # noqa: S603
-    for target in (*TARGETS, "try", "cli-help"):
-        assert f"make {target}" in out or f"| {target}" in out, target
+    out = subprocess.run([make, "-s", "app", "help"], cwd=ROOT, capture_output=True, text=True, check=True).stdout  # noqa: S603
+    for target in (*TARGETS, "app try", "app cli"):
+        assert f"  {target.split()[1]} " in out, target
     for name in {v.split("=")[0] for v in EVERY_VALUE} | {"ARGS"}:
         assert name in out, name
 
 
 @pytest.mark.req("REQ-28")
 def test_cli_help_shows_the_help_of_one_command() -> None:
-    assert make_n("cli-help", "CMD=parse").strip() == "uv run ocr-reader parse --help"
+    assert make_n("app", "cli", "CMD=parse").strip() == "uv run ocr-reader parse --help"
 
 
 @pytest.mark.req("REQ-28")

@@ -98,7 +98,7 @@ uv run mcp dev src/adapters/mcp/server.py  # MCP Inspector
 ### 6. Docker
 
 ```bash
-make image                    # worker, server and inspector images
+make image build                    # worker, server and inspector images
 docker compose up -d --wait   # API :8000, MCP :8090, dashboard :8770
 ```
 
@@ -158,17 +158,17 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 ## Development
 
 ```bash
-make setup       # install all extras and dev tools
-make format      # ruff format and safe lint fixes
-make test        # parallel suite, timing tests, two coverage gates, 360 s CPU budget; no model server
-make test-fast   # no coverage, stops at first failure, skips slow, timing and model tests
-make lint        # ruff check, ruff format --check and pyright
-make typecheck   # pyright over src, tests, docker and .claude/skills
+make dev setup       # install all extras and dev tools
+make dev format      # ruff format and safe lint fixes
+make test all        # parallel suite, timing tests, two coverage gates, 360 s CPU budget; no model server
+make test fast   # no coverage, stops at first failure, skips slow, timing and model tests
+make lint all        # ruff check, ruff format --check and pyright
+make lint types   # pyright over src, tests, docker and .claude/skills
 make check       # test, lint, structure, code and context lints
-make parse       # parse samples/statements (IN=, OUT=, ...; see make run-help)
-make ci          # lint, typecheck, test; stops at first failure
-make start       # api, mcp and dash in the background; make stop ends them
-make test-model  # real local model tests (slow, opt-in)
+make app parse       # parse samples/statements (IN=, OUT=, ...; see make app help)
+make dev ci          # lint, typecheck, test; stops at first failure
+make server start       # api, mcp and dash in the background; make server stop ends them
+make test model  # real local model tests (slow, opt-in)
 UPDATE_SNAPSHOTS=1 uv run pytest src/domain/kernel/report/tests/test_contract.py   # after a deliberate schema change
 ```
 

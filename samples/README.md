@@ -44,7 +44,7 @@ uv run ocr-reader parse samples/statements/landscape_panel.pdf --expected sample
 
 - **Corpus:** synthetic files made with seed `20260301`. `.claude/skills/ocr-verify/scripts/qa_fixtures.py` reads `tests/corpus` by default.
 - **Skipped:** the script skips every `.pdf` and image file, because scans and photos need the model. See [test policy](../docs/adr/0008-test-data-and-evidence.md).
-- **Extra run:** `make qa` runs `doctor`, so it needs the model server. It also runs `.claude/skills/ocr-verify/scripts/qa_fixtures.py --dir samples/formats` when that folder exists.
+- **Extra run:** `make test qa` runs `doctor`, so it needs the model server. It also runs `.claude/skills/ocr-verify/scripts/qa_fixtures.py --dir samples/formats` when that folder exists.
 - **Flags:** `--dir`, `--baseline FILE`, `--write FILE`, `--concurrent N`.
 
 ```bash

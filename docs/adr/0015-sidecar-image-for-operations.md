@@ -52,5 +52,5 @@ Proposed (2026-12-20). Amends [ADR 0004](0004-local-only-security.md) and [ADR 0
 | Input hash | `src/adapters/sidecar/tests/test_eval_route.py::test_the_sidecar_hashes_the_bytes_and_not_the_callers_digest` | The evaluation route opens on the digest of the caller, not on the hash of the sent bytes |
 | Deadline | `src/adapters/sidecar_client/tests/test_link.py::test_a_job_with_little_time_left_gives_timeout_inside_that_time` | A model call waits longer than the job time left and a small margin |
 | Run actions | `src/adapters/telemetry/tests/test_contract_telemetry.py::test_a_recorded_run_is_found_until_a_full_reset`, `tests/test_sidecar_parse.py::test_a_service_wired_to_the_sidecar_holds_only_sidecar_clients` | The core in sidecar mode has no cancel or reset, or a sidecar client breaks its port contract |
-| Operations imports | `make lint-layers` | An operations module imports an app package, or the core imports an operations module |
-| Closed services | `tests/test_image_shape.py::test_every_service_is_closed_and_limited`, `make image-test` | A service is writable, keeps a capability or has no limit |
+| Operations imports | `make lint layers` | An operations module imports an app package, or the core imports an operations module |
+| Closed services | `tests/test_image_shape.py::test_every_service_is_closed_and_limited`, `make image test` | A service is writable, keeps a capability or has no limit |
