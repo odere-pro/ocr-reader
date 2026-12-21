@@ -9,6 +9,7 @@ from typing import Any
 from devkit_evals.cases import Case
 from devkit_evals.runner import CaseScore, Count, f1
 
+from evaltask.report_fields import report_part, safe_part
 from evaltask.rowmatch import FIELD_METRICS, cell, field_counts, pair_rows
 from evaltask.task import ROOT
 
@@ -119,6 +120,10 @@ def score(case: Case, output: object) -> CaseScore:
         parts.append(_error_code(case, out))
     if "second_truth" in case.expected:
         parts.append(_second(case, out))
+    if "report" in case.expected:
+        parts.append(report_part(str(case.expected["report"]), out, suffix))
+    if case.expected.get("csv_safe"):
+        parts.append(safe_part(out))
     if NO_MODEL in case.tags:
         parts.append(_calls(out))
     for part_counts, part_misses in parts:

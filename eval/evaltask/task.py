@@ -18,9 +18,11 @@ from adapters.models.digest import load_digests
 from adapters.models.prompts import prompt_set_hash
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR, require_current
 from application.pipeline import ParseStatementService
+from domain.checks.export import plain_text
 from domain.kernel.errors import ModelCallFailed
 from evaltask.provenance import ROUTED, SEEN, allowed_digest, model_digest
 from evaltask.record import record_case
+from evaltask.report_fields import csv_safe, report_fields
 from evaltask.routed import RoutedModels, SidecarStarter, eval_model, sidecar_process
 from evaltask.synthetic import TRUTH_HEADER
 from ocr_reader import ParseOptions, ParseRequest, ParseResult, ReaderConfig, build_service
@@ -73,7 +75,7 @@ def _service(case: Case, model: str, tmp: Path, routed: RoutedModels | None, rec
 
 
 def _rows(result: ParseResult) -> list[dict[str, str]]:
-    return [{k: row.get(k) or "" for k in TRUTH_HEADER} for row in csv.DictReader(io.StringIO(result.csv))]
+    return [{k: plain_text(row.get(k) or "") for k in TRUTH_HEADER} for row in csv.DictReader(io.StringIO(result.csv))]
 
 
 def _summary(result: ParseResult) -> dict[str, Any]:
@@ -87,6 +89,8 @@ def _summary(result: ParseResult) -> dict[str, Any]:
         "rows": _rows(result) if result.ok else [],
         "balance_links": balance.links,
         "balance_breaks": balance.breaks,
+        "report": report_fields(result.report) if result.ok else {},
+        "csv_safe": csv_safe(result.csv),
     }
 
 

@@ -3,10 +3,10 @@ version: 1
 note: "Labels are the truth CSV files of the synthetic corpus and samples, and the stable error codes of docs/errors.md, not a model run. The split is stratified by format and by model use, about 70/30; synthetic cases stay in dev."
 mix:
   camt053: 3
-  csv: 15
+  csv: 16
   image: 10
   injection: 1
-  model: 19
+  model: 20
   mt940: 2
   no_model: 45
   ods: 2
@@ -513,6 +513,17 @@ cases:
       answers: tests/fixtures/eval/injection.csv.answers.json
     expected:
       truth: tests/fixtures/eval/injection.csv.truth.csv
+  - id: synthetic-formula
+    tags: [csv, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/formula.csv
+      format: csv
+      bank: revolut
+      answers: tests/fixtures/eval/formula.csv.answers.json
+    expected:
+      truth: tests/fixtures/eval/formula.csv.truth.csv
+      csv_safe: true
   - id: synthetic-recipe-umsaetze
     tags: [csv, model, recipe]
     split: dev

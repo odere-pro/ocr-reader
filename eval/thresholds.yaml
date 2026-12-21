@@ -77,3 +77,9 @@ metrics:
   balance_chain_model:
     report: true
     req: REQ-11
+  report_fields_exact_model:
+    report: true
+    req: REQ-02
+  csv_safe:
+    report: true
+    req: REQ-25
