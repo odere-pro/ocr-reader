@@ -135,7 +135,7 @@ Why one model: [ADR 0001](docs/adr/0001-model-and-architecture.md). Setup and me
 
 | Doc | Holds |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | Layers, pipeline, recipes, gates, bank detection |
+| [docs/architecture.md](docs/architecture.md), [docs/system-design.md](docs/system-design.md) | Layers, pipeline, recipes, gates, bank detection; the system diagrams |
 | [docs/interfaces.md](docs/interfaces.md) | Library, REST API, and MCP tools |
 | [docs/cli.md](docs/cli.md) | Commands, exit codes, dashboard, metrics, logs |
 | [docs/container.md](docs/container.md) | Worker, server and inspector images, health checks, protocol, logs |

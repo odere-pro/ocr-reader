@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1050" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" fill="#ededed" role="img" aria-label="Path of one file: one file from the caller to the report and the run record">
+<title>Path of one file: one file from the caller to the report and the run record</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5675f"/></marker></defs>
+<rect width="1400" height="1050" fill="#121212"/>
+<g stroke="#4d4d4d" stroke-dasharray="4 4"><path d="M105 82V1020"/><path d="M275 82V1020"/><path d="M445 82V1020"/><path d="M615 82V1020"/><path d="M785 82V1020"/><path d="M955 82V1020"/><path d="M1125 82V1020"/><path d="M1295 82V1020"/></g>
+<rect x="28" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="105" y="46" text-anchor="middle" font-weight="600" fill="#ededed">Caller</text>
+<text x="105" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">cli, api, mcp, worker</text>
+<rect x="198" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="275" y="46" text-anchor="middle" font-weight="600" fill="#ededed">readers</text>
+<text x="275" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">sniff(), FileReader</text>
+<rect x="368" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="445" y="46" text-anchor="middle" font-weight="600" fill="#ededed">recipes</text>
+<text x="445" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">stored, aliases, draft</text>
+<rect x="538" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="615" y="46" text-anchor="middle" font-weight="600" fill="#ededed">extract</text>
+<text x="615" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">page, zoom, vote</text>
+<rect x="708" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="785" y="46" text-anchor="middle" font-weight="600" fill="#ededed">sidecar</text>
+<text x="785" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">gateway, run DB</text>
+<rect x="878" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="955" y="46" text-anchor="middle" font-weight="600" fill="#ededed">normalise</text>
+<text x="955" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">dates, amounts, signs</text>
+<rect x="1048" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="1125" y="46" text-anchor="middle" font-weight="600" fill="#ededed">gates</text>
+<text x="1125" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">gates.py</text>
+<rect x="1218" y="20" width="154" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="1295" y="46" text-anchor="middle" font-weight="600" fill="#ededed">export</text>
+<text x="1295" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">report, CSV, metadata</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M105 122H272"/></g>
+<rect x="119.5" y="102" width="141.1" height="16" fill="#121212"/>
+<text x="190" y="115" text-anchor="middle" font-size="12" fill="#ededed">file bytes, options</text>
+<rect x="200" y="152" width="150" height="56" rx="8" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="275" y="175" text-anchor="middle" font-weight="600" fill="#ededed">sniff bytes</text>
+<text x="275" y="193" text-anchor="middle" font-size="12" fill="#8a8a8a">type, size, page limits</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M275 232H442"/></g>
+<rect x="254.9" y="212" width="210.1" height="16" fill="#121212"/>
+<text x="360" y="225" text-anchor="middle" font-size="12" fill="#ededed">table: CSV, sheet, text layer</text>
+<rect x="370" y="262" width="150" height="56" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="445" y="285" text-anchor="middle" font-weight="600" fill="#ededed">recipe hit</text>
+<text x="445" y="303" text-anchor="middle" font-size="12" fill="#8a8a8a">0 model calls</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M445 342H782"/></g>
+<rect x="496.1" y="322" width="237.7" height="16" fill="#121212"/>
+<text x="615" y="335" text-anchor="middle" font-size="12" fill="#ededed">language_model: draft, new layout</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M785 382H448"/></g>
+<rect x="485.8" y="362" width="258.4" height="16" fill="#121212"/>
+<text x="615" y="375" text-anchor="middle" font-size="12" fill="#ededed">recipe proposal, 2 revisions at most</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M275 426H612"/></g>
+<rect x="357.2" y="406" width="175.6" height="16" fill="#121212"/>
+<text x="445" y="419" text-anchor="middle" font-size="12" fill="#ededed">page images: scan, photo</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M615 466H782"/></g>
+<rect x="619.1" y="446" width="161.8" height="16" fill="#121212"/>
+<text x="700" y="459" text-anchor="middle" font-size="12" fill="#ededed">vision_ocr: whole page</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M615 506H782"/></g>
+<rect x="619.1" y="486" width="161.8" height="16" fill="#121212"/>
+<text x="700" y="499" text-anchor="middle" font-size="12" fill="#ededed">vision_ocr: zoom bands</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M615 546H782"/></g>
+<rect x="591.5" y="526" width="217.0" height="16" fill="#121212"/>
+<text x="700" y="539" text-anchor="middle" font-size="12" fill="#ededed">native or retry read, tie only</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M785 586H618"/></g>
+<rect x="643.2" y="566" width="113.5" height="16" fill="#121212"/>
+<text x="700" y="579" text-anchor="middle" font-size="12" fill="#ededed">Markdown tables</text>
+<rect x="540" y="616" width="150" height="56" rx="8" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="615" y="639" text-anchor="middle" font-weight="600" fill="#ededed">vote</text>
+<text x="615" y="657" text-anchor="middle" font-size="12" fill="#8a8a8a">majority per text cell</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M445 700H952"/></g>
+<rect x="632.9" y="680" width="134.2" height="16" fill="#121212"/>
+<text x="700" y="693" text-anchor="middle" font-size="12" fill="#ededed">rows by the recipe</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M615 740H952"/></g>
+<rect x="704.1" y="720" width="161.8" height="16" fill="#121212"/>
+<text x="785" y="733" text-anchor="middle" font-size="12" fill="#ededed">rows read by the model</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M955 780H1122"/></g>
+<rect x="903.9" y="760" width="272.2" height="16" fill="#121212"/>
+<text x="1040" y="773" text-anchor="middle" font-size="12" fill="#ededed">statement: one date and decimal format</text>
+<rect x="1035" y="810" width="180" height="74" rx="8" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="1125" y="833" text-anchor="middle" font-weight="600" fill="#ededed">gates</text>
+<text x="1125" y="851" text-anchor="middle" font-size="12" fill="#8a8a8a">balance_chain, dates,</text>
+<text x="1125" y="869" text-anchor="middle" font-size="12" fill="#8a8a8a">model_text_verified ...</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1125 910H1292"/></g>
+<rect x="1094.6" y="890" width="230.8" height="16" fill="#121212"/>
+<text x="1210" y="903" text-anchor="middle" font-size="12" fill="#ededed">ok, or needs_review with reasons</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1295 950H108"/></g>
+<rect x="563.9" y="930" width="272.2" height="16" fill="#121212"/>
+<text x="700" y="943" text-anchor="middle" font-size="12" fill="#ededed">report.json, parsed.csv, metadata.json</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1295 990H788"/></g>
+<rect x="907.4" y="970" width="265.3" height="16" fill="#121212"/>
+<text x="1040" y="983" text-anchor="middle" font-size="12" fill="#ededed">record_run: IDs, codes, counts, times</text>
+<text x="30" y="1040" text-anchor="start" font-size="12" fill="#8a8a8a">Dashed: only when needed. CAMT.053, OFX and MT940 never call a model. A recipe hit makes no model call.</text>
+</svg>

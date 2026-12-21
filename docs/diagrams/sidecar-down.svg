@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1052" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" fill="#ededed" role="img" aria-label="Sidecar down: a missing or late sidecar gives status=failed with a stable error_code">
+<title>Sidecar down: a missing or late sidecar gives status=failed with a stable error_code</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5675f"/></marker></defs>
+<rect width="1240" height="1052" fill="#121212"/>
+<g stroke="#4d4d4d" stroke-dasharray="4 4"><path d="M120 82V918"/><path d="M360 82V918"/><path d="M600 82V918"/><path d="M840 82V918"/><path d="M1080 82V918"/></g>
+<rect x="20" y="20" width="200" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="120" y="46" text-anchor="middle" font-weight="600" fill="#ededed">Caller</text>
+<text x="120" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">cli, api, mcp</text>
+<rect x="260" y="20" width="200" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="360" y="46" text-anchor="middle" font-weight="600" fill="#ededed">wiring.py</text>
+<text x="360" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">build_service</text>
+<rect x="500" y="20" width="200" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="600" y="46" text-anchor="middle" font-weight="600" fill="#ededed">pipeline</text>
+<text x="600" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">ParseStatementService</text>
+<rect x="740" y="20" width="200" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="840" y="46" text-anchor="middle" font-weight="600" fill="#ededed">SidecarLink</text>
+<text x="840" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">one try, wait_s</text>
+<rect x="980" y="20" width="200" height="62" rx="8" fill="#171717" stroke="#8a8a8a" stroke-dasharray="5 4"/>
+<text x="1080" y="46" text-anchor="middle" font-weight="600" fill="#ededed">sidecar</text>
+<text x="1080" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">missing or late</text>
+<g fill="none" stroke="#4d4d4d" stroke-width="1.6"><path d="M20 110H1220"/></g>
+<text x="28" y="130" text-anchor="start" font-size="13" fill="#ededed" font-weight="600">At start</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M360 160H837"/></g>
+<rect x="536.4" y="140" width="127.3" height="16" fill="#121212"/>
+<text x="600" y="153" text-anchor="middle" font-size="12" fill="#ededed">SidecarLink.hello</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M840 200H1077"/></g>
+<rect x="886.0" y="180" width="148.0" height="16" fill="#121212"/>
+<text x="960" y="193" text-anchor="middle" font-size="12" fill="#ededed">connect sidecar.sock</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M840 240H363"/></g>
+<rect x="505.3" y="220" width="189.4" height="16" fill="#121212"/>
+<text x="600" y="233" text-anchor="middle" font-size="12" fill="#e5675f">model_unavailable, at once</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M360 280H123"/></g>
+<rect x="159.1" y="260" width="161.8" height="16" fill="#121212"/>
+<text x="240" y="273" text-anchor="middle" font-size="12" fill="#e5675f">service does not start</text>
+<text x="20" y="304" text-anchor="start" font-size="12" fill="#8a8a8a">Compose starts core and mcp only after a healthy sidecar: --ping exits 0, else 69.</text>
+<g fill="none" stroke="#4d4d4d" stroke-width="1.6"><path d="M20 334H1220"/></g>
+<text x="28" y="354" text-anchor="start" font-size="13" fill="#ededed" font-weight="600">Stopped after start</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M120 384H597"/></g>
+<rect x="317.1" y="364" width="85.9" height="16" fill="#121212"/>
+<text x="360" y="377" text-anchor="middle" font-size="12" fill="#ededed">parse(file)</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M600 424H837"/></g>
+<rect x="639.1" y="404" width="161.8" height="16" fill="#121212"/>
+<text x="720" y="417" text-anchor="middle" font-size="12" fill="#ededed">vision_ocr, deadline_s</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M840 464H1077"/></g>
+<rect x="892.9" y="444" width="134.2" height="16" fill="#121212"/>
+<text x="960" y="457" text-anchor="middle" font-size="12" fill="#ededed">connect: no socket</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M840 504H603"/></g>
+<rect x="656.4" y="484" width="127.3" height="16" fill="#121212"/>
+<text x="720" y="497" text-anchor="middle" font-size="12" fill="#e5675f">model_unavailable</text>
+<g fill="none" stroke="#4d4d4d" stroke-width="1.6"><path d="M20 534H1220"/></g>
+<text x="28" y="554" text-anchor="start" font-size="13" fill="#ededed" font-weight="600">Late answer</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M600 584H837"/></g>
+<rect x="639.1" y="564" width="161.8" height="16" fill="#121212"/>
+<text x="720" y="577" text-anchor="middle" font-size="12" fill="#ededed">vision_ocr, deadline_s</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M840 624H1077"/></g>
+<rect x="882.5" y="604" width="154.9" height="16" fill="#121212"/>
+<text x="960" y="617" text-anchor="middle" font-size="12" fill="#ededed">frame sent, no answer</text>
+<rect x="730" y="654" width="220" height="56" rx="8" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="840" y="677" text-anchor="middle" font-weight="600" fill="#ededed">wait_s ends</text>
+<text x="840" y="695" text-anchor="middle" font-size="12" fill="#8a8a8a">min(limit, time left + 1 s)</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M840 744H603"/></g>
+<rect x="690.9" y="724" width="58.3" height="16" fill="#121212"/>
+<text x="720" y="737" text-anchor="middle" font-size="12" fill="#e5675f">timeout</text>
+<g fill="none" stroke="#4d4d4d" stroke-width="1.6"><path d="M20 774H1220"/></g>
+<text x="28" y="794" text-anchor="start" font-size="13" fill="#ededed" font-weight="600">Run actions</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M600 824H837"/></g>
+<rect x="618.4" y="804" width="203.2" height="16" fill="#121212"/>
+<text x="720" y="817" text-anchor="middle" font-size="12" fill="#ededed">record_run, cancel_requested</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M840 864H603"/></g>
+<rect x="594.2" y="844" width="251.5" height="16" fill="#121212"/>
+<text x="720" y="857" text-anchor="middle" font-size="12" fill="#e5675f">storage_error; cancel check says no</text>
+<text x="20" y="888" text-anchor="start" font-size="12" fill="#8a8a8a">A recorder failure never fails the job.</text>
+<g fill="none" stroke="#4d4d4d" stroke-width="1.6"><path d="M20 918H1220"/></g>
+<rect x="440" y="948" width="320" height="74" rx="8" fill="#342221" stroke="#e5675f" stroke-dasharray="5 4"/>
+<text x="600" y="971" text-anchor="middle" font-weight="600" fill="#ededed">ParseResult</text>
+<text x="600" y="989" text-anchor="middle" font-size="12" fill="#8a8a8a">status=failed</text>
+<text x="600" y="1007" text-anchor="middle" font-size="12" fill="#8a8a8a">error_code: model_unavailable or timeout</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M440 985H123"/></g>
+<text x="780" y="974" text-anchor="start" font-size="12" fill="#8a8a8a">No hang: the client waits at most wait_s.</text>
+<text x="780" y="992" text-anchor="start" font-size="12" fill="#8a8a8a">No retry, no backoff, no fallback.</text>
+<text x="780" y="1010" text-anchor="start" font-size="12" fill="#8a8a8a">The caller gets a result, not a crash.</text>
+</svg>
