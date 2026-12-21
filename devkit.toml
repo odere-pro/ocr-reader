@@ -115,7 +115,7 @@ allowed_dirs = []
 allowed_paths = ["tests/fixtures/*", "tests/corpus/*", "tests/cassettes/*", "samples/formats/*", "src/adapters/api/swagger/*"]
 
 [frontmatter]
-exempt = ["**/SKILL.md", "**/agents/*.md", "**/commands/*.md", "README.md", ".claude/skills/*/templates/*.md", "tests/cassettes/**"]
+exempt = ["**/SKILL.md", "**/agents/*.md", "**/commands/*.md", "README.md", ".claude/skills/*/templates/*.md", "tests/cassettes/**", "tests/fixtures/eval/cassettes/**"]
 scopes = ["src", "domain", "application", "adapters", "tests", "samples", "docs", "skills", "compliance", "docker", "eval"]
 
 [context]
