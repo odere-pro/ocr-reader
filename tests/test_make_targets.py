@@ -155,18 +155,24 @@ def test_no_bench_target() -> None:
     assert "bench" not in makefile.split("\n", 1)[0].split()
 
 
+def _makefiles() -> str:
+    return "\n".join(p.read_text() for p in [ROOT / "Makefile", *sorted((ROOT / "mk").glob("*.mk"))])
+
+
 def _phony_targets() -> list[str]:
-    makefile = (ROOT / "Makefile").read_text()
+    makefile = _makefiles()
     return [t for line in re.findall(r"^\.PHONY:(.*)$", makefile, re.MULTILINE) for t in line.split()]
 
 
 @pytest.mark.req("REQ-28")
 def test_every_phony_target_has_one_help_line() -> None:
-    makefile = (ROOT / "Makefile").read_text()
+    makefile = _makefiles()
     out = subprocess.run(  # noqa: S603
         [shutil.which("make") or "make", "-s", "help"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout
-    listed = [line.split()[0] for line in out.splitlines() if line.strip()]
+    targets_part, pointer = out.split("\n\n", 1)
+    listed = [line.split()[0] for line in targets_part.splitlines() if line.strip()]
+    assert "make run-help" in pointer
     targets = _phony_targets()
     assert "help" in targets
     for target in targets:

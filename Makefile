@@ -13,6 +13,9 @@ SELECT_TESTS = uv run python $(VERIFY_SCRIPTS)/select_tests.py --base $(BASE)
 
 help: ## List each target with one line of help
 	@grep -hE '^[a-zA-Z_-]+:[^=]*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":[^#]*## "}; {printf "  %-16s %s\n", $$1, $$2}'
+	@printf '\n%s\n' 'Run the app with defaults: make parse. Parameters and examples: make run-help.'
+
+include mk/run.mk
 
 setup: ## Install the package, every extra and the dev tools
 	uv sync --all-extras --dev
@@ -26,8 +29,8 @@ ci: ## Run lint, typecheck and test; stop at the first failure
 	$(MAKE) typecheck
 	$(MAKE) test
 
-dash: ## Start the local dashboard over the run database
-	uv run ocr-reader dash
+dash: ## Start the local dashboard over the run database (DB=, PORT=)
+	uv run ocr-reader dash $(call opt,DB,--db) $(call opt,PORT,--port) $(CONFIG_OPT) $(ARGS)
 
 cov-gate: ## Check the core and the adapter coverage gates
 	@rc=0; \

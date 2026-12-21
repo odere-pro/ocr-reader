@@ -47,6 +47,7 @@ Stop at the first file that answers. `uv run python -m devkit_context for <paths
 - `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
 - `make test-model`: real-model tests, opt-in.
 - `make help`: each target with one line of help.
+- `make parse`, `make try`, `make doctor` and the other run targets: each CLI command with defaults and one parameter for each option. `make run-help` lists them.
 - `make test-changed` and `make verify-changed BASE=main`: the tests that a change reaches; verify also runs `ruff` on the changed files.
 - `make slice-check BASE=main`: fails when one commit adds over 300 production lines in `src/` (pure moves do not count).
 - `make land`: `make check`, then a fast-forward of `main` to the current branch. It never pushes.

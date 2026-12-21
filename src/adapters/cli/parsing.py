@@ -9,12 +9,14 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 from rich.markup import escape
+from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table as RichTable
 from rich.text import Text
 
 from adapters.cli import share
 from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, console, err_console, load_config, read_truth
+from adapters.cli.wording import error_text, method_text, reason_text, stage_text, status_text
 from domain.kernel.errors import ConfigurationError, OcrReaderError
 
 if TYPE_CHECKING:
@@ -71,64 +73,112 @@ def _options(**given: Any) -> ParseOptions:
 
 
 def _reasons(name: str, r: ParseResult) -> list[str]:
-    found = [f"{name}: {x}" for x in r.metadata.quality.review_reasons[:REASONS_PER_FILE]]
+    found = [f"{name}: {reason_text(x)}" for x in r.metadata.quality.review_reasons[:REASONS_PER_FILE]]
     return found + ([f"{name}: {r.metadata.error}"] if r.metadata.error else [])
 
 
-def _row(name: str, r: ParseResult) -> list[str]:
+def _result(r: ParseResult) -> str:
+    m = r.metadata
+    return status_text(m.status) if not m.error_code else f"{status_text(m.status)} ({m.error_code})"
+
+
+def _row(name: str, r: ParseResult) -> dict[str, str]:
     m, q = r.metadata, r.metadata.quality
-    return [
-        escape(printable(name)),
-        m.status if not m.error_code else f"{m.status} ({m.error_code})",
-        escape(printable(m.bank.name or "?")),
-        str(q.rows),
-        m.recipe.method + (" +saved" if m.recipe.saved else ""),
-        str(m.models.calls),
-        "yes" if q.straight_through else "no",
-        "-" if q.accuracy is None else f"{q.accuracy:.1%}",
-        f"{m.timings.total_s:.1f}",
-        r.job_id,
-    ]
+    return {
+        "file": escape(printable(name)),
+        "result": _result(r),
+        "rows": str(q.rows),
+        "bank": escape(printable(m.bank.name or "-")),
+        "read by": "-"
+        if m.status == "failed"
+        else method_text(m.recipe.method) + (" +saved" if m.recipe.saved else ""),
+        "model calls": str(m.models.calls),
+        "accuracy": "-" if q.accuracy is None else f"{q.accuracy:.1%}",
+        "time s": f"{m.timings.total_s:.1f}",
+    }
 
 
 @dataclass(frozen=True)
 class _Outcome:
-    row: list[str]
+    row: dict[str, str]
     reasons: list[str]
     status: str
     error_code: str | None
+    job_id: str = ""
 
 
 def _outcome(name: str, r: ParseResult) -> _Outcome:
-    return _Outcome(_row(name, r), _reasons(name, r), r.metadata.status, r.metadata.error_code)
+    return _Outcome(_row(name, r), _reasons(name, r), r.metadata.status, r.metadata.error_code, r.job_id)
 
 
-def _doing(name: str, stage: str = "", done: float = 0.0) -> Text:
-    return Text(f"{printable(name)}: {stage}{f' {done:.0%}' if done else ''} …" if stage else f"{printable(name)} …")
+def _doing(name: str, stage: str = "", done: float = 0.0, step: str = "") -> Text:
+    head = f"{step} {printable(name)}" if step else printable(name)
+    words = f"{stage_text(stage)}{f' {done:.0%}' if done else ''}" if stage else "starting"
+    return Text(f"{head} · {words} …")
 
 
-def _parse_one(service: Any, request: ParseRequest, name: str, fmt: Format, share_run: bool) -> _Outcome:
-    with err_console.status(_doing(name)) as status:
+MARKS = {"ok": "[green]✓[/]", "needs_review": "[yellow]![/]", "failed": "[red]✗[/]"}
+
+
+def _finished(step: str, name: str, r: ParseResult) -> str:
+    m, q = r.metadata, r.metadata.quality
+    head = f"{MARKS.get(m.status, '?')} {step} {escape(printable(name))}  {status_text(m.status)}"
+    if m.status == "failed":
+        return f"{head}: {escape(error_text(m.error_code))} [dim]\\[{m.error_code}][/]"
+    reasons = len(q.review_reasons)
+    tail = f" · {reasons} reason(s), listed below" if reasons else ""
+    bank = escape(printable(m.bank.name or "unknown bank"))
+    return f"{head} · {q.rows} rows · {bank} · {m.timings.total_s:.1f} s{tail}"
+
+
+def _parse_one(service: Any, request: ParseRequest, name: str, fmt: Format, share_run: bool, step: str) -> _Outcome:
+    live = fmt is Format.table
+    columns = (SpinnerColumn(), TextColumn("{task.description}"), TimeElapsedColumn())
+    with Progress(*columns, console=err_console, transient=True, disable=not err_console.is_terminal) as bar:
+        task = bar.add_task(str(_doing(name, step=step)), total=None)
         try:
-            r = service.parse(request, progress=lambda stage, done: status.update(_doing(name, stage, done)))
+            r = service.parse(
+                request,
+                progress=lambda stage, done: bar.update(task, description=str(_doing(name, stage, done, step))),
+            )
         except ConfigurationError as exc:
             err_console.print(Text(printable(str(exc))))
             raise typer.Exit(exit_code_for(exc.code)) from exc
-    if fmt is not Format.table:
+    if live:
+        err_console.print(_finished(step, name, r), highlight=False)
+    else:
         _print_one(name, r, fmt)
     if share_run:
         share.share(r.metadata.model_dump(mode="json"))
     return _outcome(name, r)
 
 
+OPTIONAL = {"model calls": "0", "accuracy": "-"}
+
+
+def _summary(outcomes: list[_Outcome]) -> str:
+    counts = [(sum(o.status == s for o in outcomes), status_text(s)) for s in ("ok", "needs_review", "failed")]
+    parts = ", ".join(f"{n} {word}" for n, word in counts if n)
+    return f"{len(outcomes)} file(s): {parts}" if outcomes else "0 files: nothing to parse"
+
+
 def _print_table(outcomes: list[_Outcome], out_dir: Path) -> None:
-    table = RichTable("file", "status", "bank", "rows", "method", "calls", "STP", "accuracy", "s", "job")
+    headers = [h for h in (outcomes[0].row if outcomes else {}) if any(o.row[h] != OPTIONAL.get(h) for o in outcomes)]
+    table = RichTable(*headers)
     for o in outcomes:
-        table.add_row(*o.row)
+        table.add_row(*(o.row[h] for h in headers))
     console.print(table)
     for line in [x for o in outcomes for x in o.reasons][:MAX_REASONS]:
         console.print(f"  [yellow]{escape(printable(line))}[/]")
-    console.print(f"[dim]outputs: {out_dir}/<job>/ · dashboard: ocr-reader dash --db {out_dir}/ocr-reader.db[/]")
+    console.print(f"[bold]{_summary(outcomes)}[/]")
+    for o in outcomes:
+        if o.status != "failed" and o.job_id:
+            line = f"outputs: {o.row['file']} → {out_dir}/{o.job_id}/ (parsed.csv, report.json)"
+            console.print(line, highlight=False, soft_wrap=True)
+    console.print(
+        f"[dim]next: open parsed.csv; see every run with: ocr-reader dash --db {out_dir}/ocr-reader.db[/]",
+        soft_wrap=True,
+    )
 
 
 def _print_one(name: str, r: ParseResult, fmt: Format) -> None:
@@ -187,13 +237,18 @@ def parse(
     )  # fmt: skip
     cfg = load_config(config, m1, out_dir=out, offline_guard=True, model=model)
     outcomes: list[_Outcome] = []
+    files = _files(input)
+    if format is Format.table:
+        err_console.print(
+            Text(f"Parsing {len(files)} file(s) from {printable(str(input))} → {cfg.out_dir}/"), soft_wrap=True
+        )
     with build_service(cfg) as service:
-        for f in _files(input):
+        for i, f in enumerate(files, 1):
             truth = expected or (f.with_name(f.name + expected_suffix) if expected_suffix else None)
             request = ParseRequest(
                 path=f, interface="cli", options=options.model_copy(update={"expected_csv_text": read_truth(truth)})
             )
-            outcomes.append(_parse_one(service, request, f.name, format, share_run))
+            outcomes.append(_parse_one(service, request, f.name, format, share_run, f"[{i}/{len(files)}]"))
     if format is Format.table:
         _print_table(outcomes, cfg.out_dir)
     raise typer.Exit(_exit_code(outcomes))

@@ -17,7 +17,8 @@ The CLI is one of the interfaces of one service ([ADR 0006](../../../docs/adr/00
 | File | What it holds |
 |---|---|
 | `app.py` | The Typer app and the subcommands |
-| `parsing.py` | Output formats and file writes |
+| `parsing.py` | Output formats, the progress lines and file writes |
+| `wording.py` | The words for each stage, result, gate and error code |
 | `options.py` | Config and truth file options |
 | `exits.py` | `EXIT_CODES`: the exit code of each error code |
 | `offline.py` | `inspect` and `validate`, with no model |

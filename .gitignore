@@ -16,6 +16,7 @@ tmp/
 !tests/pdf/**
 !tests/fixtures/eval/**
 !samples/**
+samples/statements/
 ocr-reader.toml
 .coverage
 .coverage.*

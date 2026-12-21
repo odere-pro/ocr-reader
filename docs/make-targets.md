@@ -11,9 +11,41 @@ Each `make` target, what it does and the facts behind it. The short list is in t
 ## Quickstart
 
 ```bash
+make try
+make parse
 make check
-make kit-lint
 ```
+
+## Run the app
+
+Run each `ocr-reader` command from `make`. Every parameter is optional. An unset parameter adds no flag, so the CLI default applies. `make run-help` prints this list.
+
+| Target | Runs | Default input |
+|---|---|---|
+| `try` | `doctor`, then `parse` of the bundled sample against its truth file | `samples/csv/sample.csv` |
+| `parse` | `ocr-reader parse IN` | `IN=samples/statements` |
+| `inspect`, `validate` | `ocr-reader inspect FILE`, `ocr-reader validate FILE` | `FILE=samples/csv/sample.csv` |
+| `rebuild` | `ocr-reader rebuild JOB` | the newest job folder in `OUT` |
+| `doctor` | `ocr-reader doctor` | none |
+| `recipes`, `recipe-show`, `recipe-test` | `ocr-reader recipes list`, `show ID`, `test` | none |
+| `share-runs`, `dash` | `ocr-reader share-runs`, `ocr-reader dash` | `OUT=out` |
+| `run-help`, `cli-help` | this list; `ocr-reader CMD --help` | every command |
+
+| Parameter | CLI option |
+|---|---|
+| `IN`, `FILE`, `JOB`, `ID` | the input file, folder, job folder or recipe id |
+| `OUT`, `CONFIG`, `MODEL` | `--out`, `--config`, `--model` |
+| `EXPECTED`, `EXPECTED_SUFFIX`, `DIALECT` | `--expected`, `--expected-suffix`, one `--dialect` for each word |
+| `PAGES`, `CURRENCY`, `TIMEOUT`, `FORMAT` | `--pages`, `--currency`, `--timeout`, `--format` |
+| `DATES=day` or `DATES=month` | `--day-first` or `--month-first` |
+| `WIDE`, `AGENTS`, `LEARN`, `FORCE_OCR`, `CACHE`, `SHARE_RUN`, `M1` | `1` gives the option, `0` gives its `--no-` form |
+| `DB`, `PORT` | `--db`, `--port` of `dash` |
+| `ARGS` | any other text, passed as it is |
+
+- **Own statements:** put them in `samples/statements/`. Git ignores that folder. Or pass `IN=` and `OUT=` with paths outside the repo. A leading `~` works.
+- **Exit code:** the code of the CLI: 0 verified, 2 needs review, 1 failed. A missing input stops with one line and exit 2.
+- **Parity:** `tests/test_make_run.py` fails when a CLI option has no parameter.
+- **Example:** `make parse IN=~/bank OUT=~/ocr-out CURRENCY=SEK PAGES=1-3 LEARN=0`.
 
 ## Build and check
 

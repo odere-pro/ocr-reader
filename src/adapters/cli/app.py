@@ -95,6 +95,23 @@ def _print_build(client: Any, model: str) -> None:
     console.print(f"{mark} build of {escape(model)}: {escape(text)}")
 
 
+def _eval_record(cfg: Any, client: Any) -> tuple[bool, str]:
+    from adapters.models.digest import evaluated_digests
+    from domain.kernel.errors import ModelNotEvaluated
+
+    guard = evaluated_digests(cfg, client)
+    if guard is None:
+        return True, f"eval record: not needed for {cfg.provider}"
+    try:
+        guard.check(cfg.model)
+    except ModelNotEvaluated:
+        return False, (
+            f"eval record: the installed build of {cfg.model} has none, so parse refuses scans and photos; "
+            "see Digest check in docs/models.md"
+        )
+    return True, f"eval record: the installed build of {cfg.model} is the evaluated one"
+
+
 def _recipes_ok(cfg: Any) -> bool:
     from adapters.recipes import FsRecipeStore
 
@@ -149,6 +166,8 @@ def doctor(config: ConfigOpt = None, m1: M1Opt = False) -> None:
             line(not remote, f"model {cfg.model} runs on " + ("another server: refused" if remote else "this computer"))
         if present and hasattr(client, "build"):
             _print_build(client, cfg.model)
+        if present:
+            line(*_eval_record(cfg, client))
     except ProviderError as exc:
         line(False, str(exc))
     host = os.environ.get("OLLAMA_HOST", "")

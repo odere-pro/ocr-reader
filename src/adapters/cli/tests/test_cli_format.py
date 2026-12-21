@@ -149,7 +149,7 @@ def test_spinner_goes_to_stderr_only(tmp_path: Path, statement: Path, monkeypatc
     monkeypatch.setattr(parsing, "err_console", Console(file=err, force_terminal=True, width=200))
     monkeypatch.setenv("TERM", "xterm")
     assert parse(tmp_path, statement).exit_code == 0
-    assert "hb_export.csv: done 100% …" in err.getvalue()
+    assert "[1/1] hb_export.csv  verified · 6 rows" in err.getvalue()
     assert "…" not in out.getvalue()
 
 
@@ -185,24 +185,23 @@ def test_machine_output_is_cleaned_on_a_terminal_and_exact_in_a_pipe(monkeypatch
 
 
 @pytest.mark.req("REQ-16")
-def test_the_spinner_tells_the_stage_and_never_reaches_stdout(
+def test_the_spinner_tells_the_stage_in_words_and_never_reaches_stdout(
     tmp_path: Path, statement: Path, monkeypatch: pytest.MonkeyPatch
 ):
     told: list[str] = []
+    real = parsing._doing
 
-    class Watched(Console):
-        def status(self, status: Any, **kwargs: Any) -> Any:
-            shown = super().status(status, **kwargs)
-            update = shown.update
-            shown.update = lambda text, **kw: (told.append(str(text)), update(text, **kw))[0]  # type: ignore[method-assign]
-            return shown
+    def watched(*args: Any, **kwargs: Any) -> Any:
+        told.append(str(real(*args, **kwargs)))
+        return told[-1]
 
-    monkeypatch.setattr(parsing, "err_console", Watched(file=io.StringIO(), width=200))
+    monkeypatch.setattr(parsing, "_doing", watched)
     res = parse(tmp_path, statement, "--format", "json")
     assert json.loads(res.stdout)
-    assert told[:3] == [f"hb_export.csv: {stage} …" for stage in ("read", "extract", "transform")]
+    words = ("opening the file", "reading the pages", "checking the rows")
+    assert told[1:4] == [f"[1/1] hb_export.csv · {w} …" for w in words]
 
 
 @pytest.mark.req("REQ-16")
 def test_the_spinner_text_shows_a_share_and_drops_control_characters():
-    assert str(parsing._doing("a\x1b.pdf", "extract", 0.375)) == "a.pdf: extract 38% …"
+    assert str(parsing._doing("a\x1b.pdf", "extract", 0.375, "[2/3]")) == "[2/3] a.pdf · reading the pages 38% …"
