@@ -9,18 +9,18 @@
       "Bash(uv run pytest:*)",
       "Bash(uv run ruff:*)",
       "Bash(uv run pyright:*)",
-      "Bash(make format)",
-      "Bash(make test)",
-      "Bash(make test-fast)",
-      "Bash(make test-skills*)",
-      "Bash(make lint)",
-      "Bash(make typecheck)",
+      "Bash(make dev format)",
+      "Bash(make test all)",
+      "Bash(make test fast)",
+      "Bash(make test skills*)",
+      "Bash(make lint all)",
+      "Bash(make lint types)",
       "Bash(make check)",
-      "Bash(make qa)",
-      "Bash(make status*)",
-      "Bash(make start*)",
-      "Bash(make stop*)",
-      "Bash(make restart*)",
+      "Bash(make test qa)",
+      "Bash(make server status*)",
+      "Bash(make server start*)",
+      "Bash(make server stop*)",
+      "Bash(make server restart*)",
       "Bash(uv run ocr-reader servers status*)",
       "Bash(uv run ocr-reader doctor*)",
       "Bash(uv run ocr-reader inspect *)",
@@ -43,9 +43,9 @@
       "Edit(~/Git/.env)"
     ],
     "ask": [
-      "Bash(make test-model:*)",
-      "Bash(make golden-refresh)",
-      "Bash(make qa-baseline:*)"
+      "Bash(make test model:*)",
+      "Bash(make test golden)",
+      "Bash(make test qa-baseline:*)"
     ]
   },
   "enabledPlugins": {

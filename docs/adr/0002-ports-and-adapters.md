@@ -39,14 +39,14 @@ Accepted (2026-11-29)
 
 | Rule | Gate | Fails when |
 |---|---|---|
-| Three layers | `make lint-layers` | The domain imports the application or the adapters, or the application imports the adapters |
-| Pure domain | `make lint-layers`, `tests/test_architecture.py::test_core_does_not_import_adapters` | The core imports the composition root, the library entry point or an infrastructure library |
+| Three layers | `make lint layers` | The domain imports the application or the adapters, or the application imports the adapters |
+| Pure domain | `make lint layers`, `tests/test_architecture.py::test_core_does_not_import_adapters` | The core imports the composition root, the library entry point or an infrastructure library |
 | No I/O in the domain | `tests/test_architecture.py::test_domain_does_no_io` | A domain module calls `open`, `print` or `input`, or reads or writes a file |
-| One composition root | `make lint-layers` | A driven adapter imports the composition root or the library entry point |
-| Separate interfaces | `make lint-layers`, `tests/test_architecture.py::test_interface_adapters_do_not_import_each_other` | One of api, mcp and worker imports another interface, or the CLI imports one at load time |
+| One composition root | `make lint layers` | A driven adapter imports the composition root or the library entry point |
+| Separate interfaces | `make lint layers`, `tests/test_architecture.py::test_interface_adapters_do_not_import_each_other` | One of api, mcp and worker imports another interface, or the CLI imports one at load time |
 | CLI exception only | `tests/test_architecture.py::test_only_cli_may_import_other_interfaces_and_only_lazily` | api, mcp or worker imports another interface, also inside a function |
 | Ports | `tests/test_boundary_reads.py::test_the_core_gets_time_only_from_the_clock_port` | The core reads the system time or sleeps without the clock port |
 | Narrow ports | `src/application/ports/tests/test_port_rules.py::test_each_port_has_at_most_two_methods`, `src/application/ports/tests/test_port_rules.py::test_each_core_protocol_lives_in_a_ports_module` | A Protocol has more than 2 methods, or a core Protocol is not in `inbound.py`, `outbound.py` or `clock.py` |
 | A fake and a contract for each port | `src/application/ports/tests/test_port_rules.py::test_each_port_has_a_fake_with_its_methods`, `src/application/ports/tests/test_port_rules.py::test_each_port_has_a_contract_test` | A port has no fake in `FAKES`, the fake misses a method, or no `test_contract_*.py` names the port in `CONTRACTS` |
-| Interfaces use inbound ports | `make lint-layers` | The cli, api, mcp, dashboard, worker, sidecar or sidecar client imports an application package other than `application.ports`. The worker import of `application.pipeline` is the one exception |
+| Interfaces use inbound ports | `make lint layers` | The cli, api, mcp, dashboard, worker, sidecar or sidecar client imports an application package other than `application.ports`. The worker import of `application.pipeline` is the one exception |
 | One composition root | `tests/test_boundary_reads.py::test_only_the_entry_points_and_the_composition_root_read_the_environment` | A module that is not an entry point or the composition root reads the environment |

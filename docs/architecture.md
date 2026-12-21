@@ -12,7 +12,7 @@ timestamp: 2026-12-06T22:22:04Z
 
 ```bash
 uv run pytest -q tests/test_architecture.py   # the layer rules below
-make test                                     # the whole suite
+make test all                                     # the whole suite
 ```
 
 ## Layer Rules
@@ -38,7 +38,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 - **container:** `run.py` starts `api`, `mcp` and `dashboard`, each inside a function. `cli`, `mcp`, `dashboard` and `container` share `telemetry`.
 - **cli:** can import another interface only inside a function body. `serve-mcp` does this so the `mcp` extra stays optional.
 - **No tooling in the wheel:** the package ships no benchmark or fixture code and no `cli.py`. The CLI lives in `adapters/cli/`.
-- **Enforced by:** `tests/test_architecture.py` (`make test`) checks the layer, interface and packaging rules. `container` and `dashboard` are outside it.
+- **Enforced by:** `tests/test_architecture.py` (`make test all`) checks the layer, interface and packaging rules. `container` and `dashboard` are outside it.
 - **Why one core:** every interface calls the same service. See [ADR 0006](adr/0006-one-service-three-interfaces.md).
 
 ## The Pipeline

@@ -79,14 +79,14 @@ def test_a_recorded_cassette_names_its_model_and_prompt_set(tmp_path: Path) -> N
 @pytest.mark.req("REQ-05")
 def test_replay_refuses_a_cassette_from_other_prompts(tmp_path: Path) -> None:
     record_cassette(_job(tmp_path, {"page-001.md": "x"}), tmp_path / "c", provenance=PROVENANCE)
-    with pytest.raises(StaleCassette, match=r"1111222233334444.*5555666677778888.*golden-refresh"):
+    with pytest.raises(StaleCassette, match=r"1111222233334444.*5555666677778888.*make test golden"):
         require_current(tmp_path / "c", "5555666677778888")
 
 
 @pytest.mark.req("REQ-05")
 def test_replay_refuses_a_cassette_without_provenance(tmp_path: Path) -> None:
     record_cassette(_job(tmp_path, {"page-001.md": "x"}), tmp_path / "c")
-    with pytest.raises(StaleCassette, match="golden-refresh"):
+    with pytest.raises(StaleCassette, match="make test golden"):
         require_current(tmp_path / "c", "1111222233334444")
 
 

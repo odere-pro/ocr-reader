@@ -26,4 +26,4 @@ Pure rules are testable without files, models or a network ([ADR 0002](../../doc
 - **Imports:** import another feature by its package name, as `from domain.kernel.report import StatementReport`. Inside a feature, import the inner module, as `from domain.kernel.report.run_info import ...`.
 - **Re-exports:** a feature `__init__.py` lists in `__all__` the names that other features import. Add a name there when another feature needs it.
 - **Unicode signs and spaces:** `values`, `gates`, `document` and `mapping` read the Unicode minus, dash and space variants on purpose. Ruff `RUF001` is off on those lines.
-- **Checks:** `tests/test_architecture.py` holds the import rules and the rule that core features have no import cycle. `tests/test_public_names.py` holds the public-name rule. The import contracts of `make lint-layers` keep the rank order of the domain groups.
+- **Checks:** `tests/test_architecture.py` holds the import rules and the rule that core features have no import cycle. `tests/test_public_names.py` holds the public-name rule. The import contracts of `make lint layers` keep the rank order of the domain groups.

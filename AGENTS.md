@@ -36,22 +36,24 @@ Stop at the first file that answers. `uv run python -m devkit_context for <paths
 7. **Limits as tests:** put a measured limit or access rule in `docs/limits.md` with the test that holds it. Never write history notes.
 
 ## Commands
-- `make setup`: install all extras and dev tools.
-- `make format`: `ruff format` and safe `ruff check --fix`.
-- `make test`: one parallel pytest run, the `timing` tests alone (`make test-timing`), under a CPU time budget (`docs/limits.md`). Then two coverage gates: core (`domain`, `application`) at 90%, adapters (`adapters`, `security.py`, `wiring.py`, `ocr_reader.py`) at 92%.
-- `make test-fast`: no coverage, last failures first (`--lf --ff`), stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
-- `make lint`: `ruff check`, `ruff format --check` and `pyright`.
-- `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
-- `make check`: `make test` and `make lint`, then five lints. They check feature folders (`lint-structure`), comments (`lint-code`), docs (`lint-context`), imports (`lint-layers`) and tests (`lint-tests`). `make ci`: lint, typecheck, test; stops at first failure.
-- `make start`, `make stop`, `make restart`, `make status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
-- `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
-- `make test-model`: real-model tests, opt-in.
-- `make help`: each target with one line of help.
-- `make parse`, `make try`, `make doctor` and the other run targets: each CLI command with defaults and one parameter for each option. `make run-help` lists them.
-- `make test-changed` and `make verify-changed BASE=main`: the tests that a change reaches; verify also runs `ruff` on the changed files.
-- `make slice-check BASE=main`: fails when one commit adds over 300 production lines in `src/` (pure moves do not count).
-- `make land`: `make check`, then a fast-forward of `main` to the current branch. It never pushes.
-- `make status`: also shows the containers when Docker runs. [docs/dx.md](docs/dx.md) gives one command for each question.
+Each target is `make <group> <command> [PARAMETER=value]`. The groups are `app`, `server`, `dev`, `test`, `lint`, `eval` and `image`. `make <group>` lists the commands of one group. Only `make help` and `make check` have no group.
+
+- `make dev setup`: install all extras and dev tools.
+- `make dev format`: `ruff format` and safe `ruff check --fix`.
+- `make test all`: one parallel pytest run, the `timing` tests alone (`make test timing`), under a CPU time budget (`docs/limits.md`). Then two coverage gates: core (`domain`, `application`) at 90%, adapters (`adapters`, `security.py`, `wiring.py`, `ocr_reader.py`) at 92%.
+- `make test fast`: no coverage, last failures first (`--lf --ff`), stops at first failure, skips `slow` and `model`. `make test skills SKILL=ocr-map`: one skill's script tests.
+- `make lint all`: `ruff check`, `ruff format --check` and `pyright`.
+- `make lint types`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
+- `make check`: `make test all` and `make lint all`, then five lints. They check feature folders (`lint structure`), comments (`lint code`), docs (`lint context`), imports (`lint layers`) and tests (`lint tests`). `make dev ci`: lint, typecheck, test; stops at first failure.
+- `make server start`, `make server stop`, `make server restart`, `make server status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
+- `make server api` and `make server mcp`: FastAPI with reload, MCP Inspector.
+- `make test model`: real-model tests, opt-in.
+- `make help`: each group and its commands.
+- `make app parse`, `make app try`, `make app doctor` and the other run targets: each CLI command with defaults and one parameter for each option. `make app help` lists them.
+- `make test changed` and `make dev verify BASE=main`: the tests that a change reaches; verify also runs `ruff` on the changed files.
+- `make dev slice BASE=main`: fails when one commit adds over 300 production lines in `src/` (pure moves do not count).
+- `make dev land`: `make check`, then a fast-forward of `main` to the current branch. It never pushes.
+- `make server status`: also shows the containers when Docker runs. [docs/dx.md](docs/dx.md) gives one command for each question.
 
 ## Project Skills
 | Skill | Use |

@@ -21,8 +21,8 @@ uv run ocr-reader recipes test
 - **Dashboard:** the `Config` page shows the settings and checks the connection.
 - **doctor:** checks the model server is local, reachable, has the model and runs it on this computer. It warns about a rejected build.
 - **recipes test:** replays every recipe's regression sample with no model.
-- **`make test-model`:** runs the opt-in model tests in `tests/e2e/test_model_e2e.py` against the real local Ollama. It is slow. Add `ARGS=--record-cassettes` to save the model answers under `tests/cassettes/`.
-- **Cassette provenance:** each recording writes `provenance.json` with the model, its digest, the prompt set hash and the date. The golden tests and the replay evaluation refuse a cassette whose prompt set hash differs from `prompt_set_hash()`. After a prompt change, run `make golden-refresh`.
+- **`make test model`:** runs the opt-in model tests in `tests/e2e/test_model_e2e.py` against the real local Ollama. It is slow. Add `ARGS=--record-cassettes` to save the model answers under `tests/cassettes/`.
+- **Cassette provenance:** each recording writes `provenance.json` with the model, its digest, the prompt set hash and the date. The golden tests and the replay evaluation refuse a cassette whose prompt set hash differs from `prompt_set_hash()`. After a prompt change, run `make test golden`.
 
 ## When a Model Runs
 
@@ -141,7 +141,7 @@ The route list is `docs/compliance/models.yaml`. `tests/model_list.py` checks it
 Use only the synthetic files of `eval/cases.yaml`. A real file gets `model_route_refused`.
 
 1. Set `ROUTER_API_KEY` in the environment. You can set `ROUTER_BASE_URL` to change the URL of the route. Its host must stay the host in `docs/compliance/models.yaml`.
-2. Run `make eval MODEL=openrouter/gemma-3-27b RUNS=1`. The name is a key of `models` in `docs/compliance/models.yaml`.
+2. Run `make eval run MODEL=openrouter/gemma-3-27b RUNS=1`. The name is a key of `models` in `docs/compliance/models.yaml`.
 3. `eval/evaltask/routed.py` starts `python -m adapters.sidecar` with `profile = "eval"` on a temporary socket. The core process keeps its offline guard and sends each model call to that sidecar.
 4. Without a key, each model case stops with `model_key_missing`, and no call leaves this computer.
 

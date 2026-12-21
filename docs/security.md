@@ -36,7 +36,7 @@ uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_loca
   - Else the call gets `model_route_refused` before a byte leaves. `src/adapters/sidecar/tests/test_eval_route.py::test_a_listed_digest_with_other_bytes_is_refused_with_no_call` holds this.
   - The key comes only from `ROUTER_API_KEY` in the environment of the sidecar. It is never in a frame, a log, an error or a repr.
 - **Offline guard:** `install_network_guard()` blocks every non-loopback DNS lookup and socket connect in the process. It raises `NetworkBlockedError`.
-- **Guard scope:** every CLI command runs with the guard on. This includes `serve-api` and `serve-mcp`; also, `parse`, `rebuild`, `inspect` and `validate` set `offline_guard=True` in `ReaderConfig`. Three starts turn it on: Uvicorn started directly (`make dev-api`), `mcp dev` and the `serve-api --reload` child process. Setting `offline_guard = false` in their TOML turns it off; it stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.
+- **Guard scope:** every CLI command runs with the guard on. This includes `serve-api` and `serve-mcp`; also, `parse`, `rebuild`, `inspect` and `validate` set `offline_guard=True` in `ReaderConfig`. Three starts turn it on: Uvicorn started directly (`make server api`), `mcp dev` and the `serve-api --reload` child process. Setting `offline_guard = false` in their TOML turns it off; it stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.
 - **Offline env:** the guard sets `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, `HF_DATASETS_OFFLINE`, `DO_NOT_TRACK` and `ANONYMIZED_TELEMETRY`.
 
 ## Containers

@@ -86,7 +86,7 @@ uv run ocr-reader dash --db out/ocr-reader.db
 - **Stalled:** a job without an event for 660 s. It waits for the model, or its process ended.
 - **Per run:** page table, model calls, event log and `metadata.json`.
 - **`Config`:** the settings as the dashboard read them, and a button that checks the local model. The page changes nothing.
-- **MCP Inspector:** on or off in the container only, see [container.md](container.md). On the host run `make dev-mcp`.
+- **MCP Inspector:** on or off in the container only, see [container.md](container.md). On the host run `make server mcp`.
 - **SQL box:** only `SELECT`, `WITH`, `VALUES` and `EXPLAIN`, on a read-only connection. At most 500 rows and 3 s. Ready-made questions are links.
 - **Stack:** standard library only, server-rendered HTML.
 

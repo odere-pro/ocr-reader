@@ -3,7 +3,7 @@
 name: ocr-git-commit
 description: 'Write and lint ocr-reader commit messages (type(scope) subject, item body, no trailers) with the kit lints and the ocr-reader rules, and check a range for plan ids, PII and identity. Use before any git commit or a push.'
 argument-hint: '[--file PATH | --range REV..REV] [--root PATH]'
-allowed-tools: Read, Write, Glob, Grep, Bash(make commit-lint *), Bash(uv run python .claude/skills/ocr-git-commit/*), Bash(git status*), Bash(git diff*), Bash(git add *), Bash(git log*)
+allowed-tools: Read, Write, Glob, Grep, Bash(make dev commit-lint *), Bash(uv run python .claude/skills/ocr-git-commit/*), Bash(git status*), Bash(git diff*), Bash(git add *), Bash(git log*)
 ---
 
 # ocr-git-commit
@@ -13,8 +13,8 @@ Put one logical change in each commit, with a message that the script checks. St
 ## Run
 
 ```bash
-make commit-lint FILE=tmp/commit-msg.txt
-make commit-lint RANGE=main..HEAD
+make dev commit-lint FILE=tmp/commit-msg.txt
+make dev commit-lint RANGE=main..HEAD
 git commit -S -F tmp/commit-msg.txt
 ```
 
@@ -40,7 +40,7 @@ feat(readers): read MT940 bank files
 ## Sample
 
 ```text
-$ make commit-lint RANGE=main..HEAD
+$ make dev commit-lint RANGE=main..HEAD
 {"ok": false, "problems": [{"commit": "1a2b3c4", "code": "plan_id", "message": "'R4-8' in the message", "fix": "describe the change, not the plan row"}]}
 ```
 
@@ -48,9 +48,9 @@ $ make commit-lint RANGE=main..HEAD
 
 1. **Stage:** run `git add <path>` for this one change only.
 2. **Write:** write the message to `commit-msg.txt` in `tmp/` with the Write tool.
-3. **Lint:** run `make commit-lint FILE=...`. Fix each problem as its `fix` says. Run it again.
+3. **Lint:** run `make dev commit-lint FILE=...`. Fix each problem as its `fix` says. Run it again.
 4. **Commit:** show the message and the files. Run the commit line above only after a yes.
-5. **Before a push:** run `make commit-lint RANGE=main..HEAD`. Reword or squash until it exits 0.
+5. **Before a push:** run `make dev commit-lint RANGE=main..HEAD`. Reword or squash until it exits 0.
 
 ## Never
 

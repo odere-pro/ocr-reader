@@ -11,11 +11,11 @@ How to run the API, the MCP server and the dashboard in the background on the ho
 ## Quickstart
 
 ```bash
-make start                      # api :8000, mcp :8090, dash :8771, in the background
-make status                     # state, and who holds a port
-make restart                    # stops what runs, starts what is off
-make stop                       # SIGTERM, then SIGKILL after GRACE (10) seconds
-make clean                      # stop, then delete out/ (jobs, run database, logs)
+make server start                      # api :8000, mcp :8090, dash :8771, in the background
+make server status                     # state, and who holds a port
+make server restart                    # stops what runs, starts what is off
+make server stop                       # SIGTERM, then SIGKILL after GRACE (10) seconds
+make server clean                      # stop, then delete out/ (jobs, run database, logs)
 ```
 
 ## Rules

@@ -44,14 +44,14 @@ def test_make_targets_run_pytest_in_parallel() -> None:
 @pytest.mark.req("REQ-27")
 def test_timing_tests_run_alone_and_still_gate() -> None:
     make = (ROOT / "Makefile").read_text()
-    body = body_of(make, "test-timing")
+    body = body_of(make, "test.timing")
     assert "-m timing" in body
     assert not re.search(r"-n\s|--cov", body)
     assert 'PARALLEL := "not model and not timing"' in make
-    for target in ("test-run", "qa"):
+    for target in ("test.run", "test.qa"):
         steps = body_of(make, target)
         assert "-m $(PARALLEL)" in steps
-        assert "test-timing" in steps
+        assert "test.timing" in steps
 
 
 @pytest.mark.req("REQ-27")
@@ -83,10 +83,10 @@ def test_make_test_enforces_a_cpu_budget_and_a_wall_ceiling() -> None:
     make = (ROOT / "Makefile").read_text()
     assert re.search(rf"^TEST_CPU_BUDGET \?= {CPU_BUDGET_SECONDS}$", make, re.M)
     assert re.search(rf"^TEST_WALL_CEILING \?= {WALL_CEILING_SECONDS}$", make, re.M)
-    body = body_of(make, "test")
+    body = body_of(make, "test.all")
     assert "devkit_lints.time_budget" in body
-    assert "--cpu $(TEST_CPU_BUDGET) --wall $(TEST_WALL_CEILING) -- $(MAKE) -s test-run" in body
+    assert "--cpu $(TEST_CPU_BUDGET) --wall $(TEST_WALL_CEILING) -- $(MAKE) -s test.run" in body
     assert "date +%s" not in body
-    assert "cov-gate" in body
-    qa = body_of(make, "qa")
-    assert "$(MAKE) test" not in qa
+    assert "test.cov" in body
+    qa = body_of(make, "test.qa")
+    assert "$(MAKE) test.all" not in qa

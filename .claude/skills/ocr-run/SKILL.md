@@ -2,7 +2,7 @@
 name: ocr-run
 description: 'Start, check, restart and stop the ocr-reader servers on the host or in Docker, and run the CLI on a file. Use when asked to run, start, stop, restart or serve the app, when a server is off or its port is taken, or to try a file.'
 argument-hint: '[start | stop | status | restart] [api | mcp | dash]'
-allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader *), Bash(uv run --all-extras ocr-reader servers *), Bash(make start*), Bash(make stop*), Bash(make status*), Bash(make doctor*), Bash(make try*), Bash(make parse*), Bash(make run-help*), Bash(make restart*), Bash(docker compose ps*), Bash(curl -s http://127.0.0.1:*)
+allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader *), Bash(uv run --all-extras ocr-reader servers *), Bash(make server start*), Bash(make server stop*), Bash(make server status*), Bash(make app doctor*), Bash(make app try*), Bash(make app parse*), Bash(make app help*), Bash(make server restart*), Bash(docker compose ps*), Bash(curl -s http://127.0.0.1:*)
 ---
 
 # ocr-run
@@ -19,8 +19,8 @@ uv run ocr-reader servers stop --grace 10               # SIGTERM, then SIGKILL 
 curl -s http://127.0.0.1:8000/health/ready              # api readiness
 uv run ocr-reader doctor                                # model server and recipes
 uv run ocr-reader parse tests/corpus/hb_export.csv --out out   # exit 0 verified, 2 review, 1 failed
-make try                                                # the same as make targets; make run-help lists them
-make parse IN=tests/corpus/hb_export.csv                # IN= OUT= and one parameter for each CLI option
+make app try                                                # the same as make targets; make app help lists them
+make app parse IN=tests/corpus/hb_export.csv                # IN= OUT= and one parameter for each CLI option
 ```
 
 ## Sample
@@ -57,6 +57,6 @@ api: Docker (ocr-reader-edge-1); same code: docker compose restart api; new code
 
 ## Never
 
-- **Never run** `make dev-api`, `make dev-mcp` or `ocr-reader dash` in the foreground. It blocks the session.
+- **Never run** `make server api`, `make server mcp` or `ocr-reader dash` in the foreground. It blocks the session.
 - **Never use** `--take-over`, `kill` or `docker compose up --build` without the user's yes. Another session can need that server.
 - **Never bind** a host other than `127.0.0.1`.

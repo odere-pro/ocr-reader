@@ -45,10 +45,10 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
 @pytest.mark.parametrize(
     ("args", "command"),
     [
-        (("run",), "make eval MODEL=qwen3.5:latest RUNS=5"),
-        (("run", "--model", "replay", "--runs", "1"), "make eval MODEL=replay RUNS=1"),
-        (("compare", "--models", "replay qwen3.5:latest"), "make eval-compare MODELS=replay qwen3.5:latest RUNS=5"),
-        (("hash",), "make test-hash"),
+        (("run",), "make eval run MODEL=qwen3.5:latest RUNS=5"),
+        (("run", "--model", "replay", "--runs", "1"), "make eval run MODEL=replay RUNS=1"),
+        (("compare", "--models", "replay qwen3.5:latest"), "make eval compare MODELS=replay qwen3.5:latest RUNS=5"),
+        (("hash",), "make eval hash"),
     ],
 )
 def test_dry_run_prints_the_make_command(args: tuple[str, ...], command: str) -> None:

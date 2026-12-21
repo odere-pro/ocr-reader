@@ -49,7 +49,7 @@ ERROR_TEXT: dict[str, str] = {
     Code.FILE_TOO_LARGE: "the file is too large",
     Code.EMPTY_FILE: "the file is empty",
     Code.ENCRYPTED_FILE: "the PDF has a password",
-    Code.MODEL_UNAVAILABLE: "the local model server does not answer; start Ollama and run make doctor",
+    Code.MODEL_UNAVAILABLE: "the local model server does not answer; start Ollama and run make app doctor",
     Code.UNTRUSTED_SERVER: "the model server is not on this computer",
     Code.MODEL_ERROR: "the model gave an answer that could not be used",
     Code.OCR_FAILED: "the pages could not be read",
@@ -63,7 +63,7 @@ ERROR_TEXT: dict[str, str] = {
     Code.PROTOCOL_MISMATCH: "the sidecar runs another protocol version",
     Code.MODEL_ROUTE_REFUSED: "this file may not go to that model route",
     Code.MODEL_KEY_MISSING: "the key for the model route is missing",
-    Code.MODEL_NOT_EVALUATED: "the installed model build has no eval record; run make doctor",
+    Code.MODEL_NOT_EVALUATED: "the installed model build has no eval record; run make app doctor",
     Code.INTERNAL: "an internal error stopped the run",
 }
 

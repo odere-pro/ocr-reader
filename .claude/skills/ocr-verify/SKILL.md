@@ -2,7 +2,7 @@
 name: ocr-verify
 description: 'Run the ocr-reader checks (ruff, pytest, doc lint, fixture QA) on the files you changed and report in a fixed shape. Use before you report a task as done, or when a ruff, pytest or doc check fails.'
 argument-hint: '[FILE ...]'
-allowed-tools: Read, Glob, Grep, Bash(uv run ruff *), Bash(uv run pytest *), Bash(uv run pyright*), Bash(uv run python .claude/skills/*), Bash(make test*), Bash(make lint), Bash(make check), Bash(make qa)
+allowed-tools: Read, Glob, Grep, Bash(uv run ruff *), Bash(uv run pytest *), Bash(uv run pyright*), Bash(uv run python .claude/skills/*), Bash(make test *), Bash(make lint all), Bash(make check), Bash(make test qa)
 ---
 
 # ocr-verify
@@ -17,7 +17,7 @@ uv run ruff format --check FILE.py
 uv run pytest -q -p no:cacheprovider tests/test_X.py
 uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE.md
 uv run python .claude/skills/ocr-verify/scripts/qa_fixtures.py --dir tests/corpus --baseline tests/fixtures.baseline
-make verify-changed BASE=main   # ruff on the changed Python files, then the tests that the change reaches
+make dev verify BASE=main   # ruff on the changed Python files, then the tests that the change reaches
 make check     # full: pytest with the core (90%) and adapter (92%) coverage gates, ruff, pyright, then the structure, code and context lints
 ```
 
@@ -27,10 +27,10 @@ make check     # full: pytest with the core (90%) and adapter (92%) coverage gat
 |---|---|
 | `src/**/*.py` | `ruff check`, `ruff format --check`, the matching `tests/test_*.py` |
 | `tests/test_*.py` | `pytest -q -p no:cacheprovider` on that file |
-| A skill's `scripts/` | `make test-skills SKILL=ocr-map`, with that skill's name |
+| A skill's `scripts/` | `make test skills SKILL=ocr-map`, with that skill's name |
 | `src/adapters/readers/**` | also `qa_fixtures.py` against `tests/fixtures.baseline` |
-| `*.md` | `style_lint.py`, `docs_check.py`, then `make kit-lint` for `lint_style` and `lint_links` |
-| Any change on a branch | `make verify-changed BASE=main` first, for fast feedback |
+| `*.md` | `style_lint.py`, `docs_check.py`, then `make lint kit` for `lint_style` and `lint_links` |
+| Any change on a branch | `make dev verify BASE=main` first, for fast feedback |
 | Many files, or before a commit | `make check` |
 
 ## Sample

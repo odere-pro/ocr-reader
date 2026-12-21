@@ -36,4 +36,4 @@ Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs
 - **Container entry point:** only `container/run.py` starts `api`, `mcp` and `dashboard`, each inside a function.
 - **Shared store:** `cli`, `mcp`, `dashboard` and `container` read runs through `telemetry/`.
 - **Folder rules:** the rules of one feature are in the `AGENTS.md` of its folder.
-- **Structure check:** `make lint-structure` checks that each feature has `AGENTS.md`, `TODO.md` and `tests/test_*.py`.
+- **Structure check:** `make lint structure` checks that each feature has `AGENTS.md`, `TODO.md` and `tests/test_*.py`.

@@ -15,7 +15,7 @@ timestamp: 2026-12-21T12:00:00Z
 ## Quickstart
 
 ```bash
-make test-hash && make eval MODEL=replay RUNS=1   # 47 of 56 pass, failed thresholds: none (2026-12-21, commit aac944b)
+make eval hash && make eval run MODEL=replay RUNS=1   # 47 of 56 pass, failed thresholds: none (2026-12-21, commit aac944b)
 uv run pytest eval/tests -q                       # 32 passed
 git checkout eval/RESULTS.md eval/calls.jsonl     # the run rewrites them; this review keeps the committed copies
 ```
@@ -40,10 +40,10 @@ git checkout eval/RESULTS.md eval/calls.jsonl     # the run rewrites them; this 
 | F14 | Bad files: 1 case (`protected.pdf`). Injection: 1 CSV case with a scripted answer, so replay never asks a model to resist it. No injection text in a scan or photo | `eval/cases.yaml` ids `corpus-protected-pdf`, `synthetic-injection`; `eval/evaltask/scorer.py:119#53325872` | High: the model reads scan text, and no case puts an instruction there | Add cases: empty, corrupt, wrong extension, huge, zip bomb, password; an injection line printed in a scanned statement | M |
 | F15 | Coverage gaps: CAMT.053, OFX and MT940 have 1 dev case each and no test case. No HEIC (`pillow-heif` missing). 5 sample scans have no cassette | `tests/corpus/MANIFEST.json` `skipped`, `eval/TODO.md:16#df6e8c98` | Medium | Add one test case per structured format. Record the 5 sample scans | S |
 | F16 | Near-copy layouts span the splits: `samples/formats/*` (6 in test) use the layouts of `tests/corpus/*` (dev), and `samples/bench/*` (test) mirror `samples/statements/*` (dev) | `eval/cases.yaml` ids `samples-formats-*`, `samples-bench-*` | Medium: the test split re-checks code paths tuned on dev | Treat the layout as the unit of the split. Add an overlap check on layout and truth hash | S |
-| F17 | `make test-hash` hashes the case entries, not the input, truth or cassette bytes | `devkit_evals.cases.held_out_digest` (hashes `digest_view`) | Medium: an edit of a test truth CSV keeps the hash | Add the bytes of each `file`, `truth` and `cassette` to the digest | S |
+| F17 | `make eval hash` hashes the case entries, not the input, truth or cassette bytes | `devkit_evals.cases.held_out_digest` (hashes `digest_view`) | Medium: an edit of a test truth CSV keeps the hash | Add the bytes of each `file`, `truth` and `cassette` to the digest | S |
 | F18 | `p95_latency_s` (max 3.0 s) comes from the replay run. A real run gives 190 s | `eval/thresholds.yaml:30#8292ead7` | Low: the bar measures only code time | Set a separate real-model bar, as `eval/TODO.md` asks | S |
 | F19 | The committed `RESULTS.md` is from commit `0edc195`. The code hash at `aac944b` is different | `eval/RESULTS.md:29#0eec15be` | Low: the rule "a new code hash needs a new run" is not checked | Add a check that fails when the code hash differs from the committed results | S |
-| F20 | `make test-model` "no silent errors" passes for all 17 files because all 17 are `needs_review`. 8 xfail marks are `strict=False` | `tests/e2e/conftest.py:96#c6529dd5`, `tests/e2e/test_model_e2e.py:26#4687ca12` | Medium: an xfail that starts to pass stays silent | Set `strict=True`. Count review precision there too (F2) | S |
+| F20 | `make test model` "no silent errors" passes for all 17 files because all 17 are `needs_review`. 8 xfail marks are `strict=False` | `tests/e2e/conftest.py:96#c6529dd5`, `tests/e2e/test_model_e2e.py:26#4687ca12` | Medium: an xfail that starts to pass stays silent | Set `strict=True`. Count review precision there too (F2) | S |
 
 ## Top 5 changes
 
@@ -72,7 +72,7 @@ The replay numbers come from one run at `da48eb3` with the 14 new cassettes and 
 | F14 | Fixed: `e24b889`, `351d0cd` | 7 bad-file cases give a stable error code. The injection scan keeps every amount, but its description takes the amount text, so `injection_rows_exact` fails |
 | F15 | Partly fixed: `e24b889`, `3500b67` | CAMT.053, OFX and MT940 have test cases. `photo_page1.jpg` is a case. HEIC and 2 bench scans stay open in `eval/TODO.md` |
 | F16 | Fixed: `3500b67` | Tests fail when a bank layout or a model document is in both splits. The owner froze the 18 test cases |
-| F17 | Fixed: `df4db5b` | `make test-hash` checks the bytes of the test files |
+| F17 | Fixed: `df4db5b` | `make eval hash` checks the bytes of the test files |
 | F18, F20 | Fixed: `8d0b960` | The result prints the p95 model parse time. The e2e xfails are strict, and the e2e report shows review precision |
 
 ## Answers to the brief
@@ -83,7 +83,7 @@ The replay numbers come from one run at `da48eb3` with the 14 new cassettes and 
 - **Q4, text fields:** only inside the exact row match (F11). The `CIRKLE K` misread shows as 2 missing and 2 extra rows.
 - **Q5, replay:** 19 of 56 cases call a model. All 17 cassette cases replay answers from 2026-11-29 with no digest (F3, F4, F6).
 - **Q6, statistics:** 1 run in each committed result. Wilson intervals over rows (F7, F8).
-- **Q7, e2e and evaluation:** `make test-model` scores status and row accuracy per file. The evaluation scores neither status nor review (F1, F20).
+- **Q7, e2e and evaluation:** `make test model` scores status and row accuracy per file. The evaluation scores neither status nor review (F1, F20).
 
 ## Sources
 

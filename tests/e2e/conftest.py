@@ -135,7 +135,7 @@ def write_report(results: list[dict[str, Any]]) -> None:
         "# Model run (latest)",
         "",
         f"Real `{MODEL}` over the model-path corpus. Row accuracy = exactly matching rows / truth rows.",
-        "Written by `make test-model`; overwritten each run.",
+        "Written by `make test model`; overwritten each run.",
         "Silent error = any wrong row while status is not `needs_review`.",
         "`failed` = status `failed` or `error` (no metadata; first stderr line shown): loud, still fails both tests.",
         review_precision(results),

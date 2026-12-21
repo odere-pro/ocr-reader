@@ -16,7 +16,7 @@ MIN_PATTERNS = 9
 CODE_REF = re.compile(r"`([\w.-]+/[\w./-]+\.(?:py|toml|md)|[\w.-]+\.toml)(?:::([\w.]+))?`")
 FOLDER_REF = re.compile(r"`((?:src|tests)/[\w/]+/)`")
 LINK_REF = re.compile(r"\]\(([\w./-]+\.md)\)")
-MAKE_REF = re.compile(r"`make ([\w-]+)`")
+MAKE_REF = re.compile(r"`make ([\w-]+(?: [\w-]+)?)`")
 
 
 def _top_names(tree: ast.Module) -> dict[str, ast.AST]:
@@ -41,9 +41,9 @@ def _has_name(path: Path, dotted: str) -> bool:
 
 
 def _make_targets(root: Path) -> set[str]:
-    makefile = root / "Makefile"
-    text = makefile.read_text(encoding="utf-8") if makefile.is_file() else ""
-    return set(re.findall(r"^([\w-]+):", text, re.MULTILINE))
+    files = [root / "Makefile", *sorted((root / "mk").glob("*.mk"))]
+    text = "\n".join(f.read_text(encoding="utf-8") for f in files if f.is_file())
+    return {name.replace(".", " ") for name in re.findall(r"^([\w.-]+):", text, re.MULTILINE)}
 
 
 def broken_refs(text: str, root: Path, doc_dir: Path) -> list[str]:
