@@ -33,6 +33,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 
 - **Tags:** each case has a format tag and `no_model` or `model`. The tag `recipe` marks file 2 of a new layout. The tag `injection` marks a description with an instruction to the model.
 - **Metrics:** `row_f1`, `amounts_exact`, `dates_exact` and `balance_chain` count the `no_model` cases. The same names with `_model` count the `model` cases. `zero_model_calls`, `recipe_reuse`, `error_code_exact` and `injection_rows_exact` are pass or fail for each case.
+- **Status:** the grader reads `status` and `review_reasons`. `silent_error_free` fails a case with a wrong row and status `ok`. `review_precision` is the share of `needs_review` cases that have a wrong row.
 - **Random numbers:** `evaltask/synthetic.py` uses `random.Random` with a fixed seed for test data, not for security, so it has `# noqa: S311`.
 - **Rules:** do not change `cases.yaml`, `thresholds.yaml` or the test split to get a pass. A new synthetic case goes to `dev`. Each reported incident becomes a synthetic case in the same change.
 - **Code hash:** a change of the hash needs a new evaluation run.

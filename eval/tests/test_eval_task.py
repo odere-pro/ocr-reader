@@ -37,6 +37,7 @@ def test_a_camt053_file_parses_with_no_model_call() -> None:
     assert isinstance(out, dict)
     assert out["status"] == "ok"
     assert out["calls"] == 0
+    assert out["review_reasons"] == []
     assert out["rows"] == _truth(f"{FIXTURES}/camt053.xml.truth.csv")
     assert result.calls == ()
 
@@ -79,6 +80,8 @@ def test_a_photo_replays_its_cassette_and_counts_the_tokens() -> None:
     assert out["calls"] >= 1
     assert len(out["rows"]) == len(_truth("tests/corpus/photo_800px.jpg.truth.csv"))
     assert len(result.calls) == 1
+    assert out["status"] == "needs_review"
+    assert any(r.startswith("model_text_verified") for r in out["review_reasons"])
 
 
 @pytest.mark.req("REQ-27")

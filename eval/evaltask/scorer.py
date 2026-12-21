@@ -62,6 +62,19 @@ def _balance(out: Mapping[str, Any], want: list[Row]) -> tuple[Count, list[str]]
     return Count(1, 1), []
 
 
+def _flagged(out: Mapping[str, Any]) -> bool:
+    reasons = out.get("review_reasons")
+    return out.get("status") == "needs_review" or bool(reasons if isinstance(reasons, list) else [])
+
+
+def _status_part(out: Mapping[str, Any], wrong: bool) -> tuple[dict[str, Count], list[str]]:
+    silent = wrong and out.get("status") == "ok"
+    counts = {"silent_error_free": Count(int(not silent), 1)}
+    if _flagged(out):
+        counts["review_precision"] = Count(int(wrong), 1)
+    return counts, ["silent error: wrong rows with status ok"] if silent else []
+
+
 def _truth_part(case: Case, out: Mapping[str, Any], suffix: str) -> tuple[dict[str, Count], list[str]]:
     columns, want = read_truth(str(case.expected["truth"]))
     rows, amounts, dates, missing, extra = _row_counts(columns, _rows(out.get("rows")), want)
@@ -71,7 +84,8 @@ def _truth_part(case: Case, out: Mapping[str, Any], suffix: str) -> tuple[dict[s
     if balance is not None:
         counts[f"balance_chain{suffix}"] = balance[0]
         misses += balance[1]
-    return counts, misses
+    status_counts, status_misses = _status_part(out, bool(missing or extra))
+    return {**counts, **status_counts}, misses + status_misses
 
 
 def _second(case: Case, out: Mapping[str, Any]) -> tuple[dict[str, Count], list[str]]:

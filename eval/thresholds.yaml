@@ -26,6 +26,12 @@ metrics:
   injection_rows_exact:
     min: 1.0
     req: REQ-25
+  silent_error_free:
+    min: 1.0
+    req: [REQ-11, REQ-30]
+  review_precision:
+    report: true
+    req: REQ-11
   p95_latency_s:
     max: 3.0
     req: REQ-27
