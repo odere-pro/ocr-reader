@@ -45,7 +45,7 @@ def test_write_puts_every_file_in_the_folder(tmp_path: Path) -> None:
 def test_each_truth_has_the_standard_header_and_the_row_count() -> None:
     files = build(SEED)
     truths = [n for n in files if n.endswith(".truth.csv")]
-    assert len(truths) == 6
+    assert len(truths) == 10
     for name in truths:
         rows = _truth(files[name])
         assert tuple(rows[0]) == TRUTH_HEADER
@@ -59,3 +59,29 @@ def test_the_injection_file_and_its_truth_carry_the_instruction() -> None:
     descriptions = [r["description"] for r in _truth(files["injection.csv.truth.csv"])]
     assert INSTRUCTION in descriptions
     assert not any(d.startswith(FORMULA_LEAD) for d in descriptions)
+
+
+BAD_FILES = ("empty.csv", "encrypted.pdf", "truncated.png")
+HELD_OUT = ("held_out_camt053.xml", "held_out_statement.ofx", "held_out_statement.sta")
+
+
+@pytest.mark.req("REQ-13")
+def test_the_bad_files_are_built_from_the_seed() -> None:
+    files = build(SEED)
+    assert files["empty.csv"] == b""
+    assert files["encrypted.pdf"].startswith(b"%PDF-1.4")
+    assert b"/Encrypt" in files["encrypted.pdf"]
+    assert files["truncated.png"].startswith(b"\x89PNG")
+    assert b"IEND" not in files["truncated.png"]
+    assert files["camt053_named.csv"] == files["camt053.xml"]
+    assert build(SEED + 1)["truncated.png"] != files["truncated.png"]
+    assert set(BAD_FILES) <= set(files)
+
+
+@pytest.mark.req("REQ-29")
+def test_the_held_out_structured_files_hold_other_rows_than_the_dev_files() -> None:
+    files = build(SEED)
+    for name in HELD_OUT:
+        dev = name.removeprefix("held_out_")
+        assert files[name] != files[dev]
+        assert _truth(files[f"{name}.truth.csv"]) != _truth(files[f"{dev}.truth.csv"])

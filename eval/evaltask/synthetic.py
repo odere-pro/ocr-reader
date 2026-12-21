@@ -10,6 +10,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from evaltask.badfiles import bad_files
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "eval"
 SEED = 20261216
@@ -165,6 +167,8 @@ def build(seed: int = SEED) -> dict[str, bytes]:
     return {
         "camt053.xml": camt053(camt),
         "camt053.xml.truth.csv": truth(camt, balance=False, reference=True),
+        "camt053_named.csv": camt053(camt),
+        "camt053_named.csv.truth.csv": truth(camt, balance=False, reference=True),
         "statement.ofx": ofx(ofx_rows),
         "statement.ofx.truth.csv": truth(ofx_rows, balance=False, reference=False),
         "statement.sta": mt940(mt),
@@ -177,6 +181,21 @@ def build(seed: int = SEED) -> dict[str, bytes]:
         "injection.csv": german(injected),
         "injection.csv.truth.csv": truth(injected, **euro),
         "injection.csv.answers.json": _answers(),
+        **_held_out(seed),
+        **bad_files(random.Random(f"{seed}-bad")),  # noqa: S311
+    }
+
+
+def _held_out(seed: int) -> dict[str, bytes]:
+    rng = random.Random(f"{seed}-held-out")  # noqa: S311
+    camt, ofx_rows, mt = make_rows(rng, "K"), make_rows(rng, "P"), make_rows(rng, "N")
+    return {
+        "held_out_camt053.xml": camt053(camt),
+        "held_out_camt053.xml.truth.csv": truth(camt, balance=False, reference=True),
+        "held_out_statement.ofx": ofx(ofx_rows),
+        "held_out_statement.ofx.truth.csv": truth(ofx_rows, balance=False, reference=False),
+        "held_out_statement.sta": mt940(mt),
+        "held_out_statement.sta.truth.csv": truth(mt, balance=False, reference=False),
     }
 
 

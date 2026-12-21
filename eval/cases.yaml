@@ -2,21 +2,21 @@ schema: ocr-reader-cases
 version: 1
 note: "Labels are the truth CSV files of the synthetic corpus and samples, and the stable error codes of docs/errors.md, not a model run. The split is stratified by format and by model use, about 70/30; synthetic cases stay in dev."
 mix:
-  camt053: 1
-  csv: 13
-  image: 9
+  camt053: 3
+  csv: 14
+  image: 10
   injection: 1
   model: 19
-  mt940: 1
-  no_model: 37
+  mt940: 2
+  no_model: 44
   ods: 2
-  ofx: 1
-  pdf: 20
+  ofx: 2
+  pdf: 21
   recipe: 1
   txt: 4
   xls: 3
   xlsx: 2
-split_test: 16
+split_test: 19
 cases:
   - id: corpus-digital-pdf
     tags: [pdf, no_model]
@@ -543,3 +543,66 @@ cases:
       bank: none
     expected:
       truth: tests/fixtures/eval/statement.sta.truth.csv
+  - id: synthetic-empty-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/empty.csv
+      format: csv
+      bank: none
+    expected:
+      error_code: empty_file
+  - id: synthetic-encrypted-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/encrypted.pdf
+      format: pdf
+      bank: none
+    expected:
+      error_code: encrypted_file
+  - id: synthetic-truncated-png
+    tags: [image, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/truncated.png
+      format: image
+      bank: none
+    expected:
+      error_code: unsupported_file
+  - id: synthetic-camt053-named-csv
+    tags: [camt053, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/camt053_named.csv
+      format: camt053
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/camt053_named.csv.truth.csv
+  - id: synthetic-held-out-camt053-xml
+    tags: [camt053, no_model]
+    split: test
+    input:
+      file: tests/fixtures/eval/held_out_camt053.xml
+      format: camt053
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/held_out_camt053.xml.truth.csv
+  - id: synthetic-held-out-statement-ofx
+    tags: [ofx, no_model]
+    split: test
+    input:
+      file: tests/fixtures/eval/held_out_statement.ofx
+      format: ofx
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/held_out_statement.ofx.truth.csv
+  - id: synthetic-held-out-statement-sta
+    tags: [mt940, no_model]
+    split: test
+    input:
+      file: tests/fixtures/eval/held_out_statement.sta
+      format: mt940
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/held_out_statement.sta.truth.csv

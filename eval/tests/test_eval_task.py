@@ -99,3 +99,29 @@ def test_the_scripted_model_answers_in_order_then_fails() -> None:
     assert model.complete_json(model="m", system="s", prompt="p", schema={}) == {"a": 1}
     with pytest.raises(ModelCallFailed):
         model.complete_json(model="m", system="s", prompt="p", schema={})
+
+
+@pytest.mark.req("REQ-13")
+@pytest.mark.parametrize(
+    ("name", "code"),
+    [
+        ("empty.csv", "empty_file"),
+        ("encrypted.pdf", "encrypted_file"),
+        ("truncated.png", "unsupported_file"),
+    ],
+)
+def test_a_bad_file_fails_with_its_code_and_no_model_call(name: str, code: str) -> None:
+    out = _run(_case(name, ("no_model",), file=f"{FIXTURES}/{name}")).output
+    assert isinstance(out, dict)
+    assert (out["status"], out["error_code"], out["rows"], out["calls"]) == ("failed", code, [], 0)
+
+
+@pytest.mark.req("REQ-03")
+@pytest.mark.parametrize(
+    "name", ["held_out_camt053.xml", "held_out_statement.ofx", "held_out_statement.sta", "camt053_named.csv"]
+)
+def test_a_structured_file_gives_its_truth_with_no_model_call(name: str) -> None:
+    out = _run(_case(name, ("no_model",), file=f"{FIXTURES}/{name}")).output
+    assert isinstance(out, dict)
+    assert (out["status"], out["calls"]) == ("ok", 0)
+    assert out["rows"] == _truth(f"{FIXTURES}/{name}.truth.csv")
