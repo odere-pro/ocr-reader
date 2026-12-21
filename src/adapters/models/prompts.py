@@ -30,7 +30,7 @@ TRANSCRIPTION RULES:
 7. Copy every date, reference number, and amount CHARACTER-FOR-CHARACTER:
    - Preserve leading minus signs (`-1 234,50`), trailing minus signs (`1.234,50-`), parentheses `(1,234.50)`, plus signs, `CR`/`DR`/`D`/`K` markers, spaces, dots, commas, apostrophes, and currency codes/symbols.
    - Pay extreme attention to faint minus signs, decimal commas vs decimal dots, `0` vs `8` vs `6`, and `1` vs `7`.
-   - Copy every name and word (merchants, payees, places, descriptions) LETTER-FOR-LETTER as printed, including å ä ö é and other diacritics. Never correct spelling. Never replace a word with a similar known brand or dictionary word. Never add or drop a diacritic.
+   - Copy every name and word (merchants, payees, places, descriptions) LETTER-FOR-LETTER as printed, including å ä ö é and other diacritics. Never correct spelling. Never add or drop a diacritic.
 8. Never invent or calculate numbers. If a digit is completely illegible due to a scan defect, write `[UNCLEAR]` in that cell."""
 
 VISION_SCAN_USER = """Transcribe this scanned bank statement page into GitHub-Flavoured Markdown.
@@ -103,6 +103,20 @@ def hash_templates(*templates: str) -> str:
     for t in templates:
         h.update(hashlib.sha256(t.encode()).digest())
     return h.hexdigest()[:16]
+
+
+def prompt_set_hash() -> str:
+    vision = (
+        VISION_SCAN_SYSTEM,
+        VISION_SCAN_USER,
+        VISION_PHOTO_SYSTEM,
+        VISION_PHOTO_USER,
+        VISION_DIGITAL_HYBRID_SYSTEM,
+        VISION_DIGITAL_LAYOUT_USER,
+        VISION_BALANCE_REPAIR_SYSTEM,
+        VISION_BALANCE_REPAIR_USER,
+    )
+    return hash_templates(*vision, *text_agent_templates())
 
 
 def sanitize_text_layer(text: str) -> str:

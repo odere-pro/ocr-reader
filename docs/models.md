@@ -22,6 +22,7 @@ uv run ocr-reader recipes test
 - **doctor:** checks the model server is local, reachable, has the model and runs it on this computer. It warns about a rejected build.
 - **recipes test:** replays every recipe's regression sample with no model.
 - **`make test-model`:** runs the opt-in model tests in `tests/e2e/test_model_e2e.py` against the real local Ollama. It is slow. Add `ARGS=--record-cassettes` to save the model answers under `tests/cassettes/`.
+- **Cassette provenance:** each recording writes `provenance.json` with the model, its digest, the prompt set hash and the date. The golden tests and the replay evaluation refuse a cassette whose prompt set hash differs from `prompt_set_hash()`. After a prompt change, run `make golden-refresh`.
 
 ## When a Model Runs
 

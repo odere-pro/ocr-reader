@@ -88,14 +88,14 @@
    "booking_date": "2026-03-04",
    "counterparty": null,
    "currency": "SEK",
-   "description": "BOKHANDELN TESTA",
-   "description_raw": "BOKHANDELN TESTA",
+   "description": "BÖKHANDLÉN TESTA",
+   "description_raw": "BÖKHANDLÉN TESTA",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-03-04",
     "2026-03-04",
-    "BOKHANDELN TESTA",
+    "BÖKHANDLÉN TESTA",
     "-1 042,54",
     "46 807,18",
     ""
@@ -104,7 +104,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 3,
-   "transaction_id": "8edc6af13305f38e",
+   "transaction_id": "47e94c7f8a242a79",
    "value_date": "2026-03-04"
   },
   {
@@ -200,14 +200,14 @@
    "booking_date": "2026-03-06",
    "counterparty": null,
    "currency": "SEK",
-   "description": "BOKHANDELN TESTA",
-   "description_raw": "BOKHANDELN TESTA",
+   "description": "BÖKHANDLÉN TESTA",
+   "description_raw": "BÖKHANDLÉN TESTA",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-03-06",
     "2026-03-06",
-    "BOKHANDELN TESTA",
+    "BÖKHANDLÉN TESTA",
     "-1 453,65",
     "43 450,75",
     ""
@@ -216,7 +216,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 7,
-   "transaction_id": "40f9472af309d7eb",
+   "transaction_id": "f36eb62be812405d",
    "value_date": "2026-03-06"
   },
   {
@@ -284,14 +284,14 @@
    "booking_date": "2026-03-08",
    "counterparty": null,
    "currency": "SEK",
-   "description": "BOKHANDELN TESTA",
-   "description_raw": "BOKHANDELN TESTA",
+   "description": "BÖKHANDLÉN TESTA",
+   "description_raw": "BÖKHANDLÉN TESTA",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-03-08",
     "2026-03-08",
-    "BOKHANDELN TESTA",
+    "BÖKHANDLÉN TESTA",
     "-656,35",
     "66 235,56",
     "Ref 937756"
@@ -300,7 +300,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 10,
-   "transaction_id": "a59f615ce092fc70",
+   "transaction_id": "e20dcd2b66fb9e0f",
    "value_date": "2026-03-08"
   },
   {
@@ -452,14 +452,14 @@
    "booking_date": "2026-03-12",
    "counterparty": null,
    "currency": "SEK",
-   "description": "BOKHANDELN TESTA",
-   "description_raw": "BOKHANDELN TESTA",
+   "description": "BÖKHANDLÉN TESTA",
+   "description_raw": "BÖKHANDLÉN TESTA",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-03-12",
     "2026-03-12",
-    "BOKHANDELN TESTA",
+    "BÖKHANDLÉN TESTA",
     "-1 682,80",
     "59 490,35",
     ""
@@ -468,7 +468,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 16,
-   "transaction_id": "826ebead0f01b58a",
+   "transaction_id": "f3bdd926a1fb14f8",
    "value_date": "2026-03-12"
   },
   {
@@ -501,9 +501,9 @@
   },
   {
    "account_index": 0,
-   "amount": "-2025.00",
+   "amount": "-2025.90",
    "balance": "55108.47",
-   "balance_verified": false,
+   "balance_verified": true,
    "bank_reference": null,
    "booking_date": "2026-03-13",
    "counterparty": null,
@@ -516,7 +516,7 @@
     "2026-03-13",
     "2026-03-13",
     "HYRA PROVGATAN 1",
-    "-2 025,00",
+    "-2 025,90",
     "55 108,47",
     "Ref 587482"
    ],
@@ -524,7 +524,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 18,
-   "transaction_id": "f3ac25f4dfc59f04",
+   "transaction_id": "4b731344ceb98d9d",
    "value_date": "2026-03-13"
   },
   {

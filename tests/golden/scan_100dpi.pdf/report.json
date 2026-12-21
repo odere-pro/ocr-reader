@@ -60,14 +60,14 @@
    "booking_date": "2026-03-03",
    "counterparty": null,
    "currency": "SEK",
-   "description": "CIRKLE K 4711",
-   "description_raw": "CIRKLE K 4711",
+   "description": "CIRCLE K 4711",
+   "description_raw": "CIRCLE K 4711",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-03-03",
     "2026-03-03",
-    "CIRKLE K 4711",
+    "CIRCLE K 4711",
     "-400,28",
     "47 849,72",
     "Ref 963201"
@@ -76,7 +76,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 2,
-   "transaction_id": "b26f3a0f84e658d6",
+   "transaction_id": "b1e602ecdb9dd24c",
    "value_date": "2026-03-03"
   },
   {
@@ -172,14 +172,14 @@
    "booking_date": "2026-03-05",
    "counterparty": null,
    "currency": "SEK",
-   "description": "CIRKLE K 4711",
-   "description_raw": "CIRKLE K 4711",
+   "description": "CIRCLE K 4711",
+   "description_raw": "CIRCLE K 4711",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-03-05",
     "2026-03-05",
-    "CIRKLE K 4711",
+    "CIRCLE K 4711",
     "-222,13",
     "44 904,40",
     "Ref 812322"
@@ -188,7 +188,7 @@
    "source": "ai",
    "source_page": 1,
    "source_row": 6,
-   "transaction_id": "5de201f6e8b344d9",
+   "transaction_id": "12f14db9a5289e2c",
    "value_date": "2026-03-05"
   },
   {

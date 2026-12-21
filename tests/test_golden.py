@@ -9,7 +9,8 @@ from typing import Any
 
 import pytest
 
-from adapters.models.replay import ReplayLanguageModel, ReplayOCR
+from adapters.models.prompts import prompt_set_hash
+from adapters.models.replay import ReplayLanguageModel, ReplayOCR, require_current
 from ocr_reader import ParseOptions, ParseRequest, ReaderConfig, build_service
 
 ROOT = Path(__file__).resolve().parent
@@ -45,6 +46,8 @@ def parse(name: str, tmp: Path) -> dict[str, str]:
     path = CORPUS / name
     cassette = CASSETTES / name
     truth = Path(f"{path}.truth.csv")
+    if cassette.is_dir():
+        require_current(cassette, prompt_set_hash())
     ocr = ReplayOCR.from_job(cassette) if cassette.is_dir() else ReplayOCR({})
     llm = ReplayLanguageModel.from_job(cassette) if cassette.is_dir() else ReplayLanguageModel([])
     config = ReaderConfig(out_dir=tmp, recipes_dir=tmp / "recipes", offline_guard=True, ocr_retries=False)

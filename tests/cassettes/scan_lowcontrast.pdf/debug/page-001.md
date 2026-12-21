@@ -6,7 +6,7 @@ Konto: 6000 123 456 789 Kontoform: Privatkonto Valuta: SEK
 Period: 2026-03-03 – 2026-03-16
 
 | Reskontradatum | Transaktionsdatum | Text | Belopp | Saldo | Meddelande |
-|---|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | | | Ingående saldo | | 48 250,00 | |
 | 2026-03-03 | 2026-03-03 | CIRCLE K 4711 | -400,28 | 47 849,72 | Ref 963201 |
 | 2026-03-04 | 2026-03-04 | BOKHANDELN TESTA | -1 042,54 | 46 807,18 | |

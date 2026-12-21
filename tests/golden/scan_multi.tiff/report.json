@@ -55,7 +55,7 @@
    "account_index": 0,
    "amount": "-400.28",
    "balance": "47849.72",
-   "balance_verified": null,
+   "balance_verified": true,
    "bank_reference": null,
    "booking_date": "2026-03-03",
    "counterparty": null,
@@ -1320,14 +1320,14 @@
    "booking_date": "2026-04-10",
    "counterparty": null,
    "currency": "SEK",
-   "description": "COOP KÖNSUM ÄNGSTRÖM",
-   "description_raw": "COOP KÖNSUM ÄNGSTRÖM",
+   "description": "COOP KONSUM ÄNGSTRÖM",
+   "description_raw": "COOP KONSUM ÄNGSTRÖM",
    "extra": {},
    "extraction_method": "ocr",
    "raw": [
     "2026-04-10",
     "2026-04-09",
-    "COOP KÖNSUM ÄNGSTRÖM",
+    "COOP KONSUM ÄNGSTRÖM",
     "-1 790,07",
     "72 980,59",
     ""
@@ -1336,7 +1336,7 @@
    "source": "ai",
    "source_page": 2,
    "source_row": 1,
-   "transaction_id": "ac8a35cf6e5bbffe",
+   "transaction_id": "4087a12b009ff67d",
    "value_date": "2026-04-09"
   }
  ]

@@ -13,7 +13,8 @@ from devkit_evals.calls import CallStat, Traced
 from devkit_evals.cases import Case
 from devkit_evals.selection import Selection
 
-from adapters.models.replay import ReplayLanguageModel, ReplayOCR
+from adapters.models.prompts import prompt_set_hash
+from adapters.models.replay import ReplayLanguageModel, ReplayOCR, require_current
 from application.pipeline import ParseStatementService
 from domain.kernel.errors import ModelCallFailed
 from evaltask.routed import RoutedModels, SidecarStarter, eval_model, sidecar_process
@@ -49,6 +50,7 @@ def config_for(model: str, tmp: Path) -> ReaderConfig:
 def _replay_models(case: Case) -> tuple[Any, Any]:
     cassette, answers = case.input.get("cassette"), case.input.get("answers")
     if cassette:
+        require_current(ROOT / cassette, prompt_set_hash())
         return ReplayOCR.from_job(ROOT / cassette), ReplayLanguageModel.from_job(ROOT / cassette)
     scripted = json.loads((ROOT / answers).read_text(encoding="utf-8")) if answers else []
     return ReplayOCR({}), ScriptedModel(scripted)

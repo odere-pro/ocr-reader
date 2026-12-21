@@ -3,17 +3,39 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from application.ports import OCRResult, PageImage, RepairContext
-from domain.kernel.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
 
 _READING = re.compile(r"^(page|retry|native|band-\d+)-(\d+)\.md$")
+PROVENANCE = "provenance.json"
+REFRESH = "run make golden-refresh"
 
 
-def record_cassette(job_dir: Path, dest: Path) -> list[str]:
+class StaleCassette(ConfigurationError):
+    pass
+
+
+def require_current(cassette: Path, prompt_set: str) -> dict[str, str]:
+    path = cassette / PROVENANCE
+    if not path.is_file():
+        raise StaleCassette(f"{cassette.name} has no {PROVENANCE}: {REFRESH}")
+    provenance = json.loads(path.read_text(encoding="utf-8"))
+    recorded = provenance.get("prompt_set")
+    if recorded != prompt_set:
+        raise StaleCassette(
+            f"{cassette.name} was recorded with prompt set {recorded}; the prompts are now {prompt_set}: {REFRESH}"
+        )
+    return provenance
+
+
+def record_cassette(job_dir: Path, dest: Path, *, provenance: Mapping[str, str] | None = None) -> list[str]:
     (dest / "debug").mkdir(parents=True, exist_ok=True)
+    if provenance is not None:
+        (dest / PROVENANCE).write_text(json.dumps(dict(provenance), indent=2, sort_keys=True) + "\n", encoding="utf-8")
     saved = []
     for src in sorted((job_dir / "debug").glob("*")):
         if src.name.startswith(("page-", "agent-")) or _READING.match(src.name):

@@ -24,7 +24,7 @@ The model runs on the same laptop. One gate keeps the M1 budget, and the host li
 | `abortable.py` | A transport that stops on cancel or deadline |
 | `check.py` | `check_model` for `ocr-reader doctor` |
 | `digest.py` | `DigestGuard`: no model call for a build without an eval record of its digest |
-| `replay.py` | Cassette record and replay for tests |
+| `replay.py` | Cassette record and replay for tests; `require_current` refuses a cassette from another prompt set |
 
 - **Client:** keep `trust_env=False` and `follow_redirects=False` on the `httpx.Client` (`http.py`).
 - **Gate:** in process, gate calls with `_ModelGate` (`local.py`), limit `max_concurrent_model_calls = 1`. A waiting call stops on cancel or deadline (`application/runs/job_scope.py`). In the sidecar, `build_sidecar` gives each model port `NO_GATE`, and the `Gateway` instance of `ops.gateway` is the one gate.

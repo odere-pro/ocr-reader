@@ -6,11 +6,14 @@ import tempfile
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from adapters.models.digest import installed_digest
+from adapters.models.prompts import prompt_set_hash
 from adapters.models.replay import record_cassette
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,10 +50,23 @@ def model_files() -> list[Path]:
     )
 
 
+def _tags() -> dict[str, Any]:
+    with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3) as r:
+        return json.load(r)
+
+
+def provenance() -> dict[str, str]:
+    return {
+        "model": MODEL,
+        "model_digest": installed_digest(_tags(), MODEL) or "",
+        "prompt_set": prompt_set_hash(),
+        "recorded": datetime.now(UTC).date().isoformat(),
+    }
+
+
 def ollama_problem() -> str | None:
     try:
-        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3) as r:
-            names = {m["name"] for m in json.load(r).get("models", [])}
+        names = {m["name"] for m in _tags().get("models", [])}
     except Exception as exc:
         return f"Ollama is not reachable ({exc})"
     return None if MODEL in names else f"{MODEL} is not pulled"
@@ -72,7 +88,7 @@ def run_one(path: Path, record: bool) -> dict[str, Any]:
         metas = sorted(out.glob("*/metadata.json"))
         meta = json.loads(metas[-1].read_text()) if metas else {}
         if record and metas:
-            record_cassette(metas[-1].parent, ROOT / "tests" / "cassettes" / path.name)
+            record_cassette(metas[-1].parent, ROOT / "tests" / "cassettes" / path.name, provenance=provenance())
     first_err = next((ln for ln in proc.stderr.splitlines() if ln.strip()), "no metadata written")
     q = meta.get("quality") or {}
     d = q.get("accuracy_details") or {}

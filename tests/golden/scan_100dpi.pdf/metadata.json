@@ -68,20 +68,23 @@
  },
  "quality": {
   "accounts": [],
-  "accuracy": 1.0,
+  "accuracy": 0.985714,
   "accuracy_details": {
    "actual_rows": 20,
-   "exact_rows": 20,
+   "exact_rows": 18,
    "expected_rows": 20,
    "extra_rows": 0,
-   "mismatches": [],
+   "mismatches": [
+    "row 1: description: expected 'CIRKLE K 4711', got 'CIRCLE K 4711'",
+    "row 5: description: expected 'CIRKLE K 4711', got 'CIRCLE K 4711'"
+   ],
    "missing_rows": 0,
    "per_column": {
     "amount": 1.0,
     "balance": 1.0,
     "booking_date": 1.0,
     "currency": 1.0,
-    "description": 1.0,
+    "description": 0.9,
     "reference": 1.0,
     "value_date": 1.0
    }

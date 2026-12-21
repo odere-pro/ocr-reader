@@ -397,7 +397,6 @@ def test_scan_prompt_demands_letter_for_letter_names_without_corpus_words():
     assert "LETTER-FOR-LETTER" in text
     assert "å ä ö é" in text
     assert "Never correct spelling" in text
-    assert "similar known brand or dictionary word" in text
     assert "Never add or drop a diacritic" in text
     for rule in ("CHARACTER-FOR-CHARACTER", "`[UNCLEAR]`", "Never invent or calculate numbers"):
         assert rule in text
@@ -405,3 +404,10 @@ def test_scan_prompt_demands_letter_for_letter_names_without_corpus_words():
         assert corpus_word not in text
     for system in (prompts.VISION_PHOTO_SYSTEM, prompts.VISION_DIGITAL_HYBRID_SYSTEM):
         assert "LETTER-FOR-LETTER" in system
+
+
+@pytest.mark.req("REQ-25")
+def test_vision_prompts_never_name_brands_or_dictionary_words():
+    for system in (prompts.VISION_SCAN_SYSTEM, prompts.VISION_PHOTO_SYSTEM, prompts.VISION_DIGITAL_HYBRID_SYSTEM):
+        assert "brand" not in system.lower()
+        assert "dictionary" not in system.lower()
