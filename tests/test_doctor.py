@@ -12,6 +12,7 @@ from adapters.models.ollama import OllamaProvider
 from application.ports.settings import DEFAULT_MODEL
 
 URL = "http://127.0.0.1:11434"
+DIGEST = "d1"
 Show = httpx.Response | Exception
 
 
@@ -19,7 +20,7 @@ def _provider(show: Show, models: list[str], seen: list[httpx.Request]) -> Ollam
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
         if request.url.path == "/api/tags":
-            return httpx.Response(200, json={"models": [{"name": m} for m in models]})
+            return httpx.Response(200, json={"models": [{"name": m, "digest": DIGEST} for m in models]})
         if request.url.path == "/api/version":
             return httpx.Response(200, json={"version": "0.40.18"})
         if isinstance(show, Exception):
@@ -36,14 +37,22 @@ def _details(fmt: Any, level: Any) -> httpx.Response:
 
 @pytest.fixture
 def doctor(monkeypatch, tmp_path):
-    def run(show: Show, *, model: str = DEFAULT_MODEL, installed: list[str] | None = None, text: str = ""):
+    def run(
+        show: Show,
+        *,
+        model: str = DEFAULT_MODEL,
+        installed: list[str] | None = None,
+        text: str = "",
+        digest: str = DIGEST,
+    ):
         seen: list[httpx.Request] = []
         provider = _provider(show, [model] if installed is None else installed, seen)
         monkeypatch.delenv("OLLAMA_HOST", raising=False)
         monkeypatch.setattr("adapters.models.make_client", lambda *_, **__: provider)
         monkeypatch.setattr("security.check_model_server", lambda *_: "ollama")
         config = tmp_path / "config.toml"
-        config.write_text(f'model = "{model}"\nrecipes_dir = "{tmp_path / "recipes"}"\n{text}')
+        record = f'\n[model_digests]\n"{model}" = "{digest}"\n' if digest else ""
+        config.write_text(f'model = "{model}"\nrecipes_dir = "{tmp_path / "recipes"}"\n{text}{record}')
         result = CliRunner().invoke(cli_app, ["doctor", "-c", str(config)])
         return result.exit_code, " ".join(result.output.split()), seen
 
@@ -131,3 +140,18 @@ def test_a_missing_model_still_fails_and_its_build_is_not_asked(doctor):
     assert code == 1
     assert "missing" in out
     assert not [r for r in seen if r.url.path == "/api/show"]
+
+
+@pytest.mark.req("REQ-16")
+def test_the_evaluated_build_passes_the_eval_record_line(doctor):
+    code, out, _ = doctor(_details("gguf", "Q4_K_M"))
+    assert code == 0, out
+    assert "✓ eval record: the installed build of qwen3.5:latest is the evaluated one" in out
+
+
+@pytest.mark.req("REQ-16")
+@pytest.mark.parametrize("digest", ["other", ""])
+def test_a_build_without_an_eval_record_fails_doctor_as_parse_would(doctor, digest):
+    code, out, _ = doctor(_details("gguf", "Q4_K_M"), digest=digest)
+    assert code == 1, out
+    assert "✗ eval record: the installed build of qwen3.5:latest has none, so parse refuses scans and photos" in out

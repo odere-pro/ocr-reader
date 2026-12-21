@@ -63,7 +63,7 @@ ERROR_TEXT: dict[str, str] = {
     Code.PROTOCOL_MISMATCH: "the sidecar runs another protocol version",
     Code.MODEL_ROUTE_REFUSED: "this file may not go to that model route",
     Code.MODEL_KEY_MISSING: "the key for the model route is missing",
-    Code.MODEL_NOT_EVALUATED: "this model build has no eval record",
+    Code.MODEL_NOT_EVALUATED: "the installed model build has no eval record; run make doctor",
     Code.INTERNAL: "an internal error stopped the run",
 }
 
