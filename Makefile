@@ -214,11 +214,12 @@ MODELS ?= qwen3.5:latest
 RUNS ?= 5
 EVAL_RUN = EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m devkit_evals.run --app . \
   --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs $(RUNS)
+EVAL_MARK = PYTHONPATH=eval uv run python -m evaltask.stats
 EVAL_ROUTE = $(if $(filter replay,$(1)),replay,$(if $(filter openrouter/%,$(1)),openrouter,ollama))
 
 eval: ## Run the eval set on MODEL (replay needs no model server)
 	@rc=0; $(EVAL_RUN) --model $(MODEL) --route $(call EVAL_ROUTE,$(MODEL)) $(if $(filter replay,$(MODEL)),,--warm-up) || rc=$$?; \
-	uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
+	$(EVAL_MARK) eval/RESULTS.md; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
 
 eval-compare: ## Run the eval set on each model of MODELS
 	@rc=0; for m in $(MODELS); do \
@@ -226,7 +227,7 @@ eval-compare: ## Run the eval set on each model of MODELS
 	  route=ollama; [ "$$m" = replay ] && route=replay; \
 	  [ "$${m#openrouter/}" != "$$m" ] && route=openrouter; \
 	  $(EVAL_RUN) --model "$$m" --route $$route $$([ "$$m" = replay ] || echo --warm-up) || rc=1; \
-	  mkdir -p "eval/compare/$$slug"; cp eval/RESULTS.md eval/calls.jsonl "eval/compare/$$slug/"; \
+	  $(EVAL_MARK) eval/RESULTS.md; mkdir -p "eval/compare/$$slug"; cp eval/RESULTS.md eval/calls.jsonl "eval/compare/$$slug/"; \
 	  uv run python -m devkit_context stamp --description "The generated eval results of one model." \
 	    --tags generated,eval "eval/compare/$$slug/RESULTS.md"; \
 	done; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
