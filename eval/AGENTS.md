@@ -18,7 +18,8 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 |---|---|
 | `cases.yaml` | 56 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/` and 5 synthetic cases. 16 test, 40 dev |
 | `thresholds.yaml` | The pass bars, one for each metric, with its requirement ID |
-| `test.sha256` | The digest of the test split. `make test-hash` compares it |
+| `test.sha256` | The digest of the test case entries. `make test-hash` compares it |
+| `test-files.sha256` | The digest of the bytes of the input, truth, answer and cassette files of the test split. `make test-hash` compares it |
 | `RESULTS.md` | The generated results of the last run. Do not edit by hand |
 | `compare/<model>/` | `RESULTS.md` and `calls.jsonl` of one model from `make eval-compare`. `compare/qwen3.5-latest/` holds one real run |
 | `calls.jsonl` | One row for each parse that called the model: IDs, token sums and the model time. No text |
@@ -27,6 +28,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `evaltask/scorer.py` | `score`: the code graders. A miss holds counts and error codes, never document text |
 | `evaltask/rowmatch.py` | `pair_rows` and `field_counts`: the row pairs and the count of each field |
 | `evaltask/stamp.py` | `code_hash`: the hash of the import closure of `wiring` and `ocr_reader`, their data files and `docs/compliance/models.yaml` |
+| `evaltask/split.py` | `files_digest`: the digest in `test-files.sha256`. `make test-hash-freeze` writes it again |
 | `evaltask/stats.py` | `stat_lines`: a Wilson interval for each case over its runs, a case-level interval of the row metrics, and pass^k with the flips. `mark_one_run` marks a 1-run `RESULTS.md` as not a result |
 | `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
 | `evaltask/synthetic.py` | The seeded generator of `tests/fixtures/eval/`. Same seed, same bytes |
@@ -46,6 +48,6 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 - **Run:** `make eval` runs the real local model `qwen3.5:latest` 5 times. It is opt-in and slow: `make check` does not run it.
 - **Run:** `make eval MODEL=openrouter/gemma-3-27b RUNS=1` runs the cases on the evaluation route. It needs `ROUTER_API_KEY` ([docs/models.md](../docs/models.md#run-an-evaluation-on-openrouter)).
 - **Run:** `make eval-compare MODELS="a b"` writes `compare/<model>/RESULTS.md` and `compare/<model>/calls.jsonl` for each model.
-- **Run:** `make label-check` checks the labels. `make test-hash` checks the test split.
+- **Run:** `make label-check` checks the labels. `make test-hash` checks the test case entries and the bytes of their files.
 - **Run:** `make fixtures-eval` writes `tests/fixtures/eval/` again from the seed.
 - **Tests:** `uv run pytest eval`. `make check` runs them.
