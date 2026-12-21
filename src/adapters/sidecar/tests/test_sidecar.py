@@ -185,3 +185,27 @@ def test_a_failing_ready_check_gives_its_code_and_not_internal(name: str, code: 
     with running_sidecar(fake_handlers(checks=[BrokenCheck(name)])) as path:
         found = exchange(path, HELLO_FRAME, request(READY))
     assert _codes(found) == ["ok", code]
+
+
+def test_close_stops_waiting_for_a_stuck_call_at_the_time_limit() -> None:
+    import time
+    from dataclasses import replace
+
+    from adapters.sidecar.wire import QUERY
+
+    stuck, release = threading.Event(), threading.Event()
+
+    def hang(body: dict[str, Any], payload: bytes) -> dict[str, Any]:
+        stuck.set()
+        release.wait(30.0)
+        return {}
+
+    handlers = replace(fake_handlers(time_limit_s=0.5), extra={QUERY: hang})
+    with serving(handlers, time_limit_s=0.5) as server:
+        caller = threading.Thread(target=lambda: exchange(server.path, HELLO_FRAME, request(QUERY, {})), daemon=True)
+        caller.start()
+        assert stuck.wait(5.0)
+        start = time.monotonic()
+    waited = time.monotonic() - start
+    release.set()
+    assert waited < 2.0

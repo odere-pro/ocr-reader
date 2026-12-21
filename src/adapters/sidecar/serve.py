@@ -5,7 +5,9 @@ import os
 import socketserver
 import stat
 import threading
+import time
 from pathlib import Path
+from typing import Any
 
 from adapters.sidecar.handlers import Handlers
 from adapters.sidecar.wire import HELLO, OP_KEY, refusal
@@ -48,8 +50,30 @@ def converse(handlers: Handlers, source: ByteSource, sink: ByteSink, config: Fra
 
 
 class _Server(socketserver.ThreadingUnixStreamServer):
-    daemon_threads = False
-    block_on_close = True
+    daemon_threads = True
+    block_on_close = False
+
+    def __init__(self, *args: Any, drain_s: float, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.drain_s, self.lock = drain_s, threading.Lock()
+        self.open_calls: set[threading.Thread] = set()
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        with self.lock:
+            self.open_calls.add(threading.current_thread())
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self.lock:
+                self.open_calls.discard(threading.current_thread())
+
+    def server_close(self) -> None:
+        super().server_close()
+        deadline = time.monotonic() + self.drain_s
+        with self.lock:
+            calls = list(self.open_calls)
+        for call in calls:
+            call.join(max(0.0, deadline - time.monotonic()))
 
 
 class SidecarServer:
@@ -63,7 +87,7 @@ class SidecarServer:
             def handle(self) -> None:
                 converse(handlers, self.rfile, self.wfile, frames)
 
-        self._server = _Server(str(path), _Connection, bind_and_activate=False)
+        self._server = _Server(str(path), _Connection, bind_and_activate=False, drain_s=limit)
         self._thread = threading.Thread(target=self._server.serve_forever, args=(POLL_S,), daemon=True)
 
     def start(self, secure: SecureConfig) -> SidecarServer:

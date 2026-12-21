@@ -75,6 +75,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Log and run page sizes | 25, 50, 100, 200 | `src/adapters/telemetry/tests/test_event_log.py::test_small_helpers` |
 | Dashboard query time | 3.0 s | `src/adapters/telemetry/tests/test_event_log.py::test_a_query_past_its_time_is_stopped` |
 | Sidecar query rows | 20000 | `src/adapters/sidecar_client/tests/test_query.py::test_a_query_gives_at_most_the_row_limit` |
+| Sidecar close waits for open calls | the sidecar time limit | `src/adapters/sidecar/tests/test_sidecar.py::test_close_stops_waiting_for_a_stuck_call_at_the_time_limit` |
 | Job counts as stalled after | 660.0 s | `src/adapters/telemetry/tests/test_active_jobs.py::test_a_quiet_job_is_stalled_after_the_model_timeout` |
 | Cancel request is looked at every | 0.5 s | `src/application/runs/tests/test_cancel_runs.py::test_the_table_is_not_read_at_every_check` |
 | Dashboard action body | 4096 | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_that_is_too_large_or_odd_is_refused` |
