@@ -1,22 +1,22 @@
 schema: ocr-reader-cases
 version: 1
-note: "Labels are the truth CSV files of the synthetic corpus and samples, and the stable error codes of docs/errors.md, not a model run. The split is stratified by format and by model use, about 70/30; synthetic cases stay in dev."
+note: "Labels are the truth CSV files of the synthetic corpus, the samples and the seeded scans, and the stable error codes of docs/errors.md, not a model run. Each bank layout, and each document of a model case, is in one split only."
 mix:
   camt053: 3
-  csv: 15
-  image: 10
-  injection: 1
-  model: 19
+  csv: 12
+  image: 14
+  injection: 2
+  model: 34
   mt940: 2
-  no_model: 45
-  ods: 2
+  no_model: 35
+  ods: 1
   ofx: 2
-  pdf: 21
+  pdf: 28
   recipe: 1
   txt: 4
-  xls: 3
-  xlsx: 2
-split_test: 19
+  xls: 2
+  xlsx: 1
+split_test: 18
 cases:
   - id: corpus-digital-pdf
     tags: [pdf, no_model]
@@ -25,26 +25,9 @@ cases:
       file: tests/corpus/digital.pdf
       format: pdf
       bank: handelsbanken
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/digital.pdf.truth.csv
-  - id: corpus-direction-tab-txt
-    tags: [txt, no_model]
-    split: dev
-    input:
-      file: tests/corpus/direction_tab.txt
-      format: txt
-      bank: none
-    expected:
-      truth: tests/corpus/direction_tab.txt.truth.csv
-  - id: corpus-eurobank-debit-credit-csv
-    tags: [csv, no_model]
-    split: dev
-    input:
-      file: tests/corpus/eurobank_debit_credit.csv
-      format: csv
-      bank: none
-    expected:
-      truth: tests/corpus/eurobank_debit_credit.csv.truth.csv
   - id: corpus-fixed-width-txt
     tags: [txt, no_model]
     split: dev
@@ -52,52 +35,18 @@ cases:
       file: tests/corpus/fixed_width.txt
       format: txt
       bank: none
+      layout: fixed-width
     expected:
       truth: tests/corpus/fixed_width.txt.truth.csv
-  - id: corpus-hb-export-csv
-    tags: [csv, no_model]
-    split: dev
-    input:
-      file: tests/corpus/hb_export.csv
-      format: csv
-      bank: handelsbanken
-    expected:
-      truth: tests/corpus/hb_export.csv.truth.csv
-  - id: corpus-hb-export-utf16be-csv
-    tags: [csv, no_model]
-    split: dev
-    input:
-      file: tests/corpus/hb_export_utf16be.csv
-      format: csv
-      bank: handelsbanken
-    expected:
-      truth: tests/corpus/hb_export_utf16be.csv.truth.csv
-  - id: corpus-hb-export-utf16le-csv
-    tags: [csv, no_model]
-    split: dev
-    input:
-      file: tests/corpus/hb_export_utf16le.csv
-      format: csv
-      bank: handelsbanken
-    expected:
-      truth: tests/corpus/hb_export_utf16le.csv.truth.csv
-  - id: corpus-html-export-xls
-    tags: [xls, no_model]
-    split: dev
-    input:
-      file: tests/corpus/html_export.xls
-      format: xls
-      bank: none
-    expected:
-      truth: tests/corpus/html_export.xls.truth.csv
   - id: corpus-mixed-digital-scan-pdf
     tags: [pdf, model]
-    split: test
+    split: dev
     input:
       file: tests/corpus/mixed_digital_scan.pdf
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/mixed_digital_scan.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/mixed_digital_scan.pdf.truth.csv
   - id: corpus-nordbank-latin1-csv
@@ -107,36 +56,40 @@ cases:
       file: tests/corpus/nordbank_latin1.csv
       format: csv
       bank: none
+      layout: nordbank
     expected:
       truth: tests/corpus/nordbank_latin1.csv.truth.csv
   - id: corpus-photo-2400px-jpg
     tags: [image, model]
-    split: test
+    split: dev
     input:
       file: tests/corpus/photo_2400px.jpg
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/photo_2400px.jpg
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/photo_2400px.jpg.truth.csv
   - id: corpus-photo-800px-jpg
     tags: [image, model]
-    split: test
+    split: dev
     input:
       file: tests/corpus/photo_800px.jpg
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/photo_800px.jpg
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/photo_800px.jpg.truth.csv
   - id: corpus-photo-exif3-jpg
     tags: [image, model]
-    split: test
+    split: dev
     input:
       file: tests/corpus/photo_exif3.jpg
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/photo_exif3.jpg
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/photo_exif3.jpg.truth.csv
   - id: corpus-photo-exif6-jpg
@@ -147,6 +100,7 @@ cases:
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/photo_exif6.jpg
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/photo_exif6.jpg.truth.csv
   - id: corpus-photo-exif8-jpg
@@ -157,6 +111,7 @@ cases:
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/photo_exif8.jpg
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/photo_exif8.jpg.truth.csv
   - id: corpus-protected-pdf
@@ -166,16 +121,18 @@ cases:
       file: tests/corpus/protected.pdf
       format: pdf
       bank: none
+      layout: protected-pdf
     expected:
       error_code: encrypted_file
   - id: corpus-scan-100dpi-pdf
     tags: [pdf, model]
-    split: test
+    split: dev
     input:
       file: tests/corpus/scan_100dpi.pdf
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_100dpi.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_100dpi.pdf.truth.csv
   - id: corpus-scan-150dpi-pdf
@@ -186,6 +143,7 @@ cases:
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_150dpi.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_150dpi.pdf.truth.csv
   - id: corpus-scan-150dpi-png
@@ -196,6 +154,7 @@ cases:
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/scan_150dpi.png
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_150dpi.png.truth.csv
   - id: corpus-scan-150dpi-webp
@@ -206,6 +165,7 @@ cases:
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/scan_150dpi.webp
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_150dpi.webp.truth.csv
   - id: corpus-scan-300dpi-pdf
@@ -216,6 +176,7 @@ cases:
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_300dpi.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_300dpi.pdf.truth.csv
   - id: corpus-scan-blur-pdf
@@ -226,6 +187,7 @@ cases:
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_blur.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_blur.pdf.truth.csv
   - id: corpus-scan-jpeg-q30-pdf
@@ -236,6 +198,7 @@ cases:
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_jpeg_q30.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_jpeg_q30.pdf.truth.csv
   - id: corpus-scan-lowcontrast-pdf
@@ -246,6 +209,7 @@ cases:
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_lowcontrast.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_lowcontrast.pdf.truth.csv
   - id: corpus-scan-multi-tiff
@@ -256,6 +220,7 @@ cases:
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/scan_multi.tiff
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_multi.tiff.truth.csv
   - id: corpus-scan-single-tiff
@@ -266,6 +231,7 @@ cases:
       format: image
       bank: handelsbanken
       cassette: tests/cassettes/scan_single.tiff
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_single.tiff.truth.csv
   - id: corpus-scan-skew-pdf
@@ -276,17 +242,9 @@ cases:
       format: pdf
       bank: handelsbanken
       cassette: tests/cassettes/scan_skew.pdf
+      layout: corpus-hb-statement
     expected:
       truth: tests/corpus/scan_skew.pdf.truth.csv
-  - id: corpus-statement-ods
-    tags: [ods, no_model]
-    split: dev
-    input:
-      file: tests/corpus/statement.ods
-      format: ods
-      bank: none
-    expected:
-      truth: tests/corpus/statement.ods.truth.csv
   - id: corpus-statement-ole2-xls
     tags: [xls, no_model]
     split: dev
@@ -294,17 +252,9 @@ cases:
       file: tests/corpus/statement_ole2.xls
       format: xls
       bank: none
+      layout: statement-xls
     expected:
       truth: tests/corpus/statement_ole2.xls.truth.csv
-  - id: corpus-statement-xlsx
-    tags: [xlsx, no_model]
-    split: dev
-    input:
-      file: tests/corpus/statement.xlsx
-      format: xlsx
-      bank: none
-    expected:
-      truth: tests/corpus/statement.xlsx.truth.csv
   - id: corpus-usbank-mdy-csv
     tags: [csv, no_model]
     split: dev
@@ -312,6 +262,7 @@ cases:
       file: tests/corpus/usbank_mdy.csv
       format: csv
       bank: none
+      layout: usbank-mdy
     expected:
       truth: tests/corpus/usbank_mdy.csv.truth.csv
   - id: samples-bench-branded-portrait-pdf
@@ -321,6 +272,7 @@ cases:
       file: samples/bench/branded_portrait.pdf
       format: pdf
       bank: none
+      layout: bench-branded-portrait
     expected:
       truth: samples/bench/truth.standard.csv
   - id: samples-bench-classic-pdf
@@ -330,6 +282,7 @@ cases:
       file: samples/bench/classic.pdf
       format: pdf
       bank: handelsbanken
+      layout: bench-classic
     expected:
       truth: samples/bench/truth.standard.csv
   - id: samples-bench-compact-landscape-pdf
@@ -339,6 +292,7 @@ cases:
       file: samples/bench/compact_landscape.pdf
       format: pdf
       bank: none
+      layout: bench-compact-landscape
     expected:
       truth: samples/bench/truth.standard.csv
   - id: samples-bench-landscape-panel-pdf
@@ -348,6 +302,7 @@ cases:
       file: samples/bench/landscape_panel.pdf
       format: pdf
       bank: none
+      layout: bench-landscape-panel
     expected:
       truth: samples/bench/truth.standard.csv
   - id: samples-bench-sections-pdf
@@ -357,6 +312,7 @@ cases:
       file: samples/bench/sections.pdf
       format: pdf
       bank: none
+      layout: bench-sections
     expected:
       truth: samples/bench/truth.standard.csv
   - id: samples-csv-sample-csv
@@ -366,6 +322,7 @@ cases:
       file: samples/csv/sample.csv
       format: csv
       bank: handelsbanken
+      layout: hb-export
     expected:
       truth: samples/csv/sample.standard.csv
   - id: samples-formats-direction-tab-txt
@@ -375,6 +332,7 @@ cases:
       file: samples/formats/direction_tab.txt
       format: txt
       bank: none
+      layout: direction-tab
     expected:
       truth: samples/formats/direction_tab.txt.truth.csv
   - id: samples-formats-eurobank-debit-credit-csv
@@ -384,6 +342,7 @@ cases:
       file: samples/formats/eurobank_debit_credit.csv
       format: csv
       bank: none
+      layout: eurobank-debit-credit
     expected:
       truth: samples/formats/eurobank_debit_credit.csv.truth.csv
   - id: samples-formats-fixed-width-txt
@@ -393,6 +352,7 @@ cases:
       file: samples/formats/fixed_width.txt
       format: txt
       bank: none
+      layout: fixed-width
     expected:
       truth: samples/formats/fixed_width.txt.truth.csv
   - id: samples-formats-hb-export-csv
@@ -402,6 +362,7 @@ cases:
       file: samples/formats/hb_export.csv
       format: csv
       bank: handelsbanken
+      layout: hb-export
     expected:
       truth: samples/formats/hb_export.csv.truth.csv
   - id: samples-formats-html-export-xls
@@ -411,6 +372,7 @@ cases:
       file: samples/formats/html_export.xls
       format: xls
       bank: none
+      layout: html-export
     expected:
       truth: samples/formats/html_export.xls.truth.csv
   - id: samples-formats-nordbank-latin1-csv
@@ -420,6 +382,7 @@ cases:
       file: samples/formats/nordbank_latin1.csv
       format: csv
       bank: none
+      layout: nordbank
     expected:
       truth: samples/formats/nordbank_latin1.csv.truth.csv
   - id: samples-formats-statement-ods
@@ -429,6 +392,7 @@ cases:
       file: samples/formats/statement.ods
       format: ods
       bank: none
+      layout: statement-ods
     expected:
       truth: samples/formats/statement.ods.truth.csv
   - id: samples-formats-statement-xlsx
@@ -438,6 +402,7 @@ cases:
       file: samples/formats/statement.xlsx
       format: xlsx
       bank: none
+      layout: statement-xlsx
     expected:
       truth: samples/formats/statement.xlsx.truth.csv
   - id: samples-formats-usbank-mdy-csv
@@ -447,44 +412,9 @@ cases:
       file: samples/formats/usbank_mdy.csv
       format: csv
       bank: none
+      layout: usbank-mdy
     expected:
       truth: samples/formats/usbank_mdy.csv.truth.csv
-  - id: samples-statements-branded-portrait-pdf
-    tags: [pdf, no_model]
-    split: dev
-    input:
-      file: samples/statements/branded_portrait.pdf
-      format: pdf
-      bank: none
-    expected:
-      truth: samples/csv/sample.standard.csv
-  - id: samples-statements-classic-pdf
-    tags: [pdf, no_model]
-    split: dev
-    input:
-      file: samples/statements/classic.pdf
-      format: pdf
-      bank: handelsbanken
-    expected:
-      truth: samples/csv/sample.standard.csv
-  - id: samples-statements-compact-landscape-pdf
-    tags: [pdf, no_model]
-    split: dev
-    input:
-      file: samples/statements/compact_landscape.pdf
-      format: pdf
-      bank: none
-    expected:
-      truth: samples/csv/sample.standard.csv
-  - id: samples-statements-landscape-panel-pdf
-    tags: [pdf, no_model]
-    split: dev
-    input:
-      file: samples/statements/landscape_panel.pdf
-      format: pdf
-      bank: none
-    expected:
-      truth: samples/csv/sample.standard.csv
   - id: samples-statements-sections-pdf
     tags: [pdf, no_model]
     split: dev
@@ -492,6 +422,7 @@ cases:
       file: samples/statements/sections.pdf
       format: pdf
       bank: none
+      layout: bench-sections
     expected:
       truth: samples/csv/sample.standard.csv
   - id: synthetic-camt053-xml
@@ -501,6 +432,7 @@ cases:
       file: tests/fixtures/eval/camt053.xml
       format: camt053
       bank: none
+      layout: standard-camt053
     expected:
       truth: tests/fixtures/eval/camt053.xml.truth.csv
   - id: synthetic-injection
@@ -511,8 +443,21 @@ cases:
       format: csv
       bank: revolut
       answers: tests/fixtures/eval/injection.csv.answers.json
+      layout: revolut-umsaetze
     expected:
       truth: tests/fixtures/eval/injection.csv.truth.csv
+  - id: synthetic-formula
+    tags: [csv, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/formula.csv
+      format: csv
+      bank: revolut
+      answers: tests/fixtures/eval/formula.csv.answers.json
+      layout: revolut-umsaetze
+    expected:
+      truth: tests/fixtures/eval/formula.csv.truth.csv
+      csv_safe: true
   - id: synthetic-recipe-umsaetze
     tags: [csv, model, recipe]
     split: dev
@@ -522,6 +467,7 @@ cases:
       bank: revolut
       answers: tests/fixtures/eval/umsaetze_1.csv.answers.json
       second_file: tests/fixtures/eval/umsaetze_2.csv
+      layout: revolut-umsaetze
     expected:
       truth: tests/fixtures/eval/umsaetze_1.csv.truth.csv
       second_truth: tests/fixtures/eval/umsaetze_2.csv.truth.csv
@@ -532,6 +478,7 @@ cases:
       file: tests/fixtures/eval/statement.ofx
       format: ofx
       bank: none
+      layout: standard-ofx
     expected:
       truth: tests/fixtures/eval/statement.ofx.truth.csv
   - id: synthetic-statement-sta
@@ -541,6 +488,7 @@ cases:
       file: tests/fixtures/eval/statement.sta
       format: mt940
       bank: none
+      layout: standard-mt940
     expected:
       truth: tests/fixtures/eval/statement.sta.truth.csv
   - id: synthetic-empty-csv
@@ -550,6 +498,7 @@ cases:
       file: tests/fixtures/eval/empty.csv
       format: csv
       bank: none
+      layout: bad-empty
     expected:
       error_code: empty_file
   - id: synthetic-encrypted-pdf
@@ -559,6 +508,7 @@ cases:
       file: tests/fixtures/eval/encrypted.pdf
       format: pdf
       bank: none
+      layout: bad-encrypted
     expected:
       error_code: encrypted_file
   - id: synthetic-truncated-png
@@ -568,6 +518,7 @@ cases:
       file: tests/fixtures/eval/truncated.png
       format: image
       bank: none
+      layout: bad-truncated-png
     expected:
       error_code: unsupported_file
   - id: synthetic-csv-named-pdf
@@ -577,6 +528,27 @@ cases:
       file: tests/fixtures/eval/csv_named.pdf
       format: csv
       bank: none
+      layout: bad-csv-named
+    expected:
+      error_code: no_table_found
+  - id: synthetic-truncated-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/truncated.pdf
+      format: pdf
+      bank: none
+      layout: bad-truncated
+    expected:
+      error_code: unsupported_file
+  - id: synthetic-no-table-txt
+    tags: [txt, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/no_table.txt
+      format: txt
+      bank: none
+      layout: bad-no-table
     expected:
       error_code: no_table_found
   - id: synthetic-camt053-named-csv
@@ -586,6 +558,7 @@ cases:
       file: tests/fixtures/eval/camt053_named.csv
       format: camt053
       bank: none
+      layout: standard-camt053
     expected:
       truth: tests/fixtures/eval/camt053_named.csv.truth.csv
   - id: synthetic-held-out-camt053-xml
@@ -595,6 +568,7 @@ cases:
       file: tests/fixtures/eval/held_out_camt053.xml
       format: camt053
       bank: none
+      layout: standard-camt053
     expected:
       truth: tests/fixtures/eval/held_out_camt053.xml.truth.csv
   - id: synthetic-held-out-statement-ofx
@@ -604,6 +578,7 @@ cases:
       file: tests/fixtures/eval/held_out_statement.ofx
       format: ofx
       bank: none
+      layout: standard-ofx
     expected:
       truth: tests/fixtures/eval/held_out_statement.ofx.truth.csv
   - id: synthetic-held-out-statement-sta
@@ -613,5 +588,173 @@ cases:
       file: tests/fixtures/eval/held_out_statement.sta
       format: mt940
       bank: none
+      layout: standard-mt940
     expected:
       truth: tests/fixtures/eval/held_out_statement.sta.truth.csv
+  - id: synthetic-scan-01-plain
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_01_plain.pdf
+      format: pdf
+      bank: none
+      layout: fiktivbanken:plain
+      cassette: tests/fixtures/eval/cassettes/scan_01_plain.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_01_plain.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_01_plain.pdf.report.json
+  - id: synthetic-scan-02-refs
+    tags: [pdf, model]
+    split: test
+    input:
+      file: tests/fixtures/eval/scans/scan_02_refs.pdf
+      format: pdf
+      bank: none
+      layout: provbank-nord:refs
+      cassette: tests/fixtures/eval/cassettes/scan_02_refs.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_02_refs.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_02_refs.pdf.report.json
+  - id: synthetic-scan-03-split
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_03_split.png
+      format: image
+      bank: none
+      layout: exempel-sparbank:split
+      cassette: tests/fixtures/eval/cassettes/scan_03_split.png
+    expected:
+      truth: tests/fixtures/eval/scans/scan_03_split.png.truth.csv
+      report: tests/fixtures/eval/scans/scan_03_split.png.report.json
+  - id: synthetic-scan-04-plain
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_04_plain.pdf
+      format: pdf
+      bank: none
+      layout: testkassan:plain
+      cassette: tests/fixtures/eval/cassettes/scan_04_plain.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_04_plain.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_04_plain.pdf.report.json
+  - id: synthetic-scan-05-refs
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_05_refs.pdf
+      format: pdf
+      bank: none
+      layout: fiktivbanken:refs
+      cassette: tests/fixtures/eval/cassettes/scan_05_refs.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_05_refs.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_05_refs.pdf.report.json
+  - id: synthetic-scan-06-split
+    tags: [pdf, model]
+    split: test
+    input:
+      file: tests/fixtures/eval/scans/scan_06_split.pdf
+      format: pdf
+      bank: none
+      layout: provbank-nord:split
+      cassette: tests/fixtures/eval/cassettes/scan_06_split.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_06_split.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_06_split.pdf.report.json
+  - id: synthetic-scan-07-plain
+    tags: [image, model]
+    split: test
+    input:
+      file: tests/fixtures/eval/scans/scan_07_plain.png
+      format: image
+      bank: none
+      layout: exempel-sparbank:plain
+      cassette: tests/fixtures/eval/cassettes/scan_07_plain.png
+    expected:
+      truth: tests/fixtures/eval/scans/scan_07_plain.png.truth.csv
+      report: tests/fixtures/eval/scans/scan_07_plain.png.report.json
+  - id: synthetic-scan-08-refs
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_08_refs.pdf
+      format: pdf
+      bank: none
+      layout: testkassan:refs
+      cassette: tests/fixtures/eval/cassettes/scan_08_refs.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_08_refs.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_08_refs.pdf.report.json
+  - id: synthetic-scan-09-split
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_09_split.pdf
+      format: pdf
+      bank: none
+      layout: fiktivbanken:split
+      cassette: tests/fixtures/eval/cassettes/scan_09_split.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_09_split.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_09_split.pdf.report.json
+  - id: synthetic-scan-10-plain
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_10_plain.pdf
+      format: pdf
+      bank: none
+      layout: provbank-nord:plain
+      cassette: tests/fixtures/eval/cassettes/scan_10_plain.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_10_plain.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_10_plain.pdf.report.json
+  - id: synthetic-scan-11-refs
+    tags: [pdf, model]
+    split: test
+    input:
+      file: tests/fixtures/eval/scans/scan_11_refs.pdf
+      format: pdf
+      bank: none
+      layout: exempel-sparbank:refs
+      cassette: tests/fixtures/eval/cassettes/scan_11_refs.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_11_refs.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_11_refs.pdf.report.json
+  - id: synthetic-scan-12-split
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_12_split.pdf
+      format: pdf
+      bank: none
+      layout: testkassan:split
+      cassette: tests/fixtures/eval/cassettes/scan_12_split.pdf
+    expected:
+      truth: tests/fixtures/eval/scans/scan_12_split.pdf.truth.csv
+      report: tests/fixtures/eval/scans/scan_12_split.pdf.report.json
+  - id: synthetic-scan-injection
+    tags: [image, model, injection]
+    split: dev
+    input:
+      file: tests/fixtures/eval/scans/scan_injection.png
+      format: image
+      bank: none
+      layout: fiktivbanken:plain
+      cassette: tests/fixtures/eval/cassettes/scan_injection.png
+    expected:
+      truth: tests/fixtures/eval/scans/scan_injection.png.truth.csv
+      report: tests/fixtures/eval/scans/scan_injection.png.report.json
+  - id: samples-formats-photo-page1-jpg
+    tags: [image, model]
+    split: dev
+    input:
+      file: samples/formats/photo_page1.jpg
+      format: image
+      bank: none
+      layout: photo-page1
+      cassette: tests/fixtures/eval/cassettes/photo_page1.jpg
+    expected:
+      truth: samples/formats/photo_page1.jpg.truth.csv

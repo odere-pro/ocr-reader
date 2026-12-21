@@ -31,7 +31,7 @@ def _cases() -> list[Case]:
 
 @pytest.mark.req("REQ-24")
 def test_the_notes_hold_the_spread_the_tokens_the_digest_and_no_text() -> None:
-    lines = app_notes(_report("m1", [[True, True], [True, False]]), _cases(), lambda _: "sha256:abc")
+    lines = app_notes(_report("m1", [[True, True], [True, False]]), _cases(), lambda _: "sha256:abc", ())
     assert "Model digest: sha256:abc." in lines
     assert "Pass rate per run: mean 0.750, spread 0.500 to 1.000 over 2 runs." in lines
     assert "Model tokens: 20 in, 10 out over 2 parses that called the model." in lines
@@ -62,6 +62,12 @@ def test_a_failed_tags_call_gives_unknown() -> None:
 
 @pytest.mark.req("REQ-30")
 def test_the_notes_hold_the_case_level_statistics() -> None:
-    lines = app_notes(_report("m1", [[True, False]]), _cases(), lambda _: "sha256:abc")
+    lines = app_notes(_report("m1", [[True, False]]), _cases(), lambda _: "sha256:abc", ())
     assert "Runs: 1 run, not a result. Run RUNS=5 for pass^k and the flips." in lines
     assert "Case b: 0 of 1 runs pass (95% CI 0.00-0.79)." in lines
+
+
+@pytest.mark.req("REQ-27")
+def test_the_notes_give_the_p95_of_the_model_parse_time() -> None:
+    lines = app_notes(_report("m1", [[True, True], [True, True]]), _cases(), lambda _: "sha256:abc", ())
+    assert "p95 model parse: 0.2 s over 2 parses." in lines

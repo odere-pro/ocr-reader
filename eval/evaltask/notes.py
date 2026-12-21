@@ -1,38 +1,22 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+import math
+from collections.abc import Callable, Iterable, Sequence
 
-import httpx
 from devkit_evals.cases import Case
 from devkit_evals.runner import EvalReport
 
+from evaltask.provenance import SEEN, allowed_digest, allowed_line, digest_line, model_digest
 from evaltask.stamp import stamp_lines
 from evaltask.stats import stat_lines
-from evaltask.task import REPLAY, ROOT
+from evaltask.task import ROOT
 
-TAGS_URL = "http://127.0.0.1:11434/api/tags"
-UNKNOWN = "unknown"
 KIND_TAGS = frozenset({"model", "no_model", "recipe", "injection"})
 FIXED_LINES = (
     "Cost: no price; the model runs on this computer.",
     "One row of calls.jsonl is one parse that called the model: its token sums and its model time.",
     "Graders: code only. A failed check holds counts and error codes, never document text.",
 )
-
-
-def _fetch_tags() -> Mapping[str, Any]:
-    return httpx.get(TAGS_URL, timeout=3.0).json()
-
-
-def model_digest(model: str, fetch: Callable[[], Mapping[str, Any]] = _fetch_tags) -> str:
-    if model == REPLAY:
-        return REPLAY
-    try:
-        listed = fetch().get("models", [])
-    except (OSError, httpx.HTTPError, ValueError):
-        return UNKNOWN
-    return next((str(m.get("digest")) for m in listed if m.get("name") == model), UNKNOWN)
 
 
 def _spread(report: EvalReport) -> str:
@@ -49,6 +33,14 @@ def _tokens(report: EvalReport) -> str:
     return f"Model tokens: {tokens_in} in, {tokens_out} out over {len(calls)} parses that called the model."
 
 
+def _p95(report: EvalReport) -> str:
+    times = sorted(c.latency_ms for run in report.model.runs for r in run for c in r.calls)
+    if not times:
+        return "p95 model parse: no model calls."
+    rank = max(math.ceil(0.95 * len(times)) - 1, 0)
+    return f"p95 model parse: {times[rank] / 1000:.1f} s over {len(times)} parses."
+
+
 def _tags(report: EvalReport, cases: Sequence[Case]) -> list[str]:
     tag_of = {c.id: next((t for t in c.tags if t not in KIND_TAGS), "other") for c in cases}
     order = sorted({tag_of[i] for i in report.model.case_ids if i in tag_of})
@@ -59,6 +51,13 @@ def _tags(report: EvalReport, cases: Sequence[Case]) -> list[str]:
     return lines
 
 
-def app_notes(report: EvalReport, cases: Sequence[Case], digest: Callable[[str], str] = model_digest) -> list[str]:
-    head = [*stamp_lines(ROOT), f"Model digest: {digest(report.info.model)}."]
-    return [*head, _spread(report), *stat_lines(report), _tokens(report), *FIXED_LINES, *_tags(report, cases)]
+def app_notes(
+    report: EvalReport,
+    cases: Sequence[Case],
+    digest: Callable[[str], str] = model_digest,
+    seen: Iterable[str] = SEEN,
+) -> list[str]:
+    allowed = allowed_line(allowed_digest())
+    head = [*stamp_lines(ROOT), digest_line(seen, lambda: digest(report.info.model)), *([allowed] if allowed else [])]
+    stats = [_spread(report), *stat_lines(report), _tokens(report), _p95(report)]
+    return [*head, *stats, *FIXED_LINES, *_tags(report, cases)]

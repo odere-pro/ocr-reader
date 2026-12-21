@@ -207,7 +207,7 @@ image-scan: image ## Build the images, scan them and write one SBOM for each
 	  trivy image --quiet --format cyclonedx --output out/sbom-$$i.cdx.json ocr-reader-$$i:$(TAG) || exit 1; \
 	done
 
-.PHONY: eval eval-compare label-check test-hash test-hash-freeze fixtures-eval
+.PHONY: eval eval-record eval-compare label-check test-hash test-hash-freeze fixtures-eval
 
 MODEL ?= qwen3.5:latest
 MODELS ?= qwen3.5:latest
@@ -220,6 +220,9 @@ EVAL_ROUTE = $(if $(filter replay,$(1)),replay,$(if $(filter openrouter/%,$(1)),
 eval: ## Run the eval set on MODEL (replay needs no model server)
 	@rc=0; $(EVAL_RUN) --model $(MODEL) --route $(call EVAL_ROUTE,$(MODEL)) $(if $(filter replay,$(MODEL)),,--warm-up) || rc=$$?; \
 	$(EVAL_MARK) eval/RESULTS.md; uv run python -m devkit_context restore eval/RESULTS.md; exit $$rc
+
+eval-record: ## Record the cassettes of the model cases with MODEL (real model, no eval result)
+	EVAL_COMMIT=$$(git rev-parse --short HEAD) PYTHONPATH=eval uv run python -m evaltask.record_run --model $(MODEL) $(ARGS)
 
 eval-compare: ## Run the eval set on each model of MODELS
 	@rc=0; for m in $(MODELS); do \
@@ -245,5 +248,6 @@ test-hash: ## Check that the held-out eval cases and their files did not change
 test-hash-freeze: ## Write the digest of the held-out eval files again; the owner runs it
 	PYTHONPATH=eval uv run python -m evaltask.split freeze
 
-fixtures-eval: ## Write the synthetic eval fixtures again
+fixtures-eval: ## Write the synthetic eval fixtures and scans again
 	PYTHONPATH=eval uv run python -m evaltask.synthetic
+	PYTHONPATH=eval uv run python -m evaltask.scan_render

@@ -19,7 +19,7 @@ XFAIL_CLEAN = {
     "scan_multi.tiff": "input limit: frames fail input_quality, ends needs_review; measured 0% to 91% rows",
 }
 CLEAN_PARAMS = [
-    pytest.param(n, marks=pytest.mark.xfail(reason=XFAIL_CLEAN[n], strict=False)) if n in XFAIL_CLEAN else n
+    pytest.param(n, marks=pytest.mark.xfail(reason=XFAIL_CLEAN[n], strict=True)) if n in XFAIL_CLEAN else n
     for n in CLEAN
 ]
 

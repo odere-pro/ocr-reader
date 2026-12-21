@@ -11,7 +11,7 @@ from evaltask.task import ROOT
 
 DIGEST_FILE = "test-files.sha256"
 INPUT_KEYS = ("file", "second_file", "cassette", "answers")
-EXPECTED_KEYS = ("truth", "second_truth")
+EXPECTED_KEYS = ("truth", "second_truth", "report")
 ABSENT = b"absent"
 
 

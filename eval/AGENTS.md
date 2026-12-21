@@ -16,7 +16,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 
 | File | What it holds |
 |---|---|
-| `cases.yaml` | 64 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/` and 13 synthetic cases. 19 test, 45 dev |
+| `cases.yaml` | 69 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/`, the synthetic files and 13 seeded scans. 18 test, 51 dev. Each case names its `layout` |
 | `thresholds.yaml` | The pass bars, one for each metric, with its requirement ID |
 | `test.sha256` | The digest of the test case entries. `make test-hash` compares it |
 | `test-files.sha256` | The digest of the bytes of the input, truth, answer and cassette files of the test split. `make test-hash` compares it |
@@ -32,7 +32,10 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `evaltask/stats.py` | `stat_lines`: a Wilson interval for each case over its runs, a case-level interval of the row metrics, and pass^k with the flips. `mark_one_run` marks a 1-run `RESULTS.md` as not a result |
 | `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
 | `evaltask/synthetic.py` | The seeded generator of `tests/fixtures/eval/`. Same seed, same bytes. The `held_out_*` files come from their own seed stream, so their rows differ from the dev files |
-| `evaltask/badfiles.py` | The bad files: an empty CSV, an encrypted PDF, a truncated PNG and a two-column CSV named `.pdf`, each with its `error_code` in `cases.yaml` |
+| `evaltask/scan_data.py`, `evaltask/scan_render.py` | The seeded generators of `tests/fixtures/eval/scans/`: 13 scanned statements of 4 fictional banks in 3 layouts, with a truth CSV and a report truth each. Same seed, same bytes |
+| `evaltask/record.py`, `evaltask/record_run.py` | `make eval-record MODEL=...` parses each model case with the real model and records it into its `cassette` path, with `provenance.json`. An evaluation run never writes a cassette |
+| `evaltask/report_fields.py` | `report_fields_exact_model` compares six report fields with a `report.json` truth. A case with `csv_safe: true` fails when a text cell of its CSV runs as a formula |
+| `evaltask/badfiles.py` | The bad files: an empty CSV, an encrypted PDF, a truncated PNG, a truncated PDF, a text with no table and a two-column CSV named `.pdf`, each with its `error_code` in `cases.yaml` |
 | `tests/` | Tests of `evaltask/` with the replay model |
 | `TODO.md` | The open items and the owner decisions |
 
@@ -43,9 +46,10 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 - **Statistics:** the unit is the case. A row interval in the tables counts rows as independent, so it is too narrow. Read the case-level lines in the run notes. One run is not a result: `make eval` writes `1 run, not a result` in place of the pass^1 value.
 - **Status:** the grader reads `status` and `review_reasons`. The metric `silent_error_free` fails a case with a wrong row and status `ok`. The metric `review_precision` is the share of `needs_review` cases that have a wrong row.
 - **Random numbers:** `evaltask/synthetic.py` uses `random.Random` with a fixed seed for test data, not for security, so it has `# noqa: S311`.
+- **Split:** a bank layout is in one split only, and so is the document of a model case. `eval/tests/test_eval_layouts.py` holds the rule. CAMT.053, OFX and MT940 are standards, so their layouts are in both splits.
 - **Rules:** do not change `cases.yaml`, `thresholds.yaml` or the test split to get a pass. A new synthetic case goes to `dev`. The exception is the 3 `held_out_*` structured files: they give CAMT.053, OFX and MT940 a test case. Each reported incident becomes a synthetic case in the same change.
 - **Code hash:** a change of the hash needs a new evaluation run.
-- **Model digest:** a real run writes the digest of the model build in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
+- **Model digest:** each parse reads the digest of the model build before and after it. A change fails the case. A real run writes the digest and the prompt version (`PROMPT_VERSION` in `evaltask/task.py`) in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. To evaluate a new build, set `EVAL_ALLOW_DIGEST` to its digest: only that build runs, and only in the evaluation. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
 - **Run:** `make eval MODEL=replay RUNS=1` runs the cassettes with no model, in about 20 s.
 - **Run:** `make eval` runs the real local model `qwen3.5:latest` 5 times. It is opt-in and slow: `make check` does not run it.
 - **Run:** `make eval MODEL=openrouter/gemma-3-27b RUNS=1` runs the cases on the evaluation route. It needs `ROUTER_API_KEY` ([docs/models.md](../docs/models.md#run-an-evaluation-on-openrouter)).

@@ -73,7 +73,8 @@ def test_results_prints_the_head_and_each_failed_threshold(tmp_path: Path) -> No
 def test_results_reads_the_live_file_and_exits_on_its_verdict() -> None:
     res = run("results")
     text = (ROOT / "eval" / "RESULTS.md").read_text(encoding="utf-8")
-    assert res.returncode == (0 if "- Overall: PASS" in text else 1)
+    fresh = not any(line.startswith("STALE") for line in res.stdout.splitlines())
+    assert res.returncode == (0 if "- Overall: PASS" in text and fresh else 1)
     assert res.stdout.splitlines()[2].startswith("Overall: ")
 
 
@@ -82,3 +83,26 @@ def test_results_without_a_file_exits_two(tmp_path: Path) -> None:
     res = run("results", "--file", str(tmp_path / "none.md"))
     assert res.returncode == 2
     assert "no results file" in res.stderr
+
+
+@pytest.mark.req("REQ-31")
+def test_results_of_older_code_are_stale_even_when_they_pass(tmp_path: Path) -> None:
+    file = tmp_path / "RESULTS.md"
+    file.write_text(SAMPLE.replace("Overall: FAIL", "Overall: PASS") + "- Code hash: 0000.\n", encoding="utf-8")
+    res = run("results", "--file", str(file))
+    assert res.returncode == 1
+    assert any(
+        line.startswith("STALE: the code hash 0000 is not the code hash of this tree")
+        for line in res.stdout.splitlines()
+    )
+
+
+@pytest.mark.req("REQ-27")
+def test_a_p95_fail_on_a_model_route_is_marked_expected(tmp_path: Path) -> None:
+    text = SAMPLE.replace("Route: replay", "Route: ollama").replace(
+        "| balance_chain |", "| p95_latency_s | REQ-27 | <= 3 | 190.058 | FAIL |\n| balance_chain |"
+    )
+    file = tmp_path / "RESULTS.md"
+    file.write_text(text, encoding="utf-8")
+    lines = run("results", "--file", str(file)).stdout.splitlines()
+    assert "FAIL p95_latency_s REQ-27 <= 3: 190.058 (expected for a model route)" in lines
