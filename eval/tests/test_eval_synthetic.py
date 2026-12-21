@@ -61,7 +61,7 @@ def test_the_injection_file_and_its_truth_carry_the_instruction() -> None:
     assert not any(d.startswith(FORMULA_LEAD) for d in descriptions)
 
 
-BAD_FILES = ("empty.csv", "encrypted.pdf", "truncated.png", "csv_named.pdf")
+BAD_FILES = ("empty.csv", "encrypted.pdf", "truncated.png", "csv_named.pdf", "truncated.pdf", "no_table.txt")
 HELD_OUT = ("held_out_camt053.xml", "held_out_statement.ofx", "held_out_statement.sta")
 
 
@@ -95,3 +95,13 @@ def test_the_formula_file_holds_a_cell_that_runs_as_a_formula() -> None:
     assert FORMULA.encode() in files["formula.csv"]
     assert FORMULA in [r["description"] for r in _truth(files["formula.csv.truth.csv"])]
     assert files["formula.csv.answers.json"] == files["umsaetze_1.csv.answers.json"]
+
+
+@pytest.mark.req("REQ-13")
+def test_the_cut_pdf_and_the_text_with_no_table_are_built_from_the_seed() -> None:
+    files = build(SEED)
+    assert files["truncated.pdf"].startswith(b"%PDF-1.4")
+    assert b"%%EOF" not in files["truncated.pdf"]
+    assert b"/Encrypt" not in files["truncated.pdf"]
+    assert b";" not in files["no_table.txt"]
+    assert build(SEED + 1)["truncated.pdf"] != files["truncated.pdf"]

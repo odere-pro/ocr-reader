@@ -8,12 +8,12 @@ mix:
   injection: 1
   model: 20
   mt940: 2
-  no_model: 45
+  no_model: 47
   ods: 2
   ofx: 2
-  pdf: 21
+  pdf: 22
   recipe: 1
-  txt: 4
+  txt: 5
   xls: 3
   xlsx: 2
 split_test: 19
@@ -587,6 +587,24 @@ cases:
     input:
       file: tests/fixtures/eval/csv_named.pdf
       format: csv
+      bank: none
+    expected:
+      error_code: no_table_found
+  - id: synthetic-truncated-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/truncated.pdf
+      format: pdf
+      bank: none
+    expected:
+      error_code: unsupported_file
+  - id: synthetic-no-table-txt
+    tags: [txt, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/no_table.txt
+      format: txt
       bank: none
     expected:
       error_code: no_table_found
