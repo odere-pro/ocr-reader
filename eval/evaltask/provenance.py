@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
@@ -10,6 +11,7 @@ REPLAY = "replay"
 ROUTED = "route"
 UNKNOWN = "unknown"
 SEEN: set[str] = set()
+ALLOW_ENV = "EVAL_ALLOW_DIGEST"
 
 
 def _fetch_tags() -> Mapping[str, Any]:
@@ -33,3 +35,13 @@ def digest_line(seen: Iterable[str], fallback: Callable[[], str]) -> str:
     if len(names) == 1:
         return f"Model digest: {names[0]}."
     return f"Model digests: {', '.join(names)} (changed during the run)."
+
+
+def allowed_digest() -> str | None:
+    return os.environ.get(ALLOW_ENV) or None
+
+
+def allowed_line(allow: str | None) -> str | None:
+    if not allow:
+        return None
+    return f"Allowed digest: {allow} ({ALLOW_ENV}); copy it to docs/compliance/models.yaml."

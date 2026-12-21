@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable, Sequence
 from devkit_evals.cases import Case
 from devkit_evals.runner import EvalReport
 
-from evaltask.provenance import SEEN, digest_line, model_digest
+from evaltask.provenance import SEEN, allowed_digest, allowed_line, digest_line, model_digest
 from evaltask.stamp import stamp_lines
 from evaltask.stats import stat_lines
 from evaltask.task import ROOT
@@ -48,5 +48,6 @@ def app_notes(
     digest: Callable[[str], str] = model_digest,
     seen: Iterable[str] = SEEN,
 ) -> list[str]:
-    head = [*stamp_lines(ROOT), digest_line(seen, lambda: digest(report.info.model))]
+    allowed = allowed_line(allowed_digest())
+    head = [*stamp_lines(ROOT), digest_line(seen, lambda: digest(report.info.model)), *([allowed] if allowed else [])]
     return [*head, _spread(report), *stat_lines(report), _tokens(report), *FIXED_LINES, *_tags(report, cases)]

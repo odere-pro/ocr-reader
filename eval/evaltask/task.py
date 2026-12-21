@@ -14,11 +14,12 @@ from devkit_evals.calls import CallStat, Traced
 from devkit_evals.cases import Case
 from devkit_evals.selection import Selection
 
+from adapters.models.digest import load_digests
 from adapters.models.prompts import prompt_set_hash
 from adapters.models.replay import ReplayLanguageModel, ReplayOCR, require_current
 from application.pipeline import ParseStatementService
 from domain.kernel.errors import ModelCallFailed
-from evaltask.provenance import ROUTED, SEEN, model_digest
+from evaltask.provenance import ROUTED, SEEN, allowed_digest, model_digest
 from evaltask.routed import RoutedModels, SidecarStarter, eval_model, sidecar_process
 from evaltask.synthetic import TRUTH_HEADER
 from ocr_reader import ParseOptions, ParseRequest, ParseResult, ReaderConfig, build_service
@@ -39,9 +40,10 @@ class ScriptedModel:
         return self.answers.pop(0)
 
 
-def config_for(model: str, tmp: Path) -> ReaderConfig:
+def config_for(model: str, tmp: Path, allow: str | None = None) -> ReaderConfig:
     return ReaderConfig(
         model=model,
+        model_digests={**load_digests(), model: allow} if allow else None,
         out_dir=tmp,
         recipes_dir=tmp / "recipes",
         offline_guard=True,
@@ -66,7 +68,7 @@ def _service(case: Case, model: str, tmp: Path, routed: RoutedModels | None) -> 
         return build_service(config_for(REPLAY, tmp), ocr=ocr, llm=llm)
     if routed is not None:
         return build_service(config_for(model, tmp), ocr=routed.ocr, llm=routed.llm)
-    return build_service(config_for(model, tmp))
+    return build_service(config_for(model, tmp, allowed_digest()))
 
 
 def _rows(result: ParseResult) -> list[dict[str, str]]:

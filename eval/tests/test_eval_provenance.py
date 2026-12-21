@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from devkit_evals.cases import Case
 
+from adapters.models.digest import DigestGuard, load_digests
 from adapters.models.prompts import prompt_set_hash
+from domain.kernel.errors import ModelNotEvaluated
 from evaltask import provenance, task
 from evaltask.scorer import score
 
@@ -53,3 +56,35 @@ def test_the_digest_line_names_a_change_during_the_run() -> None:
     assert provenance.digest_line(["a"], lambda: "x") == "Model digest: a."
     assert provenance.digest_line(["b", "a"], lambda: "x") == "Model digests: a, b (changed during the run)."
     assert provenance.digest_line([], lambda: "x") == "Model digest: x."
+
+
+NEW_BUILD = "sha256:" + "1" * 64
+
+
+def _guard(tmp_path: Path, allow: str | None) -> DigestGuard:
+    config = task.config_for("qwen3.5:latest", tmp_path, allow=allow)
+    record = config.model_digests if config.model_digests is not None else load_digests()
+    return DigestGuard(lambda: {"models": [{"name": "qwen3.5:latest", "digest": NEW_BUILD}]}, record)
+
+
+@pytest.mark.req("REQ-24")
+def test_a_new_build_runs_in_the_eval_only_with_its_allowed_digest(tmp_path: Path) -> None:
+    _guard(tmp_path, NEW_BUILD).check("qwen3.5:latest")
+    with pytest.raises(ModelNotEvaluated):
+        _guard(tmp_path, None).check("qwen3.5:latest")
+    with pytest.raises(ModelNotEvaluated):
+        _guard(tmp_path, "sha256:" + "2" * 64).check("qwen3.5:latest")
+
+
+@pytest.mark.req("REQ-24")
+def test_the_app_record_does_not_hold_the_allowed_digest() -> None:
+    assert NEW_BUILD not in load_digests().values()
+
+
+@pytest.mark.req("REQ-24")
+def test_the_allowed_digest_line_names_the_variable() -> None:
+    assert (
+        provenance.allowed_line(NEW_BUILD)
+        == f"Allowed digest: {NEW_BUILD} (EVAL_ALLOW_DIGEST); copy it to docs/compliance/models.yaml."
+    )
+    assert provenance.allowed_line(None) is None
