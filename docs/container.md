@@ -135,5 +135,5 @@ Measured on an M1 with Docker Desktop. `docker/image_test.py` holds wider limits
 
 ## See also
 
-- **Host app:** [budget-buddy.md](budget-buddy.md)
+- **Host app:** [budget-buddy.md](budget-buddy.md); diagrams in [system-design.md](system-design.md)
 - **Rules:** [security.md](security.md), [limits.md](limits.md)

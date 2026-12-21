@@ -11,6 +11,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [README.md](README.md): what it does, quickstart for CLI, library, REST, MCP and Docker
 - [AGENTS.md](AGENTS.md): non-negotiable rules, commands and project skills for coding agents
 - [docs/architecture.md](docs/architecture.md): layers, pipeline, recipes, gates, bank detection
+- [docs/system-design.md](docs/system-design.md): diagrams of the images, one file, the model call, the modules and a sidecar that is down
 - [docs/patterns.md](docs/patterns.md): each design pattern with its code, decision record and gate
 
 ## Interfaces

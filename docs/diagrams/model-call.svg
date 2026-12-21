@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1288" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" fill="#ededed" role="img" aria-label="Model call: one vision call from the core to Ollama, and its failure codes">
+<title>Model call: one vision call from the core to Ollama, and its failure codes</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5675f"/></marker></defs>
+<rect width="1400" height="1288" fill="#121212"/>
+<g stroke="#4d4d4d" stroke-dasharray="4 4"><path d="M110 82V964"/><path d="M306 82V964"/><path d="M502 82V964"/><path d="M698 82V964"/><path d="M894 82V964"/><path d="M1090 82V964"/><path d="M1286 82V964"/></g>
+<rect x="18" y="20" width="184" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="110" y="46" text-anchor="middle" font-weight="600" fill="#ededed">extract stage</text>
+<text x="110" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">application/pipeline</text>
+<rect x="214" y="20" width="184" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="306" y="46" text-anchor="middle" font-weight="600" fill="#ededed">SidecarVisionOCR</text>
+<text x="306" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">sidecar_client/clients.py</text>
+<rect x="410" y="20" width="184" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="502" y="46" text-anchor="middle" font-weight="600" fill="#ededed">SidecarLink</text>
+<text x="502" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">sidecar_client/link.py</text>
+<rect x="606" y="20" width="184" height="62" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="698" y="46" text-anchor="middle" font-weight="600" fill="#ededed">SidecarServer</text>
+<text x="698" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">sidecar/serve.py</text>
+<rect x="802" y="20" width="184" height="62" rx="8" fill="#2d2a32" stroke="#b39ddb"/>
+<text x="894" y="46" text-anchor="middle" font-weight="600" fill="#ededed">ModelDoor, Gateway</text>
+<text x="894" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">ops/gateway/door.py</text>
+<rect x="998" y="20" width="184" height="62" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="1090" y="46" text-anchor="middle" font-weight="600" fill="#ededed">provider client</text>
+<text x="1090" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">adapters/models</text>
+<rect x="1194" y="20" width="184" height="62" rx="8" fill="#2d2a32" stroke="#b39ddb"/>
+<text x="1286" y="46" text-anchor="middle" font-weight="600" fill="#ededed">Ollama</text>
+<text x="1286" y="64" text-anchor="middle" font-size="12" fill="#8a8a8a">host loopback</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M110 122H303"/></g>
+<rect x="147.8" y="102" width="120.4" height="16" fill="#121212"/>
+<text x="208" y="115" text-anchor="middle" font-size="12" fill="#ededed">transcribe(page)</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M306 162H499"/></g>
+<rect x="305.9" y="142" width="196.3" height="16" fill="#121212"/>
+<text x="404" y="155" text-anchor="middle" font-size="12" fill="#ededed">call vision_ocr, deadline_s</text>
+<rect x="410" y="192" width="184" height="74" rx="8" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="502" y="215" text-anchor="middle" font-weight="600" fill="#ededed">wait_s</text>
+<text x="502" y="233" text-anchor="middle" font-size="12" fill="#8a8a8a">min(time_limit_s,</text>
+<text x="502" y="251" text-anchor="middle" font-size="12" fill="#8a8a8a">time left + MARGIN_S)</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M502 300H695"/></g>
+<rect x="515.6" y="280" width="168.7" height="16" fill="#121212"/>
+<text x="600" y="293" text-anchor="middle" font-size="12" fill="#ededed">hello: protocol version</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M502 340H695"/></g>
+<rect x="477.7" y="320" width="244.6" height="16" fill="#121212"/>
+<text x="600" y="333" text-anchor="middle" font-size="12" fill="#ededed">vision_ocr frame: file bytes, page</text>
+<rect x="606" y="370" width="184" height="56" rx="8" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="698" y="393" text-anchor="middle" font-weight="600" fill="#ededed">Handlers</text>
+<text x="698" y="411" text-anchor="middle" font-size="12" fill="#8a8a8a">route by model id</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M698 460H891"/></g>
+<rect x="746.1" y="440" width="99.7" height="16" fill="#121212"/>
+<text x="796" y="453" text-anchor="middle" font-size="12" fill="#ededed">ModelDoor.run</text>
+<rect x="794" y="490" width="200" height="110" rx="8" fill="#2d2a32" stroke="#b39ddb"/>
+<text x="894" y="513" text-anchor="middle" font-weight="600" fill="#ededed">Gateway.call</text>
+<text x="894" y="531" text-anchor="middle" font-size="12" fill="#8a8a8a">1 route: allowed_hosts</text>
+<text x="894" y="549" text-anchor="middle" font-size="12" fill="#8a8a8a">2 one gate, 1 slot</text>
+<text x="894" y="567" text-anchor="middle" font-size="12" fill="#8a8a8a">3 one time limit:</text>
+<text x="894" y="585" text-anchor="middle" font-size="12" fill="#8a8a8a">min(deadline_s, limit)</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M894 634H1087"/></g>
+<rect x="935.2" y="614" width="113.5" height="16" fill="#121212"/>
+<text x="992" y="627" text-anchor="middle" font-size="12" fill="#ededed">PortModelClient</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1090 674H1283"/></g>
+<rect x="1114.0" y="654" width="148.0" height="16" fill="#121212"/>
+<text x="1188" y="667" text-anchor="middle" font-size="12" fill="#ededed">image, temperature 0</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1286 714H1093"/></g>
+<rect x="1134.7" y="694" width="106.6" height="16" fill="#121212"/>
+<text x="1188" y="707" text-anchor="middle" font-size="12" fill="#ededed">Markdown table</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1090 754H897"/></g>
+<rect x="924.9" y="734" width="134.2" height="16" fill="#121212"/>
+<text x="992" y="747" text-anchor="middle" font-size="12" fill="#ededed">text, token counts</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M894 794H701"/></g>
+<rect x="770.3" y="774" width="51.4" height="16" fill="#121212"/>
+<text x="796" y="787" text-anchor="middle" font-size="12" fill="#ededed">answer</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M698 834H505"/></g>
+<rect x="553.6" y="814" width="92.8" height="16" fill="#121212"/>
+<text x="600" y="827" text-anchor="middle" font-size="12" fill="#ededed">answer frame</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M502 874H113"/></g>
+<rect x="269.9" y="854" width="72.1" height="16" fill="#121212"/>
+<text x="306" y="867" text-anchor="middle" font-size="12" fill="#ededed">OCRResult</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M698 914H505"/></g>
+<rect x="508.8" y="894" width="182.5" height="16" fill="#121212"/>
+<text x="600" y="907" text-anchor="middle" font-size="12" fill="#e5675f">refusal frame: error_code</text>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M502 954H113"/></g>
+<rect x="214.8" y="934" width="182.5" height="16" fill="#121212"/>
+<text x="306" y="947" text-anchor="middle" font-size="12" fill="#e5675f">OcrReaderError, same code</text>
+<rect x="300" y="984" width="800" height="254" rx="8" fill="#342221" stroke="#e5675f" stroke-dasharray="5 4"/>
+<text x="700" y="1115" text-anchor="middle" font-weight="600" fill="#ededed"></text>
+<text x="320" y="1012" text-anchor="start" font-size="13" fill="#ededed" font-weight="600">Failure outcomes: one try, then the parse ends as status=failed with this error_code</text>
+<text x="320" y="1038" text-anchor="start" font-size="12" fill="#8a8a8a">socket missing or closed</text>
+<text x="720" y="1038" text-anchor="start" font-size="12" fill="#e5675f">model_unavailable</text>
+<text x="320" y="1060" text-anchor="start" font-size="12" fill="#8a8a8a">provider none, model server down</text>
+<text x="720" y="1060" text-anchor="start" font-size="12" fill="#e5675f">model_unavailable</text>
+<text x="320" y="1082" text-anchor="start" font-size="12" fill="#8a8a8a">other protocol version at hello</text>
+<text x="720" y="1082" text-anchor="start" font-size="12" fill="#e5675f">protocol_mismatch</text>
+<text x="320" y="1104" text-anchor="start" font-size="12" fill="#8a8a8a">bad frame, unknown op</text>
+<text x="720" y="1104" text-anchor="start" font-size="12" fill="#e5675f">invalid_request</text>
+<text x="320" y="1126" text-anchor="start" font-size="12" fill="#8a8a8a">host not loopback or not allowed</text>
+<text x="720" y="1126" text-anchor="start" font-size="12" fill="#e5675f">model_route_refused</text>
+<text x="320" y="1148" text-anchor="start" font-size="12" fill="#8a8a8a">eval digest not on the list</text>
+<text x="720" y="1148" text-anchor="start" font-size="12" fill="#e5675f">model_route_refused</text>
+<text x="320" y="1170" text-anchor="start" font-size="12" fill="#8a8a8a">eval route with no key</text>
+<text x="720" y="1170" text-anchor="start" font-size="12" fill="#e5675f">model_key_missing</text>
+<text x="320" y="1192" text-anchor="start" font-size="12" fill="#8a8a8a">call over the time limit, late sidecar</text>
+<text x="720" y="1192" text-anchor="start" font-size="12" fill="#e5675f">timeout</text>
+<text x="320" y="1214" text-anchor="start" font-size="12" fill="#8a8a8a">provider error, bad answer</text>
+<text x="720" y="1214" text-anchor="start" font-size="12" fill="#e5675f">model_error</text>
+<text x="30" y="1268" text-anchor="start" font-size="12" fill="#8a8a8a">No retry, no backoff, no circuit breaker, no fallback model. tests/test_ops_rules.py fails on any of them.</text>
+</svg>

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1390 680" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" fill="#ededed" role="img" aria-label="Target architecture: the core image, the sidecar image and the only route out">
+<title>Target architecture: the core image, the sidecar image and the only route out</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5675f"/></marker></defs>
+<rect width="1390" height="680" fill="#121212"/>
+<rect x="20" y="50" width="200" height="280" rx="10" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="36" y="76" font-weight="700" font-size="15" fill="#ededed">Host side</text>
+<rect x="35" y="96" width="170" height="60" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="120" y="121" text-anchor="middle" font-weight="600" fill="#ededed">Caller</text>
+<text x="120" y="139" text-anchor="middle" font-size="12" fill="#8a8a8a">person or host app</text>
+<rect x="35" y="196" width="170" height="60" rx="8" fill="#171717" stroke="#8a8a8a"/>
+<text x="120" y="221" text-anchor="middle" font-weight="600" fill="#ededed">edge</text>
+<text x="120" y="239" text-anchor="middle" font-size="12" fill="#8a8a8a">HTTP, MCP, dashboard</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M120 156V194"/></g>
+<rect x="240" y="50" width="640" height="470" rx="10" fill="#212f27" stroke="#5fbf87"/>
+<text x="256" y="76" font-weight="700" font-size="15" fill="#ededed">core image</text>
+<text x="864" y="76" text-anchor="end" font-size="12" fill="#8a8a8a">internal networks api, mcp, dash: no route out</text>
+<rect x="260" y="86" width="112" height="56" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="316" y="109" text-anchor="middle" font-weight="600" fill="#ededed">cli</text>
+<text x="316" y="127" text-anchor="middle" font-size="12" fill="#8a8a8a">parse, serve</text>
+<rect x="382" y="86" width="112" height="56" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="438" y="109" text-anchor="middle" font-weight="600" fill="#ededed">api</text>
+<text x="438" y="127" text-anchor="middle" font-size="12" fill="#8a8a8a">:8000, Swagger</text>
+<rect x="504" y="86" width="112" height="56" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="560" y="109" text-anchor="middle" font-weight="600" fill="#ededed">mcp</text>
+<text x="560" y="127" text-anchor="middle" font-size="12" fill="#8a8a8a">:8090, base64</text>
+<rect x="626" y="86" width="112" height="56" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="682" y="109" text-anchor="middle" font-weight="600" fill="#ededed">worker</text>
+<text x="682" y="127" text-anchor="middle" font-size="12" fill="#8a8a8a">stdio frames</text>
+<rect x="748" y="86" width="112" height="56" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="804" y="109" text-anchor="middle" font-weight="600" fill="#ededed">dashboard</text>
+<text x="804" y="127" text-anchor="middle" font-size="12" fill="#8a8a8a">:8770, runs</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6"><path d="M316 142V160"/><path d="M438 142V160"/><path d="M560 142V160"/><path d="M682 142V160"/><path d="M804 142V160"/><path d="M316 160H804"/></g>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M560 160V176"/></g>
+<rect x="260" y="178" width="135" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="327.5" y="204" text-anchor="middle" font-weight="600" fill="#ededed">wiring.py</text>
+<text x="327.5" y="222" text-anchor="middle" font-size="12" fill="#8a8a8a">composition root</text>
+<rect x="415" y="178" width="290" height="62" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="560" y="204" text-anchor="middle" font-weight="600" fill="#ededed">ParseStatementService</text>
+<text x="560" y="222" text-anchor="middle" font-size="12" fill="#8a8a8a">read, extract, transform, export, record</text>
+<rect x="725" y="178" width="135" height="152" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="792.5" y="231" text-anchor="middle" font-weight="600" fill="#ededed">sidecar_client</text>
+<text x="792.5" y="249" text-anchor="middle" font-size="12" fill="#8a8a8a">one class per port</text>
+<text x="792.5" y="267" text-anchor="middle" font-size="12" fill="#8a8a8a">one try each</text>
+<text x="792.5" y="285" text-anchor="middle" font-size="12" fill="#8a8a8a">SidecarLink</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M395 209H413"/><path d="M705 209H723"/></g>
+<rect x="260" y="270" width="135" height="60" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="327.5" y="295" text-anchor="middle" font-weight="600" fill="#ededed">readers</text>
+<text x="327.5" y="313" text-anchor="middle" font-size="12" fill="#8a8a8a">sniff bytes, no model</text>
+<rect x="415" y="270" width="135" height="60" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="482.5" y="295" text-anchor="middle" font-weight="600" fill="#ededed">recipes</text>
+<text x="482.5" y="313" text-anchor="middle" font-size="12" fill="#8a8a8a">TOML, fixed engine</text>
+<rect x="570" y="270" width="135" height="60" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="637.5" y="295" text-anchor="middle" font-weight="600" fill="#ededed">gates</text>
+<text x="637.5" y="313" text-anchor="middle" font-size="12" fill="#8a8a8a">domain/checks/gates</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M440 240V255H327V268"/><path d="M482 240V268"/><path d="M637 240V268"/></g>
+<rect x="415" y="384" width="135" height="60" rx="8" fill="#342221" stroke="#e5675f" stroke-dasharray="5 4"/>
+<text x="482.5" y="409" text-anchor="middle" font-weight="600" fill="#ededed">needs_review</text>
+<text x="482.5" y="427" text-anchor="middle" font-size="12" fill="#8a8a8a">a gate failed, reasons</text>
+<rect x="570" y="384" width="135" height="60" rx="8" fill="#171717" stroke="#5fbf87"/>
+<text x="637.5" y="409" text-anchor="middle" font-weight="600" fill="#ededed">ok</text>
+<text x="637.5" y="427" text-anchor="middle" font-size="12" fill="#8a8a8a">report, CSV, metadata</text>
+<rect x="725" y="384" width="135" height="60" rx="8" fill="#342221" stroke="#e5675f" stroke-dasharray="5 4"/>
+<text x="792.5" y="409" text-anchor="middle" font-weight="600" fill="#ededed">failed</text>
+<text x="792.5" y="427" text-anchor="middle" font-size="12" fill="#8a8a8a">stable error_code</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M637 330V382"/></g>
+<g fill="none" stroke="#e5675f" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="6 4"><path d="M570 312H560V364H482V382"/><path d="M792 330V382"/></g>
+<text x="260" y="404" text-anchor="start" font-size="12" fill="#8a8a8a">Bad file or</text>
+<text x="260" y="420" text-anchor="start" font-size="12" fill="#8a8a8a">late call: failed,</text>
+<text x="260" y="436" text-anchor="start" font-size="12" fill="#8a8a8a">never a crash</text>
+<text x="260" y="490" text-anchor="start" font-size="12" fill="#e5675f">No model client, no ops/gateway in this image</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M205 226H232V114H258"/></g>
+<rect x="920" y="50" width="270" height="450" rx="10" fill="#232f2f" stroke="#6cc5c0"/>
+<text x="936" y="76" font-weight="700" font-size="15" fill="#ededed">sidecar image</text>
+<text x="1174" y="76" text-anchor="end" font-size="12" fill="#8a8a8a">the only route out</text>
+<rect x="940" y="96" width="230" height="60" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="1055" y="121" text-anchor="middle" font-weight="600" fill="#ededed">frames, secure</text>
+<text x="1055" y="139" text-anchor="middle" font-size="12" fill="#8a8a8a">hello, version, socket 0660</text>
+<rect x="940" y="176" width="230" height="60" rx="8" fill="#2d2a32" stroke="#b39ddb"/>
+<text x="1055" y="201" text-anchor="middle" font-weight="600" fill="#ededed">gateway</text>
+<text x="1055" y="219" text-anchor="middle" font-size="12" fill="#8a8a8a">allowlist, one gate, one limit</text>
+<rect x="940" y="256" width="230" height="60" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="1055" y="281" text-anchor="middle" font-weight="600" fill="#ededed">observe</text>
+<text x="1055" y="299" text-anchor="middle" font-size="12" fill="#8a8a8a">events: codes, IDs, counts</text>
+<rect x="940" y="336" width="230" height="60" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="1055" y="361" text-anchor="middle" font-weight="600" fill="#ededed">run DB</text>
+<text x="1055" y="379" text-anchor="middle" font-size="12" fill="#8a8a8a">SQLite on sidecar-runs</text>
+<rect x="940" y="416" width="230" height="60" rx="8" fill="#171717" stroke="#6cc5c0"/>
+<text x="1055" y="441" text-anchor="middle" font-weight="600" fill="#ededed">readiness</text>
+<text x="1055" y="459" text-anchor="middle" font-size="12" fill="#8a8a8a">ready op: run_db, model</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1055 156V174"/></g>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6"><path d="M1170 126H1180V446"/></g>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1180 286H1172"/><path d="M1180 366H1172"/><path d="M1180 446H1172"/></g>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M860 254H900V126H938"/></g>
+<text x="906" y="140" text-anchor="start" font-size="12" fill="#8a8a8a" transform="rotate(90 906 140)">frames on sidecar.sock</text>
+<rect x="1210" y="50" width="160" height="200" rx="10" fill="#1f1f1f" stroke="#4d4d4d"/>
+<text x="1226" y="76" font-weight="700" font-size="15" fill="#ededed">Host loopback</text>
+<rect x="1222" y="100" width="136" height="74" rx="8" fill="#2d2a32" stroke="#b39ddb"/>
+<text x="1290" y="123" text-anchor="middle" font-weight="600" fill="#ededed">Ollama</text>
+<text x="1290" y="141" text-anchor="middle" font-size="12" fill="#8a8a8a">qwen3.5:latest</text>
+<text x="1290" y="159" text-anchor="middle" font-size="12" fill="#8a8a8a">num_ctx 8192</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)"><path d="M1170 206H1196V137H1220"/></g>
+<text x="1238" y="200" text-anchor="start" font-size="12" fill="#8a8a8a">host.docker.internal</text>
+<text x="1238" y="216" text-anchor="start" font-size="12" fill="#8a8a8a">allowed_hosts only</text>
+<rect x="920" y="540" width="270" height="120" rx="10" fill="#232f2f" stroke="#6cc5c0" stroke-dasharray="6 4"/>
+<text x="936" y="566" font-weight="700" font-size="15" fill="#ededed">eval profile</text>
+<rect x="940" y="584" width="230" height="60" rx="8" fill="#171717" stroke="#8a8a8a" stroke-dasharray="5 4"/>
+<text x="1055" y="609" text-anchor="middle" font-weight="600" fill="#ededed">sidecar-eval</text>
+<text x="1055" y="627" text-anchor="middle" font-size="12" fill="#8a8a8a">ROUTER_API_KEY, eval-socket</text>
+<rect x="1210" y="540" width="160" height="120" rx="10" fill="#1f1f1f" stroke="#4d4d4d" stroke-dasharray="6 4"/>
+<text x="1226" y="566" font-weight="700" font-size="15" fill="#ededed">Remote</text>
+<rect x="1222" y="584" width="136" height="60" rx="8" fill="#2d2a32" stroke="#b39ddb" stroke-dasharray="5 4"/>
+<text x="1290" y="609" text-anchor="middle" font-weight="600" fill="#ededed">OpenRouter</text>
+<text x="1290" y="627" text-anchor="middle" font-size="12" fill="#8a8a8a">synthetic files only</text>
+<g fill="none" stroke="#8a8a8a" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 4"><path d="M1170 614H1220"/></g>
+<text x="240" y="560" text-anchor="start" font-size="12" fill="#8a8a8a">Solid line: the path of every parse. Dashed line: optional or eval only. Red dashed: a degraded result.</text>
+<text x="240" y="580" text-anchor="start" font-size="12" fill="#8a8a8a">No retry, no backoff, no circuit breaker, no fallback model: one try, one time limit, then a stable error_code.</text>
+<text x="240" y="616" text-anchor="start" font-size="12" fill="#8a8a8a">The eval route opens only for a SHA-256 on the synthetic digest list.</text>
+<text x="240" y="636" text-anchor="start" font-size="12" fill="#8a8a8a">Ollama: the app sidecar in compose.yaml sets OCR_READER_PROVIDER=none, so scans give model_unavailable.</text>
+</svg>
