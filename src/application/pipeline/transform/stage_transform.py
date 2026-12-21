@@ -28,7 +28,7 @@ from domain.statement.recipe import (
     refused_gates,
 )
 from domain.tables.document import DocPage, SourceTable
-from domain.tables.mapping import alias_mapping, header_signature, looks_like_data, retype_currency_dates
+from domain.tables.mapping import alias_gaps, alias_mapping, header_signature, looks_like_data, retype_currency_dates
 
 if TYPE_CHECKING:
     from application.pipeline import _Job
@@ -123,6 +123,9 @@ class TransformStage(StageHost):
             drafted = self._draft(job, kind, primary, tables, bank, head, ctx, first_errors=attempt.recipe_failed)
             return drafted if drafted and len(drafted.recipe_failed) < len(attempt.recipe_failed) else attempt
 
+        gaps = alias_gaps(primary[0].header)
+        if gaps:
+            raise NoTableFound(f"every column name is known, but the table has {'; '.join(gaps)}")
         if not self._may_draft(job):
             raise NoTableFound(f"no recipe for this {kind} layout and its column names are not known")
         drafted = self._draft(job, kind, primary, tables, bank, head, ctx)
