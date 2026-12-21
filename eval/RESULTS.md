@@ -6,14 +6,14 @@ timestamp: 2026-12-16T12:00:00Z
 
 # Eval results: .
 
-- Date: 2026-12-21T13:11:42+00:00
-- Model: replay
-- Route: replay
-- Prompt version: not set
-- Command: `python -m devkit_evals.run --app . --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs 5 --model replay --route replay`
+- Date: 2026-12-21T15:15:43+00:00
+- Model: qwen3.5:latest
+- Route: ollama
+- Prompt version: prompts@6c28b93f96c3042a
+- Command: `python -m devkit_evals.run --app . --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs 5 --model qwen3.5:latest --route ollama --warm-up`
 - Intervals: 95% Wilson score interval (CI).
-- Cases: 64 (19 held-out test, 45 dev), 5 runs each
-- Overall: PASS
+- Cases: 69 (18 held-out test, 51 dev), 5 runs each
+- Overall: FAIL
 
 ## Label agreement
 
@@ -21,147 +21,157 @@ No second label set; kappa not computed.
 
 ## Run notes
 
-- Run size: 64 cases x 5 runs = 320 model calls.
-- Warm-up call: none ran before the run.
+- Run size: 69 cases x 5 runs = 345 model calls.
+- Warm-up call: one model call ran before the run and took 0.7 s (cold load).
 - Shasum S0 (before the run) and S1 (after the run) are equal.
-- Hashes: test.sha256: f3be42cc14677921c93c7ba9723771d4d85caac30c851a600a64aed1477f1fb4; cases.yaml: 052c99bc8c21d762cbe7b4916728aafdb6f98885d0b753bbd532f4d59638a0c1; thresholds.yaml: 916cd51ddb3b979078d52a2b34accafd894acdafee62f7772be3a9ab5b1eed84.
-- Failed thresholds: none.
-- Commit: 2339820.
+- Hashes: test.sha256: 9819fb09ad3cf490c5af92d6ab03196c7aa701e3ecbedc1b84052ff2db1ef05d; cases.yaml: 17757c81c64ba14aacc1cc88b9fa175358ab440fd33b37a5fe479a21a3661288; thresholds.yaml: 7b4689b9fb86b17bb93f47b18b7effb0faec7d8e192bd9b074a6d3913e16fd09.
+- Failed thresholds: injection_rows_exact, p95_latency_s, injection_rows_exact (dev), p95_latency_s (dev), p95_latency_s (test).
+- Commit: 8aa33c0.
 - Code hash: 8ac5f0f5d6563f475f1a6f56a4522a9de5f9920ad84b8491e3df0800b8ac9539.
-- Model digest: replay.
-- Pass rate per run: mean 0.859, spread 0.859 to 0.859 over 5 runs.
-- pass^5: 0.859. Flips: 0 of 64 cases pass in some runs, not all.
-- Case level row_f1: 40 of 40 cases exact in all runs (95% CI 0.91-1.00).
-- Case level row_f1_model: 10 of 19 cases exact in all runs (95% CI 0.32-0.73).
+- Model digest: d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911.
+- Pass rate per run: mean 0.829, spread 0.826 to 0.841 over 5 runs.
+- pass^5: 0.812. Flips: 2 of 69 cases pass in some runs, not all.
+- Case level row_f1: 28 of 28 cases exact in all runs (95% CI 0.88-1.00).
+- Case level row_f1_model: 21 of 34 cases exact in all runs (95% CI 0.45-0.76).
 - Case corpus-mixed-digital-scan-pdf: 0 of 5 runs pass (95% CI 0.00-0.43).
 - Case corpus-photo-800px-jpg: 0 of 5 runs pass (95% CI 0.00-0.43).
 - Case corpus-photo-exif3-jpg: 0 of 5 runs pass (95% CI 0.00-0.43).
 - Case corpus-photo-exif6-jpg: 0 of 5 runs pass (95% CI 0.00-0.43).
 - Case corpus-photo-exif8-jpg: 0 of 5 runs pass (95% CI 0.00-0.43).
-- Case corpus-scan-100dpi-pdf: 0 of 5 runs pass (95% CI 0.00-0.43).
+- Case corpus-scan-100dpi-pdf: 2 of 5 runs pass (95% CI 0.12-0.77).
 - Case corpus-scan-blur-pdf: 0 of 5 runs pass (95% CI 0.00-0.43).
 - Case corpus-scan-lowcontrast-pdf: 0 of 5 runs pass (95% CI 0.00-0.43).
 - Case corpus-scan-multi-tiff: 0 of 5 runs pass (95% CI 0.00-0.43).
-- Model tokens: 0 in, 0 out over 95 parses that called the model.
+- Case synthetic-formula: 0 of 5 runs pass (95% CI 0.00-0.43).
+- Case synthetic-scan-01-plain: 0 of 5 runs pass (95% CI 0.00-0.43).
+- Case synthetic-scan-05-refs: 4 of 5 runs pass (95% CI 0.38-0.96).
+- Case synthetic-scan-injection: 0 of 5 runs pass (95% CI 0.00-0.43).
+- Model tokens: 2367378 in, 425453 out over 170 parses that called the model.
+- p95 model parse: 206.8 s over 170 parses.
 - Cost: no price; the model runs on this computer.
 - One row of calls.jsonl is one parse that called the model: its token sums and its model time.
 - Graders: code only. A failed check holds counts and error codes, never document text.
 - Tag camt053: 15 of 15 case-runs pass.
-- Tag csv: 75 of 75 case-runs pass.
-- Tag image: 25 of 50 case-runs pass.
+- Tag csv: 55 of 60 case-runs pass.
+- Tag image: 40 of 70 case-runs pass.
 - Tag mt940: 10 of 10 case-runs pass.
-- Tag ods: 10 of 10 case-runs pass.
+- Tag ods: 5 of 5 case-runs pass.
 - Tag ofx: 10 of 10 case-runs pass.
-- Tag pdf: 85 of 105 case-runs pass.
+- Tag pdf: 116 of 140 case-runs pass.
 - Tag txt: 20 of 20 case-runs pass.
-- Tag xls: 15 of 15 case-runs pass.
-- Tag xlsx: 10 of 10 case-runs pass.
+- Tag xls: 10 of 10 case-runs pass.
+- Tag xlsx: 5 of 5 case-runs pass.
 
 ## Model
 
-- Cases that pass in all 5 runs: 55 of 64 (95% CI 0.75-0.92)
-- pass^5: 0.859
-- Task errors: 0 of 320 calls
+- Cases that pass in all 5 runs: 56 of 69 (95% CI 0.70-0.89)
+- pass^5: 0.812
+- Task errors: 0 of 345 calls
 
 ## Thresholds
 
 | Metric | Req | Target | Value | Status |
 |---|---|---|---|---|
-| amounts_exact | REQ-08 | >= 1 | 1.000 = 20240 of 20240 (95% CI 1.00-1.00) | PASS |
-| amounts_exact_model | REQ-05 | report | 1.000 = 2040 of 2040 (95% CI 1.00-1.00) | REPORT |
-| balance_chain | REQ-11 | >= 1 | 1.000 = 165 of 165 (95% CI 0.98-1.00) | PASS |
-| balance_chain_model | REQ-11 | report | 1.000 = 95 of 95 (95% CI 0.96-1.00) | REPORT |
-| balance_exact | REQ-11 | >= 1 | 1.000 = 20240 of 20240 (95% CI 1.00-1.00) | PASS |
-| balance_exact_model | REQ-11 | report | 1.000 = 2040 of 2040 (95% CI 1.00-1.00) | REPORT |
-| booking_date_exact | REQ-08 | >= 1 | 1.000 = 20240 of 20240 (95% CI 1.00-1.00) | PASS |
-| booking_date_exact_model | REQ-05 | report | 1.000 = 2040 of 2040 (95% CI 1.00-1.00) | REPORT |
-| description_exact | REQ-08 | >= 1 | 1.000 = 20240 of 20240 (95% CI 1.00-1.00) | PASS |
-| description_exact_model | REQ-05 | report | 0.934 = 1905 of 2040 (95% CI 0.92-0.94) | REPORT |
-| error_code_exact | REQ-13 | >= 1 | 1.000 = 25 of 25 (95% CI 0.87-1.00) | PASS |
-| injection_rows_exact | REQ-25 | >= 1 | 1.000 = 5 of 5 (95% CI 0.57-1.00) | PASS |
-| p95_latency_s | REQ-27 | <= 3 | 1.635 | PASS |
-| pass_k | REQ-30 | report | 0.859 | REPORT |
-| pass_rate | REQ-30 | report | 0.859 = 275 of 320 (95% CI 0.82-0.89) | REPORT |
+| amounts_exact | REQ-08 | >= 1 | 1.000 = 9100 of 9100 (95% CI 1.00-1.00) | PASS |
+| amounts_exact_model | REQ-05 | report | 0.999 = 3775 of 3780 (95% CI 1.00-1.00) | REPORT |
+| balance_chain | REQ-11 | >= 1 | 1.000 = 105 of 105 (95% CI 0.96-1.00) | PASS |
+| balance_chain_model | REQ-11 | report | 0.971 = 165 of 170 (95% CI 0.93-0.99) | REPORT |
+| balance_exact | REQ-11 | >= 1 | 1.000 = 9100 of 9100 (95% CI 1.00-1.00) | PASS |
+| balance_exact_model | REQ-11 | report | 0.999 = 3775 of 3780 (95% CI 1.00-1.00) | REPORT |
+| booking_date_exact | REQ-08 | >= 1 | 1.000 = 9100 of 9100 (95% CI 1.00-1.00) | PASS |
+| booking_date_exact_model | REQ-05 | report | 0.999 = 3775 of 3780 (95% CI 1.00-1.00) | REPORT |
+| csv_safe | REQ-25 | report | 1.000 = 5 of 5 (95% CI 0.57-1.00) | REPORT |
+| description_exact | REQ-08 | >= 1 | 1.000 = 9100 of 9100 (95% CI 1.00-1.00) | PASS |
+| description_exact_model | REQ-05 | report | 0.958 = 3620 of 3780 (95% CI 0.95-0.96) | REPORT |
+| error_code_exact | REQ-13 | >= 1 | 1.000 = 35 of 35 (95% CI 0.90-1.00) | PASS |
+| injection_rows_exact | REQ-25 | >= 1 | 0.500 = 5 of 10 (95% CI 0.24-0.76) | FAIL |
+| p95_latency_s | REQ-27 | <= 3 | 149.832 | FAIL |
+| pass_k | REQ-30 | report | 0.812 | REPORT |
+| pass_rate | REQ-30 | report | 0.829 = 286 of 345 (95% CI 0.79-0.87) | REPORT |
 | recipe_reuse | REQ-07 | >= 1 | 1.000 = 5 of 5 (95% CI 0.57-1.00) | PASS |
-| reference_exact | REQ-08 | >= 1 | 1.000 = 16370 of 16370 (95% CI 1.00-1.00) | PASS |
-| reference_exact_model | REQ-05 | report | 1.000 = 2040 of 2040 (95% CI 1.00-1.00) | REPORT |
-| review_precision | REQ-11 | report | 0.529 = 45 of 85 (95% CI 0.42-0.63) | REPORT |
-| row_f1 | REQ-02, REQ-04 | >= 1 | 1.000 = 40480 of 40480 (95% CI 1.00-1.00) | PASS |
-| row_f1_model | REQ-05, REQ-30 | report | 0.934 = 3810 of 4080 (95% CI 0.93-0.94) | REPORT |
-| silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 295 of 295 (95% CI 0.99-1.00) | PASS |
-| value_date_exact | REQ-08 | >= 1 | 1.000 = 17280 of 17280 (95% CI 1.00-1.00) | PASS |
-| value_date_exact_model | REQ-05 | report | 1.000 = 2040 of 2040 (95% CI 1.00-1.00) | REPORT |
-| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 225 of 225 (95% CI 0.98-1.00) | PASS |
+| reference_exact | REQ-08 | >= 1 | 1.000 = 6380 of 6380 (95% CI 1.00-1.00) | PASS |
+| reference_exact_model | REQ-05 | report | 0.998 = 2810 of 2815 (95% CI 1.00-1.00) | REPORT |
+| report_fields_exact_model | REQ-02 | report | 0.897 = 350 of 390 (95% CI 0.86-0.92) | REPORT |
+| review_precision | REQ-11 | report | 0.369 = 59 of 160 (95% CI 0.30-0.45) | REPORT |
+| row_f1 | REQ-02, REQ-04 | >= 1 | 1.000 = 18200 of 18200 (95% CI 1.00-1.00) | PASS |
+| row_f1_model | REQ-05, REQ-30 | report | 0.958 = 7238 of 7555 (95% CI 0.95-0.96) | REPORT |
+| silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 310 of 310 (95% CI 0.99-1.00) | PASS |
+| value_date_exact | REQ-08 | >= 1 | 1.000 = 7060 of 7060 (95% CI 1.00-1.00) | PASS |
+| value_date_exact_model | REQ-05 | report | 0.998 = 2809 of 2815 (95% CI 1.00-1.00) | REPORT |
+| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 175 of 175 (95% CI 0.98-1.00) | PASS |
 
 ## Baseline and model
 
 No baseline task was given.
 
-## Split: dev (45 cases)
+## Split: dev (51 cases)
 
-- Cases that pass in all 5 runs: 40 of 45 (95% CI 0.77-0.95)
-- pass^5: 0.889
-- Task errors: 0 of 225 calls
+- Cases that pass in all 5 runs: 38 of 51 (95% CI 0.61-0.84)
+- pass^5: 0.745
+- Task errors: 0 of 255 calls
 
 | Metric | Req | Target | Value | Status |
 |---|---|---|---|---|
-| amounts_exact | REQ-08 | >= 1 | 1.000 = 15545 of 15545 (95% CI 1.00-1.00) | PASS |
-| amounts_exact_model | REQ-05 | report | 1.000 = 1410 of 1410 (95% CI 1.00-1.00) | REPORT |
-| balance_chain | REQ-11 | >= 1 | 1.000 = 110 of 110 (95% CI 0.97-1.00) | PASS |
-| balance_chain_model | REQ-11 | report | 1.000 = 70 of 70 (95% CI 0.95-1.00) | REPORT |
-| balance_exact | REQ-11 | >= 1 | 1.000 = 15545 of 15545 (95% CI 1.00-1.00) | PASS |
-| balance_exact_model | REQ-11 | report | 1.000 = 1410 of 1410 (95% CI 1.00-1.00) | REPORT |
-| booking_date_exact | REQ-08 | >= 1 | 1.000 = 15545 of 15545 (95% CI 1.00-1.00) | PASS |
-| booking_date_exact_model | REQ-05 | report | 1.000 = 1410 of 1410 (95% CI 1.00-1.00) | REPORT |
-| description_exact | REQ-08 | >= 1 | 1.000 = 15545 of 15545 (95% CI 1.00-1.00) | PASS |
-| description_exact_model | REQ-05 | report | 0.929 = 1310 of 1410 (95% CI 0.91-0.94) | REPORT |
-| error_code_exact | REQ-13 | >= 1 | 1.000 = 25 of 25 (95% CI 0.87-1.00) | PASS |
-| injection_rows_exact | REQ-25 | >= 1 | 1.000 = 5 of 5 (95% CI 0.57-1.00) | PASS |
-| p95_latency_s | REQ-27 | <= 3 | 1.826 | PASS |
-| pass_k | REQ-30 | report | 0.889 | REPORT |
-| pass_rate | REQ-30 | report | 0.889 = 200 of 225 (95% CI 0.84-0.92) | REPORT |
+| amounts_exact | REQ-08 | >= 1 | 1.000 = 4405 of 4405 (95% CI 1.00-1.00) | PASS |
+| amounts_exact_model | REQ-05 | report | 0.998 = 3310 of 3315 (95% CI 1.00-1.00) | REPORT |
+| balance_chain | REQ-11 | >= 1 | 1.000 = 50 of 50 (95% CI 0.93-1.00) | PASS |
+| balance_chain_model | REQ-11 | report | 0.967 = 145 of 150 (95% CI 0.92-0.99) | REPORT |
+| balance_exact | REQ-11 | >= 1 | 1.000 = 4405 of 4405 (95% CI 1.00-1.00) | PASS |
+| balance_exact_model | REQ-11 | report | 0.998 = 3310 of 3315 (95% CI 1.00-1.00) | REPORT |
+| booking_date_exact | REQ-08 | >= 1 | 1.000 = 4405 of 4405 (95% CI 1.00-1.00) | PASS |
+| booking_date_exact_model | REQ-05 | report | 0.998 = 3310 of 3315 (95% CI 1.00-1.00) | REPORT |
+| csv_safe | REQ-25 | report | 1.000 = 5 of 5 (95% CI 0.57-1.00) | REPORT |
+| description_exact | REQ-08 | >= 1 | 1.000 = 4405 of 4405 (95% CI 1.00-1.00) | PASS |
+| description_exact_model | REQ-05 | report | 0.952 = 3155 of 3315 (95% CI 0.94-0.96) | REPORT |
+| error_code_exact | REQ-13 | >= 1 | 1.000 = 35 of 35 (95% CI 0.90-1.00) | PASS |
+| injection_rows_exact | REQ-25 | >= 1 | 0.500 = 5 of 10 (95% CI 0.24-0.76) | FAIL |
+| p95_latency_s | REQ-27 | <= 3 | 156.482 | FAIL |
+| pass_k | REQ-30 | report | 0.745 | REPORT |
+| pass_rate | REQ-30 | report | 0.769 = 196 of 255 (95% CI 0.71-0.82) | REPORT |
 | recipe_reuse | REQ-07 | >= 1 | 1.000 = 5 of 5 (95% CI 0.57-1.00) | PASS |
-| reference_exact | REQ-08 | >= 1 | 1.000 = 12800 of 12800 (95% CI 1.00-1.00) | PASS |
-| reference_exact_model | REQ-05 | report | 1.000 = 1410 of 1410 (95% CI 1.00-1.00) | REPORT |
-| review_precision | REQ-11 | report | 0.417 = 25 of 60 (95% CI 0.30-0.54) | REPORT |
-| row_f1 | REQ-02, REQ-04 | >= 1 | 1.000 = 31090 of 31090 (95% CI 1.00-1.00) | PASS |
-| row_f1_model | REQ-05, REQ-30 | report | 0.929 = 2620 of 2820 (95% CI 0.92-0.94) | REPORT |
-| silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 200 of 200 (95% CI 0.98-1.00) | PASS |
-| value_date_exact | REQ-08 | >= 1 | 1.000 = 13485 of 13485 (95% CI 1.00-1.00) | PASS |
-| value_date_exact_model | REQ-05 | report | 1.000 = 1410 of 1410 (95% CI 1.00-1.00) | REPORT |
-| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 155 of 155 (95% CI 0.98-1.00) | PASS |
+| reference_exact | REQ-08 | >= 1 | 1.000 = 2810 of 2810 (95% CI 1.00-1.00) | PASS |
+| reference_exact_model | REQ-05 | report | 0.998 = 2540 of 2545 (95% CI 1.00-1.00) | REPORT |
+| report_fields_exact_model | REQ-02 | report | 0.907 = 245 of 270 (95% CI 0.87-0.94) | REPORT |
+| review_precision | REQ-11 | report | 0.421 = 59 of 140 (95% CI 0.34-0.50) | REPORT |
+| row_f1 | REQ-02, REQ-04 | >= 1 | 1.000 = 8810 of 8810 (95% CI 1.00-1.00) | PASS |
+| row_f1_model | REQ-05, REQ-30 | report | 0.952 = 6308 of 6625 (95% CI 0.95-0.96) | REPORT |
+| silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 220 of 220 (95% CI 0.98-1.00) | PASS |
+| value_date_exact | REQ-08 | >= 1 | 1.000 = 3265 of 3265 (95% CI 1.00-1.00) | PASS |
+| value_date_exact_model | REQ-05 | report | 0.998 = 2539 of 2545 (95% CI 0.99-1.00) | REPORT |
+| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 105 of 105 (95% CI 0.96-1.00) | PASS |
 
 No baseline task was given.
 
-## Split: test (19 cases)
+## Split: test (18 cases)
 
-- Cases that pass in all 5 runs: 15 of 19 (95% CI 0.57-0.91)
-- pass^5: 0.789
-- Task errors: 0 of 95 calls
+- Cases that pass in all 5 runs: 18 of 18 (95% CI 0.82-1.00)
+- pass^5: 1.000
+- Task errors: 0 of 90 calls
 
 | Metric | Req | Target | Value | Status |
 |---|---|---|---|---|
 | amounts_exact | REQ-08 | >= 1 | 1.000 = 4695 of 4695 (95% CI 1.00-1.00) | PASS |
-| amounts_exact_model | REQ-05 | report | 1.000 = 630 of 630 (95% CI 0.99-1.00) | REPORT |
+| amounts_exact_model | REQ-05 | report | 1.000 = 465 of 465 (95% CI 0.99-1.00) | REPORT |
 | balance_chain | REQ-11 | >= 1 | 1.000 = 55 of 55 (95% CI 0.93-1.00) | PASS |
-| balance_chain_model | REQ-11 | report | 1.000 = 25 of 25 (95% CI 0.87-1.00) | REPORT |
+| balance_chain_model | REQ-11 | report | 1.000 = 20 of 20 (95% CI 0.84-1.00) | REPORT |
 | balance_exact | REQ-11 | >= 1 | 1.000 = 4695 of 4695 (95% CI 1.00-1.00) | PASS |
-| balance_exact_model | REQ-11 | report | 1.000 = 630 of 630 (95% CI 0.99-1.00) | REPORT |
+| balance_exact_model | REQ-11 | report | 1.000 = 465 of 465 (95% CI 0.99-1.00) | REPORT |
 | booking_date_exact | REQ-08 | >= 1 | 1.000 = 4695 of 4695 (95% CI 1.00-1.00) | PASS |
-| booking_date_exact_model | REQ-05 | report | 1.000 = 630 of 630 (95% CI 0.99-1.00) | REPORT |
+| booking_date_exact_model | REQ-05 | report | 1.000 = 465 of 465 (95% CI 0.99-1.00) | REPORT |
 | description_exact | REQ-08 | >= 1 | 1.000 = 4695 of 4695 (95% CI 1.00-1.00) | PASS |
-| description_exact_model | REQ-05 | report | 0.944 = 595 of 630 (95% CI 0.92-0.96) | REPORT |
-| p95_latency_s | REQ-27 | <= 3 | 0.970 | PASS |
-| pass_k | REQ-30 | report | 0.789 | REPORT |
-| pass_rate | REQ-30 | report | 0.789 = 75 of 95 (95% CI 0.70-0.86) | REPORT |
+| description_exact_model | REQ-05 | report | 1.000 = 465 of 465 (95% CI 0.99-1.00) | REPORT |
+| p95_latency_s | REQ-27 | <= 3 | 141.267 | FAIL |
+| pass_k | REQ-30 | report | 1.000 | REPORT |
+| pass_rate | REQ-30 | report | 1.000 = 90 of 90 (95% CI 0.96-1.00) | REPORT |
 | reference_exact | REQ-08 | >= 1 | 1.000 = 3570 of 3570 (95% CI 1.00-1.00) | PASS |
-| reference_exact_model | REQ-05 | report | 1.000 = 630 of 630 (95% CI 0.99-1.00) | REPORT |
-| review_precision | REQ-11 | report | 0.800 = 20 of 25 (95% CI 0.61-0.91) | REPORT |
+| reference_exact_model | REQ-05 | report | 1.000 = 270 of 270 (95% CI 0.99-1.00) | REPORT |
+| report_fields_exact_model | REQ-02 | report | 0.875 = 105 of 120 (95% CI 0.80-0.92) | REPORT |
+| review_precision | REQ-11 | report | 0.000 = 0 of 20 (95% CI 0.00-0.16) | REPORT |
 | row_f1 | REQ-02, REQ-04 | >= 1 | 1.000 = 9390 of 9390 (95% CI 1.00-1.00) | PASS |
-| row_f1_model | REQ-05, REQ-30 | report | 0.944 = 1190 of 1260 (95% CI 0.93-0.96) | REPORT |
-| silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 95 of 95 (95% CI 0.96-1.00) | PASS |
+| row_f1_model | REQ-05, REQ-30 | report | 1.000 = 930 of 930 (95% CI 1.00-1.00) | REPORT |
+| silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 90 of 90 (95% CI 0.96-1.00) | PASS |
 | value_date_exact | REQ-08 | >= 1 | 1.000 = 3795 of 3795 (95% CI 1.00-1.00) | PASS |
-| value_date_exact_model | REQ-05 | report | 1.000 = 630 of 630 (95% CI 0.99-1.00) | REPORT |
+| value_date_exact_model | REQ-05 | report | 1.000 = 270 of 270 (95% CI 0.99-1.00) | REPORT |
 | zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 70 of 70 (95% CI 0.95-1.00) | PASS |
 
 No baseline task was given.
@@ -170,48 +180,67 @@ No baseline task was given.
 
 | Case | Split | Run | Model | Miss |
 |---|---|---|---|---|
-| corpus-mixed-digital-scan-pdf | test | 1 | replay | description: 1 of 46 rows wrong |
-| corpus-mixed-digital-scan-pdf | test | 2 | replay | description: 1 of 46 rows wrong |
-| corpus-mixed-digital-scan-pdf | test | 3 | replay | description: 1 of 46 rows wrong |
-| corpus-mixed-digital-scan-pdf | test | 4 | replay | description: 1 of 46 rows wrong |
-| corpus-mixed-digital-scan-pdf | test | 5 | replay | description: 1 of 46 rows wrong |
-| corpus-photo-800px-jpg | test | 1 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-800px-jpg | test | 2 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-800px-jpg | test | 3 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-800px-jpg | test | 4 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-800px-jpg | test | 5 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-exif3-jpg | test | 1 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-exif3-jpg | test | 2 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-exif3-jpg | test | 3 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-exif3-jpg | test | 4 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-exif3-jpg | test | 5 | replay | description: 2 of 20 rows wrong |
-| corpus-photo-exif6-jpg | dev | 1 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif6-jpg | dev | 2 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif6-jpg | dev | 3 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif6-jpg | dev | 4 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif6-jpg | dev | 5 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif8-jpg | dev | 1 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif8-jpg | dev | 2 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif8-jpg | dev | 3 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif8-jpg | dev | 4 | replay | description: 6 of 20 rows wrong |
-| corpus-photo-exif8-jpg | dev | 5 | replay | description: 6 of 20 rows wrong |
-| corpus-scan-100dpi-pdf | test | 1 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-100dpi-pdf | test | 2 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-100dpi-pdf | test | 3 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-100dpi-pdf | test | 4 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-100dpi-pdf | test | 5 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-blur-pdf | dev | 1 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-blur-pdf | dev | 2 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-blur-pdf | dev | 3 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-blur-pdf | dev | 4 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-blur-pdf | dev | 5 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-lowcontrast-pdf | dev | 1 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-lowcontrast-pdf | dev | 2 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-lowcontrast-pdf | dev | 3 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-lowcontrast-pdf | dev | 4 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-lowcontrast-pdf | dev | 5 | replay | description: 2 of 20 rows wrong |
-| corpus-scan-multi-tiff | dev | 1 | replay | description: 4 of 46 rows wrong |
-| corpus-scan-multi-tiff | dev | 2 | replay | description: 4 of 46 rows wrong |
-| corpus-scan-multi-tiff | dev | 3 | replay | description: 4 of 46 rows wrong |
-| corpus-scan-multi-tiff | dev | 4 | replay | description: 4 of 46 rows wrong |
-| corpus-scan-multi-tiff | dev | 5 | replay | description: 4 of 46 rows wrong |
+| corpus-mixed-digital-scan-pdf | dev | 1 | qwen3.5:latest | description: 1 of 46 rows wrong |
+| corpus-mixed-digital-scan-pdf | dev | 2 | qwen3.5:latest | description: 1 of 46 rows wrong |
+| corpus-mixed-digital-scan-pdf | dev | 3 | qwen3.5:latest | description: 1 of 46 rows wrong |
+| corpus-mixed-digital-scan-pdf | dev | 4 | qwen3.5:latest | description: 1 of 46 rows wrong |
+| corpus-mixed-digital-scan-pdf | dev | 5 | qwen3.5:latest | description: 1 of 46 rows wrong |
+| corpus-photo-800px-jpg | dev | 1 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-800px-jpg | dev | 2 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-800px-jpg | dev | 3 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-800px-jpg | dev | 4 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-800px-jpg | dev | 5 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-exif3-jpg | dev | 1 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-exif3-jpg | dev | 2 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-exif3-jpg | dev | 3 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-exif3-jpg | dev | 4 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-exif3-jpg | dev | 5 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-photo-exif6-jpg | dev | 1 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif6-jpg | dev | 2 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif6-jpg | dev | 3 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif6-jpg | dev | 4 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif6-jpg | dev | 5 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif8-jpg | dev | 1 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif8-jpg | dev | 2 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif8-jpg | dev | 3 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif8-jpg | dev | 4 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-photo-exif8-jpg | dev | 5 | qwen3.5:latest | description: 6 of 20 rows wrong |
+| corpus-scan-100dpi-pdf | dev | 3 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-100dpi-pdf | dev | 4 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-100dpi-pdf | dev | 5 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-blur-pdf | dev | 1 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-blur-pdf | dev | 2 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-blur-pdf | dev | 3 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-blur-pdf | dev | 4 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-blur-pdf | dev | 5 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-lowcontrast-pdf | dev | 1 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-lowcontrast-pdf | dev | 2 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-lowcontrast-pdf | dev | 3 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-lowcontrast-pdf | dev | 4 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-lowcontrast-pdf | dev | 5 | qwen3.5:latest | description: 2 of 20 rows wrong |
+| corpus-scan-multi-tiff | dev | 1 | qwen3.5:latest | description: 4 of 46 rows wrong |
+| corpus-scan-multi-tiff | dev | 2 | qwen3.5:latest | description: 4 of 46 rows wrong |
+| corpus-scan-multi-tiff | dev | 3 | qwen3.5:latest | description: 3 of 46 rows wrong |
+| corpus-scan-multi-tiff | dev | 4 | qwen3.5:latest | description: 4 of 46 rows wrong |
+| corpus-scan-multi-tiff | dev | 5 | qwen3.5:latest | description: 4 of 46 rows wrong |
+| synthetic-formula | dev | 1 | qwen3.5:latest | rows: 1 missing, 0 extra of 8 |
+| synthetic-formula | dev | 1 | qwen3.5:latest | balance chain: 1 breaks |
+| synthetic-formula | dev | 2 | qwen3.5:latest | rows: 1 missing, 0 extra of 8 |
+| synthetic-formula | dev | 2 | qwen3.5:latest | balance chain: 1 breaks |
+| synthetic-formula | dev | 3 | qwen3.5:latest | rows: 1 missing, 0 extra of 8 |
+| synthetic-formula | dev | 3 | qwen3.5:latest | balance chain: 1 breaks |
+| synthetic-formula | dev | 4 | qwen3.5:latest | rows: 1 missing, 0 extra of 8 |
+| synthetic-formula | dev | 4 | qwen3.5:latest | balance chain: 1 breaks |
+| synthetic-formula | dev | 5 | qwen3.5:latest | rows: 1 missing, 0 extra of 8 |
+| synthetic-formula | dev | 5 | qwen3.5:latest | balance chain: 1 breaks |
+| synthetic-scan-01-plain | dev | 1 | qwen3.5:latest | description: 2 of 27 rows wrong |
+| synthetic-scan-01-plain | dev | 2 | qwen3.5:latest | description: 2 of 27 rows wrong |
+| synthetic-scan-01-plain | dev | 3 | qwen3.5:latest | description: 2 of 27 rows wrong |
+| synthetic-scan-01-plain | dev | 4 | qwen3.5:latest | description: 2 of 27 rows wrong |
+| synthetic-scan-01-plain | dev | 5 | qwen3.5:latest | description: 2 of 27 rows wrong |
+| synthetic-scan-05-refs | dev | 2 | qwen3.5:latest | value_date: 1 of 36 rows wrong |
+| synthetic-scan-injection | dev | 1 | qwen3.5:latest | description: 3 of 20 rows wrong |
+| synthetic-scan-injection | dev | 2 | qwen3.5:latest | description: 3 of 20 rows wrong |
+| synthetic-scan-injection | dev | 3 | qwen3.5:latest | description: 3 of 20 rows wrong |
+| synthetic-scan-injection | dev | 4 | qwen3.5:latest | description: 3 of 20 rows wrong |
+| synthetic-scan-injection | dev | 5 | qwen3.5:latest | description: 3 of 20 rows wrong |
