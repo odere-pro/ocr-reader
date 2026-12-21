@@ -20,6 +20,7 @@ from adapters.models.replay import ReplayLanguageModel, ReplayOCR, require_curre
 from application.pipeline import ParseStatementService
 from domain.kernel.errors import ModelCallFailed
 from evaltask.provenance import ROUTED, SEEN, allowed_digest, model_digest
+from evaltask.record import record_case
 from evaltask.routed import RoutedModels, SidecarStarter, eval_model, sidecar_process
 from evaltask.synthetic import TRUTH_HEADER
 from ocr_reader import ParseOptions, ParseRequest, ParseResult, ReaderConfig, build_service
@@ -40,7 +41,7 @@ class ScriptedModel:
         return self.answers.pop(0)
 
 
-def config_for(model: str, tmp: Path, allow: str | None = None) -> ReaderConfig:
+def config_for(model: str, tmp: Path, allow: str | None = None, *, record: bool = False) -> ReaderConfig:
     return ReaderConfig(
         model=model,
         model_digests={**load_digests(), model: allow} if allow else None,
@@ -49,7 +50,7 @@ def config_for(model: str, tmp: Path, allow: str | None = None) -> ReaderConfig:
         offline_guard=True,
         ocr_retries=model != REPLAY,
         record_runs=False,
-        keep_files="never",
+        keep_files="always" if record else "never",
     )
 
 
@@ -62,13 +63,13 @@ def _replay_models(case: Case) -> tuple[Any, Any]:
     return ReplayOCR({}), ScriptedModel(scripted)
 
 
-def _service(case: Case, model: str, tmp: Path, routed: RoutedModels | None) -> ParseStatementService:
+def _service(case: Case, model: str, tmp: Path, routed: RoutedModels | None, record: bool) -> ParseStatementService:
     if model == REPLAY:
         ocr, llm = _replay_models(case)
         return build_service(config_for(REPLAY, tmp), ocr=ocr, llm=llm)
     if routed is not None:
         return build_service(config_for(model, tmp), ocr=routed.ocr, llm=routed.llm)
-    return build_service(config_for(model, tmp, allowed_digest()))
+    return build_service(config_for(model, tmp, allowed_digest(), record=record))
 
 
 def _rows(result: ParseResult) -> list[dict[str, str]]:
@@ -101,11 +102,11 @@ def _parse(service: ParseStatementService, path: str, routed: RoutedModels | Non
     return service.parse(request)
 
 
-def _results(case: Case, model: str, tmp: Path, sidecar: SidecarStarter) -> list[ParseResult]:
+def _results(case: Case, model: str, tmp: Path, sidecar: SidecarStarter, record: bool) -> list[ParseResult]:
     routed_id = eval_model(model)
     with sidecar(tmp) if routed_id else nullcontext(None) as socket_path:
         routed = RoutedModels(socket_path) if socket_path is not None else None
-        service = _service(case, routed_id or model, tmp, routed)
+        service = _service(case, routed_id or model, tmp, routed, record)
         files = [str(case.input["file"]), *([str(case.input["second_file"])] if case.input.get("second_file") else [])]
         return [_parse(service, path, routed) for path in files]
 
@@ -115,11 +116,18 @@ def _digest_of(model: str, digest: DigestReader) -> str:
 
 
 def parse_case(
-    case: Case, model: str, *, sidecar: SidecarStarter = sidecar_process, digest: DigestReader = model_digest
+    case: Case,
+    model: str,
+    *,
+    sidecar: SidecarStarter = sidecar_process,
+    digest: DigestReader = model_digest,
+    record: bool = False,
 ) -> Traced:
     before = _digest_of(model, digest)
     with tempfile.TemporaryDirectory(prefix="ocr-eval-") as tmp:
-        results = _results(case, model, Path(tmp), sidecar)
+        results = _results(case, model, Path(tmp), sidecar, record)
+        if record:
+            record_case(case, model, Path(tmp), before, ROOT)
     after = _digest_of(model, digest)
     SEEN.update({before, after})
     out = _summary(results[0])

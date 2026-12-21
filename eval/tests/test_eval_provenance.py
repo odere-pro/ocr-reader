@@ -8,6 +8,7 @@ from devkit_evals.cases import Case
 
 from adapters.models.digest import DigestGuard, load_digests
 from adapters.models.prompts import prompt_set_hash
+from adapters.models.replay import require_current
 from domain.kernel.errors import ModelNotEvaluated
 from evaltask import provenance, task
 from evaltask.scorer import score
@@ -88,3 +89,64 @@ def test_the_allowed_digest_line_names_the_variable() -> None:
         == f"Allowed digest: {NEW_BUILD} (EVAL_ALLOW_DIGEST); copy it to docs/compliance/models.yaml."
     )
     assert provenance.allowed_line(None) is None
+
+
+def _job(tmp_path: Path) -> Path:
+    job = tmp_path / "out" / "job1"
+    (job / "debug").mkdir(parents=True)
+    (job / "metadata.json").write_text("{}", encoding="utf-8")
+    (job / "debug" / "page-001.md").write_text("| CIRKLE K |", encoding="utf-8")
+    return tmp_path / "out"
+
+
+def _scan_case(**extra: str) -> Case:
+    return Case(
+        id="s",
+        tags=("image", "model"),
+        split="dev",
+        expected={},
+        input={"file": "x/scan_01.png", "cassette": "fx/cassettes/scan_01.png", **extra},
+    )
+
+
+@pytest.mark.req("REQ-24")
+def test_a_recording_run_saves_a_cassette_with_its_provenance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EVAL_COMMIT", "abc1234")
+    saved = task.record_case(_scan_case(), "qwen3.5:latest", _job(tmp_path), "sha256:abc", tmp_path)
+    assert saved is not None
+    assert saved == tmp_path / "fx" / "cassettes" / "scan_01.png"
+    meta = require_current(saved, prompt_set_hash())
+    assert (meta["model"], meta["model_digest"], meta["commit"]) == ("qwen3.5:latest", "sha256:abc", "abc1234")
+    assert (saved / "debug" / "page-001.md").is_file()
+
+
+@pytest.mark.req("REQ-24")
+def test_no_cassette_for_replay_a_routed_model_or_a_scripted_case(tmp_path: Path) -> None:
+    out, dest = _job(tmp_path), tmp_path
+    assert task.record_case(_scan_case(), task.REPLAY, out, "d", dest) is None
+    assert task.record_case(_scan_case(), "openrouter/gemma-3-27b", out, "route", dest) is None
+    assert task.record_case(_scan_case(answers="a.json"), "qwen3.5:latest", out, "d", dest) is None
+    assert task.record_case(_scan_case(cassette=""), "qwen3.5:latest", out, "d", dest) is None
+    assert not (tmp_path / "fx").exists()
+
+
+@pytest.mark.req("REQ-24")
+def test_a_recording_run_keeps_the_debug_files(tmp_path: Path) -> None:
+    assert task.config_for("qwen3.5:latest", tmp_path, record=True).keep_files == "always"
+    assert task.config_for("qwen3.5:latest", tmp_path).keep_files == "never"
+
+
+@pytest.mark.req("REQ-24")
+def test_a_new_recording_drops_the_old_files_of_the_cassette(tmp_path: Path) -> None:
+    old = tmp_path / "fx" / "cassettes" / "scan_01.png" / "debug" / "agent-07.json"
+    old.parent.mkdir(parents=True)
+    old.write_text("{}", encoding="utf-8")
+    task.record_case(_scan_case(), "qwen3.5:latest", _job(tmp_path), "d", tmp_path)
+    assert not old.exists()
+
+
+@pytest.mark.req("REQ-24")
+def test_an_eval_parse_never_writes_a_cassette() -> None:
+    before = sorted(p.as_posix() for p in (task.ROOT / "tests").rglob("*"))
+    task.parse_case(_case(), task.REPLAY)
+    assert sorted(p.as_posix() for p in (task.ROOT / "tests").rglob("*")) == before
