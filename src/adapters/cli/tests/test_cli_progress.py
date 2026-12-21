@@ -65,6 +65,16 @@ def test_the_end_shows_plain_reasons_a_summary_and_the_outputs(
     assert [name for name, _ in outputs] == ["a.csv", "b.csv"]
     assert all((Path(job) / "parsed.csv").is_file() for _, job in outputs)
     assert "STP" not in text
+    assert f"see every run with: make app dash DB={tmp_path / 'out'}/ocr-reader.db" in text
+    assert "ocr-reader dash" not in text
+
+
+@pytest.mark.req("REQ-16")
+@pytest.mark.parametrize(("out", "tail"), [("out", "make app dash"), ("/x/y", "make app dash DB=/x/y/ocr-reader.db")])
+def test_the_next_line_names_the_make_command_for_the_run_store(out: str, tail: str):
+    from adapters.cli.parsing import next_line
+
+    assert next_line(Path(out)).endswith(f"see every run with: {tail}")
 
 
 @pytest.mark.req("REQ-16")

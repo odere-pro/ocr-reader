@@ -136,3 +136,15 @@ def test_doctor_checks_the_digest(monkeypatch: pytest.MonkeyPatch, installed: st
     result, text = check.check_model(cfg)
     assert result is ok
     assert ("eval record" in text) is not ok
+
+
+@pytest.mark.req("REQ-23")
+@CALLS
+def test_a_refused_build_counts_as_no_model_call(call: Any):
+    from application.model_calls import NOT_ASKED, ModelCall, timed
+    from application.ports.fakes import FixedClock
+
+    calls: list[ModelCall] = []
+    with pytest.raises(OcrReaderError), timed("vision", MODEL, calls.append, clock=FixedClock()):
+        call(FakeModel(), {})
+    assert calls[0].outcome in NOT_ASKED

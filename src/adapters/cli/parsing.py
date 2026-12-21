@@ -175,10 +175,12 @@ def _print_table(outcomes: list[_Outcome], out_dir: Path) -> None:
         if o.status != "failed" and o.job_id:
             line = f"outputs: {o.row['file']} → {out_dir}/{o.job_id}/ (parsed.csv, report.json)"
             console.print(line, highlight=False, soft_wrap=True)
-    console.print(
-        f"[dim]next: open parsed.csv; see every run with: ocr-reader dash --db {out_dir}/ocr-reader.db[/]",
-        soft_wrap=True,
-    )
+    console.print(f"[dim]{escape(next_line(out_dir))}[/]", soft_wrap=True, highlight=False)
+
+
+def next_line(out_dir: Path) -> str:
+    db = "" if out_dir == Path("out") else f" DB={out_dir}/ocr-reader.db"
+    return f"next: open parsed.csv; see every run with: make app dash{db}"
 
 
 def _print_one(name: str, r: ParseResult, fmt: Format) -> None:
