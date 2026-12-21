@@ -6,7 +6,7 @@ from functools import cache
 from importlib import resources
 from pathlib import Path
 
-from domain.recipe import Recipe, RecipeSample, matches
+from domain.statement.recipe import Recipe, RecipeSample, matches
 
 
 def dump_recipe(recipe: Recipe) -> str:

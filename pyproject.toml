@@ -58,11 +58,13 @@ image-server = [
     "fastapi>=0.115.0",
     "mcp>=1.6.0,<2",
     "python-multipart>=0.0.20",
+    "pyyaml>=6.0",
     "uvicorn>=0.34.0",
 ]
 dev = [
     "agentic-dev-kit",
     "fastapi>=0.115.0",
+    "import-linter>=2.17",
     "mcp[cli]>=1.6.0,<2",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
@@ -74,7 +76,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-agentic-dev-kit = { git = "https://github.com/odere-pro/agentic-dev-kit", rev = "9ff45d77dbce0a3e3fccf81ad554cc654139f1d9" }
+agentic-dev-kit = { git = "https://github.com/odere-pro/agentic-dev-kit", rev = "13aa3c5b7be17da458241ca2a50fe89b58fdcac5" }
 
 [tool.ruff]
 line-length = 120
@@ -87,12 +89,13 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC", "PT", "RUF", "C901"]
 max-complexity = 10
 
 [tool.ruff.lint.isort]
-known-first-party = ["adapters", "application", "domain", "ocr_reader", "security", "wiring"]
+known-first-party = ["adapters", "application", "domain", "evaltask", "ocr_reader", "ops", "security", "wiring"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/adapters/models/prompts.py" = ["E501"]
 "tests/**" = ["S101", "S105", "S106"]
 "src/**/tests/**" = ["S101", "S105", "S106"]
+"eval/tests/**" = ["S101"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
 "src/adapters/dashboard/markup.py" = ["RUF001"]
@@ -101,9 +104,9 @@ known-first-party = ["adapters", "application", "domain", "ocr_reader", "securit
 ".claude/skills/**/*_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "src", ".claude/skills"]
+testpaths = ["tests", "src", ".claude/skills", "eval"]
 python_files = ["test_*.py", "*_test.py"]
-pythonpath = ["."]
+pythonpath = [".", "eval"]
 addopts = '-m "not model"'
 markers = [
     "model: runs the real local Ollama model (slow, opt-in via make test-model)",
@@ -123,6 +126,72 @@ skip_covered = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise NotImplementedError"]
 
 [tool.pyright]
-include = ["src", "tests", "docker", ".claude/skills"]
+include = ["src", "tests", "docker", ".claude/skills", "eval"]
+extraPaths = ["eval"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
+
+[tool.importlinter]
+root_packages = ["adapters", "application", "domain", "ops"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the layers import inward: adapters, then application, then domain"
+ignore_imports = ["**.tests.** -> **"]
+type = "layers"
+layers = ["adapters", "application", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0014: domain groups import down: checks, then statement, then tables, then kernel"
+ignore_imports = ["**.tests.** -> **"]
+type = "layers"
+layers = ["domain.checks", "domain.statement", "domain.tables", "domain.kernel"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the core imports no top-level module and no infrastructure library"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["domain", "application"]
+forbidden_modules = ["wiring", "ocr_reader", "security", "httpx", "pypdfium2", "pdfplumber", "openpyxl", "sqlite3", "fastapi", "mcp", "uvicorn", "python_calamine"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0015: the ops modules import no app package and no top-level module"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["ops"]
+forbidden_modules = ["domain", "application", "adapters", "wiring", "security", "ocr_reader"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0015: the core imports no ops module"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["domain", "application"]
+forbidden_modules = ["ops"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: only the entry points import the composition root"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["adapters.banks", "adapters.dashboard", "adapters.models", "adapters.no_model", "adapters.readers", "adapters.recipes", "adapters.sidecar_client", "adapters.store", "adapters.telemetry"]
+forbidden_modules = ["wiring", "ocr_reader"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the api, mcp, sidecar and worker entry points are independent"
+ignore_imports = ["**.tests.** -> **"]
+type = "independence"
+modules = ["adapters.api", "adapters.mcp", "adapters.sidecar", "adapters.worker"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: the interfaces import from application only application.ports"
+ignore_imports = ["**.tests.** -> **", "adapters.worker.serve -> application.pipeline"]
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["adapters.cli", "adapters.api", "adapters.mcp", "adapters.dashboard", "adapters.worker", "adapters.sidecar", "adapters.sidecar_client"]
+forbidden_modules = ["application.model_calls", "application.pipeline", "application.runs", "application.validate"]
+
+[[tool.importlinter.contracts]]
+name = "ADR 0002: only the cli imports a sibling entry point"
+ignore_imports = ["**.tests.** -> **"]
+type = "forbidden"
+source_modules = ["adapters.api", "adapters.mcp", "adapters.sidecar", "adapters.worker"]
+forbidden_modules = ["adapters.cli"]

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import re
 
-from domain.values import parse_amount, parse_date
-from domain.values.ibans import IBAN_RE
+from domain.kernel.values import IBAN_RE, parse_amount, parse_date
 
 MAX_CELL_CHARS = 48
 HEADER_IBAN_CHARS = 8

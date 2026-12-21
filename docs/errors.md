@@ -6,7 +6,7 @@ timestamp: 2026-12-06T22:22:04Z
 
 # Error codes
 
-Every error has a stable code in `ERROR_SPECS` (`src/domain/errors/errors.py`). All interfaces map the code from this one table ([ADR 0005](adr/0005-output-contract-and-errors.md)).
+Every error has a stable code in `Code` (`src/domain/kernel/errors/codes.py`). `ERROR_SPECS` (`src/domain/kernel/errors/errors.py`) holds the hint and retry advice of each code. Each entry point maps the code in its own table: `EXIT_CODES` (`src/adapters/cli/exits.py`) and `HTTP_STATUS` (`src/adapters/api/status.py`) ([ADR 0005](adr/0005-output-contract-and-errors.md)).
 
 ## Quickstart
 
@@ -37,11 +37,29 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 | `invalid_request` | Bad arguments, ids or body. | 64 | 400 | no | - |
 | `storage_error` | Results could not be stored. | 1 | 500 | yes | - |
 | `configuration` | The service is misconfigured, or the model does not run on this computer. | 78 | 500 | no | - |
+| `protocol_mismatch` | A frame has no version or a version that this side does not speak. | 78 | 500 | no | - |
+| `model_route_refused` | The model route is closed: an app route off loopback, or an eval route outside the eval profile or for a file off the list. | 78 | 500 | no | - |
+| `model_key_missing` | The model route names a key variable, and the key is not set. | 78 | 500 | no | - |
+| `model_not_evaluated` | The digest of the installed Ollama model is not the digest of its eval record, or the record is `null`. The model is not called. | 78 | 500 | no | - |
 | `internal` | Unexpected error. Unknown codes count as `internal`. | 1 | 500 | no | - |
 
 - **Archives:** zip entry, size and ratio limits raise `unsupported_file`, not `file_too_large`.
 - **Hints:** each code has a `hint` string in `ERROR_SPECS`. API and MCP bodies carry it.
-- **Not found:** an unknown job or run returns code `not_found`. It is not in `ERROR_SPECS`: HTTP 404 on the API, an error object over MCP.
+- **Not found:** an unknown job or run returns code `not_found`. It is not a `Code`: HTTP 404 on the API, an error object over MCP.
+
+## Fault groups
+
+Each code is in exactly one group of `FAULT_GROUPS` (`src/domain/kernel/errors/codes.py`).
+
+| Group | Codes | Cause |
+|---|---|---|
+| `input` | `empty_file`, `file_too_large`, `unsupported_file`, `encrypted_file`, `invalid_request` | The caller sent a bad file or bad arguments. |
+| `content` | `no_table_found`, `mapping_failed`, `ocr_failed` | The file is valid, but its data could not be read. |
+| `model` | `model_unavailable`, `untrusted_server`, `model_error` | The local model server failed. |
+| `job` | `timeout`, `cancelled` | The job stopped before its end. |
+| `storage` | `storage_error` | The results could not be stored. |
+| `config` | `configuration`, `protocol_mismatch`, `model_route_refused`, `model_key_missing`, `model_not_evaluated` | The service is misconfigured. |
+| `internal` | `internal` | An unexpected error. |
 
 ## REST error body
 
@@ -49,7 +67,7 @@ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 {"error": {"code": "empty_file", "message": "...", "hint": "...", "retryable": false}}
 ```
 
-- **Status:** taken from `ERROR_SPECS`. The API sets `Retry-After` when the spec has a `retry_after_s` value.
+- **Status:** taken from `HTTP_STATUS`. The API sets `Retry-After` when the spec has a `retry_after_s` value.
 - **Failed parse:** a run that ends `failed` returns the `ProcessMetadata` plus a `problem` object with the same four fields.
 - **No detail:** `internal`, `storage_error` and `untrusted_server` runs carry the message "The run failed." on REST and MCP.
 - **Validation errors:** a bad request returns `invalid_request` with the field name in `message`.

@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Any
 
 from adapters.models import DEFAULT_URLS, ProviderError, make_client
-from domain.errors import UntrustedServer
-from domain.errors.local_model import is_cloud_model
+from adapters.models.digest import evaluated_digests
+from domain.kernel.errors import ModelNotEvaluated, UntrustedServer, is_cloud_model
 from security import NetworkBlockedError, check_model_server, require_loopback_url
 
 TIMEOUT_S = 5.0
@@ -28,6 +28,10 @@ def check_model(cfg: Any) -> tuple[bool, str]:
         models = client.list_models()
         if client.runs_remotely(cfg.model):
             return False, REMOTE
+        if digest := evaluated_digests(cfg, client):
+            digest.check(cfg.model)
+    except ModelNotEvaluated as exc:
+        return False, f"{exc}: run the eval and record its digest (docs/models.md)."
     except ProviderError:
         return False, f"{cfg.provider} does not answer."
     finally:

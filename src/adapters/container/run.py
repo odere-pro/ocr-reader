@@ -8,13 +8,12 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Protocol
 
 from adapters.container.health import INSPECTOR_PORT, PORTS, healthy
 
 if TYPE_CHECKING:
     from adapters.dashboard.context import DashboardContext
-    from adapters.telemetry.sqlite import SqliteRunStore
     from wiring import ReaderConfig
 
 CONTAINER_ENV = "OCR_READER_CONTAINER"
@@ -32,7 +31,7 @@ QUIET_LOGGERS = ("httpx", "httpcore", "asyncio")
 
 
 def container_config() -> ReaderConfig:
-    from wiring import ReaderConfig
+    from wiring import ReaderConfig, sidecar_socket_from
 
     data = Path(os.environ.get(DATA_DIR_ENV, "/data"))
     work = Path(os.environ.get(WORK_DIR_ENV, "/tmp"))  # noqa: S108
@@ -45,14 +44,41 @@ def container_config() -> ReaderConfig:
         out_dir=work / "jobs",
         recipes_dir=work / "recipes",
         run_db=data / "ocr-reader.db",
+        sidecar_socket=sidecar_socket_from(os.environ),
     )
+
+
+class ServiceNotes(Protocol):
+    def emit(self, event: str, **fields: Any) -> None: ...
+
+    def service_seen(self, name: str, *, ok: bool, detail: str = "") -> None: ...
+
+    def prune(self, days: int) -> None: ...
+
+
+def service_notes(config: ReaderConfig) -> ServiceNotes:
+    if config.sidecar_socket is None:
+        from adapters.telemetry.sqlite import SqliteRunStore
+
+        return SqliteRunStore(_run_db(config))
+    from adapters.sidecar_client import SidecarLink, SidecarServiceNotes
+
+    return SidecarServiceNotes(SidecarLink(config.sidecar_socket))
+
+
+def dash_store(config: ReaderConfig) -> dict[str, Any]:
+    if config.sidecar_socket is None:
+        return {}
+    from adapters.sidecar_client import dashboard_store
+
+    return dashboard_store(config.sidecar_socket)
 
 
 def _run_db(config: ReaderConfig) -> Path:
     return config.run_db or config.out_dir / "ocr-reader.db"
 
 
-def _log_to(store: SqliteRunStore) -> None:
+def _log_to(store: ServiceNotes) -> None:
     from adapters.telemetry.logs import EventLogHandler
 
     root = logging.getLogger()
@@ -64,7 +90,7 @@ def _log_to(store: SqliteRunStore) -> None:
 
 def watch(
     service: str,
-    store: SqliteRunStore,
+    store: ServiceNotes,
     *,
     check: Callable[[str], bool] = healthy,
     leave: Callable[[int], object] = os._exit,
@@ -122,7 +148,14 @@ def dash_context(config: ReaderConfig) -> DashboardContext:
 def _dash(config: ReaderConfig) -> None:
     from adapters.dashboard import serve
 
-    server = serve(_run_db(config), host=BIND, port=PORTS["dash"], allow_wildcard=True, context=dash_context(config))
+    server = serve(
+        _run_db(config),
+        host=BIND,
+        port=PORTS["dash"],
+        allow_wildcard=True,
+        context=dash_context(config),
+        **dash_store(config),
+    )
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown).start())
     server.serve_forever()
 
@@ -151,12 +184,10 @@ def _forward() -> int:
 
 
 def _serve(service: str) -> int:
-    from adapters.telemetry.sqlite import SqliteRunStore
-
     config = container_config()
     try:
         _service_file().write_text(service)
-        store = SqliteRunStore(_run_db(config))
+        store = service_notes(config)
         _log_to(store)
         threading.Thread(target=watch, args=(service, store), daemon=True).start()
         print(f"ocr-reader {service}: listening on port {PORTS[service]}", flush=True)

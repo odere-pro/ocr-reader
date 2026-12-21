@@ -7,8 +7,8 @@ from decimal import Decimal
 import pytest
 
 from adapters.readers import FileReader, camt053, mt940, ofx
-from domain.errors import FileTooLarge
-from domain.values import parse_amount
+from domain.kernel.errors import FileTooLarge
+from domain.kernel.values import parse_amount
 from tests.test_bank_file_report import _closing_gate, _parse
 
 from .test_bank_file_statements import IBAN_A, MT_ONE, MT_TWO, ONE, TWO, _camt, _gate, _mt, _ofx

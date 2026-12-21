@@ -1,31 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from typing import Literal, Protocol, runtime_checkable
+from dataclasses import asdict
 
-from application.ports import EventSink
-from domain.errors import InvalidRequest, StorageFailed
+from application.ports import EventSink, LogReset, LogResetter, Scope
+from domain.kernel.errors import InvalidRequest, StorageFailed
 
-Scope = Literal["events", "all"]
 SCOPES: dict[str, Scope] = {"events": "events", "all": "all"}
-
-
-@dataclass(frozen=True)
-class LogReset:
-    scope: Scope
-    events: int
-    runs: int = 0
-    pages: int = 0
-    wiped: bool = True
-
-
-@runtime_checkable
-class ResetLogs(Protocol):
-    def reset_logs(self, scope: str) -> LogReset: ...
-
-
-class LogResetter(Protocol):
-    def reset(self, scope: Scope) -> LogReset: ...
 
 
 class ServiceLogReset:

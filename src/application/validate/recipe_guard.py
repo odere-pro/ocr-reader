@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from domain.document import SourceTable
-from domain.recipe import Recipe, to_mapping
-from domain.values import parse_amount
+from domain.kernel.values import parse_amount
+from domain.statement.recipe import Recipe, to_mapping
+from domain.tables.document import SourceTable
 
 NEEDS_CONTENT = ("booking_date", "debit", "credit")
 NUMERIC = ("amount", "debit", "credit")

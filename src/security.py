@@ -136,7 +136,7 @@ def is_allowed_server(command: str, allowed: tuple[str, ...] = DEFAULT_ALLOWED_S
 def check_model_server(url: str, allowed: tuple[str, ...] = DEFAULT_ALLOWED_SERVERS) -> str | None:
     from urllib.parse import urlparse
 
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
 
     parsed = urlparse(url)
     port = parsed.port or (443 if parsed.scheme == "https" else 80)

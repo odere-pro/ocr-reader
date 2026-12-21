@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import ast
 import asyncio
-import dataclasses
 import importlib
 import inspect
 import os
@@ -13,6 +12,8 @@ import tomllib
 import typing
 from collections.abc import Callable
 from pathlib import Path
+
+from facts_models import section_models
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "src"))
@@ -30,7 +31,7 @@ LIMITS = [
     ("image pixel cap", "adapters.readers.images", "MAX_PIXELS"),
     ("sheet row cap", "adapters.readers.sheets", "MAX_ROWS"),
     ("sheet column cap", "adapters.readers.sheets", "MAX_COLS"),
-    ("PDF page ceiling", "adapters.readers", "MAX_PDF_PAGES"),
+    ("PDF page ceiling", "adapters.readers.registry", "MAX_PDF_PAGES"),
     ("OFX transaction cap", "adapters.readers.ofx", "MAX_TXNS"),
     ("MCP preview rows (default)", "adapters.mcp.tools", "DEFAULT_PREVIEW_ROWS"),
     ("MCP preview rows (max)", "adapters.mcp.tools", "MAX_PREVIEW_ROWS"),
@@ -73,7 +74,7 @@ def field_default(info: object) -> object:
 
 def section_version() -> list[str]:
     from application.ports.settings import DEFAULT_MODEL
-    from domain.report import CSV_COLUMNS, SCHEMA_VERSION, ProcessMetadata
+    from domain.kernel.report import CSV_COLUMNS, SCHEMA_VERSION, ProcessMetadata
     from wiring import tool_version
 
     status = typing.get_args(ProcessMetadata.model_fields["status"].annotation)
@@ -129,11 +130,16 @@ def section_config() -> list[str]:
 
 
 def section_errors() -> list[str]:
-    from domain.errors import ERROR_SPECS, ErrorSpec
+    from adapters.api.status import HTTP_STATUS
+    from adapters.cli.exits import EXIT_CODES
+    from domain.kernel.errors import ERROR_SPECS, FAULT_GROUPS
 
-    names = [f.name for f in dataclasses.fields(ErrorSpec) if f.name != "hint"]
-    rows = [[f"`{code}`", *(getattr(spec, n) for n in names)] for code, spec in ERROR_SPECS.items()]
-    return table(["code", *names], rows)
+    group = {code: name for name, codes in FAULT_GROUPS.items() for code in codes}
+    rows = [
+        [f"`{code}`", group[code], EXIT_CODES[code], HTTP_STATUS[code], spec.retryable, spec.retry_after_s]
+        for code, spec in ERROR_SPECS.items()
+    ]
+    return table(["code", "group", "exit_code", "http_status", "retryable", "retry_after_s"], rows)
 
 
 def _flatten_routes(routes: typing.Iterable[typing.Any], prefix: str, rows: list[list[object]]) -> None:
@@ -309,6 +315,7 @@ SECTIONS: dict[str, Callable[[], list[str]]] = {
     "tests": section_tests,
     "docs": section_docs,
     "skills": section_skills,
+    "models": section_models,
 }
 
 

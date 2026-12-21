@@ -1,20 +1,21 @@
 ---
-description: "Containers: the worker, server and inspector images and how to run them."
+description: "Containers: the worker, core, sidecar and inspector images and how to run them."
 tags: [runbook, docs]
 timestamp: 2026-12-06T22:22:04Z
 ---
 
-# Containers: worker and servers
+# Containers: worker, core and sidecar
 
-Three images come from one `Dockerfile`. The `worker` image reads files for a host app over stdio. The `server` image runs the API with Swagger, MCP and the dashboard. The `inspector` image runs the MCP Inspector. See [ADR 0010](adr/0010-out-of-process-reader.md) and [ADR 0012](adr/0012-dashboard-actions-and-inspector.md).
+Four images come from one `Dockerfile`. The `worker` image reads files for a host app over stdio. The `core` image runs the API with Swagger, MCP and the dashboard. The `sidecar` image runs the operations modules and holds the only route out. The `inspector` image runs the MCP Inspector. See [ADR 0010](adr/0010-out-of-process-reader.md), [ADR 0012](adr/0012-dashboard-actions-and-inspector.md) and [ADR 0015](adr/0015-sidecar-image-for-operations.md).
 
 ## Quickstart
 
 ```bash
-make image                                       # the three images
-docker compose up -d --wait                      # API, MCP, dashboard, edge, inspector
+make image                                       # the four images
+make up                                          # sidecar, then API, MCP, dashboard, edge
+docker compose --profile dev up -d --wait        # the same, with the inspector
 curl -F file=@samples/formats/hb_export.csv http://127.0.0.1:8000/v1/statements/parse
-docker compose down                              # -v also deletes the run log
+make down                                        # docker compose down -v also deletes the run log
 make image-test                                  # needs Docker; outside make check
 make image-scan                                  # trivy, and one SBOM per image in out/
 ```
@@ -24,10 +25,11 @@ make image-scan                                  # trivy, and one SBOM per image
 | Service | Address | Network | Health check |
 |---|---|---|---|
 | `worker` | stdin and stdout | none | the file `alive` in `/tmp` is at most 30 s old |
-| `api` | `127.0.0.1:8000`, Swagger at `/docs` | internal | `GET /health/ready` |
+| `sidecar` | no port, the socket `sidecar.sock` | `egress`, with a route out | a `ping` frame on the socket |
+| `core` | `127.0.0.1` port 8000, Swagger at `/docs` | internal (name `api`) | `GET /health/ready` |
 | `mcp` | `127.0.0.1:8090/mcp` | internal | MCP handshake, then session end |
-| `dash` | `127.0.0.1:8770` | internal | `GET /health` |
-| `inspector` | `127.0.0.1:6274` | internal, with `mcp` | the file `status.json` in `/control` is at most 10 s old |
+| `dash` | `127.0.0.1` port 8770 | internal | `GET /health` |
+| `inspector` | `127.0.0.1` port 6274, `dev` profile | internal, with `mcp` | the file `status.json` in `/control` is at most 10 s old |
 | `edge` | publishes the four ports | internal and published | its ports listen |
 
 - **No model:** scans and photos fail with `model_unavailable`. `use_agents` and learned recipes are off.
@@ -37,9 +39,25 @@ make image-scan                                  # trivy, and one SBOM per image
 - **Other tag:** `make image TAG=x` builds, and `OCR_READER_TAG=x docker compose up` runs, images of that tag.
 - **Dashboard port:** 8770 here, 8771 on the host. 8765 and 8766 belong to Budget Buddy. A page it saved in the browser answers there, whatever server runs.
 
+## Sidecar
+
+- **Holds:** `ops/*`, the provider clients, the telemetry store and `docs/compliance/models.yaml` for the digest check. The core image holds no provider client and no `ops/gateway`. Of `adapters/sidecar` it keeps only `wire.py`, which the sidecar client imports.
+- **Core use:** `core` and `mcp` set `OCR_SIDECAR_SOCKET`, so `wiring.build_service` makes the `adapters/sidecar_client` clients for all outbound calls. They also carry the events, the runs, the cancel requests, the log reset and the readiness check. The core makes no provider client and no run store. It sends `hello` at start: a missing sidecar gives `model_unavailable` and another protocol version gives `protocol_mismatch`, before the first parse.
+- **Digest record:** only the sidecar does the digest check, so the core image does not hold `docs/compliance/models.yaml`.
+- **Runs:** the sidecar writes runs to its volume `sidecar-runs`. The dashboard reads them through the sidecar socket.
+- **Socket:** `OCR_SIDECAR_SOCKET` names it. In the containers it is the file `sidecar.sock` on the volume `sidecar-socket`, which each container mounts in its run folder. The volume is a tmpfs, mode `0770`, owner uid 10002, group `ocrsock` (gid 10001). The socket has mode `0660`.
+- **Users:** the sidecar runs as `10002:10001`. `core` and `mcp` run as `65532:65532` and add the group 10001.
+- **Start order:** `core` and `mcp` wait until the sidecar is healthy. The health check is `python -m adapters.sidecar --ping`. It exits 0 on a `pong` and 69 when no answer comes.
+- **Handshake:** the first frame from a client is `hello` with the protocol version. A mismatch gives `protocol_mismatch`.
+- **Failure:** one try and one time limit, then a stable `error_code`. No retry and no fallback.
+- **Deadline:** each call to read a page or a table sends the job time left in `deadline_s`. The sidecar uses the smaller of that and its own limit. The core waits for at most that time and `MARGIN_S` (1 s) in `src/adapters/sidecar_client/link.py`.
+- **Shutdown:** on SIGTERM the sidecar stops accepting, finishes the open calls up to the time limit and exits 0. The core finishes the current job, then exits.
+- **Route out:** the network `egress` and the name `host.docker.internal` reach Ollama on the host loopback. No other service has a route out, the edge excepted.
+- **No provider:** the app sidecar sets `OCR_READER_PROVIDER=none`, as the core does. Its readiness then checks the run log only. `src/adapters/sidecar/AGENTS.md` has the rule.
+- **Evaluation route:** `docker compose --profile eval up sidecar-eval` starts a second sidecar on the volume `eval-socket`. Only this service gets `ROUTER_API_KEY`, from the environment at start. A key never goes into a frame or a log.
 ## MCP Inspector
 
-- **Open:** it starts with the other services. Click `MCP Inspector` in the dashboard, or open `http://127.0.0.1:6274`.
+- **Open:** it starts with the other services of the `dev` profile. Click `MCP Inspector` in the dashboard, or open `http://127.0.0.1:6274`.
 - **Turn off:** `http://127.0.0.1:8770/inspector`, also linked on the `Config` page. It stays off while the dashboard container runs. A start of the whole stack starts it again.
 - **Host dashboard:** its `MCP Inspector` link opens the same address when something listens there.
 - **Switch:** the dashboard writes the file `inspector.json` in `/control`. `docker/inspector/supervisor.mjs` starts the process. Turning off ends the container, and Docker starts it again with the Inspector off.
@@ -68,8 +86,8 @@ response  4-byte big-endian length | JSON
 - **Reply:** `protocol`, `id`, `schema_version`, `ok`. A parse adds `report`, `metadata` and `csv`. A refused job adds `error` with a code of [errors.md](errors.md).
 - **CSV reply:** with `reply` `csv`, a parse adds `csv`, `metadata`, `source_columns` and `pending_rows`. It has no `report`.
 - **CSV columns:** the standard columns. Then come `bank_key`, `description_raw`, `account_number` and `raw`. `raw` is a JSON list with one cell per `source_columns` entry.
-- **Quote rule:** `_safe_text` in `src/domain/export/export.py` quotes a text cell. It puts one `'` in front when the text, after any leading `'` characters, runs as a formula. The test skips whitespace and invisible characters, and reads a fullwidth sign as its plain form. The signs are `=`, `+`, `-`, `@`, and a tab, carriage return or newline at the start.
-- **Undo the quote:** drop one leading `'`, and only when quoting the rest gives the cell back. The function `plain_text` in `src/domain/export/export.py` does this. A text that starts with `'` and has no formula behind it stays as it is.
+- **Quote rule:** `_safe_text` in `src/domain/checks/export/export.py` quotes a text cell. It puts one `'` in front when the text, after any leading `'` characters, runs as a formula. The test skips whitespace and invisible characters, and reads a fullwidth sign as its plain form. The signs are `=`, `+`, `-`, `@`, and a tab, carriage return or newline at the start.
+- **Undo the quote:** drop one leading `'`, and only when quoting the rest gives the cell back. The function `plain_text` in `src/domain/checks/export/export.py` does this. A text that starts with `'` and has no formula behind it stays as it is.
 - **Failed file:** `ok` is `false` and `metadata.error_code` names the reason. The worker goes on.
 - **Bad frame:** the worker ends with exit code 65. It never looks for the next frame.
 - **Deadline:** 5 s after the job limit the process ends, native code included. The host sees the end of the stream.
@@ -78,7 +96,7 @@ response  4-byte big-endian length | JSON
 
 ## Logs
 
-- **Database:** runs, events, server logs and health notes are in SQLite on the volume `runs` (the file `ocr-reader.db` in `/data`).
+- **Database:** runs, events, server logs and health notes are in SQLite on the volume `sidecar-runs` (the file `ocr-reader.db` in `/data`).
 - **No document content:** `adapters/telemetry/private.py` names what it can write. A new field stays out until that file names it.
 - **Log lines:** the message template without its arguments. An access line has method, path without query, and status. A crash is its class only. See `adapters/telemetry/logs.py`.
 - **Host tool:** `ocr-reader servers status` names a port that a container holds, and the command to restart it.
@@ -91,8 +109,8 @@ response  4-byte big-endian length | JSON
 
 ## Hardening
 
-- **All images:** uid 65532, read-only root, all capabilities dropped, `no-new-privileges`, default seccomp, pid, memory and CPU limits, no shell.
-- **Servers:** no route out, and no route to each other. `docker/image_test.py` proves it from inside.
+- **All images:** uid 65532 (the sidecar 10002), read-only root, all capabilities dropped, `no-new-privileges`, default seccomp, pid, memory and CPU limits, no shell.
+- **Servers:** no route out, and no route to each other. The sidecar is the only route out. `docker/image_test.py` proves it from inside.
 - **Edge:** has a route out, because Docker Desktop ignores the setting that closes it.
 - **No login:** any process of this user can call the local ports, as with the servers on the host.
 - **Health:** a server whose check fails for 2 minutes ends, and `restart: unless-stopped` starts it again.
@@ -106,7 +124,8 @@ Measured on an M1 with Docker Desktop. `docker/image_test.py` holds wider limits
 | What | Value |
 |---|---|
 | `worker` image, unpacked | 126 MB |
-| `server` image, unpacked | 136 MB |
+| `core` image, unpacked | 136 MB |
+| `sidecar` image, unpacked (test limit, not a measurement) | 180 MB |
 | `inspector` image, unpacked (test limit, not a measurement) | 320 MB |
 | `docker run` to the first `hello` reply | 0.7 s |
 | CSV, warm worker, best of 10 | 12 ms |

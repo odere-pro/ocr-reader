@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import re
-import time
 from typing import Any
 
 from application.model_calls.model_calls import OnCall
 from application.model_calls.provenance import recorded
 from application.model_calls.untrusted import fence_text, fenced, mask_header_text
-from application.ports import LanguageModel
-from domain.banks import BankRule, Detection
-from domain.errors import ModelCallFailed, ModelUnavailable
-from domain.report import AgentAction, BankInfo
+from application.ports import Clock, LanguageModel
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.report import AgentAction, BankInfo
+from domain.statement.banks import BankRule, Detection
 
 MAX_HEADER_CHARS = 2500
 
@@ -114,6 +113,8 @@ def identify_bank(
     rules: list[BankRule],
     log: list[dict[str, Any]] | None = None,
     on_call: OnCall | None = None,
+    *,
+    clock: Clock,
 ) -> tuple[BankInfo | None, AgentAction]:
     known = ", ".join(sorted(r.name for r in rules))
     hints = "; ".join(f"{n} ({c:.2f}: {', '.join(e)})" for n, c, e in detection.candidates[:3]) or "none"
@@ -122,8 +123,8 @@ def identify_bank(
         rule_candidates_summary=fence_text(mask_header_text(hints), "untrusted_statement_header"),
         fenced_header=fenced(mask_header_text(text), "untrusted_statement_header", MAX_HEADER_CHARS),
     )
-    llm = recorded(llm, "identify_bank", log, on_call)
-    start, prompt, outcome = time.monotonic(), base, ""
+    llm = recorded(llm, "identify_bank", log, on_call, clock=clock)
+    start, prompt, outcome = clock.monotonic(), base, ""
     for attempt in range(2):
         try:
             out = llm.complete_json(model=model, system=BANK_ID_SYSTEM, prompt=prompt, schema=BANK_SCHEMA)
@@ -154,13 +155,13 @@ def identify_bank(
             model=model,
             reason="rules not confident",
             outcome=f"bank={info.name} confidence={info.confidence} (attempt {attempt + 1})",
-            seconds=_since(start),
+            seconds=_since(clock, start),
         )
         return info, action
     return None, AgentAction(
-        step="bank_detection", model=model, reason="rules not confident", outcome=outcome, seconds=_since(start)
+        step="bank_detection", model=model, reason="rules not confident", outcome=outcome, seconds=_since(clock, start)
     )
 
 
-def _since(start: float) -> float:
-    return round(time.monotonic() - start, 2)
+def _since(clock: Clock, start: float) -> float:
+    return round(clock.monotonic() - start, 2)

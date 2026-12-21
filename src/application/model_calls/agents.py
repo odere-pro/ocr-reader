@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import re
-import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,13 +33,12 @@ from application.model_calls.untrusted import (  # noqa: F401
     mask_numbers,
     mask_sample_cell,
 )
-from application.ports import LanguageModel
-from domain.errors import ModelCallFailed, ModelUnavailable
-from domain.mapping import DEBIT_MARKERS, FIELDS
-from domain.recipe import Recipe, RecipeColumn, SignSpec, fingerprint_for
-from domain.recipe.skip_patterns import split_patterns
-from domain.report import AgentAction
-from domain.values import parse_amount, parse_date
+from application.ports import Clock, LanguageModel
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable
+from domain.kernel.report import AgentAction
+from domain.kernel.values import parse_amount, parse_date
+from domain.statement.recipe import Recipe, RecipeColumn, SignSpec, fingerprint_for, split_patterns
+from domain.tables.mapping import DEBIT_MARKERS, FIELDS
 
 _mask_numbers, _mask_sample_cell, _mask_header_text = mask_numbers, mask_sample_cell, mask_header_text
 
@@ -227,6 +225,8 @@ def draft_recipe(
     draft: DraftInput,
     log: list[dict[str, Any]] | None = None,
     on_call: OnCall | None = None,
+    *,
+    clock: Clock,
 ) -> tuple[Recipe | None, AgentAction, dict[str, Any] | None]:
     kind, header, errors = draft.kind, draft.header, draft.errors
     prompt = mapping_prompt(
@@ -250,7 +250,7 @@ def draft_recipe(
             + fence_text(json.dumps(draft.previous or {}, ensure_ascii=False), "untrusted_table_sample", 2000)
             + "\nFix the recipe."
         )
-    start, llm = time.monotonic(), recorded(llm, "draft_recipe", log, on_call)
+    start, llm = clock.monotonic(), recorded(llm, "draft_recipe", log, on_call, clock=clock)
     try:
         out = llm.complete_json(model=model, system=RECIPE_SYSTEM, prompt=prompt, schema=recipe_schema(len(header)))
     except (ModelCallFailed, ModelUnavailable) as exc:
@@ -261,7 +261,7 @@ def draft_recipe(
                 model=model,
                 reason=reason,
                 outcome=f"model call failed: {exc}",
-                seconds=_since(start),
+                seconds=_since(clock, start),
             ),
             None,
         )
@@ -272,7 +272,7 @@ def draft_recipe(
         recipe, outcome = None, f"invalid recipe: {str(exc)[:300]}"
     return (
         recipe,
-        AgentAction(step="recipe_draft", model=model, reason=reason, outcome=outcome, seconds=_since(start)),
+        AgentAction(step="recipe_draft", model=model, reason=reason, outcome=outcome, seconds=_since(clock, start)),
         out,
     )
 
@@ -307,5 +307,5 @@ def recipe_from_answer(out: dict[str, Any], *, kind: str, header: list[str], ban
     return recipe.without_patterns(refused) if refused else recipe
 
 
-def _since(start: float) -> float:
-    return round(time.monotonic() - start, 2)
+def _since(clock: Clock, start: float) -> float:
+    return round(clock.monotonic() - start, 2)

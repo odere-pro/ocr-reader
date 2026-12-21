@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
 
-from domain.gates import LOW_DPI
+from domain.checks.gates import LOW_DPI
 
 if TYPE_CHECKING:
     from PIL import Image as PILImage

@@ -5,7 +5,7 @@ import zipfile
 from pathlib import PurePath
 
 from adapters.readers import camt053, mt940, ofx, spreadsheetml
-from domain.errors import UnsupportedFile
+from domain.kernel.errors import UnsupportedFile
 
 MAX_UNZIPPED = 100 * 1024 * 1024
 MAX_ZIP_ENTRIES = 2000

@@ -15,3 +15,9 @@ Accepted (`YYYY-MM-DD`)
 ## Consequences
 
 - **<Effect>:** <what gets easier or harder>.
+
+## Enforcement
+
+| Rule | Gate | Fails when |
+|---|---|---|
+| <Choice> | `<test path>::<test name>` or `make <target>` | <the break the gate finds> |

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from domain.errors import EncryptedFile, InvalidRequest
-from domain.gates import LOW_DPI
+from domain.checks.gates import LOW_DPI
+from domain.kernel.errors import EncryptedFile, InvalidRequest
 
 if TYPE_CHECKING:
     import pypdfium2 as pdfium

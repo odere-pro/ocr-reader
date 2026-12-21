@@ -21,6 +21,7 @@ The API is one of the interfaces of one service ([ADR 0006](../../../docs/adr/00
 | `upload.py` | Read an upload in chunks |
 | `schemas.py` | The response models |
 | `errors.py` | Problem responses |
+| `status.py` | `HTTP_STATUS`: the HTTP status of each error code |
 | `swagger/` | The local Swagger UI files |
 
 - **Limits:** the body limit is `DEFAULT_MAX_UPLOAD`. A larger upload gets a problem response.

@@ -15,9 +15,9 @@ from rich.markup import escape
 from rich.table import Table as RichTable
 
 from adapters.cli import offline, parsing, serve, servers, share
+from adapters.cli.exits import exit_code_for
 from adapters.cli.options import ConfigOpt, M1Opt, OutOpt, console, read_truth
 from adapters.cli.options import load_config as _config
-from domain.errors import spec_for
 from security import NetworkBlockedError, install_network_guard, is_loopback_host, require_loopback_url
 
 app = typer.Typer(
@@ -78,7 +78,7 @@ def rebuild(
         f"accuracy={q.accuracy} → {r.artifacts.get('csv')}"
     )
     if r.metadata.status == "failed":
-        raise typer.Exit(spec_for(r.metadata.error_code).exit_code)
+        raise typer.Exit(exit_code_for(r.metadata.error_code))
 
 
 def _print_build(client: Any, model: str) -> None:
@@ -128,7 +128,7 @@ def doctor(config: ConfigOpt = None, m1: M1Opt = False) -> None:
     except NetworkBlockedError as exc:
         line(False, str(exc))
         raise typer.Exit(1) from exc
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
     from security import check_model_server
 
     try:
@@ -172,7 +172,7 @@ def _recipe_store(config: Path | None) -> Any:
 
 
 def _replay_all(store: Any, only: str | None = None) -> dict[str, list[str]]:
-    from domain.recipe import replay
+    from domain.statement.recipe import replay
 
     broken: dict[str, list[str]] = {}
     for recipe, sample, _ in store.list():
@@ -252,6 +252,19 @@ def dash_context(config: Path | None) -> Any:
     )
 
 
+def dash_sources(db: Path) -> tuple[dict[str, Any], Any]:
+    from adapters.sidecar.wire import SOCKET_ENV
+
+    socket = os.environ.get(SOCKET_ENV)
+    if not socket:
+        from adapters.telemetry.sqlite import SqliteRunStore
+
+        return {}, SqliteRunStore(db)
+    from adapters.sidecar_client import SidecarLink, SidecarServiceNotes, dashboard_store
+
+    return dashboard_store(socket), SidecarServiceNotes(SidecarLink(socket))
+
+
 @app.command(help="Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL.")
 def dash(
     db: Annotated[Path, typer.Option(help="SQLite run store.")] = Path("out/ocr-reader.db"),
@@ -260,13 +273,14 @@ def dash(
 ) -> None:
     from adapters.dashboard import serve
     from adapters.telemetry.logs import EventLogHandler
-    from adapters.telemetry.sqlite import SqliteRunStore
 
-    server = serve(db, port=port, context=dash_context(config))
+    remote: dict[str, Any] = {}
     actions = logging.getLogger("ocr_reader.dashboard")
     actions.setLevel(logging.INFO)
     with contextlib.suppress(OSError, sqlite3.Error):
-        actions.addHandler(EventLogHandler(SqliteRunStore(db)))
+        remote, sink = dash_sources(db)
+        actions.addHandler(EventLogHandler(sink))
+    server = serve(db, port=port, context=dash_context(config), **remote)
     console.print(f"dashboard on http://127.0.0.1:{port}  (Ctrl+C or SIGTERM to stop)")
     signal.signal(signal.SIGTERM, _interrupt)
     try:

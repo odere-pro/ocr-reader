@@ -44,7 +44,16 @@ def test_each_feature_folder_has_docs_and_tests() -> None:
 @pytest.mark.req("REQ-28")
 def test_structure_keys_name_every_feature_root() -> None:
     assert structure() == {
-        "roots": ["src/domain", "src/application", "src/application/pipeline", "src/adapters"],
+        "roots": [
+            "src/domain/kernel",
+            "src/domain/tables",
+            "src/domain/statement",
+            "src/domain/checks",
+            "src/application",
+            "src/application/pipeline",
+            "src/adapters",
+            "src/ops",
+        ],
         "fixed": ["src"],
         "tests": "beside",
     }

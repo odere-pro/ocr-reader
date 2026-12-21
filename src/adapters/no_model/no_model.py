@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from application.ports import OCRResult, PageImage, RepairContext
-from domain.errors import ModelUnavailable
+from domain.kernel.errors import ModelUnavailable
 
 
 class NoModelOCR:

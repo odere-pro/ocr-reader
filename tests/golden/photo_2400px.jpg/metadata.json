@@ -93,7 +93,7 @@
    "pass_rate": 1.0
   },
   "bank_known": true,
-  "data_verified": true,
+  "data_verified": false,
   "date_check": {
    "checked": 20,
    "details": [],
@@ -176,13 +176,21 @@
     "detail": "",
     "name": "model_rows_verified",
     "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions",
+    "name": "model_text_verified",
+    "passed": false
    }
   ],
   "parse_errors": 0,
-  "review_reasons": [],
+  "review_reasons": [
+   "model_text_verified: rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions"
+  ],
   "rows": 20,
   "skipped_lines": 2,
-  "straight_through": true,
+  "straight_through": false,
   "warnings": [
    "page 1: tilted -1.4 degrees, straightened before the model read it"
   ]
@@ -205,5 +213,5 @@
   "saved": false
  },
  "schema_version": "3.1",
- "status": "ok"
+ "status": "needs_review"
 }

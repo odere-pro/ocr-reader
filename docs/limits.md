@@ -38,7 +38,7 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Model context | 8192 | `tests/test_limits.py::test_m1_budget_defaults` |
 | Image call read timeout | 600.0 s | `tests/test_limits.py::test_m1_budget_defaults` |
 | Parallel model calls | 1 | `tests/test_limits.py::test_m1_budget_defaults` |
-| Amount digits | 24 | `src/domain/values/tests/test_money_precision.py::test_an_amount_longer_than_the_digit_limit_is_unreadable` |
+| Amount digits | 24 | `src/domain/kernel/values/tests/test_money_precision.py::test_an_amount_longer_than_the_digit_limit_is_unreadable` |
 | OFX entries per file | 100000 | `src/adapters/readers/tests/test_bank_file_integrity.py::test_ofx_more_entries_than_the_limit_is_an_error` |
 | Max file bytes | 52428800 | `tests/test_limits.py::test_m1_budget_defaults` |
 | Low-dpi floor | 120 | `tests/test_limits.py::test_input_quality_floors` |
@@ -46,22 +46,27 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Contrast floor | 140 | `tests/test_limits.py::test_input_quality_floors` |
 | Clean-file row accuracy, real model | 0.985 | `tests/e2e/test_model_e2e.py::test_clean_file_reaches_row_accuracy_gate` |
 | Silent errors, real model | 0 | `tests/e2e/test_model_e2e.py::test_no_silent_errors` |
-| Pattern skip: text cut to | 200 chars | `src/domain/recipe/tests/test_safe_pattern.py::test_matching_reads_only_the_capped_text` |
-| Pattern skip: match step budget | 500000 | `src/domain/recipe/tests/test_safe_pattern.py::test_slowest_accepted_patterns_run_fast` |
-| Pattern skip: steps above the bound | none | `src/domain/recipe/tests/test_safe_pattern_bound.py::test_no_search_takes_more_steps_than_its_bound` |
+| Pattern skip: text cut to | 200 chars | `src/domain/statement/recipe/tests/test_safe_pattern.py::test_matching_reads_only_the_capped_text` |
+| Pattern skip: match step budget | 500000 | `src/domain/statement/recipe/tests/test_safe_pattern.py::test_slowest_accepted_patterns_run_fast` |
+| Pattern skip: steps above the bound | none | `src/domain/statement/recipe/tests/test_safe_pattern_bound.py::test_no_search_takes_more_steps_than_its_bound` |
 | MCP parse without `timeout_s` | 3600 s | `src/adapters/mcp/tests/test_mcp_deadline.py::test_the_default_limit_applies_without_a_timeout` |
 | OFX markup that may hide entries | needs review | `src/adapters/readers/tests/test_bank_file_free_text.py::test_ofx_markup_that_may_hide_entries_needs_review` |
-| Accounts split out of one bank file | 50 | `src/domain/banks/tests/test_account_split.py::test_a_file_with_more_accounts_than_the_limit_is_not_split` |
-| Bank file pages of a doubtful account | needs review | `src/domain/banks/tests/test_account_split.py::test_a_doubtful_file_stays_one_report_that_needs_review` |
-| Bank files whose statements point at two banks | no bank | `src/domain/banks/tests/test_bank_file_bank.py::test_statements_that_do_not_all_point_at_one_bank_name_none` |
+| Accounts split out of one bank file | 50 | `src/domain/statement/banks/tests/test_account_split.py::test_a_file_with_more_accounts_than_the_limit_is_not_split` |
+| Bank file pages of a doubtful account | needs review | `src/domain/statement/banks/tests/test_account_split.py::test_a_doubtful_file_stays_one_report_that_needs_review` |
+| Bank files whose statements point at two banks | no bank | `src/domain/statement/banks/tests/test_bank_file_bank.py::test_statements_that_do_not_all_point_at_one_bank_name_none` |
 | Pending rows with balances off the booked chain | needs review | `tests/test_pending_rows.py::test_pending_rows_that_prove_nothing_need_review` |
-| Printed balances that match no row | needs review | `src/domain/gates/tests/test_printed_balances.py::test_a_stray_closing_line_that_no_row_reaches_fails` |
+| Printed balances that match no row | needs review | `src/domain/checks/gates/tests/test_printed_balances.py::test_a_stray_closing_line_that_no_row_reaches_fails` |
 | MCP recipes resource: recipes listed | 200 | `src/adapters/mcp/tests/test_mcp_recipes.py::test_listing_is_capped` |
 | MCP recipes resource: columns per recipe | 40 | `src/adapters/mcp/tests/test_mcp_recipes.py::test_labels_from_a_document_are_cleaned_and_capped` |
 | MCP recipes resource: label length | 48 chars | `src/adapters/mcp/tests/test_mcp_recipes.py::test_labels_from_a_document_are_cleaned_and_capped` |
 | Worker job limit, default | 60.0 s | `src/adapters/worker/tests/test_worker.py::test_a_job_limit_is_capped` |
 | Worker job limit, most | 300.0 s | `src/adapters/worker/tests/test_worker.py::test_a_job_limit_is_capped` |
 | Worker frame header | 65536 | `src/adapters/worker/tests/test_worker.py::test_a_bad_frame_is_refused_without_quoting_it` |
+| Sidecar frame header | 65536 | `src/ops/frames/tests/test_frames.py::test_a_header_over_the_limit_is_refused` |
+| Sidecar frame payload | 268435456 | `src/ops/frames/tests/test_frames.py::test_a_payload_over_the_limit_is_refused_on_both_sides` |
+| Sidecar socket mode | `0660` | `src/adapters/sidecar/tests/test_sidecar.py::test_the_socket_is_a_socket_with_mode_0660` |
+| Sidecar model calls at once | 1 | `src/ops/gateway/tests/test_door.py::test_with_limit_one_a_second_call_waits_for_the_held_slot` |
+| Sidecar call wait past the job time left | 1.0 s | `src/adapters/sidecar_client/tests/test_link.py::test_a_job_with_little_time_left_gives_timeout_inside_that_time` |
 | Worker files per process | 50 | `src/adapters/worker/tests/test_worker.py::test_the_worker_ends_after_its_job_limit` |
 | Worker run record size | 1048576 | `src/adapters/container/tests/test_container.py::test_an_oversized_run_record_is_refused` |
 | Runs other processes may add | 10000 | `src/adapters/container/tests/test_container.py::test_a_full_run_database_takes_no_more_run_records` |
@@ -69,6 +74,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Container log retention | 30 days | `src/adapters/container/tests/test_container.py::test_old_runs_and_events_are_pruned` |
 | Log and run page sizes | 25, 50, 100, 200 | `src/adapters/telemetry/tests/test_event_log.py::test_small_helpers` |
 | Dashboard query time | 3.0 s | `src/adapters/telemetry/tests/test_event_log.py::test_a_query_past_its_time_is_stopped` |
+| Sidecar query rows | 20000 | `src/adapters/sidecar_client/tests/test_query.py::test_a_query_gives_at_most_the_row_limit` |
+| Sidecar close waits for open calls | the sidecar time limit | `src/adapters/sidecar/tests/test_sidecar.py::test_close_stops_waiting_for_a_stuck_call_at_the_time_limit` |
 | Job counts as stalled after | 660.0 s | `src/adapters/telemetry/tests/test_active_jobs.py::test_a_quiet_job_is_stalled_after_the_model_timeout` |
 | Cancel request is looked at every | 0.5 s | `src/application/runs/tests/test_cancel_runs.py::test_the_table_is_not_read_at_every_check` |
 | Dashboard action body | 4096 | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_that_is_too_large_or_odd_is_refused` |
@@ -86,8 +93,9 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Model endpoint host | `127.0.0.1`, `::1`, `localhost` | `tests/test_limits.py::test_default_model_hosts_are_loopback_only` |
 | Remote host in `allowed_model_hosts` | refused | `src/adapters/models/tests/test_models.py::test_a_listed_host_that_is_not_loopback_is_refused` |
 | Remote model URL | refused | `tests/test_security.py::test_provider_refuses_remote_url` |
-| Model name with a cloud tag | refused | `src/domain/errors/tests/test_local_model.py::test_a_cloud_tag_is_refused_everywhere_a_name_enters` |
-| Model that the server runs elsewhere | refused | `src/domain/errors/tests/test_local_model.py::test_a_model_the_server_runs_elsewhere_gets_no_document` |
+| Model name with a cloud tag | refused | `src/domain/kernel/errors/tests/test_local_model.py::test_a_cloud_tag_is_refused_everywhere_a_name_enters` |
+| Model that the server runs elsewhere | refused | `src/domain/kernel/errors/tests/test_local_model.py::test_a_model_the_server_runs_elsewhere_gets_no_document` |
+| Ollama model build without an eval record of its digest | refused with `model_not_evaluated`, 0 model calls | `src/adapters/models/tests/test_digest.py::test_a_model_without_an_eval_record_for_its_build_is_not_called` |
 | Process on the model port | `allowed_model_servers` only | `tests/test_security.py::test_allowed_model_servers` |
 | SSH tunnel on the model port | refused | `tests/test_security.py::test_ssh_tunnel_on_model_port_is_refused` |
 | Outbound network in the CLI | loopback only | `tests/test_security.py::test_guard_blocks_dns_and_connect` |
@@ -96,9 +104,18 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard `Host` header | loopback only | `tests/test_host_header.py::test_dashboard_rejects_bad_host_and_accepts_localhost` |
 | Dashboard action `Host` | loopback only | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_to_another_host_name_is_refused` |
 | Dashboard action `Origin` | the dashboard itself | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_of_another_page_is_refused` |
+| Write query through the sidecar | refused | `src/adapters/sidecar_client/tests/test_query.py::test_a_write_query_through_the_sidecar_is_refused` |
 | Dashboard action without the page's token | refused | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
 | Config page | no password of an address | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
 | Sample data | generated from a fixed seed | `tests/test_samples_synthetic.py::test_no_sample_file_is_outside_the_proof` |
+| Synthetic input digest | the SHA-256 of the file bytes | `tests/test_synthetic_digests.py::test_each_listed_digest_matches_the_file_bytes` |
+| Model on a `use: app` route | `DEFAULT_MODEL` on a loopback host | `tests/test_model_list.py::test_the_model_list_names_the_one_default_model_on_loopback` |
+| Model route `use: eval` | `zdr: true`, `data_collection: deny`, key from `ROUTER_API_KEY` | `tests/test_model_list.py::test_the_eval_route_names_its_key_variable_and_keeps_no_data` |
+| Model route `use: eval`, profile `app` | refused with `model_route_refused`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_the_app_profile_refuses_the_eval_route` |
+| Model route `use: eval`, input SHA-256 off the allow-list | refused with `model_route_refused`, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_a_file_off_the_allow_list_is_refused_with_no_outbound_call` |
+| Model route `use: eval`, no `ROUTER_API_KEY` | the `eval` profile stops at start with exit 78, 0 outbound calls | `src/adapters/sidecar/tests/test_eval_route.py::test_the_entry_point_exits_78_and_names_the_route_without_its_key` |
+| `ROUTER_API_KEY` text | never in a frame, a log, an error or a repr | `src/adapters/sidecar/tests/test_eval_route.py::test_the_key_never_shows_in_a_frame_a_log_an_error_or_a_repr` |
+| `ROUTER_BASE_URL` | changes the URL, not the host list | `src/adapters/sidecar/tests/test_eval_route.py::test_a_route_base_url_override_keeps_the_host_list_of_the_models_file` |
 | Cancel of a run, API `Origin` | this computer | `src/application/runs/tests/test_cancel_runs.py::test_the_api_refuses_a_cancel_of_another_page` |
 | Cancel of a run, dashboard | its own page and token | `src/application/runs/tests/test_cancel_runs.py::test_a_cancel_of_another_page_or_without_the_token_is_refused` |
 | Inspector request file | `0600` | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_turning_on_writes_a_private_request` |

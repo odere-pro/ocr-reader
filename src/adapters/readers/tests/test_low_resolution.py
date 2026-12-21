@@ -16,8 +16,7 @@ from adapters.readers.images import (
     sharpness,
     side_for_pixels,
 )
-from domain.errors import ModelCallFailed
-from domain.gates.input_quality import (
+from domain.checks.gates import (
     LOW_DPI,
     LOW_DPI_FLOOR,
     LOW_QUALITY_INPUT,
@@ -28,8 +27,9 @@ from domain.gates.input_quality import (
     quality_warnings,
     zoom_skip_reason,
 )
+from domain.kernel.errors import ModelCallFailed
 from tests.corpus_files import corpus_file
-from tests.test_use_case import GOOD_MD, FakeOCR, req, service
+from tests.test_use_case import GOOD_MD, FakeOCR, only_text_unverified, req, service
 
 NO_BALANCE_MD = """| Reskontradatum | Transaktionsdatum | Text | Belopp |
 |---|---|---|---:|
@@ -282,7 +282,7 @@ def test_sharp_high_resolution_page_has_no_quality_warning():
 
 
 @pytest.mark.req("REQ-05")
-def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_is_ok():
+def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_fails_only_the_text_gate():
     ocr = FakeOCR([OPEN_MD])
     svc, _, _ = service(ocr)
     r = svc.parse(req("s.pdf", corpus_file("scan_150dpi.pdf")[1]))
@@ -291,7 +291,7 @@ def test_clean_150_dpi_scan_with_verified_rows_and_an_agreeing_zoomed_reading_is
     assert _gate(r, "ocr_cross_read").passed
     assert any(LOW_QUALITY_INPUT in w for w in r.metadata.quality.warnings)
     assert len(ocr.calls) == 2
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
 
 
 @pytest.mark.req("REQ-11")

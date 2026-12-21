@@ -1,6 +1,6 @@
 ---
 name: ocr-facts
-description: 'Print exact ocr-reader facts (CLI, API, MCP, config, errors, limits, make targets, modules, tests, skills) from the live code. Use before any doc, plan or answer that names a flag, route, code or limit.'
+description: 'Print exact ocr-reader facts (CLI, API, MCP, config, errors, limits, make targets, modules, tests, skills, models) from the live code. Use before any doc, plan or answer that names a flag, route, code or limit.'
 argument-hint: '[--section NAME ...]'
 allowed-tools: Read, Glob, Grep, Bash(uv run python .claude/skills/ocr-facts/scripts/*)
 ---
@@ -36,7 +36,7 @@ $ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 | `version` | Package version, `SCHEMA_VERSION`, `CSV_COLUMNS`, `status` values, `DEFAULT_MODEL` |
 | `cli` | Every command and sub-command, options with defaults, help line |
 | `config` | `ReaderConfig` fields, types, defaults, presets |
-| `errors` | `ERROR_SPECS`: code, CLI exit code, HTTP status, retryable |
+| `errors` | `ERROR_SPECS`, `FAULT_GROUPS`, `EXIT_CODES` and `HTTP_STATUS`: code, group, CLI exit code, HTTP status, retryable |
 | `api` | FastAPI routes: method, path, endpoint |
 | `mcp` | Tools with parameters, resources, resource templates |
 | `readers` | Reader modules and the file types `sniff()` returns |
@@ -46,6 +46,7 @@ $ uv run python .claude/skills/ocr-facts/scripts/facts.py --section errors
 | `tests` | Test files, test functions, pytest markers and addopts |
 | `docs` | Markdown files with line counts |
 | `skills` | Project skills with their descriptions |
+| `models` | The routes of `docs/compliance/models.yaml` with use, host name, model id and recorded digest, and the sidecar socket setting of `compose.yaml` |
 
 ## Steps
 

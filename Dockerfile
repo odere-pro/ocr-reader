@@ -13,13 +13,18 @@ RUN for group in worker server; do \
       uv export --quiet --frozen --no-emit-project --only-group "image-$group" --output-file "$group.txt" \
       && uv pip install --quiet --python /usr/local/bin/python3 --require-hashes --only-binary :all: \
            --target "/opt/$group" --requirement "$group.txt" || exit 1; \
-    done
+    done \
+ && mv /opt/server /opt/core \
+ && cp -a /opt/core /opt/sidecar
 COPY src /opt/worker
-COPY src /opt/server
+COPY src /opt/core
+COPY src /opt/sidecar
 RUN PY="/opt/python/bin/python3.12 -I -B prune.py site" \
  && $PY /opt/worker pyproject.toml adapters/api adapters/mcp adapters/dashboard adapters/cli adapters/models \
- && $PY /opt/server pyproject.toml adapters/cli adapters/models adapters/worker \
- && install -d -o 65532 -g 65532 -m 0700 /opt/data
+ && $PY /opt/core pyproject.toml adapters/cli adapters/models adapters/worker ops/gateway adapters/sidecar:wire.py \
+ && $PY /opt/sidecar pyproject.toml adapters/api adapters/mcp adapters/dashboard adapters/container adapters/readers adapters/recipes adapters/no_model adapters/cli adapters/worker \
+ && install -d -o 65532 -g 65532 -m 0700 /opt/data \
+ && install -d -o 10002 -g 10001 -m 0700 /opt/sidecar-data
 
 FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS inspector-build
 WORKDIR /build
@@ -50,8 +55,8 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD ["/opt/python/bin/python3.12", "-S", "-m", "adapters.container", "health", "worker"]
 ENTRYPOINT ["/opt/python/bin/python3.12", "-m", "adapters.worker"]
 
-FROM runtime AS server
-COPY --from=build /opt/server /app
+FROM runtime AS core
+COPY --from=build /opt/core /app
 COPY --from=build --chown=65532:65532 /opt/data /data
 COPY --from=build --chown=65532:65532 /opt/data /control
 ENV OCR_READER_DATA_DIR=/data OCR_READER_WORK_DIR=/tmp
@@ -59,3 +64,13 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD ["/opt/python/bin/python3.12", "-S", "-m", "adapters.container", "health"]
 ENTRYPOINT ["/opt/python/bin/python3.12", "-m", "adapters.container"]
 CMD ["api"]
+
+FROM runtime AS sidecar
+COPY --from=build /opt/sidecar /app
+COPY docs/compliance/models.yaml /docs/compliance/models.yaml
+COPY --from=build --chown=10002:10001 /opt/sidecar-data /data
+ENV OCR_READER_DATA_DIR=/data OCR_SIDECAR_SOCKET=/run/ocr-sidecar/sidecar.sock
+USER 10002:10001
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD ["/opt/python/bin/python3.12", "-m", "adapters.sidecar", "--ping"]
+ENTRYPOINT ["/opt/python/bin/python3.12", "-m", "adapters.sidecar"]

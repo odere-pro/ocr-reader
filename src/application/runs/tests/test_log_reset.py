@@ -14,8 +14,8 @@ from adapters.telemetry import reset as reset_module
 from adapters.telemetry.progress import active_jobs
 from adapters.telemetry.reset import SqliteLogResetter
 from adapters.telemetry.sqlite import SqliteRunStore, open_read_only
-from application.runs.log_reset import LogReset, ResetLogs
-from domain.errors import StorageFailed
+from application.ports import LogReset, ResetLogs
+from domain.kernel.errors import StorageFailed
 from wiring import ReaderConfig, build_service, build_worker_service
 
 CANARY = "CANARY-TEXT-9321"

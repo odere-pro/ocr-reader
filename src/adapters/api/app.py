@@ -12,8 +12,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from adapters.api import swagger
 from adapters.api.errors import install_handlers, problem_response
-from adapters.api.routes import Service, router
+from adapters.api.routes import Service, Views, router
 from adapters.api.upload import too_large
+from domain.kernel.errors import Code
 
 DEFAULT_MAX_UPLOAD = 50 * 1024 * 1024
 DEFAULT_MAX_JOBS = 4
@@ -69,7 +70,7 @@ class BodyLimitMiddleware:
         return declared.isdigit() and int(declared) > self.limit
 
     async def _refuse(self, scope: Scope, receive: Receive, send: Send) -> None:
-        await problem_response("file_too_large", self.detail)(scope, receive, send)
+        await problem_response(Code.FILE_TOO_LARGE, self.detail)(scope, receive, send)
 
 
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]")
@@ -96,6 +97,12 @@ class HostGuardMiddleware:
         await self.app(scope, receive, send)
 
 
+def _views() -> Views:
+    from wiring import build_views
+
+    return build_views()
+
+
 def create_app(
     service_factory: Callable[[], Service] | None = None,
     *,
@@ -103,6 +110,7 @@ def create_app(
     max_upload_bytes: int | None = None,
     max_concurrent_jobs: int | None = None,
     allowed_hosts: tuple[str, ...] = LOOPBACK_HOSTS,
+    views: Views | None = None,
 ) -> FastAPI:
     limit = max_upload_bytes or getattr(config, "max_bytes", None) or DEFAULT_MAX_UPLOAD
 
@@ -129,6 +137,7 @@ def create_app(
 
     app = FastAPI(title="ocr-reader", version="1", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.max_upload_bytes = limit
+    app.state.views = views if views is not None else _views()
     install_handlers(app)
     app.include_router(router)
     app.include_router(swagger.router)
@@ -141,10 +150,11 @@ def create_app(
 
 
 def app_from_env() -> FastAPI:
-    from wiring import ReaderConfig
+    from wiring import ReaderConfig, sidecar_socket_from
 
     path = os.environ.get("OCR_READER_CONFIG")
-    cfg = ReaderConfig.from_toml(path) if path else ReaderConfig()
+    socket = sidecar_socket_from(os.environ)
+    cfg = ReaderConfig.from_toml(path, sidecar_socket=socket) if path else ReaderConfig(sidecar_socket=socket)
     if "offline_guard" not in cfg.model_fields_set:
         cfg = cfg.model_copy(update={"offline_guard": True})
     return create_app(config=cfg)

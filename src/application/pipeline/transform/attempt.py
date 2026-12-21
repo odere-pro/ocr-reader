@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from application.pipeline.extract.stage_extract import UNCLEAR
-from domain.banks.account_split import AccountGroup
-from domain.gates import READING_GATES, failures
-from domain.recipe import Recipe, RecipeRun
-from domain.report import Gate
+from domain.checks.gates import READING_GATES, failures
+from domain.kernel.report import Gate
+from domain.statement.banks import AccountGroup
+from domain.statement.recipe import Recipe, RecipeRun
 
 UNCLEAR_FIELDS = ("booking_date", "value_date", "amount", "debit", "credit", "balance")
 

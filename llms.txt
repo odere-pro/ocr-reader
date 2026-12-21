@@ -11,6 +11,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [README.md](README.md): what it does, quickstart for CLI, library, REST, MCP and Docker
 - [AGENTS.md](AGENTS.md): non-negotiable rules, commands and project skills for coding agents
 - [docs/architecture.md](docs/architecture.md): layers, pipeline, recipes, gates, bank detection
+- [docs/patterns.md](docs/patterns.md): each design pattern with its code, decision record and gate
 
 ## Interfaces
 
@@ -26,6 +27,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/models.md](docs/models.md): local model setup and settings
 - [docs/configuration.md](docs/configuration.md): every `ocr-reader.toml` key with its default
 - [docs/make-targets.md](docs/make-targets.md): every `make` target and the facts behind it
+- [docs/dx.md](docs/dx.md): one command for each developer question and the 4 enforcement layers
 - [docs/security.md](docs/security.md): local-only rules and input limits
 - [docs/limits.md](docs/limits.md): every limit and access rule with the test that holds it
 - [docs/requirements.md](docs/requirements.md): requirement IDs that each test carries
@@ -35,18 +37,22 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 ## Code rules by layer
 
 - [src/AGENTS.md](src/AGENTS.md): map of the feature folders and the import rules
-- [src/domain/AGENTS.md](src/domain/AGENTS.md): the domain feature root: pure rules and models, no outside imports
-- [src/domain/audit/AGENTS.md](src/domain/audit/AGENTS.md): the audit event that each model call writes, with IDs, codes, counts and times only
-- [src/domain/banks/AGENTS.md](src/domain/banks/AGENTS.md): bank rules, statement codes and the split of one file into accounts
-- [src/domain/document/AGENTS.md](src/domain/document/AGENTS.md): the pages and tables that a reader makes, and the checks and votes on table text
-- [src/domain/errors/AGENTS.md](src/domain/errors/AGENTS.md): the error codes of a failed parse and the rule that a model must be local
-- [src/domain/export/AGENTS.md](src/domain/export/AGENTS.md): the formula-safe CSV and the compare of a CSV to a truth file
-- [src/domain/gates/AGENTS.md](src/domain/gates/AGENTS.md): the quality gates of a report, the input quality checks and the balance chain proof
-- [src/domain/mapping/AGENTS.md](src/domain/mapping/AGENTS.md): map the columns of a table to report fields, and find the layout of a table
-- [src/domain/normalise/AGENTS.md](src/domain/normalise/AGENTS.md): turn mapped rows into transactions, with honest signs, printed balances and left out rows
-- [src/domain/recipe/AGENTS.md](src/domain/recipe/AGENTS.md): the recipe model that maps one layout, with safe patterns and skip patterns
-- [src/domain/report/AGENTS.md](src/domain/report/AGENTS.md): the StatementReport model, its schema version and the run info that each report carries
-- [src/domain/values/AGENTS.md](src/domain/values/AGENTS.md): parse money, dates and account ids from cell text, with Decimal money
+- [src/domain/AGENTS.md](src/domain/AGENTS.md): the domain layer: pure rules and models in four ranked groups, no outside imports
+- [src/domain/kernel/AGENTS.md](src/domain/kernel/AGENTS.md): domain group of rank 0: the report, the error codes, the audit event and the value parsers
+- [src/domain/tables/AGENTS.md](src/domain/tables/AGENTS.md): domain group of rank 1: the pages, the tables and the column mapping
+- [src/domain/statement/AGENTS.md](src/domain/statement/AGENTS.md): domain group of rank 2: the transactions, the recipe and the bank rules
+- [src/domain/checks/AGENTS.md](src/domain/checks/AGENTS.md): domain group of rank 3: the quality gates and the safe export
+- [src/domain/kernel/audit/AGENTS.md](src/domain/kernel/audit/AGENTS.md): the audit event that each model call writes, with IDs, codes, counts and times only
+- [src/domain/statement/banks/AGENTS.md](src/domain/statement/banks/AGENTS.md): bank rules, statement codes and the split of one file into accounts
+- [src/domain/tables/document/AGENTS.md](src/domain/tables/document/AGENTS.md): the pages and tables that a reader makes, and the checks and votes on table text
+- [src/domain/kernel/errors/AGENTS.md](src/domain/kernel/errors/AGENTS.md): the error codes of a failed parse and the rule that a model must be local
+- [src/domain/checks/export/AGENTS.md](src/domain/checks/export/AGENTS.md): the formula-safe CSV and the compare of a CSV to a truth file
+- [src/domain/checks/gates/AGENTS.md](src/domain/checks/gates/AGENTS.md): the quality gates of a report, the input quality checks and the balance chain proof
+- [src/domain/tables/mapping/AGENTS.md](src/domain/tables/mapping/AGENTS.md): map the columns of a table to report fields, and find the layout of a table
+- [src/domain/statement/normalise/AGENTS.md](src/domain/statement/normalise/AGENTS.md): turn mapped rows into transactions, with honest signs, printed balances and left out rows
+- [src/domain/statement/recipe/AGENTS.md](src/domain/statement/recipe/AGENTS.md): the recipe model that maps one layout, with safe patterns and skip patterns
+- [src/domain/kernel/report/AGENTS.md](src/domain/kernel/report/AGENTS.md): the StatementReport model, its schema version and the run info that each report carries
+- [src/domain/kernel/values/AGENTS.md](src/domain/kernel/values/AGENTS.md): parse money, dates and account ids from cell text, with Decimal money
 - [src/application/AGENTS.md](src/application/AGENTS.md): the application feature root: use cases, ports and the pipeline
 - [src/application/model_calls/AGENTS.md](src/application/model_calls/AGENTS.md): the two model tasks, the fences on untrusted text and the provenance of each call
 - [src/application/pipeline/AGENTS.md](src/application/pipeline/AGENTS.md): the parse service and its option checks, with the stages in three sub-features
@@ -70,6 +76,13 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [src/adapters/mcp/AGENTS.md](src/adapters/mcp/AGENTS.md): the MCP tools, resources and path sandbox
 - [src/adapters/worker/AGENTS.md](src/adapters/worker/AGENTS.md): the framed stdio and socket worker
 - [src/adapters/container/AGENTS.md](src/adapters/container/AGENTS.md): the container start of all servers
+- [src/adapters/sidecar/AGENTS.md](src/adapters/sidecar/AGENTS.md): the sidecar that serves the model door and the run database on a socket
+- [src/adapters/sidecar_client/AGENTS.md](src/adapters/sidecar_client/AGENTS.md): the outbound ports of the core over the sidecar socket
+- [src/ops/AGENTS.md](src/ops/AGENTS.md): the root of the standalone operations modules
+- [src/ops/frames/AGENTS.md](src/ops/frames/AGENTS.md): the versioned frame protocol with fixed byte vectors
+- [src/ops/secure/AGENTS.md](src/ops/secure/AGENTS.md): loopback checks, size limits and the socket permission check
+- [src/ops/gateway/AGENTS.md](src/ops/gateway/AGENTS.md): the one model door with route checks, one gate and one time limit
+- [src/ops/observe/AGENTS.md](src/ops/observe/AGENTS.md): events with codes, IDs, counts and times only, and metrics
 - [tests/AGENTS.md](tests/AGENTS.md): offline tests, fakes over mocks, quality gates
 
 ## Decisions
@@ -96,3 +109,5 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/adr/0011-per-account-results.md](docs/adr/0011-per-account-results.md): per-account results in one report
 - [docs/adr/0012-dashboard-actions-and-inspector.md](docs/adr/0012-dashboard-actions-and-inspector.md): guarded dashboard actions and a contained inspector
 - [docs/adr/0013-feature-folders.md](docs/adr/0013-feature-folders.md): one folder per adapter feature with its docs and tests
+- [docs/adr/0014-foundations-and-domain-groups.md](docs/adr/0014-foundations-and-domain-groups.md): declared layer contracts, boundary reads, closed error codes and domain groups
+- [docs/adr/0015-sidecar-image-for-operations.md](docs/adr/0015-sidecar-image-for-operations.md): a core image without a route out and a sidecar image with the only model route

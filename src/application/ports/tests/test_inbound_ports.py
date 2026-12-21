@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 import json
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -17,8 +17,8 @@ from application.ports import (
     ParseRequest,
     ValidateStatement,
 )
-from domain.errors import errors as E
-from domain.report import Quality
+from domain.kernel.errors import errors as E
+from domain.kernel.report import Quality
 from tests.test_use_case import FakeLLM, FakeOCR, hb_csv, req, service
 
 PIPELINE = Path(__file__).parents[4] / "src" / "application" / "pipeline" / "pipeline.py"
@@ -31,36 +31,17 @@ def no_model_service() -> tuple[Any, FakeOCR, FakeLLM]:
 
 
 @pytest.mark.req("REQ-13")
-def test_every_error_code_has_one_mapping():
-    codes = set(get_args(E.ErrorCode))
-    assert codes == set(E.ERROR_SPECS)
-    for code, spec in E.ERROR_SPECS.items():
-        assert spec.exit_code != 0, code
-        assert 400 <= spec.http_status < 600, code
-        assert spec.hint, code
-    http = {c: E.ERROR_SPECS[c].http_status for c in codes}
-    assert http["empty_file"] == 400
-    assert http["file_too_large"] == 413
-    assert http["unsupported_file"] == 415
-    assert http["no_table_found"] == http["mapping_failed"] == http["ocr_failed"] == 422
-    assert http["model_unavailable"] == 503
-    assert http["timeout"] == 504
-    assert http["model_error"] == 502
-    assert E.ERROR_SPECS["model_unavailable"].retry_after_s == 5
-
-
-@pytest.mark.req("REQ-13")
 def test_error_objects_carry_their_mapping():
     exc = E.UnsupportedFile("nope")
-    assert exc.spec is E.ERROR_SPECS["unsupported_file"]
+    assert exc.spec is E.ERROR_SPECS[E.Code.UNSUPPORTED_FILE]
     assert exc.to_dict() == {
         "code": "unsupported_file",
         "message": "nope",
-        "hint": E.ERROR_SPECS["unsupported_file"].hint,
+        "hint": E.ERROR_SPECS[E.Code.UNSUPPORTED_FILE].hint,
         "retryable": False,
     }
-    assert E.spec_for("no-such-code") is E.ERROR_SPECS["internal"]
-    assert E.spec_for(None) is E.ERROR_SPECS["internal"]
+    assert E.spec_for("no-such-code") is E.ERROR_SPECS[E.Code.INTERNAL]
+    assert E.spec_for(None) is E.ERROR_SPECS[E.Code.INTERNAL]
 
 
 @pytest.mark.req("REQ-13")

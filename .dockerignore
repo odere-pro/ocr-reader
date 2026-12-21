@@ -8,3 +8,4 @@
 !docker/inspector/package.json
 !docker/inspector/package-lock.json
 !docker/inspector/supervisor.mjs
+!docs/compliance/models.yaml

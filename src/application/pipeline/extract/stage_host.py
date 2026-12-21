@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -10,7 +9,8 @@ if TYPE_CHECKING:
     from application.ports import (
         ArtifactStore,
         BankRegistry,
-        DocumentReader,
+        Clock,
+        DocumentSource,
         EventSink,
         LanguageModel,
         OCRResult,
@@ -22,13 +22,13 @@ if TYPE_CHECKING:
     )
     from application.ports.settings import EngineSettings
     from application.runs.job_scope import JobScope
-    from domain.document import SourceTable
-    from domain.report import StatementReport
+    from domain.kernel.report import StatementReport
+    from domain.tables.document import SourceTable
 
 
 class StageHost:
     if TYPE_CHECKING:
-        reader: DocumentReader
+        reader: DocumentSource
         store: ArtifactStore
         banks: BankRegistry
         recipes: RecipeStore
@@ -37,7 +37,7 @@ class StageHost:
         events: EventSink
         recorder: RunRecorder | None
         settings: EngineSettings
-        monotonic: Callable[[], float]
+        clock: Clock
 
         def _emit(self, job: _Job, event: str, **fields: Any) -> None: ...
         def _fail(self, job: _Job, code: str, message: str) -> None: ...

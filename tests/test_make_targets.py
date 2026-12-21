@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-CHECK_LINTS = ("lint-structure", "lint-code", "lint-context")
+CHECK_LINTS = ("lint-structure", "lint-code", "lint-context", "lint-layers", "lint-tests")
 
 pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
 
@@ -29,6 +29,8 @@ def test_test_fast_dry_run_has_the_fast_flags() -> None:
     assert "-x" in out.split()
     assert "-n auto" in out
     assert "not slow and not model" in out
+    assert "--lf" in out.split()
+    assert "--ff" in out.split()
     assert "--cov" not in out
 
 
@@ -65,13 +67,34 @@ def test_coverage_gates_are_two_separate_thresholds() -> None:
 @pytest.mark.req("REQ-28")
 def test_check_runs_the_structure_code_and_context_lints() -> None:
     makefile = (ROOT / "Makefile").read_text()
-    assert f"\ncheck: test lint {' '.join(CHECK_LINTS)}\n" in makefile
+    assert re.search(rf"^check: test lint {' '.join(CHECK_LINTS)} ## ", makefile, re.MULTILINE)
     out = _make_n(*CHECK_LINTS).stdout
     assert "devkit_lints.lint_structure" in out
     assert "devkit_lints.lint_code" in out
     assert "devkit_context check" in out
     assert "devkit_context validate $(git ls-files '*.md' ':!tests/cassettes')" in out
     assert "devkit_regcheck" not in out
+    assert "lint-imports" in out
+    assert "devkit_lints.lint_tests" in out
+
+
+def _route_lines() -> str:
+    recipe = (ROOT / "Makefile").read_text().split("\neval-compare:", 1)[1].split("\n\n", 1)[0]
+    lines = [
+        line.strip().rstrip("\\").strip() for line in recipe.splitlines() if "route=" in line and "for m" not in line
+    ]
+    return " ".join(lines).replace("$$", "$")
+
+
+@pytest.mark.req("REQ-28")
+@pytest.mark.parametrize(
+    ("model", "route"), [("replay", "replay"), ("openrouter/x", "openrouter"), ("qwen3.5:latest", "ollama")]
+)
+def test_eval_compare_labels_each_model_with_its_route(model: str, route: str) -> None:
+    sh = shutil.which("sh") or "sh"
+    script = f'm="$1"; {_route_lines()} printf %s "$route"'
+    found = subprocess.run([sh, "-c", script, "sh", model], capture_output=True, text=True, check=True)  # noqa: S603
+    assert found.stdout == route
 
 
 @pytest.mark.req("REQ-28")
@@ -85,8 +108,8 @@ def test_pyproject_measures_all_of_src_and_sets_no_single_gate() -> None:
 @pytest.mark.parametrize(("target", "runner"), [("test", "test-run"), ("qa", "qa")])
 def test_test_and_qa_run_the_coverage_gate(target: str, runner: str) -> None:
     makefile = (ROOT / "Makefile").read_text()
-    body = makefile.split(f"\n{target}:\n", 1)[1].split("\n\n", 1)[0]
-    run = makefile.split(f"\n{runner}:\n", 1)[1].split("\n\n", 1)[0]
+    body = re.split(rf"\n{target}:.*\n", makefile, maxsplit=1)[1].split("\n\n", 1)[0]
+    run = re.split(rf"\n{runner}:.*\n", makefile, maxsplit=1)[1].split("\n\n", 1)[0]
     assert "cov-gate" in body
     assert "--cov-report=" in run
 
@@ -130,3 +153,62 @@ def test_no_bench_target() -> None:
     assert _make_n("bench").returncode != 0
     assert not re.search(r"^bench\s*:", makefile, re.MULTILINE)
     assert "bench" not in makefile.split("\n", 1)[0].split()
+
+
+def _phony_targets() -> list[str]:
+    makefile = (ROOT / "Makefile").read_text()
+    return [t for line in re.findall(r"^\.PHONY:(.*)$", makefile, re.MULTILINE) for t in line.split()]
+
+
+@pytest.mark.req("REQ-28")
+def test_every_phony_target_has_one_help_line() -> None:
+    makefile = (ROOT / "Makefile").read_text()
+    out = subprocess.run(  # noqa: S603
+        [shutil.which("make") or "make", "-s", "help"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    listed = [line.split()[0] for line in out.splitlines() if line.strip()]
+    targets = _phony_targets()
+    assert "help" in targets
+    for target in targets:
+        assert re.search(rf"^{re.escape(target)}:[^=\n]*## \S", makefile, re.MULTILINE), f"{target} has no ## help"
+    assert sorted(listed) == sorted(targets)
+
+
+@pytest.mark.req("REQ-28")
+@pytest.mark.parametrize(
+    ("target", "script"),
+    [("test-changed", "select_tests.py --base main"), ("slice-check", "slices.py --base main")],
+)
+def test_change_targets_run_their_script_on_base(target: str, script: str) -> None:
+    result = _make_n(target, "BASE=main")
+    assert result.returncode == 0, result.stderr
+    assert f".claude/skills/ocr-verify/scripts/{script}" in result.stdout
+
+
+@pytest.mark.req("REQ-28")
+def test_verify_changed_lints_the_changed_files_then_runs_their_tests() -> None:
+    out = _make_n("verify-changed", "BASE=main").stdout
+    assert "select_tests.py --base main --kind python" in out
+    assert out.index("ruff check") < out.index("test-changed")
+
+
+@pytest.mark.req("REQ-28")
+def test_slice_check_report_only_flag() -> None:
+    assert "--report" in _make_n("slice-check", "REPORT=1").stdout
+    assert "--report" not in _make_n("slice-check").stdout
+
+
+@pytest.mark.req("REQ-28")
+def test_land_runs_check_before_it_moves_main_by_fast_forward_only() -> None:
+    out = _make_n("land").stdout
+    order = ["git diff --quiet HEAD", "make check", "lint-imports", "merge --ff-only"]
+    assert [out.index(step) for step in order] == sorted(out.index(step) for step in order)
+    assert "push" not in out
+
+
+@pytest.mark.req("REQ-21")
+def test_status_shows_the_containers_only_when_docker_runs() -> None:
+    out = _make_n("status").stdout
+    assert "docker info" in out
+    assert "docker compose ps" in out
+    assert out.index("servers status") < out.index("docker compose ps")

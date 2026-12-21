@@ -4,23 +4,23 @@ from decimal import Decimal
 
 import pytest
 
-from domain.document import SourceTable
-from domain.mapping import (
+from domain.kernel.report import SCHEMA_VERSION, StatementReport, report_json_schema
+from domain.kernel.values import (
+    infer_date_format,
+    infer_decimal_mark,
+    normalize_text,
+    parse_amount,
+    split_currency,
+)
+from domain.statement.normalise import normalise
+from domain.tables.document import SourceTable
+from domain.tables.mapping import (
     ALIASES,
     ColumnMapping,
     alias_mapping,
     apply_mapping,
     header_signature,
     norm_header,
-)
-from domain.normalise import normalise
-from domain.report import SCHEMA_VERSION, StatementReport, report_json_schema
-from domain.values import (
-    infer_date_format,
-    infer_decimal_mark,
-    normalize_text,
-    parse_amount,
-    split_currency,
 )
 
 
@@ -314,7 +314,7 @@ def test_report_round_trips_through_json():
 
 
 from adapters.banks.toml_registry import TomlBankRegistry  # noqa: E402
-from domain.banks import detect_bank, header_text, iban_valid  # noqa: E402
+from domain.statement.banks import detect_bank, header_text, iban_valid  # noqa: E402
 
 RULES = TomlBankRegistry().rules()
 
@@ -415,9 +415,9 @@ def test_transaction_lines_never_count_as_bank_evidence():
     assert detect_bank(layer, [], RULES).info.name is None
 
 
-from domain.banks import printed_bank_names  # noqa: E402
-from domain.mapping import edit_distance  # noqa: E402
-from domain.values.date_checks import statement_period  # noqa: E402
+from domain.kernel.values import statement_period  # noqa: E402
+from domain.statement.banks import printed_bank_names  # noqa: E402
+from domain.tables.mapping import edit_distance  # noqa: E402
 
 
 @pytest.mark.req("REQ-08")

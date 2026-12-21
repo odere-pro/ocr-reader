@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from adapters.readers.bank_files import BankStatement, account_key, amount_text, unreadable, unreadable_date
 from adapters.readers.text import decode
-from domain.errors import FileTooLarge
+from domain.kernel.errors import FileTooLarge
 
 GRID_HEADER = ["Date", "Value date", "Description", "Amount", "Currency", "Reference", "Bank reference"]
 ACCOUNT_TAGS = ("BANKID", "BROKERID", "ACCTID", "ACCTTYPE")

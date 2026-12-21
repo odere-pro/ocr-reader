@@ -10,6 +10,8 @@ timestamp: 2026-12-06T22:22:04Z
 
 Accepted (2026-11-30)
 
+Amended by [ADR 0015](0015-sidecar-image-for-operations.md): the servers run from the core image, and the sidecar image keeps the one route out.
+
 ## Context
 
 - **Untrusted input:** a statement file is the least trusted thing the host app touches. Native libraries parse it.

@@ -21,7 +21,10 @@ GROUPS: dict[str, tuple[str, ...]] = {
         *("out_dir", "recipes_dir", "run_db", "events_file", "extra_bank_registries"),
         *("record_runs", "content_free_log", "keep_files"),
     ),
-    "Network": ("allowed_model_hosts", "allowed_model_servers", "verify_model_server", "offline_guard"),
+    "Network": (
+        *("allowed_model_hosts", "allowed_model_servers", "verify_model_server", "offline_guard"),
+        *("model_digests", "sidecar_socket"),
+    ),
 }
 HIDDEN: frozenset[str] = frozenset()
 TIPS = {

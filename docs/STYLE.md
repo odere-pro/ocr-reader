@@ -98,7 +98,7 @@ Frame every task for another model or engineer the same way.
 - **Replace with:** the exact new text.
 - **Write:** the full content, when creating a file.
 - **Problem tables:** problem, why it hurts, required action.
-- **Checklist last:** end with a verification checklist of commands and expected results.
+- **Checklist last:** end with a verification checklist of commands and the results that they must give.
 
 ## Heading skeletons
 Keep the headings and their order.
@@ -111,8 +111,8 @@ Keep the headings and their order.
 | ADR | `adr.md` (Nygard) |
 | `SKILL.md` | `skill.md` |
 
-- **ADR shape:** Status is one line, `Accepted (YYYY-MM-DD)`. Context, Decision and Consequences hold bold-led bullets. Decision bullets say "we will".
-- **ADR content:** no repo paths, symbols, flags, configuration keys, commit SHAs or tunable values. ADRs are exempt from S6 names. The lint (`ADR` rule) checks paths, line and git references. A reviewer checks the rest.
+- **ADR shape:** Status is one line, `Proposed (YYYY-MM-DD)` or `Accepted (YYYY-MM-DD)`. Context, Decision and Consequences hold bold-led bullets. Decision bullets say "we will". An optional last section, `## Enforcement`, holds one table: Rule | Gate | Fails when.
+- **ADR content:** no repo paths, symbols, flags, configuration keys, commit SHAs or tunable values. ADRs are exempt from S6 names. The lint (`ADR` rule) checks paths, line and git references. A reviewer checks the rest. Only the Enforcement table names repo paths: a test as `path::test_name` or a make target. `tests/test_patterns_doc.py` checks that each gate exists.
 - **Skill shape:** `description` says what the skill does, then "Use when", "Use before" or "Use for". Keep it to 250 characters or fewer.
 - **Skill body:** Run, Sample, Steps, Never, plus a table section the task needs. Scripts live in the skill's `scripts/`. An AGENTS.md has Commands only if its folder has its own.
 - **Skill calls:** Claude and a person both start every skill. Never set `disable-model-invocation: true` or `user-invocable: false`; add an `argument-hint`. The `SKILL` lint rule checks this.

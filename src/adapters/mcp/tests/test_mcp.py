@@ -30,7 +30,8 @@ from adapters.telemetry.sqlite import SqliteRunStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest, ParseResult
 from application.ports.settings import EngineSettings
-from domain.errors import ERROR_SPECS, InvalidRequest
+from domain.kernel.errors import ERROR_SPECS, Code, InvalidRequest
+from wiring import SystemClock
 
 MCP_DIR = Path(__file__).parents[4] / "src" / "adapters" / "mcp"
 
@@ -77,6 +78,7 @@ def as_service(svc: Probe) -> Service:
 def make_service(db: Path | None = None) -> Probe:
     store = SqliteRunStore(db) if db else None
     svc = Probe(
+        clock=SystemClock(),
         reader=FileReader(dpi=72),
         store=MemoryArtifactStore(),
         banks=TomlBankRegistry(),
@@ -155,7 +157,7 @@ def test_lists_the_documented_tools_and_resources(server):
 
     tools, res, tpl = run_async(go())
     assert tools == {"inspect_statement", "parse_statement", "get_statement_transactions", "validate_statement_csv"}
-    assert res == {"ocr-reader://banks", "ocr-reader://recipes", "ocr-reader://runs/recent"}
+    assert res == {"ocr-reader://banks", "ocr-reader://models", "ocr-reader://recipes", "ocr-reader://runs/recent"}
     assert tpl == {"ocr-reader://jobs/{job_id}/metadata", "ocr-reader://runs/{run_id}/metadata"}
 
 
@@ -201,7 +203,7 @@ def test_tool_refuses_path_outside_roots_with_hint(server, tmp_path: Path):
     other.write_bytes(csv_file()[1])
     err = error_of(call(server, "inspect_statement", file_path=str(other)))
     assert err["code"] == "invalid_request"
-    assert err["hint"] == ERROR_SPECS["invalid_request"].hint
+    assert err["hint"] == ERROR_SPECS[Code.INVALID_REQUEST].hint
     assert err["retryable"] is False
 
 
@@ -304,7 +306,7 @@ def test_parse_tool_never_controls_learning(server):
 def test_failed_run_becomes_tool_error_with_spec_hint(server, svc: Probe, root: Path):
     svc.fail_with = "model_unavailable"
     err = error_of(call(server, "parse_statement", file_path=str(root / csv_name(root))))
-    spec = ERROR_SPECS["model_unavailable"]
+    spec = ERROR_SPECS[Code.MODEL_UNAVAILABLE]
     assert err["code"] == "model_unavailable"
     assert err["hint"] == spec.hint
     assert err["retryable"] is True
@@ -315,7 +317,7 @@ def test_failed_run_becomes_tool_error_with_spec_hint(server, svc: Probe, root: 
 def test_typed_errors_carry_code_and_hint(server):
     err = error_of(call(server, "inspect_statement", content_base64=base64.b64encode(b"").decode(), filename="a.csv"))
     assert err["code"] == "empty_file"
-    assert err["hint"] == ERROR_SPECS["empty_file"].hint
+    assert err["hint"] == ERROR_SPECS[Code.EMPTY_FILE].hint
 
 
 @pytest.mark.req("REQ-06")

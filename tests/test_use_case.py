@@ -20,11 +20,14 @@ from adapters.store.memory import MemoryArtifactStore
 from adapters.telemetry.sinks import RecordingEventSink
 from application.pipeline import ParseStatementService
 from application.ports import CancelToken, OCRResult, PageImage, ParseOptions, ParseRequest
+from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
-from domain.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
-from domain.export import standard_csv
-from domain.recipe import MAX_SAMPLE_ROWS
-from domain.report import StatementReport
+from domain.checks.export import standard_csv
+from domain.checks.gates import MODEL_TEXT
+from domain.kernel.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
+from domain.kernel.report import StatementReport
+from domain.statement.recipe import MAX_SAMPLE_ROWS
+from wiring import SystemClock
 
 from .corpus_files import CORPUS, corpus_file, truth
 
@@ -68,16 +71,7 @@ class FakeLLM:
         return item
 
 
-class FakeClock:
-    def __init__(self, step: float = 0.0) -> None:
-        self.t, self.step = 0.0, step
-
-    def __call__(self) -> float:
-        self.t += self.step
-        return self.t
-
-
-def service(ocr=None, llm=None, *, recipes=None, monotonic=None, settings=None):
+def service(ocr=None, llm=None, *, recipes=None, clock=None, settings=None):
     store, events = MemoryArtifactStore(), RecordingEventSink()
     svc = ParseStatementService(
         reader=FileReader(dpi=72),
@@ -88,9 +82,14 @@ def service(ocr=None, llm=None, *, recipes=None, monotonic=None, settings=None):
         recipes=recipes if recipes is not None else MemoryRecipeStore(),
         events=events,
         settings=settings or EngineSettings(model="vis"),
-        **({"monotonic": monotonic} if monotonic else {}),
+        clock=clock or SystemClock(),
     )
     return svc, store, events
+
+
+def only_text_unverified(meta: Any) -> bool:
+    reasons = meta.quality.review_reasons
+    return meta.status == "needs_review" and bool(reasons) and all(x.startswith(f"{MODEL_TEXT}:") for x in reasons)
 
 
 def req(name: str, data: bytes, **opts: Any) -> ParseRequest:
@@ -282,7 +281,7 @@ def test_image_page_failing_checks_is_reread_like_a_pdf_page():
     r = svc.parse(req("p.png", _png((2500, 200))))
     m = r.metadata
     assert [c[1] for c in ocr.calls] == ["vis", "vis", "vis"]
-    assert m.status == "ok"
+    assert only_text_unverified(m)
     assert any(a.step == "ocr_retry" and not a.outcome.startswith("not retried") for a in m.agent_actions)
     assert [a.step for a in m.agent_actions if a.step in ("ocr_retry", "ocr_cross_read")] == [
         "ocr_retry",
@@ -312,7 +311,7 @@ def test_scanned_pdf_balance_break_is_reread_once_at_higher_dpi():
     assert ocr.calls[2][2] > ocr.calls[0][2]
     assert {c[1] for c in ocr.calls} == {"vis"}
     assert any("balance chain or date check fails" in a.reason for a in r.metadata.agent_actions)
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     assert r.report.transactions[2].amount == -109
 
 
@@ -565,7 +564,7 @@ def test_document_errors_become_failed_results(name, data, code):
 
 @pytest.mark.req("REQ-22")
 def test_timeout_and_cancel():
-    svc, _, _ = service(monotonic=FakeClock(step=10))
+    svc, _, _ = service(clock=FixedClock(step=10))
     r = svc.parse(req(*hb_csv(), timeout_s=15))
     assert r.metadata.error_code == "timeout"
     svc, _, _ = service()
@@ -653,8 +652,8 @@ def two_page_tiff() -> bytes:
 
 from application.model_calls.agents import DraftInput, draft_recipe  # noqa: E402
 from application.model_calls.bank_id import identify_bank  # noqa: E402
-from domain.banks import detect_bank  # noqa: E402
-from domain.mapping import ColumnMapping  # noqa: E402
+from domain.statement.banks import detect_bank  # noqa: E402
+from domain.tables.mapping import ColumnMapping  # noqa: E402
 
 RULES = TomlBankRegistry().rules()
 
@@ -668,7 +667,7 @@ def test_bank_answer_must_be_named_in_text():
             {"bank": None, "country": None, "confidence": 0, "evidence": []},
         ]
     )
-    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], RULES), RULES)
+    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], RULES), RULES, clock=FixedClock())
     assert info is None
     assert "does not appear in the text" in llm.calls[1]["prompt"]
     assert "not determinable" in action.outcome
@@ -678,13 +677,13 @@ def test_bank_answer_must_be_named_in_text():
 def test_bank_answer_maps_long_names_to_registry():
     text = "DNB Bank ASA\nKontoutskrift"
     llm = FakeLLM([{"bank": "DNB Bank ASA", "country": "NO", "confidence": 0.9, "evidence": ["header"]}])
-    info, _ = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES)
+    info, _ = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES, clock=FixedClock())
     assert info is not None
     assert info.name == "DNB"
     assert info.method == "model"
     assert info.bic == "DNBANOKK"
     unknown = FakeLLM([{"bank": "Fiktivbanken", "country": "SE", "confidence": 1.0, "evidence": []}])
-    info, _ = identify_bank(unknown, "txt", "Fiktivbanken AB", detect_bank("", [], []), RULES)
+    info, _ = identify_bank(unknown, "txt", "Fiktivbanken AB", detect_bank("", [], []), RULES, clock=FixedClock())
     assert info is not None
     assert info.name == "Fiktivbanken"
     assert info.confidence == 0.8
@@ -701,12 +700,15 @@ def test_recipe_answer_is_validated_and_errors_are_fed_back():
     }
     right = wrong | {"targets": ["booking_date", "description", "direction", "amount", "balance"]}
     llm = FakeLLM([wrong, right])
-    recipe, action, raw = draft_recipe(llm, "txt", DraftInput(kind="csv", header=header, rows=rows))
+    recipe, action, raw = draft_recipe(llm, "txt", DraftInput(kind="csv", header=header, rows=rows), clock=FixedClock())
     assert recipe is None
     assert action.outcome.startswith("invalid recipe")
     assert raw == wrong
     recipe, action, _ = draft_recipe(
-        llm, "txt", DraftInput(kind="csv", header=header, rows=rows, errors=[action.outcome], previous=raw)
+        llm,
+        "txt",
+        DraftInput(kind="csv", header=header, rows=rows, errors=[action.outcome], previous=raw),
+        clock=FixedClock(),
     )
     assert recipe is not None
     assert recipe.sign.convention == "marker"
@@ -747,7 +749,7 @@ def test_rebuild_from_edited_markdown(tmp_path):
 def test_bank_answers_that_are_not_names_are_rejected(answer):
     text = f"{answer}\nKontoutdrag"
     llm = FakeLLM([{"bank": answer, "country": None, "confidence": 0.9, "evidence": []}])
-    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES)
+    info, action = identify_bank(llm, "txt", text, detect_bank(text, [], []), RULES, clock=FixedClock())
     assert info is None
     assert "not determinable" in action.outcome
 
@@ -776,7 +778,7 @@ def test_wrong_ocr_date_on_scanned_pdf_is_reread():
     assert len(ocr.calls) == 3
     assert any("date check" in a.reason for a in r.metadata.agent_actions)
     assert q.date_check.flagged == 0
-    assert q.data_verified
+    assert only_text_unverified(r.metadata)
     assert r.report.transactions[2].booking_date.day == 29
 
 
@@ -796,7 +798,7 @@ def test_data_verified_and_bank_known_are_separate():
 
 @pytest.mark.req("REQ-23")
 def test_untrusted_model_server_fails_the_job_with_its_own_code():
-    from domain.errors import UntrustedServer
+    from domain.kernel.errors import UntrustedServer
 
     svc, _, _ = service(FakeOCR([UntrustedServer("port 11434 is served by '/usr/bin/ssh'")]))
     r = svc.parse(req("scan.png", _png()))

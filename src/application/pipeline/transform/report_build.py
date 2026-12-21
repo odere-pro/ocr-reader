@@ -3,9 +3,9 @@ from __future__ import annotations
 from typing import Any
 
 from application.pipeline.transform.attempt import AccountRun, Attempt
-from domain.document import DocPage
-from domain.recipe import RecipeRun
-from domain.report import AccountInfo, AccountStatement, StatementReport, Transaction
+from domain.kernel.report import AccountInfo, AccountStatement, StatementReport, Transaction
+from domain.statement.recipe import RecipeRun
+from domain.tables.document import DocPage
 
 
 def _statement(run: RecipeRun, pages: list[DocPage], account: AccountInfo) -> AccountStatement:

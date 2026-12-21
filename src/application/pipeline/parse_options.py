@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from application.ports import ParseOptions
-from domain.errors import InvalidRequest
+from domain.kernel.errors import InvalidRequest
 
 _CURRENCY = re.compile(r"[A-Z]{3}")
 

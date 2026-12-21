@@ -59,13 +59,7 @@ class OllamaProvider(HttpProvider):
         }
         if self.think is not None:
             body["think"] = self.think
-        try:
-            data = self._request("POST", "/api/chat", body)
-        except ProviderError as exc:
-            if "think" not in body or "thinking" not in str(exc).lower():
-                raise
-            body.pop("think")
-            data = self._request("POST", "/api/chat", body)
+        data = self._request("POST", "/api/chat", body)
         text = (data.get("message") or {}).get("content", "")
         return VisionResult(
             text=text,
@@ -86,13 +80,7 @@ class OllamaProvider(HttpProvider):
         }
         if self.think is not None:
             body["think"] = self.think
-        try:
-            data = self._request("POST", "/api/chat", body)
-        except ProviderError as exc:
-            if "think" not in body or "thinking" not in str(exc).lower():
-                raise
-            body.pop("think")
-            data = self._request("POST", "/api/chat", body)
+        data = self._request("POST", "/api/chat", body)
         self.last_usage = (int(data.get("prompt_eval_count") or 0), int(data.get("eval_count") or 0))
         return _parse_json((data.get("message") or {}).get("content", ""))
 
@@ -102,8 +90,11 @@ class OllamaProvider(HttpProvider):
         except ProviderError:
             return None
 
+    def tags(self) -> dict[str, Any]:
+        return self._request("GET", "/api/tags")
+
     def list_models(self) -> list[str]:
-        return [m["name"] for m in self._request("GET", "/api/tags").get("models", [])]
+        return [m["name"] for m in self.tags().get("models", [])]
 
     def build(self, model: str) -> ModelBuild:
         try:

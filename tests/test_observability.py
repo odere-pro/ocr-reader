@@ -20,6 +20,7 @@ from adapters.telemetry.sinks import JsonFormatter, JsonlEventSink, MultiEventSi
 from adapters.telemetry.sqlite import SqliteRunStore, open_read_only, percentile, summary
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest
+from wiring import SystemClock
 
 from .corpus_files import corpus_file, truth
 
@@ -28,8 +29,15 @@ from .corpus_files import corpus_file, truth
 def seeded(tmp_path):
     db = tmp_path / "runs.db"
     runs = SqliteRunStore(db)
-    svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
-                                recipes=MemoryRecipeStore(), events=runs, recorder=runs)  # fmt: skip
+    svc = ParseStatementService(
+        reader=FileReader(),
+        store=MemoryArtifactStore(),
+        banks=TomlBankRegistry(),
+        recipes=MemoryRecipeStore(),
+        events=runs,
+        recorder=runs,
+        clock=SystemClock(),
+    )
     for name, data in (corpus_file("hb_export.csv"), corpus_file("usbank_mdy.csv")):
         svc.parse(ParseRequest(data=data, filename=name))
     svc.parse(ParseRequest(data=b"", filename="empty.csv"))
@@ -176,8 +184,17 @@ def test_recorder_failure_does_not_fail_job():
         def record_run(self, meta):
             raise RuntimeError("db locked")
 
-    svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
-                                recipes=MemoryRecipeStore(), recorder=BadRecorder())  # fmt: skip
+        def add_run(self, meta):
+            raise RuntimeError("db locked")
+
+    svc = ParseStatementService(
+        reader=FileReader(),
+        store=MemoryArtifactStore(),
+        banks=TomlBankRegistry(),
+        recipes=MemoryRecipeStore(),
+        recorder=BadRecorder(),
+        clock=SystemClock(),
+    )
     name, data = corpus_file("hb_export.csv")
     assert svc.parse(ParseRequest(data=data, filename=name, options=ParseOptions())).ok
 
@@ -337,8 +354,14 @@ def test_runs_db_redacts_by_default_and_keeps_ids(tmp_path):
 @pytest.mark.req("REQ-24")
 def test_every_event_line_carries_the_request_trace_id(tmp_path):
     path = tmp_path / "events.jsonl"
-    svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
-                                recipes=MemoryRecipeStore(), events=JsonlEventSink(path))  # fmt: skip
+    svc = ParseStatementService(
+        reader=FileReader(),
+        store=MemoryArtifactStore(),
+        banks=TomlBankRegistry(),
+        recipes=MemoryRecipeStore(),
+        events=JsonlEventSink(path),
+        clock=SystemClock(),
+    )
     name, data = corpus_file("hb_export.csv")
     svc.parse(ParseRequest(data=data, filename=name, trace_id="t1", options=ParseOptions(use_cache=True)))
     lines = [json.loads(x) for x in path.read_text().splitlines()]
@@ -414,8 +437,15 @@ def test_async_store_record_run_is_flushed_and_close_is_idempotent(tmp_path):
 
     db = tmp_path / "rr.db"
     store = AsyncRunStore(SqliteRunStore(db))
-    svc = ParseStatementService(reader=FileReader(), store=MemoryArtifactStore(), banks=TomlBankRegistry(),
-                                recipes=MemoryRecipeStore(), events=store, recorder=store)  # fmt: skip
+    svc = ParseStatementService(
+        reader=FileReader(),
+        store=MemoryArtifactStore(),
+        banks=TomlBankRegistry(),
+        recipes=MemoryRecipeStore(),
+        events=store,
+        recorder=store,
+        clock=SystemClock(),
+    )
     name, data = corpus_file("hb_export.csv")
     assert svc.parse(ParseRequest(data=data, filename=name)).ok
     store.close()

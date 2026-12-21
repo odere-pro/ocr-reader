@@ -6,14 +6,12 @@ from decimal import Decimal
 import pytest
 
 from application.ports.settings import EngineSettings
-from domain.document import DocPage, SourceTable
-from domain.document.table_checks import check_numbers
-from domain.gates import band_key, vote_key
-from domain.gates.chain_proof import proven_cells
-from domain.mapping import alias_mapping
-from domain.recipe import apply_recipe, recipe_from_mapping
-from domain.report import Transaction
-from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, req, scan_pdf, service, statement_pdf
+from domain.checks.gates import proven_cells
+from domain.kernel.report import Transaction
+from domain.statement.recipe import apply_recipe, recipe_from_mapping
+from domain.tables.document import DocPage, SourceTable, band_key, check_numbers, vote_key
+from domain.tables.mapping import alias_mapping
+from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, only_text_unverified, req, scan_pdf, service, statement_pdf
 
 HEADER = ["Datum", "Text", "Belopp", "Saldo", "Referens"]
 TEXT = """Ingående saldo 1 000,00
@@ -364,7 +362,7 @@ def test_chain_not_verified_still_needs_review():
 def test_scanned_page_vote_records_are_unchanged():
     svc, store, _ = service(FakeOCR([WRONG_MD, GOOD_MD]), settings=EngineSettings(model="vis", keep_files="always"))
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     assert r.metadata.extraction[0].method == "ocr"
     assert "proven by" not in "".join(a.outcome for a in r.metadata.agent_actions)
     assert f"{r.job_id}/{band_key(1, 0)}" in store.files

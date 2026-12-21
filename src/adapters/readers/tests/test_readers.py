@@ -15,9 +15,9 @@ from adapters.readers import FileReader
 from adapters.readers.detect import sniff
 from adapters.readers.text import decode, detect_delimiter
 from application.ports import ReadResult
-from domain.errors import EmptyFile, FileTooLarge, UnsupportedFile
-from domain.mapping import alias_mapping, apply_mapping
-from domain.normalise import Normalised, normalise
+from domain.kernel.errors import EmptyFile, FileTooLarge, UnsupportedFile
+from domain.statement.normalise import Normalised, normalise
+from domain.tables.mapping import alias_mapping, apply_mapping
 from tests.corpus_files import corpus_file, truth
 
 TEXT_FILES = [

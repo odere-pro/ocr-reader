@@ -5,8 +5,10 @@ import io
 
 import pytest
 
+from adapters.api.status import http_status_for
+from adapters.cli.exits import exit_code_for
 from adapters.readers import FileReader
-from domain.errors import EncryptedFile, FileTooLarge, spec_for
+from domain.kernel.errors import EncryptedFile, FileTooLarge
 
 from .corpus_files import CORPUS, truth
 from .test_use_case import FakeOCR, req, service
@@ -165,9 +167,9 @@ def test_encrypted_pdf_gives_typed_error_that_maps_to_422() -> None:
     with pytest.raises(EncryptedFile) as caught:
         FileReader().read(data, "protected.pdf")
     assert caught.value.code == "encrypted_file"
-    assert caught.value.spec.http_status == 422
+    assert http_status_for(caught.value.code) == 422
     assert "password" in caught.value.spec.hint
-    assert spec_for("encrypted_file").exit_code == 3
+    assert exit_code_for("encrypted_file") == 3
     svc, _, _ = service()
     result = svc.parse(req("protected.pdf", data))
     assert not result.ok

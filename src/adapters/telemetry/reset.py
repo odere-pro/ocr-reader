@@ -10,8 +10,8 @@ from pathlib import Path
 
 from adapters.telemetry.progress import running_ids
 from adapters.telemetry.schema import connect
-from application.runs.log_reset import LogReset, Scope
-from domain.errors import StorageFailed
+from application.ports import LogReset, Scope
+from domain.kernel.errors import StorageFailed
 
 
 class SqliteLogResetter:

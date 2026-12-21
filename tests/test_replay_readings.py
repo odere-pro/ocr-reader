@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from adapters.models.replay import ReplayOCR, record_cassette
-from domain.errors import ModelCallFailed
+from domain.kernel.errors import ModelCallFailed
 
 
 @dataclass

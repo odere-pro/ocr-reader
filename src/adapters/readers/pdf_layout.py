@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Any
 
-from domain.document import SourceTable
-from domain.mapping import ALIASES, FIELDS, alias_mapping, norm_header
+from domain.tables.document import SourceTable
+from domain.tables.mapping import ALIASES, FIELDS, alias_mapping, norm_header
 
 KNOWN_HEADERS = {norm_header(a) for f in FIELDS for a in ALIASES[f]}
 _CURRENCY_SUFFIX = re.compile(r"(sek|eur|usd|nok|dkk|gbp|chf|pln|kr)$")

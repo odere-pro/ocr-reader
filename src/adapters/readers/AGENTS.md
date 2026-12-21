@@ -16,6 +16,8 @@ A file name can be false, and a hostile file can be large or nested. The readers
 
 | File | What it holds |
 |---|---|
+| `__init__.py` | Re-exports `FileReader` and the names that other modules import |
+| `registry.py` | `FileReader`: picks the reader by the sniffed file type, `MAX_PDF_PAGES` |
 | `detect.py` | `sniff()`, `FILE_TYPES` and the ZIP limits |
 | `text.py` | CSV and TXT: decode and find the delimiter |
 | `sheets.py, spreadsheetml.py` | Excel, ODS and SpreadsheetML tables |
@@ -24,6 +26,7 @@ A file name can be false, and a hostile file can be large or nested. The readers
 | `pdf.py, pdf_layout.py` | PDF pages, page ranges and text-layer tables |
 | `images.py` | Photo and scan pages: pixel cap, deskew, token budget |
 
+- **One registry:** only `registry.py` calls a format reader to read a file. `detect.py` imports `camt053.py`, `mt940.py`, `ofx.py` and `spreadsheetml.py` only for their `sniff` functions. Put no logic in `__init__.py`.
 - **Sniff bytes, not names:** `sniff()` decides the file type. Never trust an extension, for example an `.xls` that is an HTML table.
 - **Archive limits:** `.xlsx` and `.ods` files are archives. Before you read one, reject it when it is over 100 MB unpacked (`MAX_UNZIPPED`). Also reject it at over 2000 entries or over a 100x ratio.
 - **XML:** parse XML only after `defusedxml.defuse_stdlib()` (`wiring.py`, `cli/app.py`).

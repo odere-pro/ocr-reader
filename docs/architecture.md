@@ -21,7 +21,7 @@ make test                                     # the whole suite
 Driving adapters   cli, api, mcp, worker, container, dashboard
         │
         ▼
-application/       ParseStatementService, stages, ports.py (Protocols)
+application/       ParseStatementService, stages, ports/ (Protocols)
         │
         ▼
 domain/            pure: dates, amounts, mapping, normalise, gates, recipe engine, CSV export
@@ -32,7 +32,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 
 - **domain/:** imports nothing from `application`, `adapters` or `wiring`. It never imports the infrastructure libraries in `INFRASTRUCTURE` (`tests/test_architecture.py`): `httpx`, `pypdfium2`, `pdfplumber`, `openpyxl`, `sqlite3`, `fastapi`, `mcp`, `uvicorn`, `python_calamine`.
 - **domain/ has no I/O:** no `open()`, `print()`, `input()`, `.read_text()`, `.write_text()`, `.read_bytes()` or `.write_bytes()`.
-- **application/:** imports nothing from `adapters` or `wiring`, and none of those libraries. It reaches the outside through Protocols (`ports.py`, `log_reset.py`). It reads a file only when the caller passes a path.
+- **application/:** imports nothing from `adapters` or `wiring`, and none of those libraries. It reaches the outside through the Protocols in `application/ports/` (`inbound.py`, `outbound.py`, `clock.py`). The cli, api, mcp and dashboard import only `application.ports`. It reads a file only when the caller passes a path.
 - **wiring.py:** the composition root, the only place that builds `ParseStatementService` (`build_service()`, `build_worker_service()`). `drift.py` of the `ocr-develop` skill checks it.
 - **cli, api, mcp, worker:** never import each other at module level. And `api`, `mcp` and `worker` never import a sibling at all.
 - **container:** `run.py` starts `api`, `mcp` and `dashboard`, each inside a function. `cli`, `mcp`, `dashboard` and `container` share `telemetry`.
@@ -51,7 +51,7 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 | 2 | `read` | Sniff the real type from bytes. Apply size, zip, page and pixel limits. Read tables or render page images | `stage_extract.py` (`_read`), `adapters/readers/` |
 | 3 | `extract` | Pages with a text layer or sheet become tables with no model. Images and scans go to the model | `stage_extract.py` (`_extract`) |
 | 4 | `transform` | Detect bank, resolve recipe, normalise, run gates, re-read failing pages once, learn recipe | `stage_transform.py` (`_transform`) |
-| 5 | export | Write `parsed.csv`, `report.json`, `metadata.json`, optional wide and dialect CSV. Keep `raw/` and `debug/` as `keep_files` says (default: `failed` and `needs_review` runs) | `stage_export.py` (`_write_outputs`), `domain/export/export.py` |
+| 5 | export | Write `parsed.csv`, `report.json`, `metadata.json`, optional wide and dialect CSV. Keep `raw/` and `debug/` as `keep_files` says (default: `failed` and `needs_review` runs) | `stage_export.py` (`_write_outputs`), `domain/checks/export/export.py` |
 | 6 | record | Append to `runs.jsonl` and write the run to SQLite. A recorder failure never fails the job. A storage failure ends the job before this stage | `stage_export.py` (`_write_outputs`, `_record`), `adapters/telemetry/` |
 
 - **Deterministic first:** a model runs for scanned pages and images. It also runs for a layout that no recipe or column alias reads cleanly. It re-reads a digital page that fails the balance or date check. It reads every page when `force_ocr` is `true`. See [ADR 0003](adr/0003-deterministic-first.md).
@@ -63,13 +63,13 @@ Driven adapters    readers, models, recipes, banks, store, telemetry
 
 ## Recipes
 
-A recipe is data (TOML) that turns one file format into the common schema. A fixed engine, `domain/recipe/recipe.py`, runs it. The engine executes no generated code.
+A recipe is data (TOML) that turns one file format into the common schema. A fixed engine, `domain/statement/recipe/recipe.py`, runs it. The engine executes no generated code.
 
 - **Holds:** fingerprint (file kind plus header), column to field map, date formats, decimal mark, sign convention, lines to skip, bank.
 - **Sign conventions:** `signed`, `debit_credit`, `marker`, `unsigned`.
 - **Built-in:** `src/adapters/recipes/builtin/`, one folder per format.
 - **Learned:** `~/.ocr-reader/recipes/<id>/` (`recipes_dir`), stored as `recipe.toml` plus `sample.json`. A learned recipe overrides a built-in with the same id.
-- **Hand-edit:** you can hand-edit a learned recipe and mark it `origin = "manual"`, a label that `recipes list` shows (`domain/recipe/recipe.py`).
+- **Hand-edit:** you can hand-edit a learned recipe and mark it `origin = "manual"`, a label that `recipes list` shows (`domain/statement/recipe/recipe.py`).
 - **Order:** stored recipe, then known column aliases, then a model draft with at most `max_recipe_revisions` (2) revisions. The draft sees the header, the first 6 rows and up to 600 characters above the table, masked. If the draft still fails, the result is `needs_review` with the best partial output. The service saves no recipe.
 - **Never drafted:** CAMT.053, OFX and MT940 are structured. They never call a model.
 - **Saved only when:** every gate passed. The bank is known with confidence 0.8 or more. At least 3 rows parsed. Never from a bank file. A model recipe also needs a balance chain.
@@ -77,7 +77,7 @@ A recipe is data (TOML) that turns one file format into the common schema. A fix
 
 ## Gates
 
-Every result passes the same checks. `domain/gates/gates.py` joins them. A failed gate gives `needs_review` with reasons, never a silent pass.
+Every result passes the same checks. `domain/checks/gates/gates.py` joins them. A failed gate gives `needs_review` with reasons, never a silent pass.
 
 | Gate | Catches |
 |---|---|
@@ -89,6 +89,7 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 | `row_count` | dropped or invented rows against the PDF text layer |
 | `all_pages_read`, `page_checks` | reading problems |
 | `model_rows_verified` | model-read rows whose amounts no balance chain or printed total confirms |
+| `model_text_verified` | rows from a page that the model read with no text layer: no code checks their names and descriptions |
 | `multi_account` | several accounts or currencies in one file that the pages do not tell apart without doubt; listed only when it fails. Other bank files are split and every gate is judged per account ([ADR 0011](adr/0011-per-account-results.md)) |
 | `statements_distinct` | statements that repeat each other's rows or do not continue each other; listed only when it fails |
 | `input_quality`, `ocr_cross_read` | low-resolution pages and disagreeing reads |
@@ -99,7 +100,7 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 
 ## Normalisation
 
-`domain/normalise/normalise.py` and `domain/values/values.py` decide one date format per date column and one decimal mark for all money columns.
+`domain/statement/normalise/normalise.py` and `domain/kernel/values/values.py` decide one date format per date column and one decimal mark for all money columns.
 
 - **Dates:** ISO, `28.09.2026`, `09/28/2026`, month names, short years (`26-09-28`). Day-first or month-first comes from values above 12 and the smallest date span.
 - **Amounts:** decimal mark (`1.234,56` or `1,234.56`) and thousands separators (space, NBSP, `.`, `,`, `'`).
@@ -109,7 +110,7 @@ Every result passes the same checks. `domain/gates/gates.py` joins them. A faile
 
 ## Bank Detection
 
-Rules come first, from `src/adapters/banks/registry.toml` and `domain/banks/banks.py`.
+Rules come first, from `src/adapters/banks/registry.toml` and `domain/statement/banks/banks.py`.
 
 - **Evidence:** BIC, checksum-validated IBAN bank code, Swedish clearing ranges, bank names in the header, known export headers. A bank name printed in the header overrules column-name evidence. In a bank file only the account's own IBAN and BIC count. An OFX sign-on (`FI`, `ORG`) counts by its exact name. Every statement must point at one bank; two give none.
 - **Accepted without a model:** confidence 0.8 or more and a margin of 0.2 over the runner-up.

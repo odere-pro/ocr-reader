@@ -227,6 +227,7 @@ def check_s8(path: str, lines: list[Line], allow: set[str]) -> list[str]:
 
 ADR_FILE_RE = re.compile(r"/docs/adr/\d{4}-[^/]+\.md$")
 ADR_HEADINGS = ["Status", "Context", "Decision", "Consequences"]
+ADR_ENFORCEMENT = "Enforcement"
 ADR_BANNED = (
     ("repo path", re.compile(r"`[^`\s]*(?:/|\.(?:py|toml|md|json|ya?ml)\b)[^`\s]*`")),
     ("line reference", re.compile(r"\b[\w.-]+\.[a-z]+:\d+")),
@@ -240,12 +241,14 @@ def check_adr(path: str, rel: str, lines: list[Line]) -> list[str]:
         return []
     out = []
     headings = [m.group(1).strip() for line in lines if (m := re.match(r"##\s+(.+)", line.text))]
-    if headings != ADR_HEADINGS:
+    if headings not in (ADR_HEADINGS, [*ADR_HEADINGS, ADR_ENFORCEMENT]):
         out.append(f"{path}:1: ADR headings {headings} (need {', '.join(ADR_HEADINGS)} in order)")
+    gates_from = next((line.no for line in lines if line.text.strip() == f"## {ADR_ENFORCEMENT}"), None)
     for line in lines:
         if line.kind in ("meta", "comment", "blank"):
             continue
-        hits = [label for label, pat in ADR_BANNED if pat.search(line.text)]
+        in_gates = gates_from is not None and line.no > gates_from
+        hits = [label for label, pat in ADR_BANNED if pat.search(line.text) and not (in_gates and label == "repo path")]
         out.extend(f"{path}:{line.no}: ADR {label} (no project specifics)" for label in hits)
     return out
 

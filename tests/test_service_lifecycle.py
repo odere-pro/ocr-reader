@@ -13,7 +13,7 @@ import ocr_reader
 from adapters.store import fs as fs_module
 from adapters.store.fs import FsArtifactStore
 from adapters.store.memory import MemoryArtifactStore
-from domain.errors import ConfigurationError
+from domain.kernel.errors import ConfigurationError
 from ocr_reader import ReaderConfig, build_service
 
 from .test_use_case import hb_csv, req, service

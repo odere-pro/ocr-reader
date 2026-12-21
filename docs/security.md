@@ -12,7 +12,7 @@ timestamp: 2026-12-06T22:22:04Z
 
 ```bash
 uv run ocr-reader doctor                      # model server is local, has the model and runs it on this computer
-uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model.py   # network and model guards
+uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_local_model.py   # network and model guards
 ```
 
 ## Network
@@ -27,6 +27,14 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
   - Before each model call, the Ollama call `POST /api/show` must report no `remote_host` and no `remote_model`. Else it raises `ConfigurationError`.
   - Any error but 404, 405 or 501 sends no document. Those three mean the server has no such call or no such model.
   - `OLLAMA_NO_CLOUD=1` turns the cloud off in Ollama itself.
+- **Evaluation route:** the `openrouter` route in `docs/compliance/models.yaml` is for evaluation runs only. It never takes a file that is not synthetic.
+  - **Trust boundary:** the sidecar does not trust a digest from the core. It checks only a SHA-256 that it computes from bytes in the same frame.
+  - The core can put the input file bytes first in the payload of `vision_ocr` and `language_model`, and give their length in `input_bytes`. The sidecar hashes those bytes.
+  - A `vision_ocr` call with no `input_bytes` gets the SHA-256 of its image bytes. A `language_model` call with no `input_bytes` never opens the route.
+  - The sidecar opens the route only on the `eval` profile and for the `https` host of the route.
+  - The computed SHA-256 must be in `tests/synthetic_digests.json` or `tests/corpus/MANIFEST.json`.
+  - Else the call gets `model_route_refused` before a byte leaves. `src/adapters/sidecar/tests/test_eval_route.py::test_a_listed_digest_with_other_bytes_is_refused_with_no_call` holds this.
+  - The key comes only from `ROUTER_API_KEY` in the environment of the sidecar. It is never in a frame, a log, an error or a repr.
 - **Offline guard:** `install_network_guard()` blocks every non-loopback DNS lookup and socket connect in the process. It raises `NetworkBlockedError`.
 - **Guard scope:** every CLI command runs with the guard on. This includes `serve-api` and `serve-mcp`; also, `parse`, `rebuild`, `inspect` and `validate` set `offline_guard=True` in `ReaderConfig`. Three starts turn it on: Uvicorn started directly (`make dev-api`), `mcp dev` and the `serve-api --reload` child process. Setting `offline_guard = false` in their TOML turns it off; it stays off for an embedded `create_app` or `create_server`. The library turns it on with `ReaderConfig(offline_guard=True)`.
 - **Offline env:** the guard sets `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, `HF_DATASETS_OFFLINE`, `DO_NOT_TRACK` and `ANONYMIZED_TELEMETRY`.
@@ -60,13 +68,13 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 | Zip ratio | 100 | `adapters/readers/detect.py` |
 | Image pixels | 40000000 | `adapters/readers/images.py` |
 | Sheet rows and columns | 100000 and 200 | `adapters/readers/sheets.py` |
-| PDF pages | 500 | `adapters/readers/__init__.py` |
+| PDF pages | 500 | `adapters/readers/registry.py` |
 | OFX transactions | 100000 | `adapters/readers/ofx.py` |
 
 - **Real type:** the file type comes from the bytes. The extension only splits `txt` from `csv`. See `sniff()`.
 - **No code run:** ocr-reader never evaluates spreadsheet formulas and macros.
 - **XML:** `defusedxml.defuse_stdlib()` runs in `build_service()` and the CLI. CAMT.053 and SpreadsheetML parse through `defusedxml`.
-- **HTML:** `domain/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` elements.
+- **HTML:** `domain/tables/document/markdown_tables.py` drops script, style, template, noscript, svg, head, comments, `hidden` elements and `display:none` elements.
 
 ## Before a model call
 
@@ -78,7 +86,7 @@ uv run pytest -q tests/test_security.py src/domain/errors/tests/test_local_model
 
 ## Outputs
 
-- **CSV formulas:** `domain/export/export.py` prefixes `'` to any text cell starting with `=`, `+`, `-`, `@`, tab, carriage return or newline. Whitespace, invisible and fullwidth characters do not hide it.
+- **CSV formulas:** `domain/checks/export/export.py` prefixes `'` to any text cell starting with `=`, `+`, `-`, `@`, tab, carriage return or newline. Whitespace, invisible and fullwidth characters do not hide it.
 - **Permissions:** the CLI sets `umask(0o077)`. Job folders are `0700`. Files, `runs.jsonl`, the event log and the SQLite file are `0600`.
 - **Kept files:** `keep_files` (`problems`, `always`, `never`; default `problems`) decides if `raw/` and `debug/` stay in the job folder. The default keeps the upload only for `failed` and `needs_review` runs. A new run of a job removes files an earlier run kept.
 - **Storage failure:** the job ends `failed` with `storage_error`. The caller sees the exception type only. The `store.error` event in the local log carries the text, with host paths.

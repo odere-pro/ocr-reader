@@ -199,11 +199,18 @@
     "detail": "",
     "name": "model_rows_verified",
     "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "rows on page(s) 2 were read by the model alone: no text layer checks their names and descriptions",
+    "name": "model_text_verified",
+    "passed": false
    }
   ],
   "parse_errors": 0,
   "review_reasons": [
-   "ocr_cross_read: 2 disagreement(s) with the zoomed reading: page 2: row 1: description 'COOP KONSUM ÄNGSTRÖM' vs 'COOP KONSUM ÅNGSTRÖM'; page 2: readings differ, table 1 row 1 description: page 'COOP KONSUM ÄNGSTRÖM', zoom 'COOP KONSUM ÅNGSTRÖM', native 'COOP KONSUM ÄNGSTRÖM' → 'COOP KONSUM ÄNGSTRÖM'"
+   "ocr_cross_read: 2 disagreement(s) with the zoomed reading: page 2: row 1: description 'COOP KONSUM ÄNGSTRÖM' vs 'COOP KONSUM ÅNGSTRÖM'; page 2: readings differ, table 1 row 1 description: page 'COOP KONSUM ÄNGSTRÖM', zoom 'COOP KONSUM ÅNGSTRÖM', native 'COOP KONSUM ÄNGSTRÖM' → 'COOP KONSUM ÄNGSTRÖM'",
+   "model_text_verified: rows on page(s) 2 were read by the model alone: no text layer checks their names and descriptions"
   ],
   "rows": 46,
   "skipped_lines": 2,

@@ -15,7 +15,7 @@ from adapters.readers.bank_files import (
     unreadable_date,
 )
 from adapters.readers.text import decode
-from domain.document import DocPage, Document, SourceTable
+from domain.tables.document import DocPage, Document, SourceTable
 
 HEADER = ["Date", "Value date", "Description", "Amount", "Balance", "Reference", "Bank reference"]
 _TAG_RE = re.compile(r"^:(\d{2}[A-Z]?):(.*)$")

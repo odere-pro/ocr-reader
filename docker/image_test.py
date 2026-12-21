@@ -26,12 +26,14 @@ PORTS = {"api": str(BASE + 8000), "mcp": str(BASE + 8090), "dash": str(BASE + 87
 INSPECTOR_PORT = str(BASE + 6274)
 TAG = os.environ.get("OCR_READER_TAG", "latest")
 PROJECT = "ocr-reader-test" if TAG == "latest" else f"ocr-reader-test-{TAG}"
-WORKER, SERVER, INSPECTOR = (f"ocr-reader-{name}:{TAG}" for name in ("worker", "server", "inspector"))
+WORKER, CORE, SIDECAR, INSPECTOR = (f"ocr-reader-{name}:{TAG}" for name in ("worker", "core", "sidecar", "inspector"))
 os.environ.setdefault("OCR_READER_WORKER_IMAGE", WORKER)
 NODE = "/nodejs/bin/node"
 CANARY = "KANARIEFAGEL9876543210"
 CSV = f"Date;Description;Amount;Balance\n2026-01-02;{CANARY};-1,00;9,00\n2026-01-03;TWO;-1,00;777,00\n".encode()
-MAX_WORKER_MB, MAX_SERVER_MB, MAX_INSPECTOR_MB = 135, 180, 320
+MAX_WORKER_MB, MAX_CORE_MB, MAX_SIDECAR_MB, MAX_INSPECTOR_MB = 135, 180, 180, 320
+CORE_USER, SIDECAR_USER = "65532:65532", "10002:10001"
+SERVICE = {"api": "core"}
 MAX_READY_S, MAX_WARM_CSV_MS, MAX_WORKER_MEMORY_MB = 20.0, 250.0, 300.0
 PROBE = (
     "import socket\n"
@@ -49,7 +51,7 @@ def docker(*args: str, check: bool = True, data: bytes | None = None, timeout: f
 
 
 def compose(*args: str, **kwargs: Any) -> str:
-    return docker("compose", "-p", PROJECT, *args, **kwargs)
+    return docker("compose", "-p", PROJECT, "--profile", "dev", *args, **kwargs)
 
 
 def frame(data: bytes = b"", **header: Any) -> bytes:
@@ -115,7 +117,8 @@ def upload(data: bytes, name: str) -> tuple[int, dict[str, Any]]:
 
 @pytest.mark.req("REQ-20")
 @pytest.mark.parametrize(
-    ("image", "limit"), [(WORKER, MAX_WORKER_MB), (SERVER, MAX_SERVER_MB), (INSPECTOR, MAX_INSPECTOR_MB)]
+    ("image", "limit"),
+    [(WORKER, MAX_WORKER_MB), (CORE, MAX_CORE_MB), (SIDECAR, MAX_SIDECAR_MB), (INSPECTOR, MAX_INSPECTOR_MB)],
 )
 def test_an_image_stays_small_and_holds_no_repository_data(image: str, limit: int):
     container = docker("create", image).strip()
@@ -132,11 +135,13 @@ def test_an_image_stays_small_and_holds_no_repository_data(image: str, limit: in
 
 
 @pytest.mark.req("REQ-20")
-@pytest.mark.parametrize("image", [WORKER, SERVER, INSPECTOR])
-def test_an_image_runs_as_nonroot_and_has_a_health_check(image: str):
+@pytest.mark.parametrize(
+    ("image", "user"), [(WORKER, CORE_USER), (CORE, CORE_USER), (SIDECAR, SIDECAR_USER), (INSPECTOR, CORE_USER)]
+)
+def test_an_image_runs_as_nonroot_and_has_a_health_check(image: str, user: str):
     config = json.loads(docker("image", "inspect", image))[0]["Config"]
 
-    assert config["User"] == "65532:65532"
+    assert config["User"] == user
     assert config["Healthcheck"]["Test"][0] == "CMD"
 
 
@@ -299,7 +304,7 @@ def test_every_service_is_healthy_and_answers_on_loopback(stack: None):
     states = [json.loads(line) for line in compose("ps", "--format", "json").splitlines() if line.startswith("{")]
 
     assert {s["Service"]: s["Health"] for s in states} == dict.fromkeys(
-        ("api", "mcp", "dash", "inspector", "edge"), "healthy"
+        ("sidecar", "core", "mcp", "dash", "inspector", "edge"), "healthy"
     )
     published = {p["URL"] for s in states for p in s["Publishers"] if p["PublishedPort"]}
     assert published == {"127.0.0.1"}
@@ -348,7 +353,7 @@ def test_mcp_over_stdio_is_not_lost(stack: None):
         "run_server(server_for(c(), []), 'stdio')\n"
     )
     reply = docker(
-        *("run", "--rm", "-i", "--network", "none", "--entrypoint", PYTHON, SERVER, "-c", code),
+        *("run", "--rm", "-i", "--network", "none", "--entrypoint", PYTHON, CORE, "-c", code),
         data=(json.dumps(INITIALIZE) + "\n").encode(),
     )
     assert '"serverInfo"' in reply
@@ -371,20 +376,62 @@ def test_a_server_reaches_nothing_outside_or_beside_it(stack: None, service: str
         "for port in (8000, 8090, 8770, 6274):\n    try:\n        socket.create_connection(('edge', port), 2); print('edge', port)\n"
         "    except OSError:\n        pass\n"
     )
-    assert compose("exec", "-T", service, PYTHON, "-c", PROBE + beside + through) == ""
+    assert compose("exec", "-T", SERVICE.get(service, service), PYTHON, "-c", PROBE + beside + through) == ""
+
+
+def networks(service: str) -> list[bool]:
+    found = json.loads(docker("inspect", compose("ps", "-q", service).strip()))[0]
+    names = list(found["NetworkSettings"]["Networks"])
+    return [json.loads(docker("network", "inspect", name))[0]["Internal"] for name in names]
+
+
+@pytest.mark.req("REQ-23")
+def test_the_core_has_no_route_out_and_the_sidecar_has_one(stack: None):
+    assert all(networks("core"))
+    assert networks("sidecar") == [False]
+
+
+def png() -> bytes:
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (60, 40), "white").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+@pytest.mark.req("REQ-28")
+def test_a_parse_goes_through_the_sidecar_and_a_stopped_sidecar_gives_a_code(stack: None):
+    status, reply = upload((CORPUS / "hb_export.csv").read_bytes(), "a.csv")
+    assert (status, reply["status"]) == (200, "ok")
+    assert http("api", f"/v1/runs/{reply['run_id']}")[0] == 200
+    compose("stop", "sidecar", timeout=60)
+    try:
+        start = time.monotonic()
+        status, reply = upload(png(), "p.png")
+        assert status != 200
+        assert (reply["status"], reply["error_code"]) == ("failed", "model_unavailable")
+        assert time.monotonic() - start < MAX_READY_S
+    finally:
+        compose("start", "sidecar", timeout=120)
+        compose("up", "-d", "--wait", "--wait-timeout", "120", timeout=180)
 
 
 @pytest.mark.req("REQ-20")
-@pytest.mark.parametrize("service", ["api", "mcp", "dash", "inspector", "edge"])
+@pytest.mark.parametrize("service", ["sidecar", "core", "mcp", "dash", "inspector", "edge"])
 def test_a_server_container_is_closed(stack: None, service: str):
     found = json.loads(docker("inspect", compose("ps", "-q", service).strip()))[0]
     host = found["HostConfig"]
 
     assert (host["ReadonlyRootfs"], host["CapDrop"], host["Privileged"]) == (True, ["ALL"], False)
-    assert found["Config"]["User"] == "65532:65532"
+    assert found["Config"]["User"] == (SIDECAR_USER if service == "sidecar" else CORE_USER)
     assert host["SecurityOpt"] == ["no-new-privileges:true"]
-    volumes = {"edge": [], "dash": ["/control", "/data"], "inspector": ["/control"]}
-    assert sorted(m["Destination"] for m in found["Mounts"]) == volumes.get(service, ["/data"])
+    volumes = {
+        "edge": [],
+        "dash": ["/control", "/run/ocr-sidecar"],
+        "inspector": ["/control"],
+        "sidecar": ["/data", "/run/ocr-sidecar"],
+    }
+    assert sorted(m["Destination"] for m in found["Mounts"]) == volumes.get(service, ["/run/ocr-sidecar"])
     assert bool(host["PortBindings"]) == (service == "edge")
 
 
@@ -537,7 +584,7 @@ def test_no_document_content_is_kept_or_logged(stack: None):
     upload(b"%PDF-1.7 " + CANARY.encode(), "b.pdf")
     time.sleep(1)  # lint-tests: ok the dashboard stores uploads in the background and shows no done signal
     code = "import pathlib, sys; sys.stdout.write(''.join(p.read_bytes().decode('latin-1') for p in pathlib.Path('/data').iterdir()))"
-    stored = compose("exec", "-T", "dash", PYTHON, "-c", code)
+    stored = compose("exec", "-T", "sidecar", PYTHON, "-c", code)
 
     assert "parse_errors" in stored
     assert CANARY not in stored
@@ -549,7 +596,7 @@ def test_no_document_content_is_kept_or_logged(stack: None):
 def test_the_run_log_survives_a_restart_and_job_files_do_not(stack: None):
     status, reply = upload((CORPUS / "hb_export.csv").read_bytes(), "a.csv")
     assert status == 200
-    compose("restart", "api", timeout=120)
+    compose("restart", "core", timeout=120)
     for _ in range(60):
         if http_ready():
             break
@@ -569,7 +616,7 @@ def http_ready() -> bool:
 @pytest.mark.req("REQ-21")
 def test_a_lost_database_makes_the_servers_unhealthy(stack: None):
     code = "import os, pathlib; [p.unlink() for p in pathlib.Path('/data').iterdir()]; os.mkdir('/data/ocr-reader.db')"
-    compose("exec", "-T", "dash", PYTHON, "-c", code)
+    compose("exec", "-T", "sidecar", PYTHON, "-c", code)
 
     assert http("dash", "/health")[0] == 503
     assert http("dash", "/")[0] == 503

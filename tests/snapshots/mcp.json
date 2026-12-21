@@ -25,6 +25,17 @@
     },
     {
       "annotations": null,
+      "description": "Model routes: name, route, use, host name, model id and whether a digest is recorded.",
+      "icons": null,
+      "meta": null,
+      "mimeType": "application/json",
+      "name": "models_resource",
+      "size": null,
+      "title": null,
+      "uri": "ocr-reader://models"
+    },
+    {
+      "annotations": null,
       "description": "The last 20 runs with the straight-through rate of that window.",
       "icons": null,
       "meta": null,

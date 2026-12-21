@@ -14,9 +14,8 @@ import anyio.to_thread
 from mcp.types import CallToolResult, TextContent
 from pydantic import ValidationError
 
-from adapters.mcp.resources import NOT_FOUND_HINT, public_error
+from adapters.mcp.resources import NOT_FOUND_HINT, Views
 from adapters.mcp.sandbox import PathSandbox
-from application.pipeline.parse_options import checked_currency, checked_options
 from application.ports import (
     CancelToken,
     GetRunMetadata,
@@ -26,9 +25,8 @@ from application.ports import (
     ParseStatement,
     ValidateStatement,
 )
-from application.runs import job_scope
-from domain.errors import FileTooLarge, InvalidRequest, OcrReaderError, spec_for
-from domain.report import Transaction
+from domain.kernel.errors import Code, FileTooLarge, InvalidRequest, OcrReaderError, spec_for
+from domain.kernel.report import Transaction
 
 INTERFACE = "mcp"
 DEFAULT_PREVIEW_ROWS = 20
@@ -112,8 +110,11 @@ class Toolkit:
         sandbox: PathSandbox,
         max_bytes: int,
         limiter: anyio.CapacityLimiter | None = None,
+        *,
+        views: Views,
     ) -> None:
         self.service, self.sandbox, self.max_bytes, self.limiter = service, sandbox, max_bytes, limiter
+        self.views = views
 
     def load(self, file_path: str | None, content_base64: str | None, filename: str | None) -> tuple[bytes, str]:
         if (file_path is None) == (content_base64 is None):
@@ -143,7 +144,7 @@ class Toolkit:
         preview_rows: int,
         **options: Any,
     ) -> dict[str, Any]:
-        checked = checked_options(**options)
+        checked = self.views.checked_options(**options)
         data, name = self.load(file_path, content_base64, filename)
         try:
             request = ParseRequest(
@@ -153,17 +154,17 @@ class Toolkit:
             raise InvalidRequest(str(exc.errors()[0]["msg"])) from exc
         token = CancelToken()
         try:
-            with job_scope.default_limit(DEFAULT_TIMEOUT_S):
+            with self.views.default_limit(DEFAULT_TIMEOUT_S):
                 result = await in_thread(self.service().parse, request, cancel=token, limiter=self.limiter)
         except BaseException:
             token.cancel()
             raise
         meta = result.metadata
         if meta.status == "failed":
-            code = meta.error_code or "internal"
+            code = meta.error_code or Code.INTERNAL
             spec = spec_for(code)
             raise ToolFailure(
-                {"code": code, "message": public_error(code, meta.error), "hint": spec.hint,
+                {"code": code, "message": self.views.public_error(code, meta.error), "hint": spec.hint,
                  "retryable": spec.retryable, "run_id": meta.run_id, "job_id": result.job_id}
             )  # fmt: skip
         return summary(result, max(0, min(preview_rows, MAX_PREVIEW_ROWS)))
@@ -220,7 +221,7 @@ class Toolkit:
                 return found
 
     async def validate(self, csv_text: str, default_currency: str | None) -> dict[str, Any]:
-        currency = checked_currency(default_currency)
+        currency = self.views.checked_currency(default_currency)
         quality = await in_thread(
             self.service().validate_csv, csv_text, default_currency=currency, limiter=self.limiter
         )

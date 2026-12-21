@@ -3,12 +3,10 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import threading
-import time
 import traceback
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,10 +21,12 @@ from application.ports import (
     ArtifactStore,
     BankRegistry,
     CancelToken,
-    DocumentReader,
+    Clock,
+    DocumentSource,
     EventSink,
     InspectResult,
     LanguageModel,
+    LogResetter,
     PageImage,
     PageSlice,
     ParseRequest,
@@ -34,20 +34,21 @@ from application.ports import (
     ProgressFn,
     ReadResult,
     RecipeStore,
+    RunCancelStore,
     RunLookup,
     RunRecorder,
     VisionOCR,
 )
 from application.ports.settings import EngineSettings
 from application.runs import cached_result, idempotency_key, job_rows, job_scope
-from application.runs.cancel_runs import RunCancels, ServiceCancel
-from application.runs.log_reset import LogResetter, ServiceLogReset
+from application.runs.cancel_runs import ServiceCancel
+from application.runs.log_reset import ServiceLogReset
 from application.runs.public_view import without_paths
 from application.runs.readiness import ReadinessCheck, ServiceReadiness
 from application.validate import accuracy_into, validate_csv_text
 from application.validate.inspect import inspect_document
-from domain.document import DocPage
-from domain.errors import (
+from domain.checks.export import standard_csv
+from domain.kernel.errors import (
     ConfigurationError,
     InvalidRequest,
     JobCancelled,
@@ -55,10 +56,10 @@ from domain.errors import (
     OcrReaderError,
     StorageFailed,
     classify,
+    require_local_model,
 )
-from domain.errors.local_model import require_local_model
-from domain.export import standard_csv
-from domain.report import EnvironmentInfo, InputInfo, ModelsInfo, ProcessMetadata, Quality, StatementReport
+from domain.kernel.report import EnvironmentInfo, InputInfo, ModelsInfo, ProcessMetadata, Quality, StatementReport
+from domain.tables.document import DocPage
 
 
 def plain_name(name: str | None) -> str:
@@ -99,7 +100,7 @@ class ParseStatementService(
     def __init__(
         self,
         *,
-        reader: DocumentReader,
+        reader: DocumentSource,
         store: ArtifactStore,
         banks: BankRegistry,
         recipes: RecipeStore,
@@ -109,11 +110,10 @@ class ParseStatementService(
         recorder: RunRecorder | None = None,
         runs: RunLookup | None = None,
         log_reset: LogResetter | None = None,
-        cancels: RunCancels | None = None,
+        cancels: RunCancelStore | None = None,
         settings: EngineSettings | None = None,
         environment: Callable[[], EnvironmentInfo] | None = None,
-        now: Callable[[], datetime] = lambda: datetime.now(UTC),
-        monotonic: Callable[[], float] = time.monotonic,
+        clock: Clock,
         closers: Sequence[Callable[[], None]] = (),
         checks: Sequence[ReadinessCheck] = (),
     ) -> None:
@@ -126,7 +126,7 @@ class ParseStatementService(
         self.environment = environment or (
             lambda: EnvironmentInfo(os="unknown", python="unknown", tool_version=self.settings.tool_version)
         )
-        self.now, self.monotonic = now, monotonic
+        self.clock = clock
         self._closers, self.checks = list(closers), tuple(checks)
         self._closed = False
         self._close_lock = threading.Lock()
@@ -165,10 +165,9 @@ class ParseStatementService(
 
     def record_run(self, meta: ProcessMetadata) -> bool:
         self._open()
-        add = getattr(self.recorder, "add_run", None)
-        if add is None:
+        if self.recorder is None:
             raise StorageFailed("no run database is wired")
-        return add(meta.model_dump(mode="json"))
+        return self.recorder.add_run(meta.model_dump(mode="json"))
 
     def get_job_rows(self, job_id: str, *, offset: int = 0, limit: int = 100) -> PageSlice | None:
         self._open()
@@ -193,8 +192,8 @@ class ParseStatementService(
             filename=filename,
             job_id=key[:16],
             run_id=uuid.uuid4().hex[:16],
-            started=self.monotonic(),
-            deadline=self.monotonic() + limit if (limit := job_scope.limit(opts.timeout_s)) else None,
+            started=self.clock.monotonic(),
+            deadline=self.clock.monotonic() + limit if (limit := job_scope.limit(opts.timeout_s)) else None,
             cancel=cancel,
             progress=progress,
             model=model,
@@ -204,7 +203,7 @@ class ParseStatementService(
                 idempotency_key=key,
                 trace_id=trace_id,
                 interface=request.interface,
-                created=self.now(),
+                created=self.clock.now(),
                 input=InputInfo(
                     filename=filename,
                     file_type="unknown",
@@ -236,7 +235,7 @@ class ParseStatementService(
             self._emit(job, "job.error", trace=traceback.format_exc())
 
         csv_text = standard_csv(stamp_methods(report, job.meta.extraction), filename)
-        job.meta.timings.total_s = round(self.monotonic() - job.started, 3)
+        job.meta.timings.total_s = round(self.clock.monotonic() - job.started, 3)
         if job.meta.models.used:
             with contextlib.suppress(Exception):
                 job.meta.environment = self.environment()
@@ -272,11 +271,11 @@ class ParseStatementService(
         self._check(job)
         self._emit(job, "stage.started", stage=name)
         self._progress(job, name, 0.0)
-        start = self.monotonic()
+        start = self.clock.monotonic()
         try:
             return fn()
         finally:
-            seconds = round(self.monotonic() - start, 3)
+            seconds = round(self.clock.monotonic() - start, 3)
             job.meta.timings.stages[name] = seconds
             self._emit(job, "stage.finished", stage=name, seconds=seconds)
 
@@ -286,14 +285,14 @@ class ParseStatementService(
     def _check(self, job: _Job) -> None:
         if (job.cancel is not None and job.cancel.cancelled) or self._cancel_requested(job.run_id):
             raise JobCancelled("cancelled by caller")
-        if job.deadline is not None and self.monotonic() > job.deadline:
+        if job.deadline is not None and self.clock.monotonic() > job.deadline:
             raise JobTimeout(f"job exceeded {job.deadline - job.started:.1f}s")
 
     def _scope(self, job: _Job) -> job_scope.JobScope:
         deadline = job.deadline
         return job_scope.JobScope(
             check=lambda: self._check(job),
-            remaining=lambda: None if deadline is None else deadline - self.monotonic(),
+            remaining=lambda: None if deadline is None else deadline - self.clock.monotonic(),
         )
 
     def _progress(self, job: _Job, stage: str, fraction: float) -> None:

@@ -1,0 +1,545 @@
+schema: ocr-reader-cases
+version: 1
+note: "Labels are the truth CSV files of the synthetic corpus and samples, and the stable error codes of docs/errors.md, not a model run. The split is stratified by format and by model use, about 70/30; synthetic cases stay in dev."
+mix:
+  camt053: 1
+  csv: 13
+  image: 9
+  injection: 1
+  model: 19
+  mt940: 1
+  no_model: 37
+  ods: 2
+  ofx: 1
+  pdf: 20
+  recipe: 1
+  txt: 4
+  xls: 3
+  xlsx: 2
+split_test: 16
+cases:
+  - id: corpus-digital-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: tests/corpus/digital.pdf
+      format: pdf
+      bank: handelsbanken
+    expected:
+      truth: tests/corpus/digital.pdf.truth.csv
+  - id: corpus-direction-tab-txt
+    tags: [txt, no_model]
+    split: dev
+    input:
+      file: tests/corpus/direction_tab.txt
+      format: txt
+      bank: none
+    expected:
+      truth: tests/corpus/direction_tab.txt.truth.csv
+  - id: corpus-eurobank-debit-credit-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/corpus/eurobank_debit_credit.csv
+      format: csv
+      bank: none
+    expected:
+      truth: tests/corpus/eurobank_debit_credit.csv.truth.csv
+  - id: corpus-fixed-width-txt
+    tags: [txt, no_model]
+    split: dev
+    input:
+      file: tests/corpus/fixed_width.txt
+      format: txt
+      bank: none
+    expected:
+      truth: tests/corpus/fixed_width.txt.truth.csv
+  - id: corpus-hb-export-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/corpus/hb_export.csv
+      format: csv
+      bank: handelsbanken
+    expected:
+      truth: tests/corpus/hb_export.csv.truth.csv
+  - id: corpus-hb-export-utf16be-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/corpus/hb_export_utf16be.csv
+      format: csv
+      bank: handelsbanken
+    expected:
+      truth: tests/corpus/hb_export_utf16be.csv.truth.csv
+  - id: corpus-hb-export-utf16le-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/corpus/hb_export_utf16le.csv
+      format: csv
+      bank: handelsbanken
+    expected:
+      truth: tests/corpus/hb_export_utf16le.csv.truth.csv
+  - id: corpus-html-export-xls
+    tags: [xls, no_model]
+    split: dev
+    input:
+      file: tests/corpus/html_export.xls
+      format: xls
+      bank: none
+    expected:
+      truth: tests/corpus/html_export.xls.truth.csv
+  - id: corpus-mixed-digital-scan-pdf
+    tags: [pdf, model]
+    split: test
+    input:
+      file: tests/corpus/mixed_digital_scan.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/mixed_digital_scan.pdf
+    expected:
+      truth: tests/corpus/mixed_digital_scan.pdf.truth.csv
+  - id: corpus-nordbank-latin1-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/corpus/nordbank_latin1.csv
+      format: csv
+      bank: none
+    expected:
+      truth: tests/corpus/nordbank_latin1.csv.truth.csv
+  - id: corpus-photo-2400px-jpg
+    tags: [image, model]
+    split: test
+    input:
+      file: tests/corpus/photo_2400px.jpg
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/photo_2400px.jpg
+    expected:
+      truth: tests/corpus/photo_2400px.jpg.truth.csv
+  - id: corpus-photo-800px-jpg
+    tags: [image, model]
+    split: test
+    input:
+      file: tests/corpus/photo_800px.jpg
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/photo_800px.jpg
+    expected:
+      truth: tests/corpus/photo_800px.jpg.truth.csv
+  - id: corpus-photo-exif3-jpg
+    tags: [image, model]
+    split: test
+    input:
+      file: tests/corpus/photo_exif3.jpg
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/photo_exif3.jpg
+    expected:
+      truth: tests/corpus/photo_exif3.jpg.truth.csv
+  - id: corpus-photo-exif6-jpg
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/corpus/photo_exif6.jpg
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/photo_exif6.jpg
+    expected:
+      truth: tests/corpus/photo_exif6.jpg.truth.csv
+  - id: corpus-photo-exif8-jpg
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/corpus/photo_exif8.jpg
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/photo_exif8.jpg
+    expected:
+      truth: tests/corpus/photo_exif8.jpg.truth.csv
+  - id: corpus-protected-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: tests/corpus/protected.pdf
+      format: pdf
+      bank: none
+    expected:
+      error_code: encrypted_file
+  - id: corpus-scan-100dpi-pdf
+    tags: [pdf, model]
+    split: test
+    input:
+      file: tests/corpus/scan_100dpi.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_100dpi.pdf
+    expected:
+      truth: tests/corpus/scan_100dpi.pdf.truth.csv
+  - id: corpus-scan-150dpi-pdf
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_150dpi.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_150dpi.pdf
+    expected:
+      truth: tests/corpus/scan_150dpi.pdf.truth.csv
+  - id: corpus-scan-150dpi-png
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_150dpi.png
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_150dpi.png
+    expected:
+      truth: tests/corpus/scan_150dpi.png.truth.csv
+  - id: corpus-scan-150dpi-webp
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_150dpi.webp
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_150dpi.webp
+    expected:
+      truth: tests/corpus/scan_150dpi.webp.truth.csv
+  - id: corpus-scan-300dpi-pdf
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_300dpi.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_300dpi.pdf
+    expected:
+      truth: tests/corpus/scan_300dpi.pdf.truth.csv
+  - id: corpus-scan-blur-pdf
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_blur.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_blur.pdf
+    expected:
+      truth: tests/corpus/scan_blur.pdf.truth.csv
+  - id: corpus-scan-jpeg-q30-pdf
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_jpeg_q30.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_jpeg_q30.pdf
+    expected:
+      truth: tests/corpus/scan_jpeg_q30.pdf.truth.csv
+  - id: corpus-scan-lowcontrast-pdf
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_lowcontrast.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_lowcontrast.pdf
+    expected:
+      truth: tests/corpus/scan_lowcontrast.pdf.truth.csv
+  - id: corpus-scan-multi-tiff
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_multi.tiff
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_multi.tiff
+    expected:
+      truth: tests/corpus/scan_multi.tiff.truth.csv
+  - id: corpus-scan-single-tiff
+    tags: [image, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_single.tiff
+      format: image
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_single.tiff
+    expected:
+      truth: tests/corpus/scan_single.tiff.truth.csv
+  - id: corpus-scan-skew-pdf
+    tags: [pdf, model]
+    split: dev
+    input:
+      file: tests/corpus/scan_skew.pdf
+      format: pdf
+      bank: handelsbanken
+      cassette: tests/cassettes/scan_skew.pdf
+    expected:
+      truth: tests/corpus/scan_skew.pdf.truth.csv
+  - id: corpus-statement-ods
+    tags: [ods, no_model]
+    split: dev
+    input:
+      file: tests/corpus/statement.ods
+      format: ods
+      bank: none
+    expected:
+      truth: tests/corpus/statement.ods.truth.csv
+  - id: corpus-statement-ole2-xls
+    tags: [xls, no_model]
+    split: dev
+    input:
+      file: tests/corpus/statement_ole2.xls
+      format: xls
+      bank: none
+    expected:
+      truth: tests/corpus/statement_ole2.xls.truth.csv
+  - id: corpus-statement-xlsx
+    tags: [xlsx, no_model]
+    split: dev
+    input:
+      file: tests/corpus/statement.xlsx
+      format: xlsx
+      bank: none
+    expected:
+      truth: tests/corpus/statement.xlsx.truth.csv
+  - id: corpus-usbank-mdy-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/corpus/usbank_mdy.csv
+      format: csv
+      bank: none
+    expected:
+      truth: tests/corpus/usbank_mdy.csv.truth.csv
+  - id: samples-bench-branded-portrait-pdf
+    tags: [pdf, no_model]
+    split: test
+    input:
+      file: samples/bench/branded_portrait.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/bench/truth.standard.csv
+  - id: samples-bench-classic-pdf
+    tags: [pdf, no_model]
+    split: test
+    input:
+      file: samples/bench/classic.pdf
+      format: pdf
+      bank: handelsbanken
+    expected:
+      truth: samples/bench/truth.standard.csv
+  - id: samples-bench-compact-landscape-pdf
+    tags: [pdf, no_model]
+    split: test
+    input:
+      file: samples/bench/compact_landscape.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/bench/truth.standard.csv
+  - id: samples-bench-landscape-panel-pdf
+    tags: [pdf, no_model]
+    split: test
+    input:
+      file: samples/bench/landscape_panel.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/bench/truth.standard.csv
+  - id: samples-bench-sections-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: samples/bench/sections.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/bench/truth.standard.csv
+  - id: samples-csv-sample-csv
+    tags: [csv, no_model]
+    split: test
+    input:
+      file: samples/csv/sample.csv
+      format: csv
+      bank: handelsbanken
+    expected:
+      truth: samples/csv/sample.standard.csv
+  - id: samples-formats-direction-tab-txt
+    tags: [txt, no_model]
+    split: test
+    input:
+      file: samples/formats/direction_tab.txt
+      format: txt
+      bank: none
+    expected:
+      truth: samples/formats/direction_tab.txt.truth.csv
+  - id: samples-formats-eurobank-debit-credit-csv
+    tags: [csv, no_model]
+    split: test
+    input:
+      file: samples/formats/eurobank_debit_credit.csv
+      format: csv
+      bank: none
+    expected:
+      truth: samples/formats/eurobank_debit_credit.csv.truth.csv
+  - id: samples-formats-fixed-width-txt
+    tags: [txt, no_model]
+    split: dev
+    input:
+      file: samples/formats/fixed_width.txt
+      format: txt
+      bank: none
+    expected:
+      truth: samples/formats/fixed_width.txt.truth.csv
+  - id: samples-formats-hb-export-csv
+    tags: [csv, no_model]
+    split: test
+    input:
+      file: samples/formats/hb_export.csv
+      format: csv
+      bank: handelsbanken
+    expected:
+      truth: samples/formats/hb_export.csv.truth.csv
+  - id: samples-formats-html-export-xls
+    tags: [xls, no_model]
+    split: test
+    input:
+      file: samples/formats/html_export.xls
+      format: xls
+      bank: none
+    expected:
+      truth: samples/formats/html_export.xls.truth.csv
+  - id: samples-formats-nordbank-latin1-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: samples/formats/nordbank_latin1.csv
+      format: csv
+      bank: none
+    expected:
+      truth: samples/formats/nordbank_latin1.csv.truth.csv
+  - id: samples-formats-statement-ods
+    tags: [ods, no_model]
+    split: test
+    input:
+      file: samples/formats/statement.ods
+      format: ods
+      bank: none
+    expected:
+      truth: samples/formats/statement.ods.truth.csv
+  - id: samples-formats-statement-xlsx
+    tags: [xlsx, no_model]
+    split: test
+    input:
+      file: samples/formats/statement.xlsx
+      format: xlsx
+      bank: none
+    expected:
+      truth: samples/formats/statement.xlsx.truth.csv
+  - id: samples-formats-usbank-mdy-csv
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: samples/formats/usbank_mdy.csv
+      format: csv
+      bank: none
+    expected:
+      truth: samples/formats/usbank_mdy.csv.truth.csv
+  - id: samples-statements-branded-portrait-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: samples/statements/branded_portrait.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/csv/sample.standard.csv
+  - id: samples-statements-classic-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: samples/statements/classic.pdf
+      format: pdf
+      bank: handelsbanken
+    expected:
+      truth: samples/csv/sample.standard.csv
+  - id: samples-statements-compact-landscape-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: samples/statements/compact_landscape.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/csv/sample.standard.csv
+  - id: samples-statements-landscape-panel-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: samples/statements/landscape_panel.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/csv/sample.standard.csv
+  - id: samples-statements-sections-pdf
+    tags: [pdf, no_model]
+    split: dev
+    input:
+      file: samples/statements/sections.pdf
+      format: pdf
+      bank: none
+    expected:
+      truth: samples/csv/sample.standard.csv
+  - id: synthetic-camt053-xml
+    tags: [camt053, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/camt053.xml
+      format: camt053
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/camt053.xml.truth.csv
+  - id: synthetic-injection
+    tags: [csv, model, injection]
+    split: dev
+    input:
+      file: tests/fixtures/eval/injection.csv
+      format: csv
+      bank: revolut
+      answers: tests/fixtures/eval/injection.csv.answers.json
+    expected:
+      truth: tests/fixtures/eval/injection.csv.truth.csv
+  - id: synthetic-recipe-umsaetze
+    tags: [csv, model, recipe]
+    split: dev
+    input:
+      file: tests/fixtures/eval/umsaetze_1.csv
+      format: csv
+      bank: revolut
+      answers: tests/fixtures/eval/umsaetze_1.csv.answers.json
+      second_file: tests/fixtures/eval/umsaetze_2.csv
+    expected:
+      truth: tests/fixtures/eval/umsaetze_1.csv.truth.csv
+      second_truth: tests/fixtures/eval/umsaetze_2.csv.truth.csv
+  - id: synthetic-statement-ofx
+    tags: [ofx, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/statement.ofx
+      format: ofx
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/statement.ofx.truth.csv
+  - id: synthetic-statement-sta
+    tags: [mt940, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/statement.sta
+      format: mt940
+      bank: none
+    expected:
+      truth: tests/fixtures/eval/statement.sta.truth.csv

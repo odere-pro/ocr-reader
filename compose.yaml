@@ -1,9 +1,7 @@
 name: ocr-reader
 
-x-base: &base
-  image: ocr-reader-server:${OCR_READER_TAG:-latest}
+x-closed: &closed
   init: true
-  user: "65532:65532"
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
@@ -15,32 +13,78 @@ x-base: &base
   stop_grace_period: 12s
   logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
 
+x-base: &base
+  <<: *closed
+  image: ocr-reader-core:${OCR_READER_TAG:-latest}
+  user: "65532:65532"
+
+x-socket-client: &socket-client
+  group_add: ["10001"]
+  depends_on: { sidecar: { condition: service_healthy } }
+
+x-sidecar: &sidecar
+  <<: *closed
+  image: ocr-reader-sidecar:${OCR_READER_TAG:-latest}
+  user: "10002:10001"
+  pids_limit: 64
+  mem_limit: 512m
+  memswap_limit: 512m
+  cpus: 1
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  healthcheck:
+    test: ["CMD", "/opt/python/bin/python3.12", "-m", "adapters.sidecar", "--ping"]
+    interval: 10s
+    timeout: 3s
+    start_period: 10s
+    retries: 3
+  tmpfs: ["/tmp:noexec,nosuid,nodev,size=16m,mode=0700,uid=10002,gid=10001"]
+  networks: [egress]
+
 services:
-  api:
-    <<: *base
-    build: { context: ., target: server }
+  sidecar:
+    <<: *sidecar
+    build: { context: ., target: sidecar }
+    environment: { OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock, OCR_READER_DATA_DIR: /data, OCR_READER_PROVIDER: none }
+    volumes: ["sidecar-socket:/run/ocr-sidecar", "sidecar-runs:/data"]
+  sidecar-eval:
+    <<: *sidecar
+    profiles: [eval]
+    restart: "no"
+    environment:
+      OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock
+      OCR_READER_DATA_DIR: /data
+      ROUTER_API_KEY:
+    volumes: ["eval-socket:/run/ocr-sidecar", "sidecar-runs:/data"]
+  core:
+    <<: [*base, *socket-client]
+    build: { context: ., target: core }
     command: [api]
-    volumes: ["runs:/data"]
+    environment: { OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock }
+    volumes: ["sidecar-socket:/run/ocr-sidecar"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=512m,mode=0700,uid=65532,gid=65532"]
-    networks: [api]
+    networks: { api: { aliases: [api] } }
   mcp:
-    <<: *base
+    <<: [*base, *socket-client]
     command: [mcp]
-    environment: { OCR_READER_MCP_PEER: "mcp:8090" }
-    volumes: ["runs:/data"]
+    environment:
+      OCR_READER_MCP_PEER: "mcp:8090"
+      OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock
+    volumes: ["sidecar-socket:/run/ocr-sidecar"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=512m,mode=0700,uid=65532,gid=65532"]
     networks: [mcp, inspector]
   dash:
-    <<: *base
+    <<: [*base, *socket-client]
     command: [dash]
     environment:
       OCR_READER_API_PORT: "${OCR_READER_API_PORT:-8000}"
       OCR_READER_INSPECTOR_PORT: "${OCR_READER_INSPECTOR_PORT:-6274}"
-    volumes: ["runs:/data", "control:/control"]
+      OCR_SIDECAR_SOCKET: /run/ocr-sidecar/sidecar.sock
+    volumes: ["control:/control", "sidecar-socket:/run/ocr-sidecar"]
     tmpfs: ["/tmp:noexec,nosuid,nodev,size=16m,mode=0700,uid=65532,gid=65532"]
     networks: [dash]
   inspector:
     <<: *base
+    profiles: [dev]
     image: ocr-reader-inspector:${OCR_READER_TAG:-latest}
     build: { context: ., target: inspector }
     environment: { PUBLISHED_PORT: "${OCR_READER_INSPECTOR_PORT:-6274}" }
@@ -62,9 +106,13 @@ services:
       - "127.0.0.1:${OCR_READER_INSPECTOR_PORT:-6274}:6274"
 
 volumes:
-  runs: {}
+  sidecar-runs: {}
   control:
     driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,nr_inodes=64,mode=0700,uid=65532,gid=65532" }
+  sidecar-socket:
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,nr_inodes=16,mode=0770,uid=10002,gid=10001,noexec,nosuid,nodev" }
+  eval-socket:
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,nr_inodes=16,mode=0770,uid=10002,gid=10001,noexec,nosuid,nodev" }
 
 networks:
   api: { internal: true }
@@ -72,3 +120,4 @@ networks:
   dash: { internal: true }
   inspector: { internal: true }
   published: {}
+  egress: {}

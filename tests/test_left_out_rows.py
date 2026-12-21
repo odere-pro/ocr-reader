@@ -9,6 +9,7 @@ from adapters.store.memory import MemoryArtifactStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseRequest
 from application.ports.settings import EngineSettings
+from wiring import SystemClock
 
 HEADER = "Date;Description;Amount\n"
 BALANCES = "Date;Description;Amount;Balance\n"
@@ -20,6 +21,7 @@ class _NoEvents:
 
 def parse(name: str, text: str):
     service = ParseStatementService(
+        clock=SystemClock(),
         reader=FileReader(dpi=72), store=MemoryArtifactStore(), banks=TomlBankRegistry(), ocr=None, llm=None,
         recipes=MemoryRecipeStore(), events=_NoEvents(), settings=EngineSettings(model="none"),
     )  # fmt: skip

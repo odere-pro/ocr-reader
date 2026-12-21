@@ -39,13 +39,18 @@ Stop at the first file that answers. `uv run python -m devkit_context for <paths
 - `make setup`: install all extras and dev tools.
 - `make format`: `ruff format` and safe `ruff check --fix`.
 - `make test`: one parallel pytest run, the `timing` tests alone (`make test-timing`), under a CPU time budget (`docs/limits.md`). Then two coverage gates: core (`domain`, `application`) at 90%, adapters (`adapters`, `security.py`, `wiring.py`, `ocr_reader.py`) at 92%.
-- `make test-fast`: no coverage, stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
+- `make test-fast`: no coverage, last failures first (`--lf --ff`), stops at first failure, skips `slow` and `model`. `make test-skills SKILL=ocr-map`: one skill's script tests.
 - `make lint`: `ruff check`, `ruff format --check` and `pyright`.
 - `make typecheck`: `pyright` over `src`, `tests`, `docker` and `.claude/skills`.
-- `make check`: `make test`, `make lint`, then `make lint-structure` (feature folders), `make lint-code` (no comments) and `make lint-context` (front matter and doc checks). `make ci`: lint, typecheck, test; stops at first failure.
+- `make check`: `make test` and `make lint`, then five lints. They check feature folders (`lint-structure`), comments (`lint-code`), docs (`lint-context`), imports (`lint-layers`) and tests (`lint-tests`). `make ci`: lint, typecheck, test; stops at first failure.
 - `make start`, `make stop`, `make restart`, `make status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make dev-api` and `make dev-mcp`: FastAPI with reload, MCP Inspector.
 - `make test-model`: real-model tests, opt-in.
+- `make help`: each target with one line of help.
+- `make test-changed` and `make verify-changed BASE=main`: the tests that a change reaches; verify also runs `ruff` on the changed files.
+- `make slice-check BASE=main`: fails when one commit adds over 300 production lines in `src/` (pure moves do not count).
+- `make land`: `make check`, then a fast-forward of `main` to the current branch. It never pushes.
+- `make status`: also shows the containers when Docker runs. [docs/dx.md](docs/dx.md) gives one command for each question.
 
 ## Project Skills
 | Skill | Use |
@@ -53,5 +58,5 @@ Stop at the first file that answers. `uv run python -m devkit_context for <paths
 | `ocr-map`, `ocr-facts`, `ocr-develop` | Find code and exact facts; change code test first; `drift.py` guards the idea. |
 | `ocr-run`, `ocr-debug` | Start, check and stop servers; read scan logs, ask them questions, follow and debug a parse. |
 | `ocr-verify`, `ocr-health`, `ocr-docs` | Checks before done; stability and speed budgets; write and lint Markdown. |
-| `ocr-meta`, `ocr-git-commit` | Query run stats, `docs/limits.md` rows and cassettes; lint commit messages and history. |
-| hooks, `architecture-reviewer` | The kit `house-rules` hooks run `ruff` after each edit and a stop check (`[hooks]` in `devkit.toml`); the read-only agent in `.claude/agents/` reviews layer and ADR drift. |
+| `ocr-meta`, `ocr-git-commit`, `ocr-eval` | Query run stats, `docs/limits.md` rows and cassettes; lint commit messages and history; run the evals and read the verdict. |
+| hooks, `architecture-reviewer` | The kit `house-rules` hooks run `ruff` after each edit and a stop check (`[hooks]` in `devkit.toml`); the read-only agent in `.claude/agents/` reviews layer, pattern and ADR Enforcement drift. |

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from adapters.readers.sheets import MAX_COLS, MAX_ROWS, cell_text
-from domain.errors import UnsupportedFile
+from domain.kernel.errors import UnsupportedFile
 
 NAMESPACE = b"urn:schemas-microsoft-com:office:spreadsheet"
 _NS = "{urn:schemas-microsoft-com:office:spreadsheet}"

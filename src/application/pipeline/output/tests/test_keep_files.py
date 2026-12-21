@@ -7,26 +7,27 @@ from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from adapters.cli import app
+from adapters.cli.exits import exit_code_for
 from adapters.store.fs import FsArtifactStore
 from adapters.store.memory import MemoryArtifactStore
 from application.model_calls.tests.test_provenance import BAD_MD, IBAN
 from application.ports.settings import EngineSettings, KeepFiles
-from domain.errors import spec_for
 from ocr_reader import ReaderConfig, build_service
 from security import network_guard_active, uninstall_network_guard
-from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, _png, hb_csv, req, service
+from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, hb_csv, req, service, statement_pdf
 
 ALWAYS_WRITTEN = ["metadata.json", "parsed.csv", "report.json"]
 
 
 DEFAULT = EngineSettings().keep_files
+MODEL_HEADER = ("Dag", "Dag 2", "Vad", "Kronor", "Kvar")
 
 
-def _run(root: Path, keep: KeepFiles, md: str, name: str = "p.png", **opts):
+def _run(root: Path, keep: KeepFiles, md: str, name: str = "p.pdf", **opts):
     settings = EngineSettings(model="vis", keep_files=keep)
     svc, _, _ = service(FakeOCR([md]), settings=settings)
     svc.store = FsArtifactStore(root)
-    return svc.parse(req(name, _png((2000, 2000)), use_agents=False, **opts))
+    return svc.parse(req(name, statement_pdf(header=MODEL_HEADER), use_agents=False, **opts))
 
 
 def _files(root: Path, job_id: str) -> list[str]:
@@ -51,7 +52,7 @@ def test_kept_files_follow_the_setting_and_the_status(tmp_path, keep, md, status
     assert r.metadata.status == status
     files = _files(tmp_path, r.job_id)
     assert set(ALWAYS_WRITTEN) <= set(files)
-    assert ("raw/p.png" in files) is kept
+    assert ("raw/p.pdf" in files) is kept
     assert ("debug/page-001.md" in files) is kept
     assert ("raw" in r.artifacts) is kept
     if not kept:
@@ -70,7 +71,7 @@ def test_needs_review_debug_is_not_masked_and_failed_debug_is(tmp_path):
 @pytest.mark.req("REQ-14")
 def test_keep_debug_off_still_drops_debug_files(tmp_path):
     r = _run(tmp_path, "always", GOOD_MD, keep_debug=False)
-    assert _files(tmp_path, r.job_id) == sorted([*ALWAYS_WRITTEN, "raw/p.png"])
+    assert _files(tmp_path, r.job_id) == sorted([*ALWAYS_WRITTEN, "raw/p.pdf"])
 
 
 @pytest.mark.req("REQ-14")
@@ -90,14 +91,14 @@ def test_an_ok_run_writes_no_raw_file_at_any_time():
 
 @pytest.mark.req("REQ-14")
 def test_a_new_run_removes_files_an_earlier_run_of_the_job_kept(tmp_path):
-    first = _run(tmp_path, "always", GOOD_MD, name="old.png")
+    first = _run(tmp_path, "always", GOOD_MD, name="old.pdf")
     job = tmp_path / first.job_id
     (job / "debug" / "page-009.md").write_text("from an older reading")
-    second = _run(tmp_path, "always", GOOD_MD, name="new.png")
+    second = _run(tmp_path, "always", GOOD_MD, name="new.pdf")
     assert second.job_id == first.job_id
     files = _files(tmp_path, first.job_id)
-    assert "raw/new.png" in files
-    assert "raw/old.png" not in files
+    assert "raw/new.pdf" in files
+    assert "raw/old.pdf" not in files
     assert "debug/page-009.md" not in files
     _run(tmp_path, DEFAULT, GOOD_MD)
     assert _files(tmp_path, first.job_id) == ALWAYS_WRITTEN
@@ -110,13 +111,13 @@ def test_a_file_name_that_is_no_name_does_not_break_the_job_folder(tmp_path, nam
     assert (r.metadata.status, r.metadata.input.filename) == ("ok", "upload")
     assert "raw/upload" in _files(tmp_path, r.job_id)
     assert _run(tmp_path, "always", GOOD_MD).metadata.status == "ok"
-    assert "raw/p.png" in _files(tmp_path, r.job_id)
+    assert "raw/p.pdf" in _files(tmp_path, r.job_id)
 
 
 @pytest.mark.req("REQ-14")
 def test_a_file_name_keeps_only_its_last_part(tmp_path):
-    r = _run(tmp_path, "always", GOOD_MD, name="../C:\\kund & co/p.png")
-    assert r.metadata.input.filename == "p.png"
+    r = _run(tmp_path, "always", GOOD_MD, name="../C:\\kund & co/p.pdf")
+    assert r.metadata.input.filename == "p.pdf"
     assert _run(tmp_path, "never", GOOD_MD, name="kund & co.png").metadata.input.filename == "kund & co.png"
 
 
@@ -221,7 +222,7 @@ def test_rebuild_into_its_own_job_folder_keeps_the_raw_file(tmp_path):
 @pytest.mark.req("REQ-14")
 @pytest.mark.parametrize(
     ("md", "exit_code"),
-    [(GOOD_MD, 0), (WRONG_MD, 0), (BAD_MD, spec_for("no_table_found").exit_code)],
+    [(GOOD_MD, 0), (WRONG_MD, 0), (BAD_MD, exit_code_for("no_table_found"))],
     ids=["ok", "needs_review", "failed"],
 )
 def test_rebuild_leaves_the_files_it_reads_as_they_are(tmp_path, md, exit_code):
@@ -229,7 +230,7 @@ def test_rebuild_leaves_the_files_it_reads_as_they_are(tmp_path, md, exit_code):
     first = _run(out, "always", GOOD_MD)
     _rebuild(out / first.job_id, out, cfg)
     rebuilt = next(p.parent for p in out.glob("*/raw") if p.parent.name != first.job_id)
-    assert "raw/p.png" in _inputs(rebuilt)
+    assert "raw/p.pdf" in _inputs(rebuilt)
     (rebuilt / "debug" / "page-001.md").write_text(f"Konto {IBAN}\n\n{md}")
     (rebuilt / "debug" / "notes.txt").write_text("kept by hand")
     before = _inputs(rebuilt)
@@ -242,9 +243,9 @@ def test_rebuild_leaves_the_files_it_reads_as_they_are(tmp_path, md, exit_code):
 def test_rebuild_never_reads_a_temp_file_a_crashed_run_left(tmp_path):
     out, cfg = tmp_path / "out", tmp_path / "c.toml"
     job = out / _run(out, "always", GOOD_MD).job_id
-    (job / "raw" / ".p.png.abcdefgh.tmp").write_bytes(b"half a picture")
-    assert _rebuild(job, out, cfg).startswith("p.png: ok ")
-    (job / "raw" / "p.png").unlink()
+    (job / "raw" / ".p.pdf.abcdefgh.tmp").write_bytes(b"half a picture")
+    assert _rebuild(job, out, cfg).startswith("p.pdf: ok ")
+    (job / "raw" / "p.pdf").unlink()
     assert "keep_files" in _rebuild(job, out, cfg, exit_code=1)
 
 

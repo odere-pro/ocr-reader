@@ -12,9 +12,10 @@ import pytest
 from adapters.models import OllamaProvider, http, local
 from adapters.models.http import ProviderError, ProviderTimeout, VisionResult
 from application.ports import CancelToken, OCRResult, PageImage, ParseRequest
+from application.ports.fakes import FixedClock
 from application.runs import job_scope
 from application.runs.job_scope import JobScope
-from domain.errors import ConfigurationError, JobCancelled, JobTimeout, ModelCallFailed
+from domain.kernel.errors import ConfigurationError, JobCancelled, JobTimeout, ModelCallFailed
 from tests.test_use_case import GOOD_MD, RAGGED_MD, WRONG_MD, FakeOCR, req, scan_pdf, service
 
 URL = "http://127.0.0.1:11434"
@@ -23,7 +24,7 @@ WAIT_S = 10.0
 
 
 @dataclass
-class Clock:
+class JobClock:
     t: float = 0.0
 
     def __call__(self) -> float:
@@ -33,7 +34,7 @@ class Clock:
 @dataclass
 class Job:
     deadline: float | None = None
-    clock: Clock = field(default_factory=Clock)
+    clock: JobClock = field(default_factory=JobClock)
     token: CancelToken = field(default_factory=CancelToken)
 
     def scope(self) -> JobScope:
@@ -78,13 +79,6 @@ class Vision:
 @pytest.fixture(autouse=True)
 def one_call_gate(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(local, "_gate", local._ModelGate(1))
-
-
-@pytest.fixture
-def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    out: list[float] = []
-    monkeypatch.setattr(http.time, "sleep", out.append)
-    return out
 
 
 def ollama(handler: Callable[[httpx.Request], httpx.Response], timeout: float = 120) -> OllamaProvider:
@@ -177,7 +171,7 @@ def test_a_cancelled_job_does_not_start_a_call_on_a_free_gate():
 
 
 @pytest.mark.req("REQ-22")
-def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
+def test_the_read_timeout_is_clamped_to_the_time_left():
     seen: list[dict[str, float]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -198,7 +192,7 @@ def test_the_read_timeout_is_clamped_to_the_time_left(sleeps):
 
 
 @pytest.mark.req("REQ-22")
-def test_no_retry_and_no_backoff_for_a_job_cancelled_during_a_send(sleeps):
+def test_a_busy_answer_for_a_cancelled_job_is_sent_once():
     job, sent = Job(), []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -206,27 +200,13 @@ def test_no_retry_and_no_backoff_for_a_job_cancelled_during_a_send(sleeps):
         job.token.cancel()
         return httpx.Response(503)
 
-    with job_scope.activate(job.scope()), pytest.raises(JobCancelled):
-        ollama(handler).list_models()
-    assert (len(sent), sleeps) == (1, [])
-
-
-@pytest.mark.req("REQ-22")
-def test_no_resend_when_the_deadline_passes_during_the_backoff(monkeypatch):
-    job, sent = Job(deadline=1), []
-    monkeypatch.setattr(http.time, "sleep", lambda s: setattr(job.clock, "t", job.clock.t + 2))
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        sent.append(1)
-        raise httpx.ConnectError("refused")
-
-    with job_scope.activate(job.scope()), pytest.raises(JobTimeout):
+    with job_scope.activate(job.scope()), pytest.raises(ProviderError, match="503"):
         ollama(handler).list_models()
     assert len(sent) == 1
 
 
 @pytest.mark.req("REQ-22")
-def test_the_retry_without_think_is_not_sent_for_a_cancelled_job(sleeps):
+def test_a_refused_think_of_a_cancelled_job_is_sent_once():
     job, sent = Job(), []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -236,7 +216,7 @@ def test_the_retry_without_think_is_not_sent_for_a_cancelled_job(sleeps):
         job.token.cancel()
         return httpx.Response(400, text="model does not support thinking")
 
-    with job_scope.activate(job.scope()), pytest.raises(JobCancelled):
+    with job_scope.activate(job.scope()), pytest.raises(ProviderError, match="thinking"):
         ollama(handler).complete_json(model="m", system="s", prompt="p", schema={})
     assert len(sent) == 1
 
@@ -268,9 +248,9 @@ def test_a_failed_call_of_a_live_job_still_fails_only_the_page():
         local.LocalVisionOCR(Vision(slow)).transcribe(PAGE, model="m")
 
 
-def parse_with(act: Callable[[int], str], clock: Clock, token: CancelToken | None = None, llm: Any = None) -> Any:
+def parse_with(act: Callable[[int], str], clock: FixedClock, token: CancelToken | None = None, llm: Any = None) -> Any:
     provider = Vision(act)
-    svc, _, _ = service(local.LocalVisionOCR(provider), llm, monotonic=clock)
+    svc, _, _ = service(local.LocalVisionOCR(provider), llm, clock=clock)
     return svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60), cancel=token), provider
 
 
@@ -279,12 +259,12 @@ def parse_with(act: Callable[[int], str], clock: Clock, token: CancelToken | Non
     ("markdown", "last"), [(GOOD_MD, 1), (GOOD_MD, 2), (RAGGED_MD, 2), (RAGGED_MD, 3), (WRONG_MD, 3)]
 )
 def test_the_clamped_timeout_ends_the_job_as_timeout_not_as_a_failed_page(markdown, last):
-    clock = Clock()
+    clock = FixedClock()
 
     def act(n: int) -> str:
         if n < last:
             return markdown
-        clock.t = 61
+        clock.advance(61)
         raise ProviderTimeout("timed out")
 
     result, provider = parse_with(act, clock)
@@ -303,7 +283,7 @@ def test_a_job_cancelled_during_a_call_that_then_fails_ends_as_cancelled(last):
         token.cancel()
         raise ProviderError("simulated failure")
 
-    result, provider = parse_with(act, Clock(), token)
+    result, provider = parse_with(act, FixedClock(), token)
     assert (result.metadata.status, result.metadata.error_code) == ("failed", "cancelled")
     assert provider.calls == last
 
@@ -317,11 +297,11 @@ _UNKNOWN = (
 @pytest.mark.req("REQ-22")
 @pytest.mark.parametrize("call", [1, 2])
 def test_the_text_model_tasks_do_not_swallow_the_jobs_timeout(call):
-    clock = Clock()
+    clock = FixedClock()
 
     def late(n: int) -> str:
         if n == call:
-            clock.t = 61
+            clock.advance(61)
         raise ProviderTimeout("timed out")
 
     text = Vision(late)
@@ -352,7 +332,9 @@ def test_parse_sets_the_scope_for_its_stages_and_clears_it():
             seen.append(job_scope.remaining())
             return super().transcribe(page, model=model)
 
-    svc, _, _ = service(Probe([GOOD_MD]), monotonic=Clock(t=100))
+    clock = FixedClock()
+    clock.advance(100)
+    svc, _, _ = service(Probe([GOOD_MD]), clock=clock)
     svc.parse(req("scan.pdf", scan_pdf(), timeout_s=60))
     svc.parse(req("scan.pdf", scan_pdf()))
     assert (seen[0], seen[-1]) == (60, None)

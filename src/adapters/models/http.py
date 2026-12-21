@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlparse
@@ -9,15 +8,12 @@ import httpx
 
 from adapters.models.abortable import abortable_transport
 from application.runs import job_scope
-from domain.errors import ConfigurationError
-from domain.errors.local_model import require_local_model
+from domain.kernel.errors import ConfigurationError, require_local_model
 from security import NetworkBlockedError, require_loopback_url
 
 DEFAULT_ALLOWED_HOSTS: tuple[str, ...] = ("127.0.0.1", "::1", "localhost")
 CONNECT_TIMEOUT_S = 5.0
 MIN_READ_TIMEOUT_S = 0.1
-RETRY_BACKOFF_S: tuple[float, ...] = (0.5, 1.5)
-RETRY_STATUSES = frozenset({502, 503, 504})
 NO_SUCH_CALL = frozenset({404, 405, 501})
 
 
@@ -115,20 +111,8 @@ class HttpProvider:
         return _timeout(min(self._timeout_s, max(MIN_READ_TIMEOUT_S, left)))
 
     def _send(self, method: str, path: str, json: dict[str, Any] | None) -> httpx.Response:
-        for attempt in range(len(RETRY_BACKOFF_S) + 1):
-            last = attempt == len(RETRY_BACKOFF_S)
-            job_scope.check()
-            try:
-                response = self._client.request(method, path, json=json, timeout=self._call_timeout())
-            except httpx.ConnectError:
-                if last:
-                    raise
-            else:
-                if response.status_code not in RETRY_STATUSES or last:
-                    return response
-            job_scope.check()
-            time.sleep(RETRY_BACKOFF_S[attempt])
-        raise AssertionError("unreachable")  # pragma: no cover
+        job_scope.check()
+        return self._client.request(method, path, json=json, timeout=self._call_timeout())
 
     def _request(self, method: str, path: str, json: dict[str, Any] | None = None) -> dict[str, Any]:
         try:

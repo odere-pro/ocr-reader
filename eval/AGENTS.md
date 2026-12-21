@@ -1,0 +1,46 @@
+---
+description: "The eval folder: the labelled cases, the thresholds, the results of the eval runs and the code that runs and scores them."
+tags: [agents, eval]
+timestamp: 2026-12-16T12:00:00Z
+---
+
+# eval
+
+**Bottom line:** `eval/` holds the golden data set of `ocr-reader`, the pass thresholds and the results of the evaluation runs. The test split does not change after its digest in `eval/test.sha256`.
+
+## Why
+
+Each case parses one file and compares the rows with a truth CSV, with code graders only. It holds the deterministic-first rule (rule 1 of the root `AGENTS.md`) and the injection rule (REQ-25) as numbers. A fixed test split and fixed thresholds stop a tune of the result. The words come from two vault notes in `wiki/evals/`: `Golden data set.md` and `Eval operations.md`.
+
+## How
+
+| File | What it holds |
+|---|---|
+| `cases.yaml` | 56 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/` and 5 synthetic cases. 16 test, 40 dev |
+| `thresholds.yaml` | The pass bars, one for each metric, with its requirement ID |
+| `test.sha256` | The digest of the test split. `make test-hash` compares it |
+| `RESULTS.md` | The generated results of the last run. Do not edit by hand |
+| `compare/<model>/` | `RESULTS.md` and `calls.jsonl` of one model from `make eval-compare`. `compare/qwen3.5-latest/` holds one real run |
+| `calls.jsonl` | One row for each parse that called the model: IDs, token sums and the model time. No text |
+| `evaltask/task.py` | `run_parse`: runs `wiring.build_service` on one case. Model `replay` replays the cassettes and scripted answers. A model of a `use: eval` route runs through `evaltask/routed.py`. Other names run the real local model |
+| `evaltask/routed.py` | `eval_model` and `sidecar_process`: a model of a `use: eval` route runs through a sidecar with `profile = "eval"` |
+| `evaltask/scorer.py` | `score`: the code graders. A miss holds counts and error codes, never document text |
+| `evaltask/stamp.py` | `code_hash`: the hash of the import closure of `wiring` and `ocr_reader`, their data files and `docs/compliance/models.yaml` |
+| `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
+| `evaltask/synthetic.py` | The seeded generator of `tests/fixtures/eval/`. Same seed, same bytes |
+| `tests/` | Tests of `evaltask/` with the replay model |
+| `TODO.md` | The open items and the owner decisions |
+
+- **Tags:** each case has a format tag and `no_model` or `model`. The tag `recipe` marks file 2 of a new layout. The tag `injection` marks a description with an instruction to the model.
+- **Metrics:** `row_f1`, `amounts_exact`, `dates_exact` and `balance_chain` count the `no_model` cases. The same names with `_model` count the `model` cases. `zero_model_calls`, `recipe_reuse`, `error_code_exact` and `injection_rows_exact` are pass or fail for each case.
+- **Random numbers:** `evaltask/synthetic.py` uses `random.Random` with a fixed seed for test data, not for security, so it has `# noqa: S311`.
+- **Rules:** do not change `cases.yaml`, `thresholds.yaml` or the test split to get a pass. A new synthetic case goes to `dev`. Each reported incident becomes a synthetic case in the same change.
+- **Code hash:** a change of the hash needs a new evaluation run.
+- **Model digest:** a real run writes the digest of the model build in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
+- **Run:** `make eval MODEL=replay RUNS=1` runs the cassettes with no model, in about 20 s.
+- **Run:** `make eval` runs the real local model `qwen3.5:latest` 5 times. It is opt-in and slow: `make check` does not run it.
+- **Run:** `make eval MODEL=openrouter/gemma-3-27b RUNS=1` runs the cases on the evaluation route. It needs `ROUTER_API_KEY` ([docs/models.md](../docs/models.md#run-an-evaluation-on-openrouter)).
+- **Run:** `make eval-compare MODELS="a b"` writes `compare/<model>/RESULTS.md` and `compare/<model>/calls.jsonl` for each model.
+- **Run:** `make label-check` checks the labels. `make test-hash` checks the test split.
+- **Run:** `make fixtures-eval` writes `tests/fixtures/eval/` again from the seed.
+- **Tests:** `uv run pytest eval`. `make check` runs them.

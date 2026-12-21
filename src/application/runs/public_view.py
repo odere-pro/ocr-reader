@@ -3,7 +3,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-PRIVATE_ERROR_CODES = ("internal", "storage_error", "untrusted_server")
+from domain.kernel.errors import Code
+
+PRIVATE_ERROR_CODES = (Code.INTERNAL, Code.STORAGE_ERROR, Code.UNTRUSTED_SERVER)
 _START = r"(?:file://)?(?:~?/|[A-Za-z]:[\\/]|\\\\)"
 _CHAR = r"""[^\s'",;:)\]]"""
 _PATH = re.compile(

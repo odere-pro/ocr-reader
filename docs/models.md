@@ -61,7 +61,7 @@ uv run ocr-reader recipes test
 - **GPU budget:** the M1 32 GB gives the GPU about 21 GB. The model needs 5.8 GB.
 - **`num_ctx`:** keep 8192. Raising it to 16384 adds 0.3 GB.
 - **`keep_alive`:** keep `"5m"`. Ollama unloads the model 5 minutes after the last call.
-- **`max_concurrent_model_calls`:** keep 1. The class `_ModelGate` in `src/adapters/models/local.py` lets that many model calls run at once per process.
+- **`max_concurrent_model_calls`:** keep 1. In process, the class `_ModelGate` in `src/adapters/models/local.py` lets that many model calls run at once. In the sidecar, the `Gateway` of `ops.gateway` is the one gate, and the model ports skip `_ModelGate` (`NO_GATE`).
 - **Waiting calls:** a second request from the API or MCP waits at the gate. It never loads the model a second time. A cancelled or expired job leaves the gate within 0.5 s.
 - **Sent calls:** the read timeout is the provider limit or the time left of `timeout_s`, whichever is shorter. A cancel closes a sent call.
 - **Guardrail:** a candidate model must stay at or below 18 GB at `num_ctx` 8192. This leaves headroom under the 21 GB limit.
@@ -70,7 +70,7 @@ uv run ocr-reader recipes test
 
 All numbers come from one benchmark. Machine: MacBook Pro **M4 Pro, 48 GB**, not the M1. Ollama 0.40.18.
 
-- **Test set:** 13 image documents, 114 pages. Five 465-row statements, three scan resolutions, five degraded scans.
+- **Test documents:** 13 image documents, 114 pages. Five 465-row statements, three scan resolutions, five degraded scans.
 - **Silent error:** a wrong amount or balance that the balance check did not flag. The limit is 0.
 - **Source:** the November 2026 image benchmark. The repo does not keep its scripts and raw notes.
 
@@ -113,6 +113,36 @@ Model load memory, not tied to the scans:
 - **gemma llama.cpp strength:** it gave 7/7 usable bank-detection answers, against 6/7 for qwen. A second 18 GB model is not worth it.
 - **glm-ocr plus code:** about 3x faster on known PDF layouts. Å/Ä/Ö drop to 85-90%. Each bank layout needs its own parser.
 - **Re-test triggers:** three cases. A new Ollama release fixes MLX reliability. A better 9B image model appears. Real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
+
+## Routes
+
+The route list is `docs/compliance/models.yaml`. `tests/model_list.py` checks it. The kit `devkit_regcheck` reads it for AIA-05 and GDPR-06.
+
+| Route | Use | Host | Key variable | Files |
+|---|---|---|---|---|
+| `ollama` | `app` | `127.0.0.1` | none | All files |
+| `openrouter` | `eval` | OpenRouter | `ROUTER_API_KEY` | Synthetic files only |
+
+- **App route:** each `use: app` route is on a loopback host. Its one model is `DEFAULT_MODEL` in `application.ports.settings`. The primary model of each role is that model.
+- **Evaluation route:** a `use: eval` route gives the name of its key variable in `key_env` and holds no key. Its `provider` sets `zdr: true` and `data_collection: deny`.
+- **Evaluation use only:** evaluation runs and development work use the evaluation route on synthetic files. The app never uses it. ADR 0004 and rule 2 stay true for the app and for each real file.
+- **Evaluation models:** three vision models with open weights are candidates to compare in evaluation runs. A value that starts with `verify:` is not confirmed from the card of the maker.
+- **Digest and price:** each model has a `digest` and a `price`. The `digest` is `null` until an evaluation run records the build that it measured.
+- **Digest check:** before each model call, `DigestGuard` (`src/adapters/models/digest.py`) reads the digest of the model from the Ollama tags list. It compares it with the `digest` of the `ollama` route model with the same `id`. If they are different, or the record is `null`, the call stops with `model_not_evaluated` and the model is not called. `ocr-reader doctor` does the same check. A replay or no-model run does not do the check.
+- **Record a digest:** after a real evaluation run, copy the full digest from the `Model digest` line of `eval/compare/<model>/RESULTS.md` into `digest` of the model in `docs/compliance/models.yaml`. A new `ollama pull` of the same tag can change the build: then run the evaluation again before you record the new digest.
+- **Digest source:** `wiring.py` gives the record to the check from the `model_digests` configuration key. When the key is not set, `load_digests` reads `docs/compliance/models.yaml`. A container image has no `docs/` folder: set `model_digests` in its configuration file.
+- **Synthetic inputs:** `tests/corpus/MANIFEST.json` and `tests/synthetic_digests.json` hold the SHA-256 of each synthetic file. `tests/test_synthetic_digests.py` checks them.
+- **Route check:** `build_sidecar` loads the evaluation routes and the two digest lists from `src/adapters/sidecar/routes.py`. The gateway opens the route only on the `eval` profile, for its `https` host and a listed input SHA-256. Else the call gets `model_route_refused`. A missing key gives `model_key_missing`. There is no default key.
+- **Client:** `RouterProvider` (`src/adapters/models/router.py`) sends the same chat body as `OpenAICompatProvider`, with the `provider` rules of the route. It makes one try for each call.
+
+### Run an evaluation on OpenRouter
+
+Use only the synthetic files of `eval/cases.yaml`. A real file gets `model_route_refused`.
+
+1. Set `ROUTER_API_KEY` in the environment. You can set `ROUTER_BASE_URL` to change the URL of the route. Its host must stay the host in `docs/compliance/models.yaml`.
+2. Run `make eval MODEL=openrouter/gemma-3-27b RUNS=1`. The name is a key of `models` in `docs/compliance/models.yaml`.
+3. `eval/evaltask/routed.py` starts `python -m adapters.sidecar` with `profile = "eval"` on a temporary socket. The core process keeps its offline guard and sends each model call to that sidecar.
+4. Without a key, each model case stops with `model_key_missing`, and no call leaves this computer.
 
 ## See also
 

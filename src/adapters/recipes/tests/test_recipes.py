@@ -20,10 +20,8 @@ from adapters.store.memory import MemoryArtifactStore
 from application.pipeline import ParseStatementService
 from application.ports import ParseOptions, ParseRequest
 from application.ports.settings import EngineSettings
-from domain.document import SourceTable
-from domain.gates import count_transaction_lines, evaluate, failures
-from domain.mapping import norm_header
-from domain.recipe import (
+from domain.checks.gates import count_transaction_lines, evaluate, failures
+from domain.statement.recipe import (
     Recipe,
     RecipeColumn,
     RecipeRun,
@@ -35,8 +33,11 @@ from domain.recipe import (
     replay,
     to_mapping,
 )
+from domain.tables.document import SourceTable
+from domain.tables.mapping import norm_header
 from tests.corpus_files import corpus_file, truth
 from tests.test_use_case import FakeLLM
+from wiring import SystemClock
 
 HEADER = ["Datum", "Text", "Belopp", "Saldo"]
 ROWS = [
@@ -261,7 +262,7 @@ def test_fs_store_is_private_and_learned_recipe_overrides_builtin(tmp_path):
 
 @pytest.mark.req("REQ-07")
 def test_header_signature_is_sha256_16_and_builtin_ids_embed_it():
-    from domain.mapping import header_signature
+    from domain.tables.mapping import header_signature
 
     sig = header_signature(HEADER)
     assert len(sig) == 16
@@ -312,6 +313,7 @@ def test_every_recipe_replays_its_regression_sample(where, r, sample):
 
 def _builtin_service(llm=None) -> ParseStatementService:
     return ParseStatementService(
+        clock=SystemClock(),
         reader=FileReader(dpi=72),
         store=MemoryArtifactStore(),
         banks=TomlBankRegistry(),

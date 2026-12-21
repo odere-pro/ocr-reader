@@ -14,14 +14,19 @@ from adapters.dashboard import log_pages
 from adapters.dashboard import server as dashboard
 from adapters.mcp import resources, tools
 from adapters.readers import ofx
+from adapters.sidecar import serve as sidecar_serve
+from adapters.sidecar.settings import SidecarSettings
+from adapters.sidecar_client import link as sidecar_link
 from adapters.store import capped
 from adapters.telemetry import progress, queries, sqlite
 from adapters.worker import frames
 from adapters.worker import serve as worker
-from domain.gates import input_quality
-from domain.recipe import safe_pattern
-from domain.values import values
+from application.model_calls.untrusted import MAX_CELL_CHARS
+from domain.checks.gates import input_quality
+from domain.kernel.values import values
+from domain.statement.recipe import safe_pattern
 from ocr_reader import ReaderConfig
+from ops.frames import config as sidecar_frames
 
 from . import (
     test_docs_style,
@@ -58,7 +63,7 @@ VALUES = {
     "MCP parse without `timeout_s`": f"{tools.DEFAULT_TIMEOUT_S} s",
     "MCP recipes resource: recipes listed": str(resources.MAX_RECIPES),
     "MCP recipes resource: columns per recipe": str(resources.MAX_COLUMNS),
-    "MCP recipes resource: label length": f"{resources.MAX_LABEL_CHARS} chars",
+    "MCP recipes resource: label length": f"{MAX_CELL_CHARS} chars",
     "`make test` CPU time": f"{test_suite_budget.CPU_BUDGET_SECONDS} s",
     "`make test` wall ceiling": f"{test_suite_budget.WALL_CEILING_SECONDS} s",
     "`ocr-reader --help` wall time": f"{test_limits.CLI_HELP_SECONDS} s",
@@ -76,6 +81,11 @@ VALUES = {
     "Worker job limit, default": f"{worker.DEFAULT_TIMEOUT_S} s",
     "Worker job limit, most": f"{worker.MAX_TIMEOUT_S} s",
     "Worker frame header": str(frames.MAX_HEADER_BYTES),
+    "Sidecar frame header": str(sidecar_frames.DEFAULT_MAX_HEADER_BYTES),
+    "Sidecar frame payload": str(sidecar_frames.DEFAULT_MAX_PAYLOAD_BYTES),
+    "Sidecar socket mode": f"`{sidecar_serve.SOCKET_MODE:04o}`",
+    "Sidecar model calls at once": str(SidecarSettings().max_concurrent_model_calls),
+    "Sidecar call wait past the job time left": f"{sidecar_link.MARGIN_S} s",
     "Worker files per process": str(worker.MAX_JOBS),
     "Runs other processes may add": str(sqlite.MAX_ADDED_RUNS),
     "Worker run record size": str(routes.MAX_RUN_BYTES),

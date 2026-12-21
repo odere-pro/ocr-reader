@@ -182,6 +182,12 @@
     "detail": "20 row(s) read by the model (page(s) 1): their balance check failed, so their amounts are not verified",
     "name": "model_rows_verified",
     "passed": false
+   },
+   {
+    "applicable": true,
+    "detail": "rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions",
+    "name": "model_text_verified",
+    "passed": false
    }
   ],
   "parse_errors": 0,
@@ -190,7 +196,8 @@
    "opening_plus_sum_is_closing: opening 48250.00 + sum 1963.46 = 50213.46, printed closing 50212.56",
    "input_quality: page 1: 68 dpi-equivalent (below 120): text cells cannot be verified",
    "ocr_cross_read: 1 disagreement(s) with the zoomed reading: page 1: no zoomed reading (not made: input_quality fails anyway (68 dpi-equivalent (below 120)))",
-   "model_rows_verified: 20 row(s) read by the model (page(s) 1): their balance check failed, so their amounts are not verified"
+   "model_rows_verified: 20 row(s) read by the model (page(s) 1): their balance check failed, so their amounts are not verified",
+   "model_text_verified: rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions"
   ],
   "rows": 20,
   "skipped_lines": 2,

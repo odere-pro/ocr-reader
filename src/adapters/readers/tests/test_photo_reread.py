@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from adapters.readers import RETRY_MAX_SIDE, FileReader
-from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, req, service
+from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, only_text_unverified, req, service
 
 
 def photo_png(size=(400, 300)) -> bytes:  # type: ignore[no-untyped-def]
@@ -39,7 +39,7 @@ def test_photo_with_broken_balance_is_reread():
     svc, _, _ = service(ocr)
     r = svc.parse(req("photo.png", photo_png((1900, 1300))))
     assert len(ocr.calls) == 4
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     assert not any("can't be re-rendered" in a.outcome for a in r.metadata.agent_actions)
 
 
@@ -77,4 +77,4 @@ def test_small_photo_balance_repair_still_rereads_with_the_normal_bitmap():
     svc, _, _ = service(ocr)
     r = svc.parse(req("photo.png", photo_png((1900, 1300))))
     assert len(ocr.calls) == 4
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)

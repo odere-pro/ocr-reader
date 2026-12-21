@@ -18,7 +18,8 @@ from adapters.telemetry.reset import SqliteLogResetter
 from adapters.telemetry.sqlite import SqliteRunStore, open_read_only, summary
 from application.model_calls import ModelCall, timed
 from application.ports import OCRResult
-from domain.errors import ModelCallFailed, ModelUnavailable, UntrustedServer
+from application.ports.fakes import FixedClock
+from domain.kernel.errors import ModelCallFailed, ModelUnavailable, UntrustedServer
 from tests.corpus_files import corpus_file
 from tests.test_use_case import GOOD_MD, GOOD_RECIPE, FakeLLM, FakeOCR, odd_csv, req, service
 
@@ -136,10 +137,10 @@ def test_a_log_that_cannot_be_written_changes_no_answer(failing: bool):
         raise OSError("disk full")
 
     if failing:
-        with pytest.raises(ModelCallFailed), timed("vision", "m", full):
+        with pytest.raises(ModelCallFailed), timed("vision", "m", full, clock=FixedClock()):
             raise ModelCallFailed("x")
         return
-    with timed("vision", "m", full):
+    with timed("vision", "m", full, clock=FixedClock()):
         pass
 
 
@@ -169,7 +170,7 @@ def test_an_odd_call_event_does_not_break_the_page(text: str | None):
 @pytest.mark.req("REQ-24")
 def test_a_stopped_process_is_not_a_call_outcome():
     seen: list[ModelCall] = []
-    with pytest.raises(KeyboardInterrupt), timed("vision", "m", seen.append):
+    with pytest.raises(KeyboardInterrupt), timed("vision", "m", seen.append, clock=FixedClock()):
         raise KeyboardInterrupt
     assert seen == []
 

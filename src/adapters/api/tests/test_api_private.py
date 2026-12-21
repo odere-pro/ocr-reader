@@ -9,9 +9,10 @@ pytest.importorskip("fastapi")
 pytest.importorskip("multipart")
 
 from adapters.api.app import create_app
+from adapters.api.status import HTTP_STATUS
 from adapters.store.fs import FsArtifactStore
 from application.runs.public_view import public_error, public_metadata
-from domain.errors import ERROR_SPECS
+from domain.kernel.errors import ERROR_SPECS, Code
 
 from .test_api import LocalClient, Probe, RunsStub, as_service, csv_file, make_service, upload
 
@@ -55,10 +56,10 @@ def test_failed_run_hides_detail_that_can_quote_a_path(client: LocalClient, svc:
     svc.fail_with, svc.fail_message = code, "port 1 is served by '/opt/x/ssh'"
     r = client.post("/v1/statements/parse", **upload(*csv_file()))
     body = r.json()
-    assert r.status_code == ERROR_SPECS[code].http_status
+    assert r.status_code == HTTP_STATUS[Code(code)]
     assert (body["problem"]["code"], body["error_code"]) == (code, code)
     assert body["problem"]["message"] == body["error"] == "The run failed."
-    assert body["problem"]["hint"] == ERROR_SPECS[code].hint
+    assert body["problem"]["hint"] == ERROR_SPECS[Code(code)].hint
     assert "/opt/x" not in r.text
     assert SERVER not in r.text
 

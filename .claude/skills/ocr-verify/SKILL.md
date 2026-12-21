@@ -17,6 +17,7 @@ uv run ruff format --check FILE.py
 uv run pytest -q -p no:cacheprovider tests/test_X.py
 uv run python .claude/skills/ocr-docs/scripts/style_lint.py FILE.md
 uv run python .claude/skills/ocr-verify/scripts/qa_fixtures.py --dir tests/corpus --baseline tests/fixtures.baseline
+make verify-changed BASE=main   # ruff on the changed Python files, then the tests that the change reaches
 make check     # full: pytest with the core (90%) and adapter (92%) coverage gates, ruff, pyright, then the structure, code and context lints
 ```
 
@@ -29,6 +30,7 @@ make check     # full: pytest with the core (90%) and adapter (92%) coverage gat
 | A skill's `scripts/` | `make test-skills SKILL=ocr-map`, with that skill's name |
 | `src/adapters/readers/**` | also `qa_fixtures.py` against `tests/fixtures.baseline` |
 | `*.md` | `style_lint.py`, `docs_check.py`, then `make kit-lint` for `lint_style` and `lint_links` |
+| Any change on a branch | `make verify-changed BASE=main` first, for fast feedback |
 | Many files, or before a commit | `make check` |
 
 ## Sample

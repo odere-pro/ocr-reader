@@ -149,12 +149,14 @@ def serve(
     *,
     allow_wildcard: bool = False,
     context: DashboardContext | None = None,
+    connect: Callable[[], sqlite3.Connection] | None = None,
+    cancel: Callable[[str], bool] | None = None,
 ) -> ThreadingHTTPServer:
     if host not in LOOPBACK_BINDS and not (allow_wildcard and host == WILDCARD_BIND):
         raise ValueError("the dashboard only binds to loopback")
-    if not db.exists():
+    if connect is None and not db.exists():
         from adapters.telemetry.sqlite import SqliteRunStore
 
         with contextlib.suppress(OSError, sqlite3.Error):
             SqliteRunStore(db).close()
-    return ThreadingHTTPServer((host, port), make_handler(Dashboard(db, context)))
+    return ThreadingHTTPServer((host, port), make_handler(Dashboard(db, context, connect=connect, cancel=cancel)))

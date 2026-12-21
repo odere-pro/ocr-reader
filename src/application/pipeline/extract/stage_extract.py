@@ -9,14 +9,12 @@ from typing import TYPE_CHECKING
 from application.model_calls import timed
 from application.pipeline.extract.zoom_read import ZoomRead, note
 from application.ports import OCRResult, PageImage, RepairContext
-from domain.document import DocPage, SourceTable
-from domain.document.markdown_tables import find_tables
-from domain.document.table_checks import validate_page
-from domain.errors import ConfigurationError, ModelCallFailed, ModelUnavailable, OcrReaderError
-from domain.gates.input_quality import quality_warnings
-from domain.normalise import Normalised
-from domain.report import PageExtraction, execution_summary
-from domain.values import money
+from domain.checks.gates import quality_warnings
+from domain.kernel.errors import Code, ConfigurationError, ModelCallFailed, ModelUnavailable, OcrReaderError
+from domain.kernel.report import PageExtraction, execution_summary
+from domain.kernel.values import money
+from domain.statement.normalise import Normalised
+from domain.tables.document import DocPage, SourceTable, find_tables, validate_page
 
 if TYPE_CHECKING:
     from application.pipeline import _Job
@@ -158,7 +156,7 @@ class ExtractStage(ZoomRead):
             and all(not p.tables for p in job.pages)
             and all(any("failed" in w for w in p.warnings) for p in job.pages)
         ):
-            raise OcrReaderError("the model could not read any page", code="ocr_failed")
+            raise OcrReaderError("the model could not read any page", code=Code.OCR_FAILED)
 
     def _drop_garbage_text_layer(self, job: _Job, image: PageImage) -> None:
         ratio = garbage_ratio(image.text_layer)
@@ -241,7 +239,7 @@ class ExtractStage(ZoomRead):
         page = image if image.image_png else self._render(job, image)
         if repair is not None or image.tag != "page":
             self._emit(job, "page.reread", page=image.number, reading=image.tag)
-        with timed("vision", job.model, self._called(job), image.number) as usage:
+        with timed("vision", job.model, self._called(job), image.number, clock=self.clock) as usage:
             if repair is None:
                 result = self.ocr.transcribe(page, model=job.model)
             else:
@@ -288,11 +286,11 @@ class ExtractStage(ZoomRead):
                 "not retried: no sharper rendering of this page exists",
             )
             return None
-        start = self.monotonic()
+        start = self.clock.monotonic()
         try:
             attempt = self._ocr_once(job, replace(image, image_png=hi.image_png, tag="retry"), repair)
         except (ModelCallFailed, ModelUnavailable) as exc:
-            seconds = round(self.monotonic() - start, 2)
+            seconds = round(self.clock.monotonic() - start, 2)
             note(job, "ocr_retry", f"page {image.number}: {reason}", f"re-read failed: {exc}", seconds)
             return None
         job.debug[f"debug/retry-{image.number:03d}.md"] = attempt[0].markdown
