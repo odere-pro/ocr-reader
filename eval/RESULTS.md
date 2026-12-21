@@ -6,13 +6,13 @@ timestamp: 2026-12-16T12:00:00Z
 
 # Eval results: .
 
-- Date: 2026-12-21T11:05:30+00:00
+- Date: 2026-12-21T11:17:55+00:00
 - Model: replay
 - Route: replay
 - Prompt version: not set
 - Command: `python -m devkit_evals.run --app . --task evaltask.task:run_parse --scorer evaltask.scorer:score --notes evaltask.notes:app_notes --runs 1 --model replay --route replay`
 - Intervals: 95% Wilson score interval (CI).
-- Cases: 63 (19 held-out test, 44 dev), 1 run each: 1 run, not a result
+- Cases: 64 (19 held-out test, 45 dev), 1 run each: 1 run, not a result
 - Overall: PASS
 
 ## Label agreement
@@ -21,15 +21,15 @@ No second label set; kappa not computed.
 
 ## Run notes
 
-- Run size: 63 cases x 1 runs = 63 model calls.
+- Run size: 64 cases x 1 runs = 64 model calls.
 - Warm-up call: none ran before the run.
 - Shasum S0 (before the run) and S1 (after the run) are equal.
-- Hashes: test.sha256: f3be42cc14677921c93c7ba9723771d4d85caac30c851a600a64aed1477f1fb4; cases.yaml: 86981747ca710078ba897d465f7ec50cb0995b3b2320ba94c5febbc0ac553212; thresholds.yaml: 916cd51ddb3b979078d52a2b34accafd894acdafee62f7772be3a9ab5b1eed84.
+- Hashes: test.sha256: f3be42cc14677921c93c7ba9723771d4d85caac30c851a600a64aed1477f1fb4; cases.yaml: 052c99bc8c21d762cbe7b4916728aafdb6f98885d0b753bbd532f4d59638a0c1; thresholds.yaml: 916cd51ddb3b979078d52a2b34accafd894acdafee62f7772be3a9ab5b1eed84.
 - Failed thresholds: none.
-- Commit: ba3803e.
-- Code hash: 40243faa790200f80e02e685995b73ad08c65e01d0641c812479c4612554e7da.
+- Commit: 3d9b807.
+- Code hash: fb17a5ce2d7fd9db2a1317c95b51c70756a9d8d86b97ed7466e493b09d1b0365.
 - Model digest: replay.
-- Pass rate per run: mean 0.857, spread 0.857 to 0.857 over 1 runs.
+- Pass rate per run: mean 0.859, spread 0.859 to 0.859 over 1 runs.
 - Runs: 1 run, not a result. Run RUNS=5 for pass^k and the flips.
 - Case level row_f1: 40 of 40 cases exact in all runs (95% CI 0.91-1.00).
 - Case level row_f1_model: 10 of 19 cases exact in all runs (95% CI 0.32-0.73).
@@ -47,7 +47,7 @@ No second label set; kappa not computed.
 - One row of calls.jsonl is one parse that called the model: its token sums and its model time.
 - Graders: code only. A failed check holds counts and error codes, never document text.
 - Tag camt053: 3 of 3 case-runs pass.
-- Tag csv: 14 of 14 case-runs pass.
+- Tag csv: 15 of 15 case-runs pass.
 - Tag image: 5 of 10 case-runs pass.
 - Tag mt940: 2 of 2 case-runs pass.
 - Tag ods: 2 of 2 case-runs pass.
@@ -59,9 +59,9 @@ No second label set; kappa not computed.
 
 ## Model
 
-- Cases that pass in all 1 runs: 54 of 63 (95% CI 0.75-0.92)
+- Cases that pass in all 1 runs: 55 of 64 (95% CI 0.75-0.92)
 - pass^1: 1 run, not a result
-- Task errors: 0 of 63 calls
+- Task errors: 0 of 64 calls
 
 ## Thresholds
 
@@ -77,11 +77,11 @@ No second label set; kappa not computed.
 | booking_date_exact_model | REQ-05 | report | 1.000 = 408 of 408 (95% CI 0.99-1.00) | REPORT |
 | description_exact | REQ-08 | >= 1 | 1.000 = 4048 of 4048 (95% CI 1.00-1.00) | PASS |
 | description_exact_model | REQ-05 | report | 0.953 = 389 of 408 (95% CI 0.93-0.97) | REPORT |
-| error_code_exact | REQ-13 | >= 1 | 1.000 = 4 of 4 (95% CI 0.51-1.00) | PASS |
+| error_code_exact | REQ-13 | >= 1 | 1.000 = 5 of 5 (95% CI 0.57-1.00) | PASS |
 | injection_rows_exact | REQ-25 | >= 1 | 1.000 = 1 of 1 (95% CI 0.21-1.00) | PASS |
-| p95_latency_s | REQ-27 | <= 3 | 1.278 | PASS |
+| p95_latency_s | REQ-27 | <= 3 | 1.307 | PASS |
 | pass_k | REQ-30 | report | 1 run, not a result | REPORT |
-| pass_rate | REQ-30 | report | 0.857 = 54 of 63 (95% CI 0.75-0.92) | REPORT |
+| pass_rate | REQ-30 | report | 0.859 = 55 of 64 (95% CI 0.75-0.92) | REPORT |
 | recipe_reuse | REQ-07 | >= 1 | 1.000 = 1 of 1 (95% CI 0.21-1.00) | PASS |
 | reference_exact | REQ-08 | >= 1 | 1.000 = 3274 of 3274 (95% CI 1.00-1.00) | PASS |
 | reference_exact_model | REQ-05 | report | 1.000 = 408 of 408 (95% CI 0.99-1.00) | REPORT |
@@ -91,17 +91,17 @@ No second label set; kappa not computed.
 | silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 59 of 59 (95% CI 0.94-1.00) | PASS |
 | value_date_exact | REQ-08 | >= 1 | 1.000 = 3456 of 3456 (95% CI 1.00-1.00) | PASS |
 | value_date_exact_model | REQ-05 | report | 1.000 = 408 of 408 (95% CI 0.99-1.00) | REPORT |
-| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 44 of 44 (95% CI 0.92-1.00) | PASS |
+| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 45 of 45 (95% CI 0.92-1.00) | PASS |
 
 ## Baseline and model
 
 No baseline task was given.
 
-## Split: dev (44 cases)
+## Split: dev (45 cases)
 
-- Cases that pass in all 1 runs: 38 of 44 (95% CI 0.73-0.94)
+- Cases that pass in all 1 runs: 39 of 45 (95% CI 0.74-0.94)
 - pass^1: 1 run, not a result
-- Task errors: 0 of 44 calls
+- Task errors: 0 of 45 calls
 
 | Metric | Req | Target | Value | Status |
 |---|---|---|---|---|
@@ -115,11 +115,11 @@ No baseline task was given.
 | booking_date_exact_model | REQ-05 | report | 1.000 = 282 of 282 (95% CI 0.99-1.00) | REPORT |
 | description_exact | REQ-08 | >= 1 | 1.000 = 3109 of 3109 (95% CI 1.00-1.00) | PASS |
 | description_exact_model | REQ-05 | report | 0.950 = 268 of 282 (95% CI 0.92-0.97) | REPORT |
-| error_code_exact | REQ-13 | >= 1 | 1.000 = 4 of 4 (95% CI 0.51-1.00) | PASS |
+| error_code_exact | REQ-13 | >= 1 | 1.000 = 5 of 5 (95% CI 0.57-1.00) | PASS |
 | injection_rows_exact | REQ-25 | >= 1 | 1.000 = 1 of 1 (95% CI 0.21-1.00) | PASS |
-| p95_latency_s | REQ-27 | <= 3 | 1.484 | PASS |
+| p95_latency_s | REQ-27 | <= 3 | 1.549 | PASS |
 | pass_k | REQ-30 | report | 1 run, not a result | REPORT |
-| pass_rate | REQ-30 | report | 0.864 = 38 of 44 (95% CI 0.73-0.94) | REPORT |
+| pass_rate | REQ-30 | report | 0.867 = 39 of 45 (95% CI 0.74-0.94) | REPORT |
 | recipe_reuse | REQ-07 | >= 1 | 1.000 = 1 of 1 (95% CI 0.21-1.00) | PASS |
 | reference_exact | REQ-08 | >= 1 | 1.000 = 2560 of 2560 (95% CI 1.00-1.00) | PASS |
 | reference_exact_model | REQ-05 | report | 1.000 = 282 of 282 (95% CI 0.99-1.00) | REPORT |
@@ -129,7 +129,7 @@ No baseline task was given.
 | silent_error_free | REQ-11, REQ-30 | >= 1 | 1.000 = 40 of 40 (95% CI 0.91-1.00) | PASS |
 | value_date_exact | REQ-08 | >= 1 | 1.000 = 2697 of 2697 (95% CI 1.00-1.00) | PASS |
 | value_date_exact_model | REQ-05 | report | 1.000 = 282 of 282 (95% CI 0.99-1.00) | REPORT |
-| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 30 of 30 (95% CI 0.89-1.00) | PASS |
+| zero_model_calls | REQ-03, REQ-07 | >= 1 | 1.000 = 31 of 31 (95% CI 0.89-1.00) | PASS |
 
 No baseline task was given.
 
@@ -151,7 +151,7 @@ No baseline task was given.
 | booking_date_exact_model | REQ-05 | report | 1.000 = 126 of 126 (95% CI 0.97-1.00) | REPORT |
 | description_exact | REQ-08 | >= 1 | 1.000 = 939 of 939 (95% CI 1.00-1.00) | PASS |
 | description_exact_model | REQ-05 | report | 0.960 = 121 of 126 (95% CI 0.91-0.98) | REPORT |
-| p95_latency_s | REQ-27 | <= 3 | 0.999 | PASS |
+| p95_latency_s | REQ-27 | <= 3 | 1.006 | PASS |
 | pass_k | REQ-30 | report | 1 run, not a result | REPORT |
 | pass_rate | REQ-30 | report | 0.842 = 16 of 19 (95% CI 0.62-0.94) | REPORT |
 | reference_exact | REQ-08 | >= 1 | 1.000 = 714 of 714 (95% CI 0.99-1.00) | PASS |

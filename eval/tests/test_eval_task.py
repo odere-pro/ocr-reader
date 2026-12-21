@@ -108,6 +108,7 @@ def test_the_scripted_model_answers_in_order_then_fails() -> None:
         ("empty.csv", "empty_file"),
         ("encrypted.pdf", "encrypted_file"),
         ("truncated.png", "unsupported_file"),
+        ("csv_named.pdf", "no_table_found"),
     ],
 )
 def test_a_bad_file_fails_with_its_code_and_no_model_call(name: str, code: str) -> None:

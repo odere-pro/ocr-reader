@@ -228,8 +228,7 @@ def _match(
             taken.add(f)
 
 
-@lru_cache(maxsize=4096)
-def _alias_targets(header: tuple[str, ...]) -> tuple[str, ...] | None:
+def _matched_targets(header: tuple[str, ...]) -> tuple[str | None, ...]:
     normed = [norm_header(h) for h in header]
     targets: list[str | None] = [None] * len(header)
     taken: set[str] = set()
@@ -238,8 +237,21 @@ def _alias_targets(header: tuple[str, ...]) -> tuple[str, ...] | None:
     _match(normed, targets, taken, [_contained_keys(_tokens(h)) for h in header], tokens=True)
     if "booking_date" not in taken and "value_date" in taken:
         targets[targets.index("value_date")] = "booking_date"
+    return tuple(targets)
+
+
+@lru_cache(maxsize=4096)
+def _alias_targets(header: tuple[str, ...]) -> tuple[str, ...] | None:
+    targets = _matched_targets(header)
     final = tuple(t if t else ("extra" if header[i].strip() else "ignore") for i, t in enumerate(targets))
     return None if ColumnMapping(header=list(header), targets=list(final)).problems() else final
+
+
+def alias_gaps(header: list[str]) -> list[str]:
+    targets = _matched_targets(tuple(header))
+    if not targets or None in targets:
+        return []
+    return ColumnMapping(header=list(header), targets=[t for t in targets if t]).problems()
 
 
 def alias_mapping(header: list[str]) -> ColumnMapping | None:
