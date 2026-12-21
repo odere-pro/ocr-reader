@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from adapters.models.replay import ReplayOCR, record_cassette
+from adapters.models import prompts
+from adapters.models.prompts import prompt_set_hash
+from adapters.models.replay import ReplayOCR, StaleCassette, record_cassette, require_current
 from domain.kernel.errors import ModelCallFailed
 
 
@@ -63,3 +65,40 @@ def test_missing_page_raises(tmp_path: Path) -> None:
     ocr = ReplayOCR.from_job(_job(tmp_path, {"retry-003.md": "x"}))
     with pytest.raises(ModelCallFailed):
         _read(ocr, 3, "page")
+
+
+PROVENANCE = {"model": "m", "model_digest": "sha256:abc", "prompt_set": "1111222233334444", "recorded": "2026-12-21"}
+
+
+@pytest.mark.req("REQ-05")
+def test_a_recorded_cassette_names_its_model_and_prompt_set(tmp_path: Path) -> None:
+    record_cassette(_job(tmp_path, {"page-001.md": "x"}), tmp_path / "c", provenance=PROVENANCE)
+    assert require_current(tmp_path / "c", "1111222233334444") == PROVENANCE
+
+
+@pytest.mark.req("REQ-05")
+def test_replay_refuses_a_cassette_from_other_prompts(tmp_path: Path) -> None:
+    record_cassette(_job(tmp_path, {"page-001.md": "x"}), tmp_path / "c", provenance=PROVENANCE)
+    with pytest.raises(StaleCassette, match=r"1111222233334444.*5555666677778888.*golden-refresh"):
+        require_current(tmp_path / "c", "5555666677778888")
+
+
+@pytest.mark.req("REQ-05")
+def test_replay_refuses_a_cassette_without_provenance(tmp_path: Path) -> None:
+    record_cassette(_job(tmp_path, {"page-001.md": "x"}), tmp_path / "c")
+    with pytest.raises(StaleCassette, match="golden-refresh"):
+        require_current(tmp_path / "c", "1111222233334444")
+
+
+@pytest.mark.req("REQ-05")
+def test_the_prompt_set_changes_with_the_scan_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
+    before = prompt_set_hash()
+    monkeypatch.setattr(prompts, "VISION_SCAN_SYSTEM", prompts.VISION_SCAN_SYSTEM + " ")
+    assert prompt_set_hash() != before
+
+
+@pytest.mark.req("REQ-05")
+def test_every_saved_cassette_matches_the_current_prompts() -> None:
+    root = Path(__file__).parent / "cassettes"
+    for cassette in sorted(p for p in root.iterdir() if p.is_dir()):
+        assert require_current(cassette, prompt_set_hash())["model_digest"]
