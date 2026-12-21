@@ -23,6 +23,7 @@ from application.ports import CancelToken, OCRResult, PageImage, ParseOptions, P
 from application.ports.fakes import FixedClock
 from application.ports.settings import EngineSettings
 from domain.checks.export import standard_csv
+from domain.checks.gates import MODEL_TEXT
 from domain.kernel.errors import ConfigurationError, ModelCallFailed, ModelUnavailable
 from domain.kernel.report import StatementReport
 from domain.statement.recipe import MAX_SAMPLE_ROWS
@@ -84,6 +85,11 @@ def service(ocr=None, llm=None, *, recipes=None, clock=None, settings=None):
         clock=clock or SystemClock(),
     )
     return svc, store, events
+
+
+def only_text_unverified(meta: Any) -> bool:
+    reasons = meta.quality.review_reasons
+    return meta.status == "needs_review" and bool(reasons) and all(x.startswith(f"{MODEL_TEXT}:") for x in reasons)
 
 
 def req(name: str, data: bytes, **opts: Any) -> ParseRequest:
@@ -275,7 +281,7 @@ def test_image_page_failing_checks_is_reread_like_a_pdf_page():
     r = svc.parse(req("p.png", _png((2500, 200))))
     m = r.metadata
     assert [c[1] for c in ocr.calls] == ["vis", "vis", "vis"]
-    assert m.status == "ok"
+    assert only_text_unverified(m)
     assert any(a.step == "ocr_retry" and not a.outcome.startswith("not retried") for a in m.agent_actions)
     assert [a.step for a in m.agent_actions if a.step in ("ocr_retry", "ocr_cross_read")] == [
         "ocr_retry",
@@ -305,7 +311,7 @@ def test_scanned_pdf_balance_break_is_reread_once_at_higher_dpi():
     assert ocr.calls[2][2] > ocr.calls[0][2]
     assert {c[1] for c in ocr.calls} == {"vis"}
     assert any("balance chain or date check fails" in a.reason for a in r.metadata.agent_actions)
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     assert r.report.transactions[2].amount == -109
 
 
@@ -772,7 +778,7 @@ def test_wrong_ocr_date_on_scanned_pdf_is_reread():
     assert len(ocr.calls) == 3
     assert any("date check" in a.reason for a in r.metadata.agent_actions)
     assert q.date_check.flagged == 0
-    assert q.data_verified
+    assert only_text_unverified(r.metadata)
     assert r.report.transactions[2].booking_date.day == 29
 
 

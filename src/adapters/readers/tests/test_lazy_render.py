@@ -4,7 +4,7 @@ import pytest
 
 from adapters.readers import FileReader
 from adapters.readers.pdf import iter_pages
-from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, req, scan_pdf, service, statement_pdf
+from tests.test_use_case import GOOD_MD, WRONG_MD, FakeOCR, only_text_unverified, req, scan_pdf, service, statement_pdf
 
 
 class SpyReader(FileReader):
@@ -70,7 +70,7 @@ def test_scanned_pdf_is_rendered_on_demand_and_dropped_after():
     ocr = FakeOCR([WRONG_MD, GOOD_MD])
     svc, reader = spy_service(ocr)
     r = svc.parse(req("scan.pdf", scan_pdf()))
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     assert len(ocr.calls) == 3
     assert all(c[2] > 0 for c in ocr.calls)
     assert reader.renders == [(1, None), (1, svc.settings.retry_dpi)]

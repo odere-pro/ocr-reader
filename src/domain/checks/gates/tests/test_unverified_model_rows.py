@@ -8,7 +8,7 @@ from domain.kernel.report import BalanceCheck
 from domain.statement.normalise import Normalised
 from domain.tables.document import DocPage
 from tests.corpus_files import corpus_file
-from tests.test_use_case import GOOD_MD, FakeOCR, hb_csv, req, scan_pdf, service
+from tests.test_use_case import GOOD_MD, FakeOCR, hb_csv, only_text_unverified, req, scan_pdf, service
 
 _HEAD = "| Reskontradatum | Transaktionsdatum | Text | Belopp |\n|---|---|---|---:|\n"
 OPEN_CLOSE_MD = (
@@ -41,22 +41,22 @@ def test_model_rows_without_balances_or_opening_and_closing_need_review():
 
 
 @pytest.mark.req("REQ-11")
-def test_model_rows_with_a_valid_balance_chain_are_ok():
+def test_model_rows_with_a_valid_balance_chain_pass_their_gate():
     svc, _, _ = service(FakeOCR([GOOD_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     gate = _gate(r)
     assert (gate.passed, gate.applicable) == (True, True)
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
 
 
 @pytest.mark.req("REQ-11")
-def test_model_rows_checked_by_printed_opening_and_closing_are_ok():
+def test_model_rows_checked_by_printed_opening_and_closing_pass_their_gate():
     svc, _, _ = service(FakeOCR([OPEN_CLOSE_MD]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert _gate(r, "opening_plus_sum_is_closing").passed
     assert _gate(r, "opening_plus_sum_is_closing").applicable
     assert (_gate(r).passed, _gate(r).applicable) == (True, True)
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
 
 
 @pytest.mark.req("REQ-11")

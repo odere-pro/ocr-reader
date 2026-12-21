@@ -176,12 +176,19 @@
     "detail": "",
     "name": "model_rows_verified",
     "passed": true
+   },
+   {
+    "applicable": true,
+    "detail": "rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions",
+    "name": "model_text_verified",
+    "passed": false
    }
   ],
   "parse_errors": 0,
   "review_reasons": [
    "input_quality: page 1: 100 dpi-equivalent (below 120): text cells cannot be verified",
-   "ocr_cross_read: 1 disagreement(s) with the zoomed reading: page 1: no zoomed reading (not made: input_quality fails anyway (100 dpi-equivalent (below 120)))"
+   "ocr_cross_read: 1 disagreement(s) with the zoomed reading: page 1: no zoomed reading (not made: input_quality fails anyway (100 dpi-equivalent (below 120)))",
+   "model_text_verified: rows on page(s) 1 were read by the model alone: no text layer checks their names and descriptions"
   ],
   "rows": 20,
   "skipped_lines": 2,

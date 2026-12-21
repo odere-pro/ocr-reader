@@ -167,6 +167,12 @@
     "detail": "no rows read by the model",
     "name": "model_rows_verified",
     "passed": true
+   },
+   {
+    "applicable": false,
+    "detail": "no rows from a page without a text layer",
+    "name": "model_text_verified",
+    "passed": true
    }
   ],
   "parse_errors": 0,

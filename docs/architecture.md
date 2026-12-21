@@ -89,6 +89,7 @@ Every result passes the same checks. `domain/checks/gates/gates.py` joins them. 
 | `row_count` | dropped or invented rows against the PDF text layer |
 | `all_pages_read`, `page_checks` | reading problems |
 | `model_rows_verified` | model-read rows whose amounts no balance chain or printed total confirms |
+| `model_text_verified` | rows from a page that the model read with no text layer: no code checks their names and descriptions |
 | `multi_account` | several accounts or currencies in one file that the pages do not tell apart without doubt; listed only when it fails. Other bank files are split and every gate is judged per account ([ADR 0011](adr/0011-per-account-results.md)) |
 | `statements_distinct` | statements that repeat each other's rows or do not continue each other; listed only when it fails |
 | `input_quality`, `ocr_cross_read` | low-resolution pages and disagreeing reads |

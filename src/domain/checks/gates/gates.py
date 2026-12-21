@@ -43,6 +43,7 @@ def count_transaction_lines(text: str) -> int:
 
 
 MODEL_ROWS = "model_rows_verified"
+MODEL_TEXT = "model_text_verified"
 READING_GATES = frozenset(
     {
         "all_pages_read",
@@ -50,6 +51,7 @@ READING_GATES = frozenset(
         "input_quality",
         "ocr_cross_read",
         MODEL_ROWS,
+        MODEL_TEXT,
         MULTI_ACCOUNT,
         STATEMENTS_DISTINCT,
         PRINTED_BALANCES,
@@ -199,6 +201,15 @@ def model_rows_gate(n: Normalised, row_pages: AbstractSet[int], pages: list[DocP
     return Gate(name=MODEL_ROWS, passed=False, detail=detail)
 
 
+def model_text_gate(row_pages: AbstractSet[int], pages: list[DocPage]) -> Gate:
+    image_only = sorted({p.number for p in pages if p.method == "ocr"} & row_pages)
+    if not image_only:
+        return Gate(name=MODEL_TEXT, passed=True, applicable=False, detail="no rows from a page without a text layer")
+    where = ", ".join(map(str, image_only))
+    detail = f"rows on page(s) {where} were read by the model alone: no text layer checks their names and descriptions"
+    return Gate(name=MODEL_TEXT, passed=False, detail=detail)
+
+
 def _rows(tables: list[SourceTable], mapping: ColumnMapping) -> list[RawRow]:
     return apply_mapping([t for t in tables if len(t.header) == len(mapping.header)], mapping).rows
 
@@ -293,6 +304,7 @@ def input_gates(
         gate,
         cross_read_gate(run, pages, debug, quality),
         model_rows_gate(run.normalised, row_pages, pages),
+        model_text_gate(row_pages, pages),
         *multi_account_gates(pages, run.normalised.transactions),
         *distinct_gates(
             run.applied.rows,

@@ -14,7 +14,7 @@ from domain.kernel.errors import ModelCallFailed
 from domain.tables.document import SourceTable, band_key, band_tables
 from domain.tables.mapping import ColumnMapping
 from tests.corpus_files import corpus_file
-from tests.test_use_case import GOOD_MD, RAGGED_MD, FakeOCR, req, scan_pdf, service, statement_pdf
+from tests.test_use_case import GOOD_MD, RAGGED_MD, FakeOCR, only_text_unverified, req, scan_pdf, service, statement_pdf
 
 from .test_low_resolution import NO_BALANCE_MD
 
@@ -48,7 +48,7 @@ def test_two_agreeing_readings_pass_and_the_second_is_a_zoomed_rendering():
     assert ocr.tags == ["page", "band-0"]
     gate = _gate(r)
     assert (gate.passed, gate.applicable) == (True, True)
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     [action] = [a for a in r.metadata.agent_actions if a.step == "ocr_cross_read"]
     assert "zoomed reading in 1 band(s)" in action.outcome
 
@@ -61,7 +61,7 @@ def test_an_a4_page_is_read_in_two_overlapping_bands_and_rows_align_across_them(
     r = svc.parse(req("s.pdf", corpus_file("scan_300dpi.pdf")[1]))
     assert ocr.tags == ["page", "band-0", "band-1"]
     assert _gate(r).passed, _gate(r).detail
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
     [action] = [a for a in r.metadata.agent_actions if a.step == "ocr_cross_read"]
     assert "zoomed reading in 2 band(s)" in action.outcome
 
@@ -94,7 +94,7 @@ def test_money_is_left_out_when_the_balance_chain_verifies_it():
     svc, _, _ = service(FakeOCR([GOOD_MD, other]))
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert _gate(r).passed
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
 
 
 @pytest.mark.req("REQ-05")
@@ -166,7 +166,7 @@ def test_a_retry_is_not_the_second_reading():
     r = svc.parse(req("scan.pdf", scan_pdf()))
     assert ocr.tags == ["page", "retry", "band-0"]
     assert _gate(r).passed
-    assert r.metadata.status == "ok"
+    assert only_text_unverified(r.metadata)
 
 
 @pytest.mark.req("REQ-05")
