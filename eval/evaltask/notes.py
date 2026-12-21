@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Sequence
 
 from devkit_evals.cases import Case
@@ -32,6 +33,14 @@ def _tokens(report: EvalReport) -> str:
     return f"Model tokens: {tokens_in} in, {tokens_out} out over {len(calls)} parses that called the model."
 
 
+def _p95(report: EvalReport) -> str:
+    times = sorted(c.latency_ms for run in report.model.runs for r in run for c in r.calls)
+    if not times:
+        return "p95 model parse: no model calls."
+    rank = max(math.ceil(0.95 * len(times)) - 1, 0)
+    return f"p95 model parse: {times[rank] / 1000:.1f} s over {len(times)} parses."
+
+
 def _tags(report: EvalReport, cases: Sequence[Case]) -> list[str]:
     tag_of = {c.id: next((t for t in c.tags if t not in KIND_TAGS), "other") for c in cases}
     order = sorted({tag_of[i] for i in report.model.case_ids if i in tag_of})
@@ -50,4 +59,5 @@ def app_notes(
 ) -> list[str]:
     allowed = allowed_line(allowed_digest())
     head = [*stamp_lines(ROOT), digest_line(seen, lambda: digest(report.info.model)), *([allowed] if allowed else [])]
-    return [*head, _spread(report), *stat_lines(report), _tokens(report), *FIXED_LINES, *_tags(report, cases)]
+    stats = [_spread(report), *stat_lines(report), _tokens(report), _p95(report)]
+    return [*head, *stats, *FIXED_LINES, *_tags(report, cases)]

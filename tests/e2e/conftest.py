@@ -114,6 +114,12 @@ def silent_error(r: dict[str, Any]) -> bool:
     return wrong and r["status"] != "needs_review"
 
 
+def review_precision(results: list[dict[str, Any]]) -> str:
+    reviewed = [r for r in results if r["status"] == "needs_review"]
+    wrong = sum(1 for r in reviewed if r["rows_exact"] < r["rows_expected"])
+    return f"Review precision: {wrong} of {len(reviewed)} needs_review files hold a wrong row."
+
+
 def run_failed(r: dict[str, Any]) -> bool:
     return r["status"] in ("failed", "error")
 
@@ -132,6 +138,7 @@ def write_report(results: list[dict[str, Any]]) -> None:
         "Written by `make test-model`; overwritten each run.",
         "Silent error = any wrong row while status is not `needs_review`.",
         "`failed` = status `failed` or `error` (no metadata; first stderr line shown): loud, still fails both tests.",
+        review_precision(results),
         "",
         "| file | group | status | row accuracy | cell accuracy | seconds | silent error |",
         "|---|---|---|---:|---:|---:|---|",

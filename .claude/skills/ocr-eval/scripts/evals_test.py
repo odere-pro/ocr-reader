@@ -95,3 +95,14 @@ def test_results_of_older_code_are_stale_even_when_they_pass(tmp_path: Path) -> 
         line.startswith("STALE: the code hash 0000 is not the code hash of this tree")
         for line in res.stdout.splitlines()
     )
+
+
+@pytest.mark.req("REQ-27")
+def test_a_p95_fail_on_a_model_route_is_marked_expected(tmp_path: Path) -> None:
+    text = SAMPLE.replace("Route: replay", "Route: ollama").replace(
+        "| balance_chain |", "| p95_latency_s | REQ-27 | <= 3 | 190.058 | FAIL |\n| balance_chain |"
+    )
+    file = tmp_path / "RESULTS.md"
+    file.write_text(text, encoding="utf-8")
+    lines = run("results", "--file", str(file)).stdout.splitlines()
+    assert "FAIL p95_latency_s REQ-27 <= 3: 190.058 (expected for a model route)" in lines

@@ -62,6 +62,12 @@ def test_a_failed_tags_call_gives_unknown() -> None:
 
 @pytest.mark.req("REQ-30")
 def test_the_notes_hold_the_case_level_statistics() -> None:
-    lines = app_notes(_report("m1", [[True, False]]), _cases(), lambda _: "sha256:abc")
+    lines = app_notes(_report("m1", [[True, False]]), _cases(), lambda _: "sha256:abc", ())
     assert "Runs: 1 run, not a result. Run RUNS=5 for pass^k and the flips." in lines
     assert "Case b: 0 of 1 runs pass (95% CI 0.00-0.79)." in lines
+
+
+@pytest.mark.req("REQ-27")
+def test_the_notes_give_the_p95_of_the_model_parse_time() -> None:
+    lines = app_notes(_report("m1", [[True, True], [True, True]]), _cases(), lambda _: "sha256:abc", ())
+    assert "p95 model parse: 0.2 s over 2 parses." in lines

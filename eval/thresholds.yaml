@@ -1,6 +1,6 @@
 schema: ocr-reader-thresholds
 version: 1
-note: "The bars of the model-free cases come from the replay run of 2026-12-16: each count 1.000, p95 1.467 s, so the p95 bar is 3.0 s. The owner sets the bars of the model cases; eval/TODO.md lists them."
+note: "The bars of the model-free cases come from the replay run of 2026-12-16: each count 1.000, p95 1.467 s, so the p95 bar is 3.0 s. The p95 bar holds the replay run only: a real-model run fails it by design, and the ocr-eval results step marks that row as expected. The owner sets the bars of the model cases; eval/TODO.md lists them."
 metrics:
   row_f1:
     min: 1.0

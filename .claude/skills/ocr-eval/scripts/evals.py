@@ -12,6 +12,8 @@ DEFAULT_RUNS = 5
 HEAD_KEYS = ("Model", "Route", "Overall", "Model digest")
 EXIT_OK, EXIT_FAIL, EXIT_ERROR = 0, 1, 2
 CODE_HASH = "- Code hash: "
+LATENCY = "p95_latency_s"
+EXPECTED = " (expected for a model route)"
 
 
 def make_command(args: argparse.Namespace) -> list[str]:
@@ -31,9 +33,18 @@ def head_lines(text: str) -> list[str]:
     return [f"{key}: {found[key]}" for key in HEAD_KEYS if key in found]
 
 
+def _expected(metric: str, model_route: bool) -> str:
+    return EXPECTED if model_route and metric.startswith(LATENCY) else ""
+
+
 def failed_rows(text: str) -> list[str]:
     rows = [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("| ")]
-    return [f"FAIL {r[0]} {r[1]} {r[2]}: {r[3]}" for r in rows if len(r) == 5 and r[4] == "FAIL"]
+    model_route = "- Route: replay" not in text
+    return [
+        f"FAIL {r[0]} {r[1]} {r[2]}: {r[3]}{_expected(r[0], model_route)}"
+        for r in rows
+        if len(r) == 5 and r[4] == "FAIL"
+    ]
 
 
 def tree_hash() -> str:
