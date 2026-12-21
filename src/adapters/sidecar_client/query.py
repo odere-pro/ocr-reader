@@ -4,10 +4,11 @@ import itertools
 import json
 import sqlite3
 from collections.abc import Iterator, Mapping, Sequence
-from typing import Any
+from pathlib import Path
+from typing import Any, cast
 
 from adapters.sidecar.wire import PRUNE, QUERY, SERVICE_SEEN, body_of
-from adapters.sidecar_client.clients import SidecarEventSink
+from adapters.sidecar_client.clients import SidecarEventSink, SidecarRunCancels
 from adapters.sidecar_client.link import SidecarLink
 from domain.kernel.errors import OcrReaderError, StorageFailed
 
@@ -90,3 +91,11 @@ class SidecarServiceNotes:
 
     def prune(self, days: int) -> None:
         self.link.call(PRUNE, {"days": days}, down=StorageFailed)
+
+
+def dashboard_store(path: Path | str) -> dict[str, Any]:
+    link = SidecarLink(path)
+    return {
+        "connect": lambda: cast(sqlite3.Connection, SidecarConnection(link)),
+        "cancel": SidecarRunCancels(link).request,
+    }

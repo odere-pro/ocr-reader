@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol
 
 from adapters.container.health import INSPECTOR_PORT, PORTS, healthy
 
@@ -69,15 +69,9 @@ def service_notes(config: ReaderConfig) -> ServiceNotes:
 def dash_store(config: ReaderConfig) -> dict[str, Any]:
     if config.sidecar_socket is None:
         return {}
-    import sqlite3
+    from adapters.sidecar_client import dashboard_store
 
-    from adapters.sidecar_client import SidecarConnection, SidecarLink, SidecarRunCancels
-
-    link = SidecarLink(config.sidecar_socket)
-    return {
-        "connect": lambda: cast(sqlite3.Connection, SidecarConnection(link)),
-        "cancel": SidecarRunCancels(link).request,
-    }
+    return dashboard_store(config.sidecar_socket)
 
 
 def _run_db(config: ReaderConfig) -> Path:

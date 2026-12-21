@@ -11,7 +11,7 @@ from adapters.sidecar_client.clients import (
     SidecarVisionOCR,
 )
 from adapters.sidecar_client.link import SidecarLink
-from adapters.sidecar_client.query import SidecarConnection, SidecarServiceNotes
+from adapters.sidecar_client.query import SidecarConnection, SidecarServiceNotes, dashboard_store
 
 __all__ = [
     "SidecarConnection",
@@ -25,4 +25,5 @@ __all__ = [
     "SidecarRunRecorder",
     "SidecarServiceNotes",
     "SidecarVisionOCR",
+    "dashboard_store",
 ]

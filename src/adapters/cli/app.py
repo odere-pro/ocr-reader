@@ -252,6 +252,19 @@ def dash_context(config: Path | None) -> Any:
     )
 
 
+def dash_sources(db: Path) -> tuple[dict[str, Any], Any]:
+    from adapters.sidecar.wire import SOCKET_ENV
+
+    socket = os.environ.get(SOCKET_ENV)
+    if not socket:
+        from adapters.telemetry.sqlite import SqliteRunStore
+
+        return {}, SqliteRunStore(db)
+    from adapters.sidecar_client import SidecarLink, SidecarServiceNotes, dashboard_store
+
+    return dashboard_store(socket), SidecarServiceNotes(SidecarLink(socket))
+
+
 @app.command(help="Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL.")
 def dash(
     db: Annotated[Path, typer.Option(help="SQLite run store.")] = Path("out/ocr-reader.db"),
@@ -260,13 +273,14 @@ def dash(
 ) -> None:
     from adapters.dashboard import serve
     from adapters.telemetry.logs import EventLogHandler
-    from adapters.telemetry.sqlite import SqliteRunStore
 
-    server = serve(db, port=port, context=dash_context(config))
+    remote: dict[str, Any] = {}
     actions = logging.getLogger("ocr_reader.dashboard")
     actions.setLevel(logging.INFO)
     with contextlib.suppress(OSError, sqlite3.Error):
-        actions.addHandler(EventLogHandler(SqliteRunStore(db)))
+        remote, sink = dash_sources(db)
+        actions.addHandler(EventLogHandler(sink))
+    server = serve(db, port=port, context=dash_context(config), **remote)
     console.print(f"dashboard on http://127.0.0.1:{port}  (Ctrl+C or SIGTERM to stop)")
     signal.signal(signal.SIGTERM, _interrupt)
     try:

@@ -145,3 +145,21 @@ def test_parse_command_refuses_a_bad_option_before_a_run(tmp_path: Path, monkeyp
     assert res.stdout == ""
     assert res.stderr
     assert seen == []
+
+
+@pytest.mark.req("REQ-28")
+def test_the_host_dashboard_follows_the_sidecar_socket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from adapters.cli.app import dash_sources
+    from adapters.sidecar_client import SidecarServiceNotes
+    from adapters.telemetry.sqlite import SqliteRunStore
+
+    monkeypatch.setenv("OCR_SIDECAR_SOCKET", str(tmp_path / "s.sock"))
+    remote, remote_log = dash_sources(tmp_path / "r.db")
+    monkeypatch.delenv("OCR_SIDECAR_SOCKET")
+    local, local_log = dash_sources(tmp_path / "r.db")
+
+    assert sorted(remote) == ["cancel", "connect"]
+    assert isinstance(remote_log, SidecarServiceNotes)
+    assert local == {}
+    assert isinstance(local_log, SqliteRunStore)
+    local_log.close()
