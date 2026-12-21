@@ -245,5 +245,6 @@ test-hash: ## Check that the held-out eval cases and their files did not change
 test-hash-freeze: ## Write the digest of the held-out eval files again; the owner runs it
 	PYTHONPATH=eval uv run python -m evaltask.split freeze
 
-fixtures-eval: ## Write the synthetic eval fixtures again
+fixtures-eval: ## Write the synthetic eval fixtures and scans again
 	PYTHONPATH=eval uv run python -m evaltask.synthetic
+	PYTHONPATH=eval uv run python -m evaltask.scan_render

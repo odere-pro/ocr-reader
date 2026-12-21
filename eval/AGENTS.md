@@ -32,6 +32,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `evaltask/stats.py` | `stat_lines`: a Wilson interval for each case over its runs, a case-level interval of the row metrics, and pass^k with the flips. `mark_one_run` marks a 1-run `RESULTS.md` as not a result |
 | `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
 | `evaltask/synthetic.py` | The seeded generator of `tests/fixtures/eval/`. Same seed, same bytes. The `held_out_*` files come from their own seed stream, so their rows differ from the dev files |
+| `evaltask/scan_data.py`, `evaltask/scan_render.py` | The seeded generators of `tests/fixtures/eval/scans/`: 13 scanned statements of 4 fictional banks in 3 layouts, with a truth CSV and a report truth each. Same seed, same bytes |
 | `evaltask/badfiles.py` | The bad files: an empty CSV, an encrypted PDF, a truncated PNG and a two-column CSV named `.pdf`, each with its `error_code` in `cases.yaml` |
 | `tests/` | Tests of `evaltask/` with the replay model |
 | `TODO.md` | The open items and the owner decisions |
