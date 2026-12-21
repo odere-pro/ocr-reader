@@ -1,0 +1,7 @@
+{
+  "commit": "d843871",
+  "model": "qwen3.5:latest",
+  "model_digest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+  "prompt_set": "6c28b93f96c3042a",
+  "recorded": "2026-12-21"
+}

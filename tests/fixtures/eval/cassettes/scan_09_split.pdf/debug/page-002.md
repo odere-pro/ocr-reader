@@ -1,0 +1,21 @@
+# FIKTIVBANKEN
+
+Kontoutdrag Sida 2 av 2
+Konto: 2375 63 83599 Valuta: SEK
+Period: 2026-09-01 - 2026-09-21
+
+| Datum | Text | Uttag | Insättning | Saldo |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-09-14 | PARKERING TESTSTAD | 1 949,98 | | 17 540,08 |
+| 2026-09-14 | SWISH BETALNING | 2 346,26 | | 15 193,82 |
+| 2026-09-14 | LÖN TEST AB | 2 292,99 | | 12 900,83 |
+| 2026-09-15 | GYMMET FYSIQ | 3 595,60 | | 9 305,23 |
+| 2026-09-15 | FÖRSÄKRING EXEMPEL | 2 551,41 | | 6 753,82 |
+| 2026-09-16 | HYRA PROVGATAN 1 | 4 238,54 | | 2 515,28 |
+| 2026-09-17 | ELBOLAGET DEMO | 79,67 | | 2 435,61 |
+| 2026-09-17 | KAFEET LILLA | | 665,30 | 3 100,91 |
+| 2026-09-18 | PARKERING TESTSTAD | | 768,38 | 3 869,29 |
+| 2026-09-19 | SWISH BETALNING | 4 413,92 | | -544,63 |
+| 2026-09-20 | LÖN TEST AB | 2 647,68 | | -3 192,31 |
+| 2026-09-21 | GYMMET FYSIQ | | 273,92 | -2 918,39 |
+| | Utgående saldo | | | -2 918,39 |

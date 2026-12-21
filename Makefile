@@ -100,7 +100,7 @@ lint-layers: ## Check the import contracts in pyproject.toml
 lint-tests: ## Check the tests for sleeps, skips and other weak patterns
 	uv run python -m devkit_lints.lint_tests
 
-CONTEXT_DOCS = git ls-files '*.md' ':!tests/cassettes'
+CONTEXT_DOCS = git ls-files '*.md' ':!tests/cassettes' ':!tests/fixtures/eval/cassettes'
 lint-context: ## Check the front matter, the folder docs and the context layers
 	uv run python -m devkit_context check
 	uv run python -m devkit_context validate $$($(CONTEXT_DOCS))

@@ -72,7 +72,7 @@ def test_check_runs_the_structure_code_and_context_lints() -> None:
     assert "devkit_lints.lint_structure" in out
     assert "devkit_lints.lint_code" in out
     assert "devkit_context check" in out
-    assert "devkit_context validate $(git ls-files '*.md' ':!tests/cassettes')" in out
+    assert "devkit_context validate $(git ls-files '*.md' ':!tests/cassettes' ':!tests/fixtures/eval/cassettes')" in out
     assert "devkit_regcheck" not in out
     assert "lint-imports" in out
     assert "devkit_lints.lint_tests" in out
