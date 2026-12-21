@@ -107,7 +107,7 @@ def rows() -> list[tuple[str, str, str]]:
     found = []
     for line in DOC.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 3 and cells[2].startswith(("`tests/", "`src/", "`.claude/skills/")):
+        if len(cells) == 3 and cells[2].startswith(("`tests/", "`src/", "`.claude/skills/", "`docker/")):
             found.append((cells[0], cells[1], cells[2].strip("`")))
     return found
 

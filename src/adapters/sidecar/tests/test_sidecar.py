@@ -133,6 +133,15 @@ def test_the_socket_is_a_socket_with_mode_0660() -> None:
     assert stat.S_IMODE(found.st_mode) == 0o660
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root passes every file mode")
+def test_a_client_with_the_other_bits_of_the_socket_mode_cannot_connect() -> None:
+    with serving() as server:
+        other_bits = stat.S_IMODE(os.stat(server.path).st_mode) & 0o007
+        os.chmod(server.path, other_bits << 6)
+        with pytest.raises(PermissionError):
+            exchange(server.path, HELLO_FRAME, request(PING))
+
+
 def test_close_drains_an_open_call() -> None:
     slow = SlowOCR(0.3)
     found: list[Any] = []

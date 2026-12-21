@@ -105,6 +105,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard action `Host` | loopback only | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_to_another_host_name_is_refused` |
 | Dashboard action `Origin` | the dashboard itself | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_of_another_page_is_refused` |
 | Write query through the sidecar | refused | `src/adapters/sidecar_client/tests/test_query.py::test_a_write_query_through_the_sidecar_is_refused` |
+| Sidecar socket client outside the socket mode | refused with `PermissionError` | `src/adapters/sidecar/tests/test_sidecar.py::test_a_client_with_the_other_bits_of_the_socket_mode_cannot_connect` |
+| Sidecar socket client outside group 10001, in Docker | refused with `PermissionError`; the core service pings | `docker/image_test.py::test_only_a_client_in_the_socket_group_can_ping_the_sidecar` |
 | Dashboard action without the page's token | refused | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
 | Config page | no password of an address | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
 | Sample data | generated from a fixed seed | `tests/test_samples_synthetic.py::test_no_sample_file_is_outside_the_proof` |

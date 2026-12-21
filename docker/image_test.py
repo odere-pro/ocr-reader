@@ -391,6 +391,29 @@ def test_the_core_has_no_route_out_and_the_sidecar_has_one(stack: None):
     assert networks("sidecar") == [False]
 
 
+SIDECAR_PING = (
+    "import socket\nfrom ops.frames import Frame, FramesConfig, read_frame, write_frame\n"
+    "conn, config = socket.socket(socket.AF_UNIX), FramesConfig()\n"
+    "try:\n    conn.connect('/run/ocr-sidecar/sidecar.sock')\n"
+    "except OSError as exc:\n    print(type(exc).__name__); raise SystemExit\n"
+    "f = conn.makefile('rwb')\n"
+    "for op in ('hello', 'ping'):\n"
+    "    write_frame(f, Frame({'op': op, 'body': {}}), config); f.flush(); print(read_frame(f, config).header['ok'])\n"
+)
+OTHER_USER = "20000:20000"
+
+
+@pytest.mark.req("REQ-23")
+def test_only_a_client_in_the_socket_group_can_ping_the_sidecar(stack: None):
+    other = docker(
+        *("run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--user", OTHER_USER),
+        *("-v", f"{PROJECT}_sidecar-socket:/run/ocr-sidecar:ro", "--entrypoint", PYTHON, CORE, "-c", SIDECAR_PING),
+    )
+
+    assert other.split() == ["PermissionError"]
+    assert compose("exec", "-T", "core", PYTHON, "-c", SIDECAR_PING).split() == ["True", "True"]
+
+
 def png() -> bytes:
     from PIL import Image
 
