@@ -22,6 +22,7 @@ A scan can read badly. One re-read can fix it, and code keeps the better reading
 
 - **One repair re-read:** re-read a flagged page once, a scanned page at `retry_dpi`. Keep the retry only if its problems drop.
 - **Image repair for text pages:** a repair re-read of a text-layer page reads the image, not the text layer.
+- **Cross-read:** the zoomed bands and an unkept retry only check the page reading. A text cell that differs keeps the page value, and `ocr_cross_read` sends the page to review. No extra reading breaks a tie, because the zoomed and native readings changed made-up names to known brands more often than the page reading did.
 - **Size:** 350 lines per module, complexity 10.
 - **Run:** `uv run pytest src/application/pipeline/extract`: runs the tests of this folder.
 - **Tests:** `src/application/pipeline/extract/tests/`. Tests of several features sit in `tests/`.

@@ -5,7 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Literal
 
 from application.pipeline.extract.stage_host import StageHost
-from domain.checks.gates import LOW_DPI, zoom_skip_reason
+from domain.checks.gates import zoom_skip_reason
 from domain.kernel.errors import ModelCallFailed
 from domain.kernel.report import AgentAction
 from domain.tables.document import band_key, band_readings, band_tables, same_rows, vote, vote_key
@@ -63,48 +63,11 @@ class ZoomRead(StageHost):
         if retry is not None and not same_rows(retry_tables := band_tables(retry, n), tables):
             others["retry"] = retry_tables
         result = vote(tables, others)
-        for tag in self._tie_breaks(image, retried=retry is not None):
-            if not result.tied:
-                break
-            markdown = self._extra_read(job, image, tag)
-            if markdown is not None:
-                others[tag] = band_tables(markdown, n)
-                result = vote(tables, others)
         if result.disagreements:
             job.debug[vote_key(n)] = "\n".join(result.disagreements) + "\n"
-            outcome = f"{len(result.disagreements)} cell(s) differ over {1 + len(others)} reading(s); majority kept"
-            note(
-                job, "ocr_cross_read", f"page {n}: vote the text cells", outcome + (", tie left" if result.tied else "")
-            )
+            outcome = f"{len(result.disagreements)} cell(s) differ over {1 + len(others)} reading(s); page kept"
+            note(job, "ocr_cross_read", f"page {n}: compare the text cells", outcome)
         return result.tables
-
-    def _tie_breaks(self, image: PageImage, *, retried: bool) -> list[Literal["native", "retry"]]:
-        q = image.quality
-        out: list[Literal["native", "retry"]] = []
-        if q.dpi is not None and q.dpi < LOW_DPI and q.upscaled_to:
-            out.append("native")
-        if not retried:
-            out.append("retry")
-        return out
-
-    def _extra_read(self, job: _Job, image: PageImage, tag: Literal["native", "retry"]) -> str | None:
-        self._check(job)
-        q, n = image.quality, image.number
-        dpi = int(q.dpi) if tag == "native" and q.dpi is not None else self.settings.retry_dpi
-        page = self.reader.render_page(job.data, job.filename, n, dpi=dpi)
-        reason = f"page {n}: a text cell is tied between readings"
-        if page is None or not page.image_png:
-            note(job, "ocr_cross_read", reason, f"no {tag} reading: no such rendering of this page")
-            return None
-        try:
-            result = self._ocr_once(job, replace(image, image_png=page.image_png, tag=tag))[0]
-        except ModelCallFailed as exc:
-            note(job, "ocr_cross_read", reason, f"{tag} reading failed: {exc}")
-            return None
-        job.debug[f"debug/{tag}-{n:03d}.md"] = result.markdown
-        outcome = f"{tag} reading at {dpi} dpi, tokens in {result.prompt_tokens}"
-        note(job, "ocr_cross_read", reason, outcome, round(result.seconds, 2))
-        return result.markdown
 
 
 def note(

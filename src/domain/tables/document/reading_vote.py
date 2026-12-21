@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import re
-from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from domain.tables.document.document import SourceTable
 
@@ -80,63 +79,42 @@ class _Reading:
 class Vote:
     tables: list[SourceTable]
     disagreements: list[str]
-    tied: bool
 
 
 FIRST = "page"
 
 
-def _tally(values: list[tuple[str, str]]) -> tuple[str | None, str]:
-    counts = Counter(v for _, v in values)
-    top, n = counts.most_common(1)[0]
-    shown = ", ".join(f"{name} {value!r}" for name, value in values)
-    return (top if 2 * n > len(values) else None), shown
-
-
-def _vote_row(
-    row: list[str], partners: list[tuple[str, list[str]]], roles: _Roles, where: str
-) -> tuple[list[str], list[str], bool]:
-    out, notes, tied = list(row), [], False
+def _vote_row(row: list[str], partners: list[tuple[str, list[str]]], roles: _Roles, where: str) -> list[str]:
+    notes = []
     for c in roles.voted(len(row)):
         values = [(FIRST, _cell(row, c)), *((name, _cell(r, c)) for name, r in partners)]
-        if len({v for _, v in values}) == 1:
-            continue
-        winner, shown = _tally(values)
-        tied = tied or winner is None
-        if winner is not None and c < len(out) and winner != _text(out[c]):
-            out[c] = winner
-        notes.append(f"{where} column {c + 1}: {shown} → " + (repr(winner) if winner is not None else "tie, page kept"))
-    return out, notes, tied
+        if len({v for _, v in values}) > 1:
+            shown = ", ".join(f"{name} {value!r}" for name, value in values)
+            notes.append(f"{where} column {c + 1}: {shown} → page kept")
+    return notes
 
 
-def _vote_table(table: SourceTable, others: list[_Reading]) -> tuple[SourceTable, list[str], bool]:
+def _vote_table(table: SourceTable, others: list[_Reading]) -> list[str]:
     roles = _roles(table)
-    rows, notes, tied = [], [], False
+    notes = []
     for i, row in enumerate(table.rows):
         if roles.date is None or not any(ch.isdigit() for ch in _key(row, roles)[0]):
-            rows.append(row)
             continue
         partners = [(o.name, p) for o in others if (p := o.partner(row, roles)) is not None]
-        voted, row_notes, row_tied = _vote_row(row, partners, roles, f"table {table.index} row {i + 1}")
-        rows.append(voted)
-        notes += row_notes
-        tied = tied or row_tied
-    return replace(table, rows=rows), notes, tied
+        notes += _vote_row(row, partners, roles, f"table {table.index} row {i + 1}")
+    return notes
 
 
 def vote(first: list[SourceTable], others: Mapping[str, Sequence[SourceTable]]) -> Vote:
-    tables, notes, tied = [], [], False
+    notes = []
     for table in first:
         width = len(table.header)
         readings = [
             _Reading(name, [r for t in ts if len(t.header) == width for r in t.rows], set())
             for name, ts in others.items()
         ]
-        voted, table_notes, table_tied = _vote_table(table, readings)
-        tables.append(voted)
-        notes += table_notes
-        tied = tied or table_tied
-    return Vote(tables=tables, disagreements=notes, tied=tied)
+        notes += _vote_table(table, readings)
+    return Vote(tables=list(first), disagreements=notes)
 
 
 def same_rows(a: Sequence[SourceTable], b: Sequence[SourceTable]) -> bool:
