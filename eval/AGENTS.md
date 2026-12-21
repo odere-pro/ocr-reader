@@ -16,7 +16,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 
 | File | What it holds |
 |---|---|
-| `cases.yaml` | 64 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/` and 13 synthetic cases. 19 test, 45 dev |
+| `cases.yaml` | 69 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/`, the synthetic files and 13 seeded scans. 18 test, 51 dev. Each case names its `layout` |
 | `thresholds.yaml` | The pass bars, one for each metric, with its requirement ID |
 | `test.sha256` | The digest of the test case entries. `make test-hash` compares it |
 | `test-files.sha256` | The digest of the bytes of the input, truth, answer and cassette files of the test split. `make test-hash` compares it |
@@ -46,6 +46,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 - **Statistics:** the unit is the case. A row interval in the tables counts rows as independent, so it is too narrow. Read the case-level lines in the run notes. One run is not a result: `make eval` writes `1 run, not a result` in place of the pass^1 value.
 - **Status:** the grader reads `status` and `review_reasons`. The metric `silent_error_free` fails a case with a wrong row and status `ok`. The metric `review_precision` is the share of `needs_review` cases that have a wrong row.
 - **Random numbers:** `evaltask/synthetic.py` uses `random.Random` with a fixed seed for test data, not for security, so it has `# noqa: S311`.
+- **Split:** a bank layout is in one split only, and so is the document of a model case. `eval/tests/test_eval_layouts.py` holds the rule. CAMT.053, OFX and MT940 are standards, so their layouts are in both splits.
 - **Rules:** do not change `cases.yaml`, `thresholds.yaml` or the test split to get a pass. A new synthetic case goes to `dev`. The exception is the 3 `held_out_*` structured files: they give CAMT.053, OFX and MT940 a test case. Each reported incident becomes a synthetic case in the same change.
 - **Code hash:** a change of the hash needs a new evaluation run.
 - **Model digest:** each parse reads the digest of the model build before and after it. A change fails the case. A real run writes the digest and the prompt version (`PROMPT_VERSION` in `evaltask/task.py`) in its `RESULTS.md`. Copy it to `digest` in `docs/compliance/models.yaml`. To evaluate a new build, set `EVAL_ALLOW_DIGEST` to its digest: only that build runs, and only in the evaluation. The app does not call a model build that has no recorded digest ([docs/models.md](../docs/models.md)).
