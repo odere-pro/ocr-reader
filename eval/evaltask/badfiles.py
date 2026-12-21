@@ -3,6 +3,7 @@ from __future__ import annotations
 import random
 import struct
 import zlib
+from datetime import date, timedelta
 
 SIDE = 16
 
@@ -41,10 +42,17 @@ def encrypted_pdf(rng: random.Random) -> bytes:
     return out + tail.encode("ascii")
 
 
+def csv_named_pdf(rng: random.Random) -> bytes:
+    day = date(2026, 1, 1) + timedelta(days=rng.randrange(365))
+    cents = rng.randrange(100, 100_000)
+    return f"booking_date;amount\n{day.isoformat()};-{cents // 100}.{cents % 100:02d}\n".encode("ascii")
+
+
 def bad_files(rng: random.Random) -> dict[str, bytes]:
     image = png(rng)
     return {
         "empty.csv": b"",
         "encrypted.pdf": encrypted_pdf(rng),
         "truncated.png": image[: len(image) // 2],
+        "csv_named.pdf": csv_named_pdf(rng),
     }

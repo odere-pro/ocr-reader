@@ -3,12 +3,12 @@ version: 1
 note: "Labels are the truth CSV files of the synthetic corpus and samples, and the stable error codes of docs/errors.md, not a model run. The split is stratified by format and by model use, about 70/30; synthetic cases stay in dev."
 mix:
   camt053: 3
-  csv: 14
+  csv: 15
   image: 10
   injection: 1
   model: 19
   mt940: 2
-  no_model: 44
+  no_model: 45
   ods: 2
   ofx: 2
   pdf: 21
@@ -570,6 +570,15 @@ cases:
       bank: none
     expected:
       error_code: unsupported_file
+  - id: synthetic-csv-named-pdf
+    tags: [csv, no_model]
+    split: dev
+    input:
+      file: tests/fixtures/eval/csv_named.pdf
+      format: csv
+      bank: none
+    expected:
+      error_code: no_table_found
   - id: synthetic-camt053-named-csv
     tags: [camt053, no_model]
     split: dev

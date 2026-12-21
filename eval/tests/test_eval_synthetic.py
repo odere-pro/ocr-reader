@@ -61,7 +61,7 @@ def test_the_injection_file_and_its_truth_carry_the_instruction() -> None:
     assert not any(d.startswith(FORMULA_LEAD) for d in descriptions)
 
 
-BAD_FILES = ("empty.csv", "encrypted.pdf", "truncated.png")
+BAD_FILES = ("empty.csv", "encrypted.pdf", "truncated.png", "csv_named.pdf")
 HELD_OUT = ("held_out_camt053.xml", "held_out_statement.ofx", "held_out_statement.sta")
 
 
@@ -73,6 +73,8 @@ def test_the_bad_files_are_built_from_the_seed() -> None:
     assert b"/Encrypt" in files["encrypted.pdf"]
     assert files["truncated.png"].startswith(b"\x89PNG")
     assert b"IEND" not in files["truncated.png"]
+    assert files["csv_named.pdf"].startswith(b"booking_date;amount\n")
+    assert build(SEED + 1)["csv_named.pdf"] != files["csv_named.pdf"]
     assert files["camt053_named.csv"] == files["camt053.xml"]
     assert build(SEED + 1)["truncated.png"] != files["truncated.png"]
     assert set(BAD_FILES) <= set(files)

@@ -16,7 +16,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 
 | File | What it holds |
 |---|---|
-| `cases.yaml` | 63 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/` and 12 synthetic cases. 19 test, 44 dev |
+| `cases.yaml` | 64 cases: the corpus with its truth CSV, the scan and photo cassettes, `samples/` and 13 synthetic cases. 19 test, 45 dev |
 | `thresholds.yaml` | The pass bars, one for each metric, with its requirement ID |
 | `test.sha256` | The digest of the test case entries. `make test-hash` compares it |
 | `test-files.sha256` | The digest of the bytes of the input, truth, answer and cassette files of the test split. `make test-hash` compares it |
@@ -32,7 +32,7 @@ Each case parses one file and compares the rows with a truth CSV, with code grad
 | `evaltask/stats.py` | `stat_lines`: a Wilson interval for each case over its runs, a case-level interval of the row metrics, and pass^k with the flips. `mark_one_run` marks a 1-run `RESULTS.md` as not a result |
 | `evaltask/notes.py` | `app_notes`: commit, code hash, model digest, spread of the pass rate, token sums and the pass count of each format |
 | `evaltask/synthetic.py` | The seeded generator of `tests/fixtures/eval/`. Same seed, same bytes. The `held_out_*` files come from their own seed stream, so their rows differ from the dev files |
-| `evaltask/badfiles.py` | The bad files: an empty CSV, an encrypted PDF and a truncated PNG, each with its `error_code` in `cases.yaml` |
+| `evaltask/badfiles.py` | The bad files: an empty CSV, an encrypted PDF, a truncated PNG and a two-column CSV named `.pdf`, each with its `error_code` in `cases.yaml` |
 | `tests/` | Tests of `evaltask/` with the replay model |
 | `TODO.md` | The open items and the owner decisions |
 
