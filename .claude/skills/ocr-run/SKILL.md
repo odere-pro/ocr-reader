@@ -2,7 +2,7 @@
 name: ocr-run
 description: 'Start, check, restart and stop the ocr-reader servers on the host or in Docker, and run the CLI on a file. Use when asked to run, start, stop, restart or serve the app, when a server is off or its port is taken, or to try a file.'
 argument-hint: '[start | stop | status | restart] [api | mcp | dash]'
-allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader *), Bash(uv run --all-extras ocr-reader servers *), Bash(make start*), Bash(make stop*), Bash(make status*), Bash(make restart*), Bash(docker compose ps*), Bash(curl -s http://127.0.0.1:*)
+allowed-tools: Read, Glob, Grep, Bash(uv run ocr-reader *), Bash(uv run --all-extras ocr-reader servers *), Bash(make start*), Bash(make stop*), Bash(make status*), Bash(make doctor*), Bash(make try*), Bash(make parse*), Bash(make run-help*), Bash(make restart*), Bash(docker compose ps*), Bash(curl -s http://127.0.0.1:*)
 ---
 
 # ocr-run
@@ -19,6 +19,8 @@ uv run ocr-reader servers stop --grace 10               # SIGTERM, then SIGKILL 
 curl -s http://127.0.0.1:8000/health/ready              # api readiness
 uv run ocr-reader doctor                                # model server and recipes
 uv run ocr-reader parse tests/corpus/hb_export.csv --out out   # exit 0 verified, 2 review, 1 failed
+make try                                                # the same as make targets; make run-help lists them
+make parse IN=tests/corpus/hb_export.csv                # IN= OUT= and one parameter for each CLI option
 ```
 
 ## Sample

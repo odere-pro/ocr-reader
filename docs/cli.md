@@ -19,7 +19,7 @@ uv run ocr-reader dash --db out/ocr-reader.db
 
 - **Bare path:** `ocr-reader <file>` runs `parse <file>`. `main()` inserts `parse` when the first argument is an existing path.
 - **Progress:** on stderr, one start line, then one live line for each file: its place (`[2/3]`), its stage in words and the time. When the file ends, one line stays: `✓` verified, `!` needs review, `✗` failed with the reason in words.
-- **Output:** a table row per file, each review reason as a sentence with its gate name, a count of each result, and the job folder of each file under `out/<job_id>/`. `src/adapters/cli/wording.py` holds the words.
+- **Output:** a table row per file and each review reason as a sentence with its gate name. Then a count of each result and the job folder of each file under `out/<job_id>/`. `src/adapters/cli/wording.py` holds the words.
 - **Pipes:** `--format json` prints the report, `--format csv` the parsed CSV. One file, never a folder. Reasons and the loading indicator go to stderr.
 - **Failed file:** stdout stays empty with `json` and `csv`. The exit code is the same as with `table`.
 - **Network guard:** the CLI function `_secure` blocks every non-loopback connection for every command, `serve-api` and `serve-mcp` included.
