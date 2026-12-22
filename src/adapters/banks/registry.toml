@@ -7,7 +7,10 @@ bic = ["HANDSESS"]
 iban_codes = ["600"]
 clearing = [[6000, 6999]]
 names = ["Handelsbanken", "Svenska Handelsbanken"]
-headers = [["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"]]
+headers = [
+  ["Reskontradatum", "Transaktionsdatum", "Text", "Belopp", "Saldo"],
+  ["Trans referens", "Resk dag", "Valutadag", "Text/Id nr", "Trans belopp SEK", "Saldo SEK", "Trans dag", "Bokf dag"],
+]
 
 [[bank]]
 key = "seb"

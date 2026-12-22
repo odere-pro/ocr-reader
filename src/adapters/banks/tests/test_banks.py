@@ -3,6 +3,7 @@ from datetime import date
 
 import pytest
 
+from adapters.banks.toml_registry import TomlBankRegistry
 from domain.kernel.values import statement_period
 from domain.statement.banks import BankRule, detect_bank, header_text
 
@@ -247,3 +248,21 @@ def test_labelled_footer_number_is_the_account(foot):
     once = header_text(f"Handelsbanken\n{ROW}\n{foot}")
     assert header_text(once) == once
     assert detect_bank(once, [], [HANDELSBANKEN]).account.number == "6000123456789"
+
+
+HB_PDF_HEADER = [
+    "Trans referens",
+    "Resk dag",
+    "Valutadag",
+    "Text/Id nr",
+    "Trans belopp SEK",
+    "Saldo SEK",
+    "Trans dag",
+    "Bokf dag",
+]
+
+
+@pytest.mark.req("REQ-09")
+def test_handelsbanken_pdf_header_alone_names_the_bank():
+    found = detect_bank("Kontoutdrag", [HB_PDF_HEADER], TomlBankRegistry().rules())
+    assert (found.info.name, found.accepted) == ("Handelsbanken", True)
