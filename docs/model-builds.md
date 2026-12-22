@@ -10,7 +10,7 @@ The M1 evaluation run chose the nvfp4 quantization of `qwen3.5:9b`. `docs/compli
 
 ## M1 Evaluation
 
-The 5-run evaluation of `eval/cases.yaml` on the **M1 32 GB** chose the nvfp4 build. The Q4_K_M build was slower and failed more scans. Both runs used Ollama 0.40.25 in December 2026; `eval/RESULTS.md` holds the full nvfp4 result.
+The 5-run evaluation of `eval/cases.yaml` on the **M1 32 GB** chose the nvfp4 build. The Q4_K_M build was slower and failed more scans. Both runs used Ollama 0.40.25 in December 2026; `eval/RESULTS.md` holds the full nvfp4 result. `eval/compare/qwen3.5-9b-q4-K-M/RESULTS.md` holds the full Q4_K_M result.
 
 | Result | nvfp4 (`d63f830f`) | Q4_K_M (`56671c2a`) |
 |---|---:|---:|
