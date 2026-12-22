@@ -19,7 +19,7 @@ from adapters.telemetry.sqlite import SqliteRunStore, open_read_only, summary
 from application.model_calls import ModelCall, timed
 from application.ports import OCRResult
 from application.ports.fakes import FixedClock
-from domain.kernel.errors import ModelCallFailed, ModelUnavailable, UntrustedServer
+from domain.kernel.errors import ModelCallFailed, ModelNotEvaluated, ModelUnavailable, UntrustedServer
 from tests.corpus_files import corpus_file
 from tests.test_use_case import GOOD_MD, GOOD_RECIPE, FakeLLM, FakeOCR, odd_csv, req, service
 
@@ -70,6 +70,15 @@ def test_a_failed_vision_call_is_counted_and_its_text_is_not_logged(error: Excep
     assert calls[0]["outcome"] == outcome
     assert calls[0]["tokens_in"] is None
     assert SECRET not in json.dumps(calls)
+
+
+@pytest.mark.req("REQ-23")
+@pytest.mark.req("REQ-24")
+def test_a_build_without_an_eval_record_adds_no_call_and_no_model_time():
+    svc, _, events = service(ocr=FakeOCR([ModelNotEvaluated("no record")]), clock=FixedClock(step=0.5))
+    models = svc.parse(photo()).metadata.models
+    assert calls_of(events)[0]["outcome"] == "model_not_evaluated"
+    assert (models.calls, models.seconds, models.used) == (0, 0, [])
 
 
 @pytest.mark.req("REQ-24")

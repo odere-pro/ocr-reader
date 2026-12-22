@@ -90,7 +90,8 @@ class ModelCallCounter:
                     models.used.append(call.model)
             models.tokens_in += call.tokens_in or 0
             models.tokens_out += call.tokens_out or 0
-            models.seconds = round(models.seconds + call.seconds, 3)
+            if call.outcome != Code.MODEL_NOT_EVALUATED:
+                models.seconds = round(models.seconds + call.seconds, 3)
             self._emit(job, "model.call", **call.model_dump())
 
         return count
