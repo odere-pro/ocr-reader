@@ -26,6 +26,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 ## Operation and rules
 
 - [docs/models.md](docs/models.md): local model setup and settings
+- [docs/model-builds.md](docs/model-builds.md): the M1 eval and the benchmark behind the installed model
 - [docs/configuration.md](docs/configuration.md): every `ocr-reader.toml` key with its default
 - [docs/make-targets.md](docs/make-targets.md): every `make` target and the facts behind it
 - [docs/dx.md](docs/dx.md): one command for each developer question and the 4 enforcement layers

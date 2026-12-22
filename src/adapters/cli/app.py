@@ -81,17 +81,18 @@ def rebuild(
         raise typer.Exit(exit_code_for(r.metadata.error_code))
 
 
-def _print_build(client: Any, model: str) -> None:
+def _print_build(client: Any, model: str, *, evaluated: bool) -> None:
     from application.ports.settings import DEFAULT_MODEL
 
     build = client.build(model)
     verdict = build.verdict(default_model=model in (DEFAULT_MODEL, DEFAULT_MODEL.removesuffix(":latest")))
     mark, text = {
+        "evaluated": ("[green]✓[/]", f"{build}, the evaluated build"),
         "ok": ("[green]✓[/]", f"{build}"),
         "rejected": ("[yellow]![/]", f"{build} is the build the benchmark rejected; see Install in docs/models.md"),
         "unmeasured": ("[yellow]![/]", f"{build} is not the measured build; see Install in docs/models.md"),
         "unknown": ("[yellow]?[/]", "unknown (the server does not say)"),
-    }[verdict]
+    }["evaluated" if evaluated and verdict != "unknown" else verdict]
     console.print(f"{mark} build of {escape(model)}: {escape(text)}")
 
 
@@ -164,10 +165,11 @@ def doctor(config: ConfigOpt = None, m1: M1Opt = False) -> None:
         if present:
             remote = client.runs_remotely(cfg.model)
             line(not remote, f"model {cfg.model} runs on " + ("another server: refused" if remote else "this computer"))
-        if present and hasattr(client, "build"):
-            _print_build(client, cfg.model)
         if present:
-            line(*_eval_record(cfg, client))
+            evaluated, record = _eval_record(cfg, client)
+            if hasattr(client, "build"):
+                _print_build(client, cfg.model, evaluated=evaluated)
+            line(evaluated, record)
     except ProviderError as exc:
         line(False, str(exc))
     host = os.environ.get("OLLAMA_HOST", "")
