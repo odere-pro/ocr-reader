@@ -75,18 +75,27 @@ def test_the_measured_build_passes(doctor):
     [("safetensors", "nvfp4"), ("safetensors", ""), ("", "NVFP4"), ("mlx", None), ("gguf", "mlx-4bit")],
 )
 @pytest.mark.parametrize("model", [DEFAULT_MODEL, "qwen3.5:9b-custom"])
-def test_the_rejected_build_is_a_warning(doctor, fmt, level, model):
-    code, out, _ = doctor(_details(fmt, level), model=model)
-    assert code == 0, out
+def test_the_rejected_build_without_an_eval_record_is_a_warning(doctor, fmt, level, model):
+    code, out, _ = doctor(_details(fmt, level), model=model, digest="other")
+    assert code == 1, out
     assert f"! build of {model}" in out
     assert "docs/models.md" in out
 
 
 @pytest.mark.req("REQ-16")
-def test_the_default_model_in_another_quantization_is_a_warning(doctor):
-    code, out, _ = doctor(_details("gguf", "Q8_0"))
-    assert code == 0
+def test_the_default_model_in_another_quantization_without_an_eval_record_is_a_warning(doctor):
+    code, out, _ = doctor(_details("gguf", "Q8_0"), digest="other")
+    assert code == 1
     assert "! build of qwen3.5:latest: gguf Q8_0" in out
+
+
+@pytest.mark.req("REQ-16")
+@pytest.mark.parametrize(("fmt", "level"), [("safetensors", "nvfp4"), ("gguf", "Q8_0"), ("gguf", "Q4_K_M")])
+def test_the_build_with_an_eval_record_passes_whatever_its_format(doctor, fmt, level):
+    code, out, _ = doctor(_details(fmt, level))
+    assert code == 0, out
+    assert f"✓ build of qwen3.5:latest: {fmt} {level}, the evaluated build" in out
+    assert "! build of" not in out
 
 
 @pytest.mark.req("REQ-16")

@@ -19,7 +19,7 @@ uv run ocr-reader recipes test
 ```
 
 - **Dashboard:** the `Config` page shows the settings and checks the connection.
-- **doctor:** checks the model server is local, reachable, has the model and runs it on this computer. It warns about a rejected build.
+- **doctor:** checks the model server is local, reachable, has the model and runs it on this computer. It warns about a build that the benchmark rejected, unless that build has an evaluation record.
 - **recipes test:** replays every recipe's regression sample with no model.
 - **`make test model`:** runs the opt-in model tests in `tests/e2e/test_model_e2e.py` against the real local Ollama. It is slow. Add `ARGS=--record-cassettes` to save the model answers under `tests/cassettes/`.
 - **Cassette provenance:** each recording writes `provenance.json` with the model, its digest, the prompt set hash and the date. The golden tests and the replay evaluation refuse a cassette whose prompt set hash differs from `prompt_set_hash()`. After a prompt change, run `make test golden`.
@@ -34,23 +34,27 @@ uv run ocr-reader recipes test
 | New format with unknown column names (never a bank file) | Drafts a recipe, at most 2 revisions; later files run with no model once it is saved | Seconds to a minute |
 | Unknown bank of such a format | Reads the masked header, at most 2 calls per file | Seconds |
 
-- **Source:** the November 2026 image benchmark (see Measured Results).
+- **Source:** the November 2026 image benchmark (see [model-builds](model-builds.md#measured-results)).
 - **M1 time:** about 50 to 300 s per page, see [limits.md](limits.md).
 
 ## Install
 
-- **Apple Silicon:** `ollama pull qwen3.5:latest` can deliver the rejected nvfp4/mlx build.
-- **Pull the pinned build:** `ollama pull qwen3.5:9b-q4_K_M`, then `ollama cp qwen3.5:9b-q4_K_M qwen3.5:latest`.
-- **Check:** `ollama show qwen3.5:latest` must say `Q4_K_M`. Verified on Ollama 0.40.18.
+Install the build that `docs/compliance/models.yaml` records. Today that is the nvfp4 build of `qwen3.5:9b`, chosen by the M1 evaluation ([model-builds](model-builds.md#m1-evaluation)).
+
+1. Pull the build: `ollama pull qwen3.5:9b`.
+2. Give it the app name: `ollama cp qwen3.5:9b qwen3.5:latest`.
+3. Check it: `ollama show qwen3.5:latest` must say `nvfp4`, and `uv run ocr-reader doctor` must pass the `eval record` line. Verified on Ollama 0.40.25.
+
+- **Other build:** a different build stops scans with `model_not_evaluated`. Run the 5-run evaluation before you record its digest (see Digest check).
 
 ## Default Model
 
 | Item | Value |
 |---|---|
-| Model | `qwen3.5:latest` (9B, GGUF Q4_K_M, Ollama) |
+| Model | `qwen3.5:latest` (9B, safetensors nvfp4, Ollama MLX runner) |
 | Config key | `model` |
 | Context | `num_ctx = 8192` |
-| Memory | 5.8 GB at 8192, 6.1 GB at 16384 |
+| Memory | 7.7 GB at 8192 |
 | Output | `temperature 0`, `think: false`, JSON for bank and column tasks |
 | Roles | Vision, bank detection, column mapping, recipe drafting |
 
@@ -59,61 +63,13 @@ uv run ocr-reader recipes test
 
 ## M1 32 GB Memory Guidelines
 
-- **GPU budget:** the M1 32 GB gives the GPU about 21 GB. The model needs 5.8 GB.
+- **GPU budget:** the M1 32 GB gives the GPU about 21 GB. The model needs 7.7 GB.
 - **`num_ctx`:** keep 8192. Raising it to 16384 adds 0.3 GB.
 - **`keep_alive`:** keep `"5m"`. Ollama unloads the model 5 minutes after the last call.
 - **`max_concurrent_model_calls`:** keep 1. In process, the class `_ModelGate` in `src/adapters/models/local.py` lets that many model calls run at once. In the sidecar, the `Gateway` of `ops.gateway` is the one gate, and the model ports skip `_ModelGate` (`NO_GATE`).
 - **Waiting calls:** a second request from the API or MCP waits at the gate. It never loads the model a second time. A cancelled or expired job leaves the gate within 0.5 s.
 - **Sent calls:** the read timeout is the provider limit or the time left of `timeout_s`, whichever is shorter. A cancel closes a sent call.
 - **Guardrail:** a candidate model must stay at or below 18 GB at `num_ctx` 8192. This leaves headroom under the 21 GB limit.
-
-## Measured Results
-
-All numbers come from one benchmark. Machine: MacBook Pro **M4 Pro, 48 GB**, not the M1. Ollama 0.40.18.
-
-- **Test documents:** 13 image documents, 114 pages. Five 465-row statements, three scan resolutions, five degraded scans.
-- **Silent error:** a wrong amount or balance that the balance check did not flag. The limit is 0.
-- **Source:** the November 2026 image benchmark. The repo does not keep its scripts and raw notes.
-
-| Metric | `qwen3.5:latest` | `qwen3.5:9b-nvfp4` | `qwen3.5:9b-mlx` | `gemma4:26b` |
-|---|---:|---:|---:|---:|
-| Key fields straight-through | 12/13 | 9/13 | 9/13 | 4/13 |
-| Silent errors | 0 | 0 | 1 | 3 |
-| Cell accuracy | 99.57% | 99.11% | 98.93% | 98.81% |
-| Seconds per page | 66.5 | 60.4 | 64.1 | 24.7 |
-| Guardrails | Pass | Fail (truncation) | Fail (silent error) | Fail (silent errors, not 9B) |
-
-- **Key fields straight-through:** every row found, none invented, every date, amount and balance exact.
-- **Same output on repeat runs:** 5/5, 2/5, 4/5 and 1/5.
-- **Known limit:** Å/Ä/Ö are 97.76% correct. No gate can catch a text error ([ADR 0001](adr/0001-model-and-architecture.md)).
-
-Five degraded scans only, same models and order:
-
-| Metric | `qwen3.5:latest` | `qwen3.5:9b-nvfp4` | `qwen3.5:9b-mlx` | `gemma4:26b` |
-|---|---:|---:|---:|---:|
-| Cell accuracy | 99.6% | 95.2% | 98.3% | 91.2% |
-| Phone-photo cells | 97.8% | 97.2% | 93.3% | 63.9% |
-| Rows found / invented | 100% / 0 | 100% / 0 | 100% / 1 | 98.67% / 0 |
-
-Model load memory, not tied to the scans:
-
-| Metric | `qwen3.5:latest` | `qwen3.5:9b-nvfp4` | `qwen3.5:9b-mlx` | `gemma4:26b` |
-|---|---:|---:|---:|---:|
-| Memory at `num_ctx` 8192 | 5.8 GB | 7.7 GB | 9.3 GB | 17.1 GB |
-
-## Why Not Other Models
-
-| Model | Reason |
-|---|---|
-| `gemma4:26b` (MLX) | 4/13 straight-through, 3 silent errors, 63.9% of cells on a phone photo, 1/5 identical repeats, 17.1 GB at 8192, cut-off JSON for bank detection |
-| `gemma4:26b-a4b-it-q4_K_M` (llama.cpp) | 0/12 straight-through, 70.01% of cells, 30 silent errors, damaged output, a repeatable server crash |
-| `qwen3.5:9b-nvfp4`, `qwen3.5:9b-mlx` | 4-10% faster but less stable: 2/5 and 4/5 identical repeats; one truncated page; one silent error |
-| `glm-ocr` | 0% on every layout: plain text lines, no table columns |
-| `deepseek-ocr` | 24.2% overall; broken HTML tables and leaked markers through Ollama |
-
-- **gemma llama.cpp strength:** it gave 7/7 usable bank-detection answers, against 6/7 for qwen. A second 18 GB model is not worth it.
-- **glm-ocr plus code:** about 3x faster on known PDF layouts. Å/Ä/Ö drop to 85-90%. Each bank layout needs its own parser.
-- **Re-test triggers:** three cases. A new Ollama release fixes MLX reliability. A better 9B image model appears. Real statements show a gap ([ADR 0001](adr/0001-model-and-architecture.md)).
 
 ## Routes
 
@@ -150,3 +106,4 @@ Use only the synthetic files of `eval/cases.yaml`. A real file gets `model_route
 - **Decision:** [ADR 0001](adr/0001-model-and-architecture.md) explains why there is one model.
 - **Security:** [security](security.md) says the model server must run on this machine.
 - **CLI:** [cli](cli.md) lists the `doctor` and `recipes` options.
+- **Builds:** [model-builds](model-builds.md) holds the M1 evaluation and the benchmark of other models.
