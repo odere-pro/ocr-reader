@@ -8,10 +8,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@odere-pro/ui-components-kit-core": "0.4.0",
-    "@odere-pro/ui-components-kit-css": "0.4.0",
-    "@odere-pro/ui-components-kit-icons": "0.4.0",
-    "@odere-pro/ui-components-kit-svelte": "0.4.0",
+    "@odere-pro/ui-components-kit-core": "0.5.0",
+    "@odere-pro/ui-components-kit-css": "0.5.0",
+    "@odere-pro/ui-components-kit-icons": "0.5.0",
+    "@odere-pro/ui-components-kit-svelte": "0.5.0",
     "svelte": "5.63.0"
   },
   "devDependencies": {
