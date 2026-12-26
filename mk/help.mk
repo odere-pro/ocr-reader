@@ -7,10 +7,10 @@ TITLE_server := Run the servers in the background
 CMDS_server := start stop restart status clean api mcp
 
 TITLE_dev := Set up and land a change
-CMDS_dev := setup format ci verify slice land commit-lint meta
+CMDS_dev := setup format ui ci verify slice land commit-lint meta
 
 TITLE_test := Run the tests
-CMDS_test := all run fast changed timing cov skills model qa qa-baseline golden
+CMDS_test := all run fast changed timing cov skills ui model qa qa-baseline golden
 
 TITLE_lint := Run the lints
 CMDS_lint := all types kit structure code layers tests context ste

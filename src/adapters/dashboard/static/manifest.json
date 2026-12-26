@@ -1,0 +1,15 @@
+{
+  "sources": "78df4b9403093fff84791480d001ab30e983ca5bcb5d95f7652b670f3f214377",
+  "files": {
+    "FragmentMono-latin-400.woff2": "44c4e39bff5e76652a24a872cbebabccbcfb20f62c4633b27c1f2745cba86b56",
+    "FragmentMono-latin-ext-400.woff2": "54f55ef4bf2e5789b18f862e037e4eb28920048f1d8e7892c090fda9b698312d",
+    "Geist-Variable.woff2": "67bf41ef6cef0fc7d3e1e5abe1e04e1e1d4ba0792ae2da13658b72c1b6b7c2ef",
+    "LICENSE-fragment-mono.txt": "d5e728d99896c101da6fe5bdffcdc8cf2618523643b99bd4e9190075f0a0c22e",
+    "LICENSE-geist.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+    "LICENSE-svelte.txt": "ed402323cd03e1bd096ad620548e05437207069df96272e2d9a98276aa443533",
+    "LICENSE-ui-components-kit.txt": "10c69c418e0b655198c9bfaaac59e38fb855455caac8aaa74a5c5e2831f665d5",
+    "app.js": "2f1924ce043bf59d723c26b88eaa8685bf5a2ee24de1816672751bd1cc63cc05",
+    "index.html": "3993544d9e37887be7217011516f072cac1695f76a2639b7993b97162162f107",
+    "style.css": "a19a79bb324b5da7a3037559b245f1d786e1a2982e48174c2a52027662683e1f"
+  }
+}
