@@ -33,6 +33,7 @@ make check                         # the gate before each commit
 | Did a fast run fail, and is it fixed? | `make test fast` |
 | Is each commit small enough? | `make dev slice BASE=main` |
 | Do the dashboard pages still work after a change? | `make test ui`, then `make dev ui` |
+| Does the public site still build after a docs change? | `make test site`, then `make dev site-build` |
 | Can `main` take my branch? | `make dev land` |
 | Do the servers and the containers run? | `make server status` |
 | Where does a change go? | `uv run python .claude/skills/ocr-map/scripts/map.py` |

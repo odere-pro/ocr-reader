@@ -1,0 +1,68 @@
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+
+.brand > a {
+  color: var(--ui-color-text);
+  font-weight: var(--ui-type-h3-weight);
+  text-decoration: none;
+}
+
+.brand-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+
+.diagram {
+  display: block;
+  padding: var(--ui-space-4);
+  border-radius: var(--ui-radius-large);
+  background: var(--ui-color-page);
+}
+
+.diagram:focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-offset);
+}
+
+.diagram > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.doc-group > dl {
+  display: grid;
+  gap: var(--ui-space-4);
+  margin: 0;
+}
+
+.doc-group > dl dd {
+  margin: 0;
+  color: var(--ui-color-muted);
+}
+
+.doc-group + .doc-group {
+  margin-block-start: var(--ui-space-7);
+}
+
+@media (width < 880px) {
+  .brand {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .ui-part-nav > ol {
+    flex-direction: row;
+    gap: var(--ui-space-4);
+  }
+
+  .ui-part-nav > ol > li {
+    white-space: nowrap;
+  }
+}

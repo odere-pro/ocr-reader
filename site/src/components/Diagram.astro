@@ -1,0 +1,18 @@
+---
+import type { BlockNode } from '@odere-pro/ui-components-kit-markdown';
+import Figure from '@odere-pro/ui-components-kit-astro/Figure.astro';
+import { diagramSize } from '../lib/diagram';
+
+interface Props {
+  node: Extract<BlockNode, { type: 'figure' }>;
+}
+
+const { node } = Astro.props;
+const { width, height } = diagramSize(node.src);
+---
+
+<Figure caption={`${node.alt}. Select the picture to see it in full size.`}>
+  <a class="diagram" data-mode="dark" href={node.src}>
+    <img src={node.src} alt={node.alt} width={width} height={height} loading="lazy" />
+  </a>
+</Figure>

@@ -24,3 +24,6 @@ ocr-reader.toml
 .hypothesis/
 
 node_modules/
+
+site/dist/
+site/.astro/
