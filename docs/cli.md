@@ -73,22 +73,23 @@ uv run ocr-reader dash --db out/ocr-reader.db
 
 ## Dashboard
 
-- **Pages:** Overview, Progress, Runs, Logs, `Config`, Swagger, MCP Inspector, SQL, `metrics.json` and `/health`.
-- **Unreadable database:** a page that reads it answers 503. `Config`, Swagger and MCP Inspector still work.
+- **Pages:** Overview, Progress, Runs, Logs, Metrics, SQL, `Config`, API page (Swagger) and MCP Inspector. Each has its own address, and filters stay in it.
 - **Address:** `http://127.0.0.1:8771`. Loopback only. Any other host raises `ValueError`.
-- **Overview:** KPI tiles, jobs in progress, daily trend, input mix, conversion methods, recipes, banks and errors. It also shows models, model calls by role, entry points, services and recent runs.
-- **Colors:** the north star is blue, input metrics are teal, counter metrics are magenta. Green, amber and red mean status only.
-- **Help texts:** hover or focus a tile, card, filter or column.
-- **Logs:** filter by level, event (`job.*` for a family), run, job, trace, text and UTC time. Pages of 25, 50, 100 or 200 events.
-- **Log dialog:** click a line to see the whole event as colored, read-only JSON. Esc closes it.
-- **Runs:** filter by status, bank, file type, error code, entry point, text and UTC time.
-- **Progress:** stage, page and time of each running job. The page refreshes itself. `/progress.json` is for scripts.
+- **Overview:** 6 numbers, running jobs, services and recent runs. Two charts show the jobs and the straight-through rate of the last 7 days with runs.
+- **Metrics:** the other numbers, the results of each day and 8 tables. The tables show input mix, conversion methods, recipes, banks, errors, models, model calls by role and entry points.
+- **Progress:** stage, page and time of each running job, with a button to cancel it. The page asks for new data every 2 s.
 - **Stalled:** a job without an event for 660 s. It waits for the model, or its process ended.
-- **Per run:** page table, model calls, event log and `metadata.json`.
-- **`Config`:** the settings as the dashboard read them, and a button that checks the local model. The page changes nothing.
+- **Runs:** filter by status, bank, file type, error code, entry point, text and UTC time.
+- **Logs:** filter by level, event (`job.*` for a family), run, job, trace, text and UTC time. Pages of 25, 50, 100 or 200 events. Click an event name to see all of its JSON.
+- **Per run:** facts, page table, model calls, event log and `metadata.json`. The page asks for new data every 2 s while its run is in progress.
+- **`Config`:** the settings as the dashboard read them, and a button that checks the local model. The page changes no setting.
 - **MCP Inspector:** on or off in the container only, see [container.md](container.md). On the host run `make server mcp`.
 - **SQL box:** only `SELECT`, `WITH`, `VALUES` and `EXPLAIN`, on a read-only connection. At most 500 rows and 3 s. Ready-made questions are links.
-- **Stack:** standard library only, server-rendered HTML.
+- **Help texts:** visible text at each number. `Columns of ...` above a table explains its columns. `How the filters work` explains each filter.
+- **Dark and light mode:** a button on each page changes the mode. A status has a word and a colour.
+- **For scripts:** `/api/<page>` gives the JSON of each page. `/metrics.json`, `/progress.json` and `/health` stay.
+- **Unreadable database:** `/` answers 200 and shows the error. The `/api/<page>` replies that read the database and `/health` answer 503. `/api/run/<id>` answers 404 for an unknown run.
+- **Stack:** the Python standard library serves JSON and the built files. The pages are a Svelte app in `dashboard-ui/` ([ADR 0016](adr/0016-dashboard-as-a-local-app.md)). To run it needs no Node.
 
 ## Metrics
 

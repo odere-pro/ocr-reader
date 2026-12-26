@@ -2,23 +2,9 @@ from __future__ import annotations
 
 MAX_TIP = 200
 
-NAV = {
-    "Overview": "All numbers on one page: how many files were read well, how fast, and what went wrong.",
-    "Progress": "Files being read right now, with the step and the page. The page refreshes by itself.",
-    "Runs": "One line for each file that was read. Filter by result, bank, type or day.",
-    "Logs": "Every event the app wrote, newest first. Filter it, and click a line to see all of it.",
-    "Config": "The settings in use, and a button to check the connection to the model.",
-    "Swagger": "The API page: try each request by hand. The API server must run.",
-    "MCP Inspector": "Open the MCP test page. If it is off, a page to turn it on. Switch: Config page.",
-    "SQL": "Ask the database your own question. It can only read, so nothing can break.",
-    "metrics.json": "The numbers of the overview as JSON, for scripts.",
-}
-
 KINDS = {
-    "north": "The one number that tells if the app does its job. Everything else serves it.",
     "input": "What we put in or do. These numbers push the north star up or down.",
     "counter": "What must not get worse while the north star grows: errors, delays and extra work.",
-    "neutral": "For your information. It does not count for or against the north star.",
 }
 
 COLUMNS = {
@@ -26,7 +12,6 @@ COLUMNS = {
     "created": "When the run started, in UTC.",
     "level": "How serious it is: info, warning, error or critical.",
     "event": "What happened. Click it to see all the details.",
-    "details": "The start of the details. Click the line to see all of them.",
     "run_id": "The id of one reading of one file. Click it to open the run.",
     "job_id": "The id of the file and its options. The same file gives the same job id.",
     "status": "ok: all checks passed. needs_review: a person should look. failed: nothing was read.",
@@ -70,12 +55,13 @@ COLUMNS = {
     "seen": "When the service was last checked, in UTC.",
     "last_seen": "When this last happened, in UTC.",
     "stage": "The step it is in: read, extract, transform or save.",
-    "progress": "Pages done of all pages. Only the extract step can be counted.",
-    "now": "The page being read now, and if it is read again.",
-    "elapsed": "Time since the job started.",
-    "last event": "Time since the job last wrote an event.",
     "state": "running, cancelling, or stalled: no event for 11 minutes. It waits for the model, or its process ended.",
-    "cancel": "Stop reading this file, and the call to the model. The run ends as failed, with the code cancelled.",
+}
+
+SHARED_FILTERS = {
+    "since": "Nothing before this time, in UTC.",
+    "until": "Nothing after this time, in UTC. The minute itself is included.",
+    "size": "How many lines on one page.",
 }
 
 LOG_FILTERS = {
@@ -85,9 +71,7 @@ LOG_FILTERS = {
     "job": "Show only one job. Paste its job id.",
     "trace": "Show only one request. Paste its trace id.",
     "text": "Show events that have this text in the name or the details. Upper and lower case are the same.",
-    "since": "Nothing before this time, in UTC.",
-    "until": "Nothing after this time, in UTC. The minute itself is included.",
-    "size": "How many lines on one page.",
+    **SHARED_FILTERS,
 }
 
 RUN_FILTERS = {
@@ -97,7 +81,5 @@ RUN_FILTERS = {
     "error_code": "Show only runs that failed for this reason. (none) means no error.",
     "interface": "Show only files that came in this way.",
     "text": "Show runs with this text in the file name, run id or job id.",
-    "since": "Nothing before this time, in UTC.",
-    "until": "Nothing after this time, in UTC. The minute itself is included.",
-    "size": "How many lines on one page.",
+    **SHARED_FILTERS,
 }

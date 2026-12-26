@@ -4,9 +4,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from adapters.dashboard.actions import Result, button
+from adapters.dashboard.actions import Result
 from adapters.dashboard.context import DashboardContext
-from adapters.dashboard.markup import card, esc, page, table
+from adapters.dashboard.views.cells import table
+from adapters.dashboard.views.jobs import said
 
 GROUPS: dict[str, tuple[str, ...]] = {
     "Model": (
@@ -33,7 +34,6 @@ TIPS = {
     "Storage": "Where results and logs are kept.",
     "Network": "What the app may talk to.",
 }
-INSPECTOR = '<p><a href="/inspector">Turn the MCP Inspector on or off</a></p>'
 
 
 def _address(url: str) -> str:
@@ -76,22 +76,14 @@ def config_rows(config: Any) -> dict[str, list[dict[str, str]]]:
     return out
 
 
-def config_page(context: DashboardContext, csrf: str, last: Result | None) -> bytes:
-    if context.config is None:
-        return page("Config", "<h2>Config</h2><p>This dashboard was started without a config.</p>")
-    intro = (
-        f"<h2>Config</h2><p>Source: {esc(context.config_source)}. These are the settings as read by the dashboard at "
-        f"its start. Each server reads its own once. {esc(context.config_change)}</p>"
-    )
-    cards = "".join(card(g, table(rows), help_text=TIPS[g]) for g, rows in config_rows(context.config).items())
-    return page(
-        "Config",
-        intro + card("Connection", _connection(context, csrf, last)) + card("MCP Inspector", INSPECTOR) + cards,
-    )
-
-
-def _connection(context: DashboardContext, csrf: str, last: Result | None) -> str:
-    if context.check_model is None:
-        return "<p>There is no model here (provider none). Scans and photos are not read.</p>"
-    shown = f'<p class="{"ok" if last.ok else "err"}">{esc(last.at)}: {esc(last.text)}</p>' if last else ""
-    return shown + button("/config/check", "Check connection", csrf)
+def config(context: DashboardContext, csrf: str, last: Result | None) -> dict[str, Any]:
+    groups = {} if context.config is None else config_rows(context.config)
+    return {
+        "csrf": csrf,
+        "available": context.config is not None,
+        "source": context.config_source,
+        "change": context.config_change,
+        "can_check": context.check_model is not None,
+        "said": said(last),
+        "groups": [{"name": name, "help": TIPS[name], "table": table(rows)} for name, rows in groups.items()],
+    }

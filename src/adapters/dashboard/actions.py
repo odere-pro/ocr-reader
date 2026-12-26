@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 from urllib.parse import parse_qs
 
 from adapters.dashboard.context import DashboardContext
-from adapters.dashboard.markup import esc
 
 FORM = "application/x-www-form-urlencoded"
 RECENT_S = 20.0
@@ -31,14 +30,6 @@ class Result:
     @property
     def recent(self) -> bool:
         return time.monotonic() - self.made < RECENT_S
-
-
-def button(path: str, text: str, csrf: str, **fields: str) -> str:
-    hidden = "".join(f'<input type="hidden" name="{esc(k)}" value="{esc(v)}">' for k, v in fields.items())
-    return (
-        f'<form method="post" action="{esc(path)}"><input type="hidden" name="csrf" value="{esc(csrf)}">{hidden}'
-        f"<button>{esc(text)}</button></form>"
-    )
 
 
 def same_page(headers: Mapping[str, str]) -> bool:

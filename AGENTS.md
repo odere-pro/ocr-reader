@@ -10,7 +10,7 @@ timestamp: 2026-12-01T01:03:13Z
 `ocr-reader` turns a bank file (CSV, TXT, Excel, ODS, HTML-XLS, CAMT.053, OFX, MT940, PDF, photo) into one `StatementReport` (schema `3.1`). It also makes a formula-safe CSV and `ProcessMetadata`. It runs offline on a MacBook Pro M1 (32 GB RAM).
 
 ## Core Architecture
-- **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `no_model`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`.
+- **Layers:** `domain/` (pure) <- `application/` (use cases, ports) <- `adapters/`. The adapters are `cli`, `api`, `mcp`, `worker`, `container`, `readers`, `models`, `no_model`, `recipes`, `banks`, `store`, `telemetry` and `dashboard`. The source of the dashboard pages is [dashboard-ui/](dashboard-ui/AGENTS.md).
 - **Composition root:** only `wiring.py` builds `ParseStatementService`.
 - **Feature folders:** each folder in a layer is one feature. It holds its code, `AGENTS.md`, `TODO.md` and tests ([ADR 0013](docs/adr/0013-feature-folders.md)). [src/AGENTS.md](src/AGENTS.md) has the map. Read the `AGENTS.md` and `TODO.md` of a folder before you edit there.
 - **Docs:** the map is in the root [README.md](README.md#documentation-map); decisions in `docs/adr/` ([0002](docs/adr/0002-ports-and-adapters.md), [0003](docs/adr/0003-deterministic-first.md), [0004](docs/adr/0004-local-only-security.md), [0007](docs/adr/0007-quality-limits-as-tests.md), [0009](docs/adr/0009-agent-context-and-docs.md)).
@@ -47,7 +47,7 @@ Each target is `make <group> <command> [PARAMETER=value]`. The groups are `app`,
 - `make check`: `make test all` and `make lint all`, then five lints. They check feature folders (`lint structure`), comments (`lint code`), docs (`lint context`), imports (`lint layers`) and tests (`lint tests`). `make dev ci`: lint, typecheck, test; stops at first failure.
 - `make server start`, `make server stop`, `make server restart`, `make server status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make server api` and `make server mcp`: FastAPI with reload, MCP Inspector.
-- `make test model`: real-model tests, opt-in.
+- `make test model`: real-model tests, opt-in. `make test ui` and `make dev ui`: test and build the dashboard pages of `dashboard-ui/`; both need Node.
 - `make help`: each group and its commands.
 - `make app parse`, `make app try`, `make app doctor` and the other run targets: each CLI command with defaults and one parameter for each option. `make app help` lists them.
 - `make test changed` and `make dev verify BASE=main`: the tests that a change reaches; verify also runs `ruff` on the changed files.

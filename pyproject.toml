@@ -98,7 +98,6 @@ known-first-party = ["adapters", "application", "domain", "evaltask", "ocr_reade
 "eval/tests/**" = ["S101"]
 "src/adapters/readers/pdf_layout.py" = ["RUF001"]
 "docker/image_test.py" = ["E501", "S101", "S310", "S603", "S607"]
-"src/adapters/dashboard/markup.py" = ["RUF001"]
 "tests/test_domain.py" = ["RUF001"]
 "src/adapters/recipes/tests/test_recipes.py" = ["RUF001"]
 ".claude/skills/**/*_test.py" = ["S101"]

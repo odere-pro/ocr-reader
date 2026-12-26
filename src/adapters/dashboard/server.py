@@ -8,22 +8,25 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from adapters.dashboard.actions import FORM
 from adapters.dashboard.context import DashboardContext
-from adapters.dashboard.markup import esc, page
-from adapters.dashboard.pages import Dashboard as Dashboard
-from adapters.telemetry.queries import MAX_ROWS as MAX_ROWS
+from adapters.dashboard.dashboard import Dashboard
+from adapters.dashboard.static_files import STATIC, StaticFile, static_files
+from adapters.dashboard.views.run import UnknownRun
 
-HTML, JSON = "text/html", "application/json"
+JSON = "application/json; charset=utf-8"
+PAGES = ("/", "/progress", "/runs", "/logs", "/metrics", "/sql", "/config", "/inspector", "/inspector/open")
+RUN_PAGE, RUN_API, STATIC_PATH = "/run/", "/api/run/", "/static/"
 LOOPBACK_BINDS = ("127.0.0.1", "localhost", "::1")
 MAX_BODY = 4096
 MAX_LENGTH_DIGITS = 10
 SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; "
-    "frame-ancestors 'none'; base-uri 'none'",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
+    "connect-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
     "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
@@ -36,7 +39,7 @@ ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
 class Reply:
     status: int
     body: bytes = b""
-    ctype: str = HTML
+    ctype: str = "text/plain; charset=utf-8"
     location: str = ""
 
 
@@ -47,51 +50,54 @@ def host_allowed(header: str | None) -> bool:
     return name.lower() in ALLOWED_HOSTS
 
 
-def _first(query: dict[str, list[str]], name: str) -> str | None:
-    return (query.get(name) or [None])[0]
-
-
-def _routes(dash: Dashboard, query: dict[str, list[str]]) -> dict[str, tuple[Callable[[], bytes], str]]:
+def _routes(dash: Dashboard, query: dict[str, list[str]]) -> dict[str, Callable[[], bytes]]:
     given = {name: values[0] for name, values in query.items()}
     return {
-        "/": (dash.overview, HTML),
-        "/runs": (lambda: dash.runs(query=given), HTML),
-        "/logs": (lambda: dash.logs(query=given), HTML),
-        "/progress": (dash.progress, HTML),
-        "/progress.json": (dash.progress_json, JSON),
-        "/config": (dash.config, HTML),
-        "/inspector": (dash.inspector, HTML),
-        "/inspector/open": (dash.inspector, HTML),
-        "/sql": (lambda: dash.sql(_first(query, "q")), HTML),
-        "/metrics.json": (dash.metrics, JSON),
-        "/health": (dash.health, JSON),
+        "/api/overview": dash.overview,
+        "/api/progress": dash.progress,
+        "/api/runs": lambda: dash.runs(query=given),
+        "/api/logs": lambda: dash.logs(query=given),
+        "/api/metrics": dash.metric_tables,
+        "/api/config": dash.config,
+        "/api/inspector": dash.inspector,
+        "/api/sql": lambda: dash.sql(given.get("q")),
+        "/progress.json": dash.progress_json,
+        "/metrics.json": dash.metrics,
+        "/health": dash.health,
     }
 
 
-def _answer(dash: Dashboard, target: str) -> tuple[int, bytes, str] | None:
-    url = urlparse(target)
-    found = _routes(dash, parse_qs(url.query)).get(url.path)
-    if found is None and url.path.startswith("/run/"):
-        found = (lambda: dash.run(url.path[5:])), HTML
-    if found is None:
-        return None
-    build, ctype = found
+def _data(dash: Dashboard, path: str, query: str) -> Reply:
+    build = _routes(dash, parse_qs(query)).get(path)
+    if path.startswith(RUN_API):
+        run_id = unquote(path.removeprefix(RUN_API))
+        build = lambda: dash.run(run_id)  # noqa: E731
+    if build is None:
+        return Reply(404)
     try:
-        return 200, build(), ctype
-    except sqlite3.Error as exc:
-        if ctype == JSON:
-            return 503, json.dumps({"status": "database not readable"}).encode(), JSON
-        text = f'<p class="err">The run database cannot be read ({esc(type(exc).__name__)}).</p><p>Run a job first.</p>'
-        return 503, page("Error", text), HTML
+        return Reply(200, build(), JSON)
+    except UnknownRun:
+        return Reply(404, json.dumps({"status": "no such run"}).encode(), JSON)
+    except sqlite3.Error:
+        return Reply(503, json.dumps({"status": "database not readable"}).encode(), JSON)
 
 
-def _get(dash: Dashboard, target: str) -> Reply | None:
-    if urlparse(target).path == "/swagger":
+def _get(dash: Dashboard, files: dict[str, StaticFile], target: str) -> Reply:
+    url = urlparse(target)
+    if url.path == "/swagger":
         return Reply(302, location=dash.context.api_docs)
-    if urlparse(target).path == "/inspector/open" and dash.inspector_is_on():
+    if url.path == "/inspector/open" and dash.inspector_is_on():
         return Reply(302, location=dash.context.inspector_url)
-    found = _answer(dash, target)
-    return None if found is None else Reply(*found)
+    if url.path in PAGES or url.path.startswith(RUN_PAGE):
+        return _file(files, "index.html")
+    if url.path.startswith(STATIC_PATH):
+        return _file(files, url.path.removeprefix(STATIC_PATH))
+    return _data(dash, url.path, url.query)
+
+
+def _file(files: dict[str, StaticFile], name: str) -> Reply:
+    found = files.get(name)
+    return Reply(404) if found is None else Reply(200, found.body, found.ctype)
 
 
 def _post(dash: Dashboard, handler: BaseHTTPRequestHandler) -> Reply:
@@ -111,13 +117,13 @@ def _post(dash: Dashboard, handler: BaseHTTPRequestHandler) -> Reply:
     return Reply(303, location=dash.actions.run(path, body))
 
 
-def make_handler(dash: Dashboard) -> type[BaseHTTPRequestHandler]:
+def make_handler(dash: Dashboard, files: dict[str, StaticFile]) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version, sys_version = "ocr-reader", ""
         timeout = 15
 
         def do_GET(self) -> None:
-            self._reply(lambda: _get(dash, self.path) or Reply(404))
+            self._reply(lambda: _get(dash, files, self.path))
 
         def do_POST(self) -> None:
             self._reply(lambda: _post(dash, self))
@@ -128,7 +134,7 @@ def make_handler(dash: Dashboard) -> type[BaseHTTPRequestHandler]:
                 self.send_error(reply.status)
                 return
             self.send_response(reply.status)
-            self.send_header("Content-Type", f"{reply.ctype}; charset=utf-8")
+            self.send_header("Content-Type", reply.ctype)
             if reply.location:
                 self.send_header("Location", reply.location)
             for name, value in SECURITY_HEADERS.items():
@@ -151,6 +157,7 @@ def serve(
     context: DashboardContext | None = None,
     connect: Callable[[], sqlite3.Connection] | None = None,
     cancel: Callable[[str], bool] | None = None,
+    static: Path = STATIC,
 ) -> ThreadingHTTPServer:
     if host not in LOOPBACK_BINDS and not (allow_wildcard and host == WILDCARD_BIND):
         raise ValueError("the dashboard only binds to loopback")
@@ -159,4 +166,5 @@ def serve(
 
         with contextlib.suppress(OSError, sqlite3.Error):
             SqliteRunStore(db).close()
-    return ThreadingHTTPServer((host, port), make_handler(Dashboard(db, context, connect=connect, cancel=cancel)))
+    dash = Dashboard(db, context, connect=connect, cancel=cancel)
+    return ThreadingHTTPServer((host, port), make_handler(dash, static_files(static)))

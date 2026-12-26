@@ -469,19 +469,22 @@ def inspector(path: str = "/", **headers: str) -> tuple[int, str]:
         return 0, ""
 
 
+def switch() -> dict[str, Any]:
+    return json.loads(http("dash", "/api/inspector")[1])
+
+
 def click(path: str) -> int:
-    token = re.search(r'name="csrf" value="(\w+)"', http("dash", "/inspector")[1].decode())
-    assert token
+    token = switch()["csrf"]
     headers = {"Origin": f"http://127.0.0.1:{PORTS['dash']}", "Content-Type": "application/x-www-form-urlencoded"}
-    return http("dash", path, data=f"csrf={token[1]}".encode(), headers=headers)[0]
+    return http("dash", path, data=f"csrf={token}".encode(), headers=headers)[0]
 
 
-def wait_for(text: str) -> bool:
+def wait_for(*states: str) -> bool:
     for _ in range(80):
-        if text in http("dash", "/inspector")[1].decode():
+        if switch()["state"] in states:
             return True
         time.sleep(0.5)  # lint-tests: ok polls a real container
-    raise AssertionError(f"never: {text}; {compose('logs', 'inspector')}")
+    raise AssertionError(f"never: {states}; {compose('logs', 'inspector')}")
 
 
 REACH = (
@@ -497,10 +500,10 @@ REACH = (
 
 def turn_on() -> str:
     for _ in range(80):
-        if "It is off." in http("dash", "/inspector")[1].decode():
+        if switch()["state"] == "off":
             click("/inspector/on")
         if token := re.search(r'TOKEN__ = "(\w{32,})"', inspector()[1]):
-            wait_for("It is on.")
+            wait_for("on")
             return token[1]
         time.sleep(0.5)  # lint-tests: ok polls a real container
     raise AssertionError(f"never on; {compose('logs', 'inspector')}")
@@ -508,7 +511,7 @@ def turn_on() -> str:
 
 @pytest.mark.req("REQ-20")
 def test_the_inspector_starts_with_the_stack_and_the_dashboard_turns_it_off(stack: None):
-    wait_for("It is on.")
+    wait_for("on")
     status, body = inspector()
     token = re.search(r'TOKEN__ = "(\w{32,})"', body)
     assert status == 200
@@ -520,12 +523,12 @@ def test_the_inspector_starts_with_the_stack_and_the_dashboard_turns_it_off(stac
     assert inspector("/api/config", Origin="http://evil.example", **auth)[0] == 403
     assert inspector("/", Host="evil.example")[0] == 403
     assert token[1] not in compose("logs")
-    assert token[1] not in http("dash", "/inspector")[1].decode()
+    assert token[1] not in http("dash", "/api/inspector")[1].decode()
 
     assert compose("exec", "-T", "inspector", NODE, "--input-type=module", "-e", REACH).split() == ["mcp"]
 
     assert click("/inspector/off") == 200
-    wait_for("It is off.")
+    wait_for("off")
     assert inspector()[0] == 0
 
 
@@ -538,7 +541,7 @@ def test_turning_off_ends_what_the_inspector_started(stack: None):
     up = "require('net').connect(6299, '127.0.0.1').on('connect', () => {console.log('up'); process.exit()}).on('error', () => {})"
     assert wait_until(lambda: compose("exec", "-T", "inspector", NODE, "-e", up).strip() == "up", 10, poll_s=0.5)
     click("/inspector/off")
-    wait_for("It is off.")
+    wait_for("off")
     assert compose("exec", "-T", "inspector", NODE, "-e", up).strip() == ""
 
 
@@ -549,7 +552,7 @@ def test_the_shared_folder_is_small_and_a_planted_folder_goes_at_a_restart(stack
     plant = "const f=require('fs');f.rmSync('/control/inspector.json');f.mkdirSync('/control/inspector.json/a',{recursive:true})"
     compose("exec", "-T", "inspector", NODE, "-e", plant)
     compose("restart", "inspector", timeout=120)
-    wait_for("It is on.")
+    wait_for("on")
 
 
 @pytest.mark.req("REQ-20")
@@ -560,7 +563,7 @@ def test_a_planted_pipe_does_not_hang_the_switch(stack: None):
         "f.rmSync('/control/inspector.json');n.createServer().listen('/control/inspector.json',()=>process.exit())"
     )
     compose("exec", "-T", "inspector", NODE, "-e", plant)
-    assert wait_for("It is o")
+    assert wait_for("on", "off")
     turn_on()
 
 
@@ -572,9 +575,9 @@ def test_a_restart_gives_a_new_token_and_keeps_it_off_when_it_was_turned_off(sta
         compose("restart", "inspector", timeout=120)
     assert len({*tokens, turn_on()}) == 3
     click("/inspector/off")
-    wait_for("It is off.")
+    wait_for("off")
     compose("restart", "inspector", timeout=120)
-    wait_for("It is off.")
+    wait_for("off")
     assert inspector()[0] == 0
     turn_on()
 
@@ -594,11 +597,11 @@ def test_parse_dashboard_logs_and_worker_runs_work_together(stack: None):
     w.end()
     assert http("api", "/v1/runs", data=json.dumps(meta).encode())[0] == 201
 
-    page = http("dash", "/")[1].decode()
-    assert "worker" in page
+    assert b'"worker"' in http("dash", "/api/metrics")[1]
+    page = http("dash", "/api/overview")[1].decode()
     assert reply["run_id"] in page
     assert meta["run_id"] in page
-    assert "log.uvicorn" in http("dash", "/logs")[1].decode()
+    assert "log.uvicorn" in http("dash", "/api/logs")[1].decode()
 
 
 @pytest.mark.req("REQ-24")
@@ -642,5 +645,6 @@ def test_a_lost_database_makes_the_servers_unhealthy(stack: None):
     compose("exec", "-T", "sidecar", PYTHON, "-c", code)
 
     assert http("dash", "/health")[0] == 503
-    assert http("dash", "/")[0] == 503
+    assert http("dash", "/api/overview")[0] == 503
+    assert http("dash", "/")[0] == 200
     assert http("api", "/health/ready")[0] == 503

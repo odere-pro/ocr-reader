@@ -98,7 +98,9 @@ uv run pytest -q tests/test_security.py src/domain/kernel/errors/tests/test_loca
 - **Cancel:** a request holds a run id only. `POST /v1/runs/{run_id}/cancel` refuses a foreign `Origin`.
 - **Dashboard actions:** four, in `adapters/dashboard/actions.py`. Each needs a loopback `Host`, an `Origin` equal to it and the token of the page. The body is at most 4096 bytes.
 - **No login there either:** any program of this user can read the page and act.
-- **Dashboard popups:** server-rendered and escaped. The page runs no script (`default-src 'none'`).
+- **Dashboard scripts:** the page loads scripts, CSS, fonts and data from its own server only (`default-src 'none'`, `script-src 'self'`). The policy refuses an inline script, an inline style and every other host. See [ADR 0016](adr/0016-dashboard-as-a-local-app.md).
+- **Dashboard text:** Svelte escapes all text from data. `{@html}` takes only the icons of the design system.
+- **Dashboard token:** the token of the page is in the JSON of the pages with actions. No other origin can read it. With `Cross-Origin-Resource-Policy: same-origin`, no other origin can load an answer of the server.
 - **Log redaction:** events carry ids, stages, timings, counts, file name, bank and error text. The function `redact_value` hashes payee, counterparty and description text. It masks IBANs and long digit runs in other strings.
 
 ## See also

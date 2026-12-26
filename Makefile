@@ -1,4 +1,4 @@
-.PHONY: lint.kit lint.structure lint.code lint.context lint.layers lint.tests dev.commit-lint lint.ste test.timing test.cov image.build image.up image.down image.test image.scan dev.setup dev.format dev.ci app.dash test.model test.all test.run test.fast test.skills lint.all check lint.types test.qa test.qa-baseline test.golden server.api server.mcp dev.meta server.start server.stop server.restart server.status server.clean test.changed dev.verify dev.slice dev.land
+.PHONY: dev.ui test.ui lint.kit lint.structure lint.code lint.context lint.layers lint.tests dev.commit-lint lint.ste test.timing test.cov image.build image.up image.down image.test image.scan dev.setup dev.format dev.ci app.dash test.model test.all test.run test.fast test.skills lint.all check lint.types test.qa test.qa-baseline test.golden server.api server.mcp dev.meta server.start server.stop server.restart server.status server.clean test.changed dev.verify dev.slice dev.land
 
 BASELINE := tests/fixtures.baseline
 TEST_CPU_BUDGET ?= 360
@@ -20,6 +20,10 @@ dev.setup: ## Install the package, every extra and the dev tools
 dev.format: ## Run ruff format and the safe ruff fixes
 	uv run ruff format .
 	uv run ruff check --fix .
+
+dev.ui: ## Install the dashboard UI packages and build its files into static/ (needs Node)
+	npm --prefix dashboard-ui ci --ignore-scripts --no-audit --no-fund
+	npm --prefix dashboard-ui run build
 
 dev.ci: ## Run lint, typecheck and test; stop at the first failure
 	$(MAKE) lint.all
@@ -71,6 +75,11 @@ dev.land: ## Run make check, then fast-forward main to this branch (no push)
 	wt=$$(git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); w=$$0} /^branch refs\/heads\/main$$/{print w}'); \
 	if [ -n "$$wt" ]; then git -C "$$wt" merge --ff-only "$$b"; else git fetch -q . "$$b:main"; fi; \
 	echo "make dev land: main is at $$(git rev-parse --short main)"
+
+test.ui: ## Check the types and run the tests of the dashboard UI (needs Node)
+	@[ -d dashboard-ui/node_modules ] || npm --prefix dashboard-ui ci --ignore-scripts
+	npm --prefix dashboard-ui run check
+	npm --prefix dashboard-ui test
 
 SKILL ?=
 test.skills: ## Run the skill script tests (SKILL=name for one skill)

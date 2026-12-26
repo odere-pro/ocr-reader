@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import http.client
+import json
 import re
 import threading
 import time
@@ -291,40 +292,41 @@ def ui(db: Path) -> Iterator[Ui]:
 
 
 def token_of(text: str) -> str:
-    found = re.search(r'name="csrf" value="([0-9a-f]{64})"', text)
-    assert found
-    return found.group(1)
+    token = json.loads(text)["csrf"]
+    assert re.fullmatch("[0-9a-f]{64}", token)
+    return token
 
 
 @pytest.mark.req("REQ-22")
-@pytest.mark.parametrize("path", ["/", "/progress", "/run/r1"])
-def test_each_page_with_a_running_job_has_its_cancel_button(ui: Ui, db: Path, path: str):
-    assert "/progress/cancel" not in ui.send("GET", path)[2]
+@pytest.mark.parametrize("path", ["/api/overview", "/api/progress", "/api/run/r1"])
+def test_each_page_with_a_running_job_can_cancel_it(ui: Ui, db: Path, path: str):
+    assert json.loads(ui.send("GET", path)[2]).get("jobs", []) == []
     start(db)
-    text = ui.send("GET", path)[2]
-    assert 'action="/progress/cancel"' in text
-    assert 'name="run_id" value="r1"' in text
+    data = json.loads(ui.send("GET", path)[2])
+    assert [(job["run_id"], job["state"]) for job in data["jobs"]] == [("r1", RUNNING)]
+    assert ui.cancel("r1", data["csrf"])[0] == 303
+    assert SqliteRunCancels(db).requested("r1")
 
 
 @pytest.mark.req("REQ-22")
-def test_a_click_asks_the_job_to_stop_and_the_button_goes(ui: Ui, db: Path):
+def test_a_click_asks_the_job_to_stop_and_it_shows_as_cancelling(ui: Ui, db: Path):
     start(db)
-    status, location, _ = ui.cancel("r1", token_of(ui.send("GET", "/progress")[2]))
+    status, location, _ = ui.cancel("r1", token_of(ui.send("GET", "/api/progress")[2]))
     assert (status, location) == (303, "/progress")
     assert SqliteRunCancels(db).requested("r1")
-    text = ui.send("GET", "/progress")[2]
-    assert "cancelling" in text
-    assert "/progress/cancel" not in text
+    (job,) = json.loads(ui.send("GET", "/api/progress")[2])["jobs"]
+    assert job["state"] == CANCELLING
 
 
 @pytest.mark.req("REQ-22")
 def test_a_job_that_ended_before_the_click_is_told(ui: Ui, db: Path, monkeypatch: pytest.MonkeyPatch):
     start(db)
-    token = token_of(ui.send("GET", "/progress")[2])
+    token = token_of(ui.send("GET", "/api/progress")[2])
     assert ui.cancel("gone", token)[0] == 303
-    assert "not running" in ui.send("GET", "/progress")[2]
+    said = json.loads(ui.send("GET", "/api/progress")[2])["said"]
+    assert (said["ok"], said["text"]) == (False, "That file is not running any more.")
     monkeypatch.setattr("adapters.dashboard.actions.RECENT_S", 0.0)
-    assert "not running" not in ui.send("GET", "/progress")[2]
+    assert json.loads(ui.send("GET", "/api/progress")[2])["said"] is None
 
 
 @pytest.mark.req("REQ-22")
@@ -354,7 +356,7 @@ def test_a_cancel_does_not_wait_for_a_slow_model_check(db: Path):
 @pytest.mark.req("REQ-22")
 def test_a_cancel_of_another_page_or_without_the_token_is_refused(ui: Ui, db: Path):
     start(db)
-    token = token_of(ui.send("GET", "/progress")[2])
+    token = token_of(ui.send("GET", "/api/progress")[2])
     assert ui.cancel("r1", token, Origin="http://evil.example")[0] == 403
     assert ui.cancel("r1", "0" * 64)[0] == 403
     assert not SqliteRunCancels(db).requested("r1")

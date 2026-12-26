@@ -17,7 +17,7 @@ DIRECTIVE = re.compile(
 HASH_SUFFIXES = (".toml", ".yaml", ".yml", ".sh", ".example", ".cfg", ".ini")
 HASH_NAMES = ("Dockerfile", "Makefile", ".gitignore", ".dockerignore")
 SLASH_SUFFIXES = (".js", ".mjs", ".ts", ".css")
-VENDORED = ("src/adapters/api/swagger/",)
+VENDORED = ("src/adapters/api/swagger/", "src/adapters/dashboard/static/")
 HASH_COMMENT = re.compile(r"""^\s*#|\s#\s(?=(?:[^"']*["'][^"']*["'])*[^"']*$)""")
 
 

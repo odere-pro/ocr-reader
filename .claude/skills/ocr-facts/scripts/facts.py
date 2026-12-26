@@ -45,7 +45,7 @@ LIMITS = [
     ("text_timeout_s", "wiring", "ReaderConfig.text_timeout_s"),
     ("model_timeout_s", "wiring", "ReaderConfig.model_timeout_s"),
     ("model connect timeout s", "adapters.models.http", "CONNECT_TIMEOUT_S"),
-    ("dashboard max rows", "adapters.dashboard.server", "MAX_ROWS"),
+    ("dashboard max rows", "adapters.telemetry.queries", "MAX_ROWS"),
 ]
 
 

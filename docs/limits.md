@@ -80,7 +80,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Cancel request is looked at every | 0.5 s | `src/application/runs/tests/test_cancel_runs.py::test_the_table_is_not_read_at_every_check` |
 | Dashboard action body | 4096 | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_that_is_too_large_or_odd_is_refused` |
 | Inspector status age | 10.0 s | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_silent_service_is_unavailable` |
-| Progress page refresh | 2 s | `src/adapters/dashboard/tests/test_dashboard_logs.py::test_progress_shows_the_page_being_read` |
+| Progress page refresh | 2 s | `tests/test_limits_doc.py::test_row_value_matches_the_code` |
+| Dashboard build older than its source | 0 | `src/adapters/dashboard/tests/test_dashboard_static.py::test_the_committed_dashboard_build_is_fresh` |
 | Server stop grace | 10.0 s | `tests/test_servers.py::test_stop_kills_a_server_that_ignores_sigterm` |
 
 - **Low input quality:** a page below a floor ends `needs_review`, never `ok`. The app skips the zoomed second reading for it.
@@ -108,6 +109,8 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Sidecar socket client outside the socket mode | refused with `PermissionError` | `src/adapters/sidecar/tests/test_sidecar.py::test_a_client_with_the_other_bits_of_the_socket_mode_cannot_connect` |
 | Sidecar socket client outside group 10001, in Docker | refused with `PermissionError`; the core service pings | `docker/image_test.py::test_only_a_client_in_the_socket_group_can_ping_the_sidecar` |
 | Dashboard action without the page's token | refused | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_without_the_token_of_the_page_is_refused` |
+| Dashboard scripts, CSS, fonts and data | its own server only, nothing inline | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_every_page_has_the_security_headers` |
+| Dashboard static files | names in the build list only | `src/adapters/dashboard/tests/test_dashboard_static.py::test_a_name_that_is_not_in_the_build_is_not_found` |
 | Config page | no password of an address | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_password_in_the_model_address_is_not_shown` |
 | Sample data | generated from a fixed seed | `tests/test_samples_synthetic.py::test_no_sample_file_is_outside_the_proof` |
 | Synthetic input digest | the SHA-256 of the file bytes | `tests/test_synthetic_digests.py::test_each_listed_digest_matches_the_file_bytes` |

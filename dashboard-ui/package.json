@@ -1,0 +1,25 @@
+{
+  "name": "ocr-reader-dashboard-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node manifest.mjs",
+    "check": "svelte-check --tsconfig tsconfig.json --fail-on-warnings",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@odere-pro/ui-components-kit-core": "0.4.0",
+    "@odere-pro/ui-components-kit-css": "0.4.0",
+    "@odere-pro/ui-components-kit-icons": "0.4.0",
+    "@odere-pro/ui-components-kit-svelte": "0.4.0",
+    "svelte": "5.63.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "26.6.12",
+    "svelte-check": "4.8.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MAX_FOLDERS_WITHOUT_DOCS = 0
 FOLDER_FILES = ("AGENTS.md", "TODO.md")
 NOT_FEATURES = ("tests", "__pycache__")
-DOC_FOLDERS = ("docker",)
+DOC_FOLDERS = ("docker", "dashboard-ui")
 
 
 def structure() -> dict[str, Any]:

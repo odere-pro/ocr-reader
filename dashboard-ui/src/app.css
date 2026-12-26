@@ -1,0 +1,60 @@
+.page,
+.page .ui-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--ui-space-5);
+}
+
+.page > .ui-section {
+  margin-block-start: var(--ui-space-6);
+}
+
+.columns > .ui-section,
+.page .ui-section > :is(h2, h3, p, dl),
+.page > p {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-3) var(--ui-space-5);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--ui-space-5);
+}
+
+.page td,
+.page tbody th {
+  white-space: nowrap;
+}
+
+.page [popover] td {
+  white-space: normal;
+}
+
+.muted {
+  color: var(--ui-color-muted);
+}
+.progress {
+  min-inline-size: 11rem;
+}
+
+.note {
+  min-inline-size: 14rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[popover] pre {
+  max-block-size: 30vh;
+  overflow: auto;
+  font-family: var(--ui-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
