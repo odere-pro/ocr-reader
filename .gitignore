@@ -22,3 +22,5 @@ ocr-reader.toml
 .coverage
 .coverage.*
 .hypothesis/
+
+node_modules/
