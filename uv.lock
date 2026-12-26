@@ -9,7 +9,7 @@ resolution-markers = [
 [[package]]
 name = "agentic-dev-kit"
 version = "0.4.0"
-source = { git = "https://github.com/odere-pro/agentic-dev-kit?rev=9ccada16757aa13cb5ef2b066ad7f5c7094a2848#9ccada16757aa13cb5ef2b066ad7f5c7094a2848" }
+source = { git = "https://github.com/odere-pro/agentic-dev-kit?rev=7961adfac7ab79b974cad05abfdb45c6f01a56eb#7961adfac7ab79b974cad05abfdb45c6f01a56eb" }
 
 [[package]]
 name = "annotated-doc"
@@ -928,7 +928,7 @@ provides-extras = ["heic", "api", "mcp"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "agentic-dev-kit", git = "https://github.com/odere-pro/agentic-dev-kit?rev=9ccada16757aa13cb5ef2b066ad7f5c7094a2848" },
+    { name = "agentic-dev-kit", git = "https://github.com/odere-pro/agentic-dev-kit?rev=7961adfac7ab79b974cad05abfdb45c6f01a56eb" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "import-linter", specifier = ">=2.17" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.6.0,<2" },
