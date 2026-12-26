@@ -10,7 +10,6 @@ from adapters.api import routes
 from adapters.cli import servers
 from adapters.container import inspector
 from adapters.container import run as container
-from adapters.dashboard import log_pages
 from adapters.dashboard import server as dashboard
 from adapters.mcp import resources, tools
 from adapters.readers import ofx
@@ -46,6 +45,8 @@ assert _BENCH is not None
 assert _BENCH.loader is not None
 bench = importlib.util.module_from_spec(_BENCH)
 _BENCH.loader.exec_module(bench)
+ROUTES = (ROOT / "dashboard-ui" / "src" / "routes.ts").read_text(encoding="utf-8")
+(REFRESH_MS,) = re.findall(r"^export const REFRESH_MS = (\d+);$", ROUTES, re.M)
 
 VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),
@@ -96,7 +97,7 @@ VALUES = {
     "Job counts as stalled after": f"{progress.STALLED_S} s",
     "Dashboard action body": str(dashboard.MAX_BODY),
     "Inspector status age": f"{inspector.STATUS_MAX_AGE_S} s",
-    "Progress page refresh": f"{log_pages.REFRESH_S} s",
+    "Progress page refresh": f"{int(REFRESH_MS) / 1000:g} s",
     "Server stop grace": f"{servers.STOP_GRACE} s",
     "Model endpoint host": ", ".join(f"`{h}`" for h in CFG.allowed_model_hosts),
     "Server bind address": f"`{servers.HOST}`",

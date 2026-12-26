@@ -82,31 +82,42 @@ def test_percentile():
 @pytest.mark.req("REQ-26")
 def test_dashboard_pages(seeded):
     d = Dashboard(seeded)
-    html = d.overview().decode()
-    assert "Straight-through rate (north star)" in html
-    assert "33.3%" in html
-    assert "<svg" in html
+    overview = json.loads(d.overview())
+    assert (overview["tiles"][0]["name"], overview["tiles"][0]["value"]) == (
+        "Straight-through rate (north star)",
+        "33.3%",
+    )
+    assert [day["jobs"] for day in overview["days"]] == [3]
+    assert len(overview["recent"]["rows"]) == 3
     run_id = sqlite3.connect(seeded).execute("SELECT run_id FROM runs WHERE status='ok' LIMIT 1").fetchone()[0]
-    detail = d.run(run_id).decode()
-    assert "job.finished" in detail
-    assert "Metadata" in detail
-    assert "No run" in d.run("nope").decode()
-    assert "failed" in d.runs("failed").decode()
+    detail = json.loads(d.run(run_id))
+    assert (detail["finished"], detail["jobs"]) == (True, [])
+    assert "job.finished" in [event["event"] for event in detail["events"]]
+    assert json.loads(detail["metadata"])["run_id"] == run_id
+    assert detail["facts"]["rows"][0][1] == "ok"
+    assert len(detail["pages"]["rows"]) == 1
+    with pytest.raises(LookupError):
+        d.run("nope")
+    failed = json.loads(d.runs("failed"))["table"]
+    assert [row[2] for row in failed["rows"]] == ["failed"]
     assert json.loads(d.metrics())["jobs"] == 3
 
 
 @pytest.mark.req("REQ-26")
-def test_dashboard_sql_is_read_only_and_escaped(seeded, tmp_path):
+def test_dashboard_sql_is_read_only_and_data_stays_data(seeded, tmp_path):
     d = Dashboard(seeded)
-    ok = d.sql("SELECT filename FROM runs ORDER BY filename").decode()
-    assert "hb_export.csv" in ok
-    assert "3 row(s)" in ok
-    assert "Only SELECT" in d.sql("DELETE FROM runs").decode()
+    ok = json.loads(d.sql("SELECT filename FROM runs ORDER BY filename"))
+    assert [row[0] for row in ok["table"]["rows"]] == ["empty.csv", "hb_export.csv", "usbank_mdy.csv"]
+    assert ok["note"] == "3 row(s)"
+    refused = json.loads(d.sql("DELETE FROM runs"))
+    assert "Only SELECT" in refused["error"]
+    assert refused["table"] is None
     assert (
         "not authorized" in d.sql(f"WITH x AS (SELECT 1) SELECT * FROM x; ATTACH '{tmp_path}/o.db' AS o").decode()  # noqa: S608
         or "one statement" in d.sql(f"SELECT 1; ATTACH '{tmp_path}/o.db' AS o").decode()
     )
-    assert "<script>" not in d.sql("SELECT '<script>alert(1)</script>' AS x").decode()
+    evil = "<script>alert(1)</script>"
+    assert json.loads(d.sql(f"SELECT '{evil}' AS x"))["table"]["rows"] == [[evil]]
 
 
 @pytest.mark.req("REQ-26")
@@ -118,7 +129,8 @@ def test_dashboard_server_loopback_only(seeded):
     thread.start()
     try:
         port = server.server_address[1]
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as resp:  # lint-tests: ok loopback test server
+        overview = f"http://127.0.0.1:{port}/api/overview"
+        with urllib.request.urlopen(overview) as resp:  # lint-tests: ok loopback test server
             assert resp.status == 200
             assert "default-src 'none'" in resp.headers["Content-Security-Policy"]
         url = f"http://127.0.0.1:{port}/metrics.json"
@@ -132,7 +144,8 @@ def test_dashboard_server_loopback_only(seeded):
 def test_dashboard_on_new_database(tmp_path):
     server = serve(tmp_path / "new.db", port=0)
     server.server_close()
-    assert "No runs yet" in Dashboard(tmp_path / "new.db").overview().decode()
+    data = json.loads(Dashboard(tmp_path / "new.db").overview())
+    assert (data["days"], data["jobs"], data["recent"]["rows"], data["services"]["rows"]) == ([], [], [], [])
 
 
 @pytest.mark.req("REQ-24")
@@ -504,8 +517,8 @@ def test_needs_review_run_moves_kpi_daily_and_dashboard_filter(seeded):
         assert summary(c)["needs_review_rate"] == pytest.approx(1 / 3, abs=1e-3)
         assert sum(r["needs_review"] for r in c.execute("SELECT * FROM v_daily")) == 1
     d = Dashboard(seeded)
-    listed = d.runs("needs_review").decode()
-    assert '<option value="needs_review" selected>' in listed
-    assert "hb_export.csv" in listed
-    assert "needs_review" in d.overview().decode()
-    assert "partial" not in listed + d.overview().decode()
+    listed = json.loads(d.runs("needs_review"))
+    assert (listed["filters"][0]["name"], listed["filters"][0]["value"]) == ("status", "needs_review")
+    assert "hb_export.csv" in listed["table"]["rows"][0]
+    assert b'"needs_review"' in d.overview()
+    assert b"partial" not in d.runs("needs_review") + d.overview() + d.metric_tables()

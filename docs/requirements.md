@@ -45,7 +45,7 @@ uv run python -m devkit_lints.lint_tests | grep TL-05          # no output: no t
 | REQ-23 | A model host must be loopback. The offline guard blocks every other connection. | AGENTS.md rule 2 | test |
 | REQ-24 | Logs, events, metrics and run records hold IDs, counts and times, never document text. | AGENTS.md rule 2 | test |
 | REQ-25 | Document text is untrusted. It cannot change what the model does or what the code accepts. | ADR 0004 | test |
-| REQ-26 | The local dashboard shows runs, logs and model calls, and runs only the allowed actions. | ADR 0012 | test |
+| REQ-26 | The local dashboard shows runs, logs and model calls, and runs only the allowed actions. | ADR 0012, ADR 0016 | test |
 | REQ-27 | The M1 budgets hold: one model, `num_ctx` 8192, timeouts, memory and speed. | docs/limits.md | test |
 | REQ-28 | The code limits hold: 350 lines a module, complexity 10, the layer rules and the coverage gates. | AGENTS.md rule 5 | test |
 | REQ-29 | Test data is synthetic, and each corpus file matches its truth file. | ADR 0008 | test |

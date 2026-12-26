@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import http.client
+import json
 import os
-import re
 import socket
 import stat
 import threading
@@ -10,6 +10,7 @@ import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlencode
 
 import pytest
@@ -19,12 +20,13 @@ from adapters.cli.app import app as cli_app
 from adapters.cli.app import dash_context
 from adapters.container.inspector import FileSwitch
 from adapters.container.run import dash_context as container_context
-from adapters.dashboard import serve
-from adapters.dashboard.config_page import GROUPS, HIDDEN, config_rows
+from adapters.dashboard import Dashboard, serve
 from adapters.dashboard.context import DashboardContext
-from adapters.dashboard.markup import heading
 from adapters.dashboard.server import MAX_BODY, SECURITY_HEADERS
+from adapters.dashboard.views.config import GROUPS, HIDDEN, config_rows
 from wiring import ReaderConfig
+
+from .static_build import INDEX, built
 
 DOCS = "http://127.0.0.1:8000/docs"
 
@@ -59,9 +61,14 @@ class Page:
         return reply
 
     def csrf(self, path: str = "/inspector") -> str:
-        found = re.search(r'name="csrf" value="([0-9a-f]{64})"', self.send("GET", path).text)  # type: ignore[attr-defined]
-        assert found
-        return found.group(1)
+        token = self.data(path)["csrf"]
+        assert len(token) == 64
+        return token
+
+    def data(self, path: str) -> dict[str, Any]:
+        reply = self.send("GET", f"/api{path}")
+        assert (reply.status, reply.headers["Content-Type"]) == (200, "application/json; charset=utf-8")
+        return json.loads(reply.text)  # type: ignore[attr-defined]
 
     def post(self, path: str, token: str | None = None, **headers: str) -> http.client.HTTPResponse:
         given = {"Origin": f"http://{self.host}", "Content-Type": "application/x-www-form-urlencoded"}
@@ -84,20 +91,13 @@ def context(switch: FakeSwitch) -> DashboardContext:
 
 @pytest.fixture
 def ui(tmp_path: Path, context: DashboardContext) -> Iterator[Page]:
-    server = serve(tmp_path / "x.db", port=0, context=context)
+    server = serve(tmp_path / "x.db", port=0, context=context, static=built(tmp_path))
     threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
     try:
         yield Page(server.server_address[1])
     finally:
         server.shutdown()
         server.server_close()
-
-
-@pytest.mark.req("REQ-26")
-def test_the_navigation_links_to_config_swagger_and_the_inspector(ui: Page):
-    text = ui.send("GET", "/").text  # type: ignore[attr-defined]
-    for path in ("/config", "/swagger", "/inspector/open"):
-        assert f'href="{path}"' in text
 
 
 @pytest.mark.req("REQ-26")
@@ -134,10 +134,22 @@ def test_each_setting_is_shown_or_hidden_on_purpose():
 
 @pytest.mark.req("REQ-26")
 def test_the_config_page_shows_values_defaults_and_where_they_come_from(ui: Page):
-    text = ui.send("GET", "/config").text  # type: ignore[attr-defined]
-    for part in ("qwen3.5:latest", "num_ctx", "8192", "defaults", "as read by the dashboard"):
-        assert part in text
-    assert "<input type=text" not in text
+    data = ui.data("/config")
+    assert (data["available"], data["can_check"], data["source"], data["said"]) == (True, True, "defaults", None)
+    assert data["change"] == DashboardContext().config_change
+    model = data["groups"][0]
+    assert model["name"] == "Model"
+    assert model["help"]
+    assert [c["name"] for c in model["table"]["columns"]] == ["setting", "value", "default", "changed"]
+    assert all(c["help"] for c in model["table"]["columns"])
+    assert ["num_ctx", "8192", "8192", ""] in model["table"]["rows"]
+    assert ["model", "qwen3.5:latest", "qwen3.5:latest", ""] in model["table"]["rows"]
+
+
+@pytest.mark.req("REQ-26")
+def test_a_dashboard_without_a_config_says_so(tmp_path: Path):
+    data = json.loads(Dashboard(tmp_path / "x.db").config())
+    assert (data["available"], data["can_check"], data["groups"]) == (False, False, [])
 
 
 @pytest.mark.req("REQ-26")
@@ -191,10 +203,12 @@ def test_doctor_without_a_model_says_so(tmp_path: Path):
 
 
 @pytest.mark.req("REQ-26")
-def test_the_connection_check_shows_its_result_escaped(ui: Page):
+def test_the_connection_check_shows_its_result_as_data(ui: Page):
     reply = ui.post("/config/check")
     assert (reply.status, reply.headers["Location"]) == (303, "/config")
-    assert "all is &lt;well&gt;" in ui.send("GET", "/config").text  # type: ignore[attr-defined]
+    said = ui.data("/config")["said"]
+    assert (said["ok"], said["text"]) == (True, "all is <well>")
+    assert said["at"].endswith(" UTC")
 
 
 @pytest.mark.req("REQ-26")
@@ -207,9 +221,8 @@ def test_a_check_that_crashes_is_a_result(tmp_path: Path, context: DashboardCont
     try:
         ui = Page(server.server_address[1])
         assert ui.post("/config/check").status == 303
-        text = ui.send("GET", "/config").text  # type: ignore[attr-defined]
-        assert "RuntimeError" in text
-        assert "secret path" not in text
+        said = ui.data("/config")["said"]
+        assert (said["ok"], said["text"]) == (False, "It did not work (RuntimeError).")
     finally:
         server.shutdown()
         server.server_close()
@@ -224,32 +237,43 @@ def test_the_inspector_is_turned_on_and_off(ui: Page, switch: FakeSwitch):
 
 @pytest.mark.req("REQ-26")
 def test_the_open_link_is_there_only_while_it_is_on(ui: Page, switch: FakeSwitch):
-    assert "http://127.0.0.1:6274/" not in ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
-    switch.now = "on"
-    text = ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
-    assert 'href="http://127.0.0.1:6274/"' in text
-    assert 'rel="noreferrer noopener"' in text
-    switch.now = "starting"
-    assert "http-equiv=refresh" in ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
+    for state, url in (("off", None), ("starting", None), ("on", "http://127.0.0.1:6274/"), ("stopping", None)):
+        switch.now = state
+        data = ui.data("/inspector")
+        assert (data["state"], data["url"]) == (state, url)
+
+
+@pytest.mark.req("REQ-26")
+@pytest.mark.parametrize(
+    ("state", "action"),
+    [("off", "on"), ("failed", "on"), ("on", "off"), ("starting", "off"), ("stopping", None), ("unavailable", None)],
+)
+def test_each_state_of_the_inspector_has_its_text_and_button(
+    ui: Page, switch: FakeSwitch, state: str, action: str | None
+):
+    switch.now = state
+    data = ui.data("/inspector")
+    assert data["action"] == action
+    assert data["text"].endswith((".", "inspector"))
 
 
 @pytest.mark.req("REQ-26")
 def test_the_navigation_opens_the_inspector_when_it_is_on_else_its_page(ui: Page, switch: FakeSwitch):
-    assert "Turn on" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]
-    switch.now = "starting"
-    assert "http-equiv=refresh" in ui.send("GET", "/inspector/open").text  # type: ignore[attr-defined]
+    for state in ("off", "starting"):
+        switch.now = state
+        shown = ui.send("GET", "/inspector/open")
+        assert (shown.status, shown.text) == (200, INDEX)  # type: ignore[attr-defined]
     switch.now = "on"
     reply = ui.send("GET", "/inspector/open?url=http://evil.example", Host="localhost:1")
     assert (reply.status, reply.headers["Location"]) == (302, "http://127.0.0.1:6274/")
-    assert "Turn off" in ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
-    assert 'href="/inspector"' in ui.send("GET", "/config").text  # type: ignore[attr-defined]
+    assert ui.send("GET", "/inspector").status == 200
 
 
 @pytest.mark.req("REQ-26")
 def test_the_host_navigation_opens_an_inspector_that_listens(tmp_path: Path):
     listener = socket.create_server(("127.0.0.1", 0))
     url = f"http://127.0.0.1:{listener.getsockname()[1]}/"
-    server = serve(tmp_path / "x.db", port=0, context=DashboardContext(inspector_url=url))
+    server = serve(tmp_path / "x.db", port=0, context=DashboardContext(inspector_url=url), static=built(tmp_path))
     threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
     try:
         ui = Page(server.server_address[1])
@@ -258,20 +282,11 @@ def test_the_host_navigation_opens_an_inspector_that_listens(tmp_path: Path):
         listener.close()
         reply = ui.send("GET", "/inspector/open")
         assert reply.status == 200
-        assert "docker compose up -d" in reply.text  # type: ignore[attr-defined]
+        assert "docker compose up -d" in ui.data("/inspector")["text"]
     finally:
         listener.close()
         server.shutdown()
         server.server_close()
-
-
-@pytest.mark.req("REQ-26")
-def test_no_widget_scrolls_and_long_names_break(ui: Page):
-    text = ui.send("GET", "/").text  # type: ignore[attr-defined]
-    body = text[text.index("<main>") :]
-    assert 'class="scroll"' not in body
-    assert 'class="card fit' in body
-    assert "last_<wbr>seen" in heading("last_seen")
 
 
 @pytest.mark.req("REQ-26")
@@ -280,9 +295,9 @@ def test_without_a_switch_the_page_names_the_command(tmp_path: Path):
     threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
     try:
         ui = Page(server.server_address[1])
-        text = ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
-        assert "make server mcp" in text
-        assert "disabled" in text
+        data = ui.data("/inspector")
+        assert "make server mcp" in data["text"]
+        assert (data["state"], data["url"], data["action"]) == ("host", None, None)
     finally:
         server.shutdown()
         server.server_close()
@@ -338,13 +353,18 @@ def test_a_post_that_is_too_large_or_odd_is_refused(ui: Page, switch: FakeSwitch
 
 @pytest.mark.req("REQ-26")
 def test_every_page_has_the_security_headers(ui: Page):
-    for reply in (ui.send("GET", "/"), ui.send("GET", "/swagger"), ui.send("GET", "/config"), ui.post("/inspector/on")):
+    pages = [ui.send("GET", path) for path in ("/", "/swagger", "/api/config", "/static/app.js", "/api/run/none")]
+    for reply in (*pages, ui.post("/inspector/on")):
         for name, value in SECURITY_HEADERS.items():
             assert reply.headers[name] == value
     csp = SECURITY_HEADERS["Content-Security-Policy"]
     for part in ("default-src 'none'", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'"):
         assert part in csp
-    assert "script-src" not in csp
+    for kind in ("script", "style", "font", "connect"):
+        assert f"{kind}-src 'self';" in csp
+    assert "unsafe" not in csp
+    assert SECURITY_HEADERS["Cross-Origin-Resource-Policy"] == "same-origin"
+    assert not [name for reply in pages for name in reply.headers if name.lower().startswith("access-control")]
     assert SECURITY_HEADERS["Referrer-Policy"] == "same-origin"
 
 
@@ -355,9 +375,8 @@ def test_a_switch_that_cannot_write_is_shown(ui: Page, switch: FakeSwitch, monke
 
     monkeypatch.setattr(switch, "turn_on", full)
     assert ui.post("/inspector/on").status == 303
-    text = ui.send("GET", "/inspector").text  # type: ignore[attr-defined]
-    assert "OSError" in text
-    assert "/secret" not in text
+    said = ui.data("/inspector")["said"]
+    assert (said["ok"], said["text"]) == (False, "It did not work (OSError).")
 
 
 @pytest.mark.req("REQ-26")

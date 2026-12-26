@@ -43,7 +43,7 @@ def test_dashboard_rejects_bad_host_and_accepts_localhost(tmp_path: Path) -> Non
     try:
         for host, status in (("evil.example", 421), (f"localhost:{port}", 200)):
             conn = http.client.HTTPConnection("127.0.0.1", port)
-            conn.request("GET", "/sql?q=select+1", headers={"Host": host})
+            conn.request("GET", "/api/sql?q=select+1", headers={"Host": host})
             assert conn.getresponse().status == status
             conn.close()
     finally:

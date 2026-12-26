@@ -16,8 +16,8 @@ Each target is a command in a group: `make <group> <command> [PARAMETER=value ..
 |---|---|
 | `app` | Run the app on files: `try`, `parse`, `inspect`, `validate`, `rebuild`, `doctor`, the recipes and the dashboard |
 | `server` | The background servers: `start`, `stop`, `restart`, `status`, `clean`, `api`, `mcp` |
-| `dev` | Set up and land a change: `setup`, `format`, `ci`, `verify`, `slice`, `land`, `commit-lint`, `meta` |
-| `test` | The tests: `all`, `run`, `fast`, `changed`, `timing`, `cov`, `skills`, `model`, `qa`, `qa-baseline`, `golden` |
+| `dev` | Set up and land a change: `setup`, `format`, `ci`, `verify`, `slice`, `land`, `commit-lint`, `meta`, `ui` |
+| `test` | The tests: `all`, `run`, `fast`, `changed`, `timing`, `cov`, `skills`, `model`, `qa`, `qa-baseline`, `golden`, `ui` |
 | `lint` | The lints: `all`, `types`, `kit`, `structure`, `code`, `layers`, `tests`, `context`, `ste` |
 | `eval` | The evals: `run`, `record`, `compare`, `labels`, `hash`, `freeze`, `fixtures` |
 | `image` | The containers: `build`, `test`, `scan`, `up`, `down` |
@@ -70,6 +70,7 @@ Run each `ocr-reader` command from `make`. Every parameter is optional. An unset
 |---|---|
 | `help`, `<group> help` | `make help` lists the groups and their commands. `make <group>` or `make <group> help` lists the commands of one group with their help. The text comes from the `## ` comment after each target. `tests/test_make_targets.py` fails when a command is in no group or has no help line. |
 | `dev setup` | Install the package, every extra and the dev tools. |
+| `dev ui`, `test ui` | `dev ui` runs `npm ci --ignore-scripts` in `dashboard-ui/`, then builds the dashboard pages into `src/adapters/dashboard/static/`. Commit the source and the build together. `test ui` checks the types and runs the Vitest tests. Both need Node, so `make check` runs neither. |
 | `dev format` | Rewrite code to the ruff style and apply the safe lint fixes. |
 | `dev ci` | Run lint (with pyright), typecheck and test. Stop at the first failure. |
 | `test all` | Run `test run` and print its CPU time and wall time. Fail above `TEST_CPU_BUDGET` CPU seconds or `TEST_WALL_CEILING` wall seconds. Then run the two coverage gates. Machine load changes the wall time, but not much the CPU time. |

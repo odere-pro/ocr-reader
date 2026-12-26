@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from adapters.dashboard import Dashboard
-from adapters.dashboard.log_pages import model_calls
+from adapters.dashboard.views.events import model_calls
 from adapters.models.local import LocalLanguageModel
 from adapters.models.tests.test_text_tokens import UsageProvider
 from adapters.telemetry.insights import BY_NAME, run_insight
@@ -230,8 +230,11 @@ def test_the_dashboard_shows_tokens_time_and_the_calls_of_a_run(tmp_path: Path):
     dash = Dashboard(tmp_path / "x.db")
     with open_read_only(tmp_path / "x.db") as c:
         run_id = c.execute("SELECT run_id FROM runs").fetchone()[0]
-    overview, run = dash.overview().decode(), dash.run(run_id).decode()
-    for text in ("Tokens in / out", "Model time (s)", "Model calls by role"):
-        assert text in overview
-    assert "<h2>Model calls</h2>" in run
-    assert "vision" in run
+    shown, calls = json.loads(dash.metric_tables()), json.loads(dash.run(run_id))["calls"]
+    tiles = {tile["name"]: tile["value"] for group in shown["groups"] for tile in group["tiles"]}
+    assert tiles["Tokens in / out"].startswith("100 / ")
+    assert "Model time (s)" in tiles
+    roles = next(t["table"] for t in shown["tables"] if t["title"] == "Model calls by role")
+    role = [column["name"] for column in roles["columns"]].index("role")
+    assert [row[role] for row in roles["rows"]] == ["vision"]
+    assert [row[1] for row in calls["rows"]] == ["vision"]

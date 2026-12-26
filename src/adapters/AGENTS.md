@@ -23,7 +23,7 @@ Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs
 | `recipes/` | The recipe store and the built-in recipes | `domain` |
 | `store/` | Job folders and artifact files | core |
 | `telemetry/` | The run database, events, metrics and logs | core, `banks` |
-| `dashboard/` | The local dashboard over the run database | `telemetry` |
+| `dashboard/` | The local dashboard over the run database: the JSON, the actions and the built pages of `dashboard-ui/` | `telemetry` |
 | `cli/` | The `ocr-reader` command and its exit codes | core; other features inside a function only |
 | `api/` | The local HTTP API with Swagger | core |
 | `mcp/` | The MCP server: tools and resources | core, `banks`, `recipes`, `telemetry` |
@@ -36,4 +36,4 @@ Files, models, protocols and storage sit outside the core ([ADR 0002](../../docs
 - **Container entry point:** only `container/run.py` starts `api`, `mcp` and `dashboard`, each inside a function.
 - **Shared store:** `cli`, `mcp`, `dashboard` and `container` read runs through `telemetry/`.
 - **Folder rules:** the rules of one feature are in the `AGENTS.md` of its folder.
-- **Structure check:** `make lint structure` checks that each feature has `AGENTS.md`, `TODO.md` and `tests/test_*.py`.
+- **Folder check:** `make lint structure` checks that each feature has `AGENTS.md`, `TODO.md` and `tests/test_*.py`.

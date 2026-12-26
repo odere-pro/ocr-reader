@@ -35,6 +35,7 @@ uv run python .claude/skills/ocr-docs/scripts/docs_check.py docs/adr/*.md
 | [0013](0013-feature-folders.md) | Feature folders | Accepted | Each layer is split by domain into feature folders, each with its docs, open items and tests |
 | [0014](0014-foundations-and-domain-groups.md) | Foundations and domain groups | Proposed | Contracts hold the layers, closed codes, a clock port, narrow ports, domain groups and surfaces; `make lint layers` and `test_port_rules.py::test_each_port_has_at_most_two_methods` check them |
 | [0015](0015-sidecar-image-for-operations.md) | Sidecar image for operations | Proposed | A core image without a route out, a sidecar image with the operations modules, one socket |
+| [0016](0016-dashboard-as-a-local-app.md) | Dashboard as a local app | Accepted | A small app with script from its own server only, built files in the repo, a check for an old build |
 
 ## Rules
 

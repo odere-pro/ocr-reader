@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -122,8 +124,19 @@ def test_the_registry_is_complete():
 
 @pytest.mark.req("REQ-26")
 def test_the_dashboard_lists_them_by_group(db: Path):
-    page = Dashboard(db).sql(None).decode()
-    assert all(i.question in page for i in INSIGHTS)
-    assert all(g in page for g in GROUPS)
-    shown = Dashboard(db).sql(BY_NAME["top-errors"].text()).decode()
-    assert "empty_file" in shown
+    data = json.loads(Dashboard(db).sql(None))
+    assert (data["query"], data["table"], data["error"]) == ("SELECT * FROM v_kpi", None, None)
+    shown = {g["group"]: [q["label"] for q in g["questions"]] for g in data["insights"]}
+    assert shown == {group: [i.question for i in INSIGHTS if i.group == group] for group in GROUPS}
+    ready = {q["label"]: q["href"] for g in data["insights"] for q in g["questions"]}
+    asked = parse_qs(urlsplit(ready[BY_NAME["top-errors"].question]).query)["q"][0]
+    assert asked == BY_NAME["top-errors"].text()
+    assert json.loads(Dashboard(db).sql(asked))["table"]["rows"][0][0] == "empty_file"
+
+
+@pytest.mark.req("REQ-26")
+def test_the_named_tables_views_and_examples_answer(db: Path):
+    data = json.loads(Dashboard(db).sql(None))
+    queries = [f"SELECT * FROM {name}" for name in (*data["tables"], *data["views"])]  # noqa: S608
+    queries += [parse_qs(urlsplit(example["href"]).query)["q"][0] for example in data["examples"]]
+    assert [json.loads(Dashboard(db).sql(query))["error"] for query in queries] == [None] * len(queries)

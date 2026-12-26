@@ -2,23 +2,9 @@ from __future__ import annotations
 
 MAX_TIP = 200
 
-NAV = {
-    "Overview": "All numbers on one page: how many files were read well, how fast, and what went wrong.",
-    "Progress": "Files being read right now, with the step and the page. The page refreshes by itself.",
-    "Runs": "One line for each file that was read. Filter by result, bank, type or day.",
-    "Logs": "Every event the app wrote, newest first. Filter it, and click a line to see all of it.",
-    "Config": "The settings in use, and a button to check the connection to the model.",
-    "Swagger": "The API page: try each request by hand. The API server must run.",
-    "MCP Inspector": "Open the MCP test page. If it is off, a page to turn it on. Switch: Config page.",
-    "SQL": "Ask the database your own question. It can only read, so nothing can break.",
-    "metrics.json": "The numbers of the overview as JSON, for scripts.",
-}
-
 KINDS = {
-    "north": "The one number that tells if the app does its job. Everything else serves it.",
     "input": "What we put in or do. These numbers push the north star up or down.",
     "counter": "What must not get worse while the north star grows: errors, delays and extra work.",
-    "neutral": "For your information. It does not count for or against the north star.",
 }
 
 COLUMNS = {

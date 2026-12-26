@@ -143,10 +143,12 @@ def test_server_logs_show_on_the_dashboard_with_a_level_filter(tmp_path: Path):
     handler.handle(record("uvicorn.error", "<b>started</b>"))
     dash = Dashboard(tmp_path / "x.db")
 
-    assert "&lt;b&gt;started&lt;/b&gt;" in dash.logs(None).decode()
-    assert "log.uvicorn.error</button>" in dash.logs("warning").decode()
-    assert "log.uvicorn.error</button>" not in dash.logs("error").decode()
-    assert "log.uvicorn.error</button>" in dash.logs("no such level").decode()
+    def shown(level: str | None) -> list[str]:
+        return [event["event"] for event in json.loads(dash.logs(level))["events"]]
+
+    assert "<b>started</b>" in json.loads(dash.logs(None))["events"][0]["fields"]
+    assert shown("warning") == shown("no such level") == ["log.uvicorn.error"]
+    assert shown("error") == []
 
 
 @pytest.mark.req("REQ-20")
@@ -168,6 +170,12 @@ def worker_metadata() -> ProcessMetadata:
     )
 
 
+def entry_points(tmp_path: Path) -> list[tuple[str, int]]:
+    dash = Dashboard(tmp_path / "data" / "ocr-reader.db")
+    tables = {t["title"]: t["table"] for t in json.loads(dash.metric_tables())["tables"]}
+    return [(row[0], row[1]) for row in tables["Entry points"]["rows"]]
+
+
 @pytest.mark.req("REQ-26")
 def test_a_worker_run_shows_on_the_dashboard_once(tmp_path: Path):
     body = worker_metadata().model_dump_json()
@@ -176,8 +184,7 @@ def test_a_worker_run_shows_on_the_dashboard_once(tmp_path: Path):
 
     assert (first.status_code, first.json()["stored"]) == (201, True)
     assert (second.status_code, second.json()["stored"]) == (200, False)
-    page = Dashboard(tmp_path / "data" / "ocr-reader.db").overview().decode()
-    assert "worker" in page
+    assert entry_points(tmp_path) == [("worker", 1)]
     assert CANARY.encode() not in database_bytes(tmp_path)
 
 
@@ -198,7 +205,7 @@ def test_a_host_run_is_taken_and_stripped(tmp_path: Path):
     with client(tmp_path) as c:
         assert c.post("/v1/runs", content=meta.model_dump_json()).status_code == 201
 
-    assert "cli" in Dashboard(tmp_path / "data" / "ocr-reader.db").overview().decode()
+    assert entry_points(tmp_path) == [("cli", 1)]
     assert CANARY.encode() not in database_bytes(tmp_path)
 
 
@@ -266,7 +273,7 @@ def test_an_oversized_run_record_is_refused(tmp_path: Path):
 
 
 @pytest.mark.req("REQ-26")
-def test_script_in_a_run_record_is_escaped(tmp_path: Path):
+def test_script_in_a_run_record_is_not_stored(tmp_path: Path):
     evil = "<script>alert(1)</script>"
     meta = worker_metadata()
     meta.bank.name = evil
@@ -275,7 +282,8 @@ def test_script_in_a_run_record_is_escaped(tmp_path: Path):
     dash = Dashboard(tmp_path / "data" / "ocr-reader.db")
 
     assert all(
-        evil not in p.decode() for p in (dash.overview(), dash.runs(None), dash.run(meta.run_id), dash.logs(None))
+        evil not in p.decode()
+        for p in (dash.overview(), dash.metric_tables(), dash.runs(None), dash.run(meta.run_id), dash.logs(None))
     )
 
 
@@ -320,10 +328,10 @@ def test_a_database_that_cannot_be_read_gives_a_page_not_a_crash(state: str, tmp
     try:
         port = server.server_address[1]
         if state == "missing":
-            assert request(port, "/")[0] == request(port, "/health")[0] == 200
+            assert request(port, "/api/overview")[0] == request(port, "/health")[0] == 200
         else:
-            assert request(port, "/")[0] == request(port, "/health")[0] == 503
-            assert "cannot be read" in request(port, "/")[1]
+            assert request(port, "/api/overview")[0] == request(port, "/health")[0] == 503
+            assert json.loads(request(port, "/api/overview")[1]) == {"status": "database not readable"}
         assert request(port, "/health", host="evil.example")[0] == 421
     finally:
         server.shutdown()
@@ -339,8 +347,8 @@ def test_a_service_not_seen_lately_is_shown_as_failed(tmp_path: Path):
     store._conn.commit()
     dash = Dashboard(tmp_path / "x.db")
 
-    with dash.conn() as c:
-        assert {s["service"]: s["health"] for s in dash._services(c)} == {"api": "ok", "mcp": "failed"}
+    services = json.loads(dash.overview())["services"]["rows"]
+    assert {row[0]: row[1] for row in services} == {"api": "ok", "mcp": "failed"}
 
 
 @pytest.mark.req("REQ-20")

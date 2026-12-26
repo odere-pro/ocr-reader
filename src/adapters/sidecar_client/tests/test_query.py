@@ -8,7 +8,7 @@ from typing import cast
 
 import pytest
 
-from adapters.dashboard.pages import Dashboard
+from adapters.dashboard import Dashboard
 from adapters.sidecar.build import build_sidecar
 from adapters.sidecar.settings import SidecarSettings
 from adapters.sidecar.store_ops import QUERY_ROWS, READ_ONLY, deny_attach
@@ -45,24 +45,25 @@ def test_the_dashboard_shows_the_runs_the_sidecar_holds(link: SidecarLink, tmp_p
     SidecarRunRecorder(link).add_run(meta.model_dump(mode="json"))
     dash = _dashboard(link, tmp_path)
 
-    assert RUN_ID.encode() in dash.overview()
-    assert RUN_ID.encode() in dash.runs()
-    assert f"Run {RUN_ID}".encode() in dash.run(RUN_ID)
-    assert RUN_ID.encode() in dash.sql("SELECT run_id FROM runs")
+    assert json.loads(dash.overview())["recent"]["rows"][0][0] == RUN_ID
+    assert json.loads(dash.runs())["table"]["rows"][0][0] == RUN_ID
+    assert json.loads(dash.run(RUN_ID))["finished"]
+    assert json.loads(dash.sql("SELECT run_id FROM runs"))["table"]["rows"] == [[RUN_ID]]
+    assert json.loads(dash.metric_tables())["tables"]
     assert json.loads(dash.metrics())["jobs"] == 1
     assert json.loads(dash.health()) == {"status": "ok"}
     assert not (tmp_path / "absent.db").exists()
 
 
 def test_a_write_query_through_the_sidecar_is_refused(link: SidecarLink, tmp_path: Path) -> None:
-    page = _dashboard(link, tmp_path).sql("DELETE FROM runs")
+    data = json.loads(_dashboard(link, tmp_path).sql("DELETE FROM runs"))
     with pytest.raises(sqlite3.Error):
         SidecarConnection(link).execute("WITH x AS (SELECT 1) DELETE FROM runs")
     with pytest.raises(sqlite3.Error, match=READ_ONLY):
         SidecarConnection(link).execute("DELETE FROM runs")
 
-    assert b'class="err"' in page
-    assert READ_ONLY.encode() in page
+    assert READ_ONLY in data["error"]
+    assert data["table"] is None
 
 
 def test_service_notes_and_logs_go_to_the_sidecar_database(link: SidecarLink) -> None:

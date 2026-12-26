@@ -73,6 +73,7 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [src/adapters/store/AGENTS.md](src/adapters/store/AGENTS.md): job folders and atomic artifact writes
 - [src/adapters/telemetry/AGENTS.md](src/adapters/telemetry/AGENTS.md): the run database, events and log redaction
 - [src/adapters/dashboard/AGENTS.md](src/adapters/dashboard/AGENTS.md): the loopback dashboard over the run database
+- [dashboard-ui/AGENTS.md](dashboard-ui/AGENTS.md): the Svelte source of the dashboard pages and how to build them
 - [src/adapters/cli/AGENTS.md](src/adapters/cli/AGENTS.md): the ocr-reader command and its servers
 - [src/adapters/api/AGENTS.md](src/adapters/api/AGENTS.md): the local HTTP API and its limits
 - [src/adapters/mcp/AGENTS.md](src/adapters/mcp/AGENTS.md): the MCP tools, resources and path sandbox
@@ -113,3 +114,4 @@ Start with `README.md` for what it does, then `AGENTS.md` for the rules an agent
 - [docs/adr/0013-feature-folders.md](docs/adr/0013-feature-folders.md): one folder per adapter feature with its docs and tests
 - [docs/adr/0014-foundations-and-domain-groups.md](docs/adr/0014-foundations-and-domain-groups.md): declared layer contracts, boundary reads, closed error codes and domain groups
 - [docs/adr/0015-sidecar-image-for-operations.md](docs/adr/0015-sidecar-image-for-operations.md): a core image without a route out and a sidecar image with the only model route
+- [docs/adr/0016-dashboard-as-a-local-app.md](docs/adr/0016-dashboard-as-a-local-app.md): the dashboard as a small app with script from its own server only
