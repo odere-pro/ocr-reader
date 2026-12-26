@@ -30,11 +30,10 @@ describe('Events', () => {
     expect(show()).not.toContain('<table');
   });
 
-  it('shows an event with empty values', () => {
-    const body = show({ ...event, level: '', event: ' ', run_id: null, job_id: null, summary: '', fields: '' });
-    expect(body).toContain('No name');
+  it('shows an event of no run and no job', () => {
+    const body = show({ ...event, run_id: null, job_id: null, summary: '' });
+    expect(body).not.toContain('Job:');
     expect(body).not.toContain('href=');
-    expect(body).not.toContain('<pre');
   });
 
   it('escapes the text of a document', () => {

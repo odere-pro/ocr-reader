@@ -25,6 +25,14 @@ describe('TableView', () => {
     expect(body).toContain('data-tone="warn"');
   });
 
+  it('puts a long text behind a button', () => {
+    const long = { columns: [{ name: 'a', help: '' }, { name: 'b', help: '' }], rows: [['short text', 'x'.repeat(81)]] };
+    const { body } = render(TableView, { props: { table: long, caption: 'Texts' } });
+    expect(body.match(/<button/g)).toHaveLength(1);
+    expect(body).toContain(`${'x'.repeat(40)}…`);
+    expect(body).toContain('x'.repeat(81));
+  });
+
   it('says that there is no row', () => {
     const { body } = render(TableView, { props: { table: { columns: [], rows: [] }, caption: 'Runs', empty: 'No runs yet.' } });
     expect(body).toContain('No runs yet.');

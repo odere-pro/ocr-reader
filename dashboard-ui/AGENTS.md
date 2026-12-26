@@ -21,7 +21,8 @@ The dashboard runs its own script from its own server only, and it takes its par
 | `dashboard-ui/src/data.ts` | `load`: one request, and one clear message when it fails |
 | `dashboard-ui/src/types.ts` | The contract: the JSON shape of each `/api/<page>` reply |
 | `dashboard-ui/src/pages/` | One component for each page |
-| `dashboard-ui/src/parts/` | Parts that several pages share, such as `TableView.svelte` and `PostButton.svelte` |
+| `dashboard-ui/src/app.css` | The space between blocks, the rows and the columns of all pages |
+| `dashboard-ui/src/parts/` | Parts that several pages share, such as `TableView.svelte` and `Listing.svelte` |
 | `*.test.ts` in `dashboard-ui/src/` | The Vitest tests. They are not part of the source hash |
 | `dashboard-ui/manifest.mjs` | Copies the licences and writes `manifest.json` with the hash of the source and of each built file |
 | `dashboard-ui/package.json`, `dashboard-ui/package-lock.json` | The packages, each at an exact version with its hash |

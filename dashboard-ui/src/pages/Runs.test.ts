@@ -8,7 +8,7 @@ const data: RunsData = {
   filters: [{ name: 'text', label: 'Text', value: 'kept words', help: 'Any text.', kind: 'text', choices: [], any: false }],
   ignored: [],
   slow: false,
-  pager: [{ label: 'Next', href: '/runs?text=kept+words&page=2' }],
+  pager: [{ label: 'Previous', href: null }, { label: 'Next', href: '/runs?text=kept+words&page=2' }],
   note: 'A note.',
   table: { columns: [{ name: 'run_id', help: '' }, { name: 'filename', help: '' }], rows: [['r1', 'a.pdf']] },
 };
@@ -22,6 +22,8 @@ describe('Runs', () => {
     expect(body).toContain('value="kept words"');
     expect(body).toContain('href="/run/r1"');
     expect(pagers(body)).toBe(2);
+    expect(body).toMatch(/<a[^>]*href="\/runs\?text=kept\+words&amp;page=2"/);
+    expect(body).toContain('<span>Previous</span>');
   });
 
   it('shows one pager and a text when there is no row', () => {

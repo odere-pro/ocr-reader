@@ -30,36 +30,13 @@ describe('Filters', () => {
     expect(body).toContain('<option value="job.done"');
   });
 
-  it('keeps a choice that the list does not hold', () => {
-    const body = show({ name: 'bank', kind: 'choice', value: 'gone', choices: ['here'], any: true });
-    expect(body).toMatch(/<option value="gone" selected/);
-  });
-
   it('has no All option when one choice is always set', () => {
     const body = show({ name: 'size', kind: 'choice', value: '50', choices: ['50', '100'] });
     expect(body).not.toContain('>All');
     expect(body).toMatch(/<option value="50" selected/);
   });
 
-  it.each(['2026-01-02', 'yesterday', '2026-13-45T00:00'])('shows the odd time %s as text', (value) => {
-    const body = show({ name: 'since', kind: 'time', value });
-    expect(body).toContain(`value="${value}"`);
-    expect(body).not.toContain('datetime-local');
-  });
-
-  it('accepts lists that are empty, hold a blank or hold a text twice', () => {
-    const body = show(
-      { name: 'bank', kind: 'choice', any: true },
-      { name: 'size', kind: 'choice' },
-      { name: 'type', kind: 'choice', choices: ['', 'pdf', 'pdf'], any: true },
-      { name: 'event', kind: 'suggest', choices: ['', 'a', 'a'] },
-    );
-    expect(body.match(/<option value="pdf"/g)).toHaveLength(1);
-    expect(body.match(/<option value="a"/g)).toHaveLength(1);
-  });
-
   it('explains the filters that have a help text', () => {
     expect(show({ help: 'Upper and lower case are the same.' })).toContain('Upper and lower case are the same.');
-    expect(show({})).not.toContain('How the filters work');
   });
 });

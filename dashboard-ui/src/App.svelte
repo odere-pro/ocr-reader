@@ -5,6 +5,7 @@
   import Frame from '@odere-pro/ui-components-kit-svelte/Frame.svelte';
   import ModeSwitch from '@odere-pro/ui-components-kit-svelte/ModeSwitch.svelte';
   import PageTitle from '@odere-pro/ui-components-kit-svelte/PageTitle.svelte';
+  import './app.css';
   import { load } from './data.ts';
   import { NAV, REFRESH_MS, routeOf } from './routes.ts';
 
@@ -48,20 +49,6 @@
 </Frame>
 
 <style>
-  .page {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-7);
-  }
-
-  .page :global(.ui-section + .ui-section) {
-    margin-block-start: var(--ui-space-7);
-  }
-
-  .page > :global(.ui-section + .ui-section) {
-    margin-block-start: 0;
-  }
-
   .mode {
     justify-self: end;
   }

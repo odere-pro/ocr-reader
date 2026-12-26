@@ -25,9 +25,3 @@
 {:else if data.action === 'off'}
   <PostButton action="/inspector/off" label="Turn off" csrf={data.csrf} />
 {/if}
-
-<style>
-  p {
-    margin: 0;
-  }
-</style>

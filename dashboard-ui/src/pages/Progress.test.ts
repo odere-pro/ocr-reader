@@ -47,7 +47,7 @@ describe('Progress', () => {
   });
 
   it('shows an error that has no text', () => {
-    expect(page({ said: { ok: false, at: '10:00:00 UTC', text: '' } })).toContain('The action did not work.');
+    expect(page({ said: { ok: false, at: '10:00:00 UTC', text: '' } })).toContain('No details were given.');
   });
 
   it('shows a file name as text', () => {

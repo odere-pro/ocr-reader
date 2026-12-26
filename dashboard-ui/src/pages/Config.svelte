@@ -17,36 +17,20 @@
     {data.change}
   </p>
   <Section id="connection" title="Connection">
-    <div class="block">
-      {#if data.can_check}
-        {#if data.said}<SaidNote said={data.said} />{/if}
-        <PostButton action="/config/check" label="Check the connection" csrf={data.csrf} seal />
-      {:else}
-        <p>There is no model here (provider none). Scans and photos are not read.</p>
-      {/if}
-    </div>
+    {#if data.can_check}
+      {#if data.said}<SaidNote said={data.said} />{/if}
+      <PostButton action="/config/check" label="Check the connection" csrf={data.csrf} seal />
+    {:else}
+      <p>There is no model here (provider none). Scans and photos are not read.</p>
+    {/if}
   </Section>
   <Section id="inspector" title="MCP Inspector">
     <p><Link href="/inspector" label="Turn the MCP Inspector on or off" /></p>
   </Section>
   {#each data.groups as { name, help, table } (name)}
     <Section id={`config-${name.toLowerCase()}`} title={name}>
-      <div class="block">
-        <p>{help}</p>
-        <TableView {table} caption={`${name} settings`} />
-      </div>
+      <p>{help}</p>
+      <TableView {table} caption={`${name} settings`} />
     </Section>
   {/each}
 {/if}
-
-<style>
-  .block {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-5);
-  }
-
-  p {
-    margin: 0;
-  }
-</style>

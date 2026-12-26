@@ -13,7 +13,7 @@
 </script>
 
 {#if jobs.length === 0}
-  <p>No file is being read.</p>
+  <p class="muted">No file is being read.</p>
 {:else}
   <Table caption="Files being read" captionHidden {head} rows={[]}>
     {#snippet rowsContent()}
@@ -49,10 +49,5 @@
 <style>
   .progress {
     min-inline-size: 11rem;
-  }
-
-  p {
-    margin: 0;
-    color: var(--ui-color-muted);
   }
 </style>

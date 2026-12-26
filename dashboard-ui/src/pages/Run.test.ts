@@ -60,7 +60,7 @@ describe('Run', () => {
   });
 
   it('says what a finished run does not have', () => {
-    const body = show({ finished: true, events: [], logs: '' });
+    const body = show({ finished: true, events: [] });
     for (const text of ['No pages were recorded.', 'No model was called.', 'No metadata was stored.'])
       expect(body).toContain(text);
   });

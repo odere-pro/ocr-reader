@@ -45,7 +45,8 @@ describe('Sql', () => {
   it('shows columns with the same name or no name', () => {
     const columns = [column('n', 'A number.'), column('n', 'A number.'), column('')];
     const body = show({ note: '1 row', table: { columns, rows: [['first', 'second', 'third']] } });
-    expect(body.match(/<th /g)).toHaveLength(3);
+    expect(body.match(/<th scope="col">(<!---->)?(Column|Meaning)/g)).toHaveLength(2);
+    expect(body.match(/<th /g)).toHaveLength(6);
     for (const text of ['first', 'second', 'third']) expect(body).toContain(text);
     expect(body.match(/A number\./g)).toHaveLength(1);
   });
