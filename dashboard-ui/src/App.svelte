@@ -54,6 +54,14 @@
     gap: var(--ui-space-7);
   }
 
+  .page :global(.ui-section + .ui-section) {
+    margin-block-start: var(--ui-space-7);
+  }
+
+  .page > :global(.ui-section + .ui-section) {
+    margin-block-start: 0;
+  }
+
   .mode {
     justify-self: end;
   }

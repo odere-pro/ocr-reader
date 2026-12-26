@@ -25,7 +25,7 @@
           <tr>
             <th scope="row"><Link href={runHref(job.run_id)} label={job.filename || job.run_id} /></th>
             <td>{job.stage}</td>
-            <td>
+            <td class="progress">
               {#if job.fraction === null}–{:else}
                 <ProgressBar label="Pages" value={job.pages_done ?? 0} max={job.pages_total ?? 1} text={pages(job)} />
               {/if}
@@ -47,6 +47,10 @@
 {/if}
 
 <style>
+  .progress {
+    min-inline-size: 11rem;
+  }
+
   p {
     margin: 0;
     color: var(--ui-color-muted);

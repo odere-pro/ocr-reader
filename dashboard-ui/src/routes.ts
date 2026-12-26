@@ -8,7 +8,7 @@ import Progress from './pages/Progress.svelte';
 import Run from './pages/Run.svelte';
 import Runs from './pages/Runs.svelte';
 import Sql from './pages/Sql.svelte';
-import type { InspectorData } from './types.ts';
+import type { InspectorData, RunData } from './types.ts';
 
 export const REFRESH_MS = 2000;
 const MOVING = ['starting', 'stopping'];
@@ -58,6 +58,7 @@ export const routeOf = (path: string): Route | undefined => {
     api: `/api${path}`,
     nav: '/runs',
     view: Run,
+    poll: (data: Partial<RunData>) => (data.jobs?.length ?? 0) > 0,
   };
 };
 

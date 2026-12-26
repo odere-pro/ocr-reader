@@ -9,7 +9,7 @@
 {#if helped.length > 0}
   <Popover label={`Columns of ${of}`}>
     <dl>
-      {#each helped as { name, help } (name)}
+      {#each helped as { name, help }}
         <dt>{name}</dt>
         <dd>{help}</dd>
       {/each}
