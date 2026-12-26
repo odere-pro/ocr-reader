@@ -4,9 +4,10 @@
   import Field from '@odere-pro/ui-components-kit-svelte/Field.svelte';
   import Link from '@odere-pro/ui-components-kit-svelte/Link.svelte';
   import Select from '@odere-pro/ui-components-kit-svelte/Select.svelte';
-  import type { FilterField } from '../types.ts';
+  import TextArea from '@odere-pro/ui-components-kit-svelte/TextArea.svelte';
+  import type { Block } from './types.ts';
 
-  const { action, filters }: { action: string; filters: FilterField[] } = $props();
+  const { action, submit, clear = false, fields }: NonNullable<Block['form']> = $props();
   let form: HTMLFormElement;
   const optionsOf = (any: boolean, choices: string[]) => [
     ...(any ? [{ value: '', label: 'All' }] : []),
@@ -15,7 +16,7 @@
 </script>
 
 <form method="get" {action} bind:this={form} class="columns">
-  {#each filters as { name, label, value, help, kind, choices, any } (name)}
+  {#each fields as { name, label, value, help, kind, choices = [], any = false } (name)}
     {#if kind === 'choice'}
       <Select {label} {name} {value} {help} options={optionsOf(any, choices)} />
     {:else if kind === 'suggest'}
@@ -30,19 +31,26 @@
       />
     {:else if kind === 'time'}
       <Field {label} {name} {value} {help} type="datetime-local" step="1" />
+    {:else if kind === 'sql'}
+      <TextArea {label} {name} {value} {help} rows={8} spellcheck={false} />
     {:else}
       <Field {label} {name} {value} {help} />
     {/if}
   {/each}
   <div class="row">
-    <input type="submit" value="Filter" hidden />
-    <Button label="Filter" seal onclick={() => form.requestSubmit()} />
-    <Link href={action} label="Clear" />
+    <input type="submit" value={submit} hidden />
+    <Button label={submit} seal onclick={() => form.requestSubmit()} />
+    {#if clear}<Link href={action} label="Clear" />{/if}
   </div>
 </form>
 
 <style>
-  .row {
+  .row,
+  form > :global(:has(textarea)) {
     grid-column: 1 / -1;
+  }
+
+  form :global(textarea) {
+    font-family: var(--ui-font-mono);
   }
 </style>

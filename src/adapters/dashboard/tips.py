@@ -12,7 +12,6 @@ COLUMNS = {
     "created": "When the run started, in UTC.",
     "level": "How serious it is: info, warning, error or critical.",
     "event": "What happened. Click it to see all the details.",
-    "details": "The start of the details. Click the line to see all of them.",
     "run_id": "The id of one reading of one file. Click it to open the run.",
     "job_id": "The id of the file and its options. The same file gives the same job id.",
     "status": "ok: all checks passed. needs_review: a person should look. failed: nothing was read.",
@@ -56,12 +55,13 @@ COLUMNS = {
     "seen": "When the service was last checked, in UTC.",
     "last_seen": "When this last happened, in UTC.",
     "stage": "The step it is in: read, extract, transform or save.",
-    "progress": "Pages done of all pages. Only the extract step can be counted.",
-    "now": "The page being read now, and if it is read again.",
-    "elapsed": "Time since the job started.",
-    "last event": "Time since the job last wrote an event.",
     "state": "running, cancelling, or stalled: no event for 11 minutes. It waits for the model, or its process ended.",
-    "cancel": "Stop reading this file, and the call to the model. The run ends as failed, with the code cancelled.",
+}
+
+SHARED_FILTERS = {
+    "since": "Nothing before this time, in UTC.",
+    "until": "Nothing after this time, in UTC. The minute itself is included.",
+    "size": "How many lines on one page.",
 }
 
 LOG_FILTERS = {
@@ -71,9 +71,7 @@ LOG_FILTERS = {
     "job": "Show only one job. Paste its job id.",
     "trace": "Show only one request. Paste its trace id.",
     "text": "Show events that have this text in the name or the details. Upper and lower case are the same.",
-    "since": "Nothing before this time, in UTC.",
-    "until": "Nothing after this time, in UTC. The minute itself is included.",
-    "size": "How many lines on one page.",
+    **SHARED_FILTERS,
 }
 
 RUN_FILTERS = {
@@ -83,7 +81,5 @@ RUN_FILTERS = {
     "error_code": "Show only runs that failed for this reason. (none) means no error.",
     "interface": "Show only files that came in this way.",
     "text": "Show runs with this text in the file name, run id or job id.",
-    "since": "Nothing before this time, in UTC.",
-    "until": "Nothing after this time, in UTC. The minute itself is included.",
-    "size": "How many lines on one page.",
+    **SHARED_FILTERS,
 }

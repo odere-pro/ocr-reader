@@ -2,9 +2,9 @@
   import BarChart from '@odere-pro/ui-components-kit-svelte/BarChart.svelte';
   import Figure from '@odere-pro/ui-components-kit-svelte/Figure.svelte';
   import LineChart from '@odere-pro/ui-components-kit-svelte/LineChart.svelte';
-  import type { OverviewData } from '../types.ts';
+  import type { Day } from './types.ts';
 
-  const { days }: { days: OverviewData['days'] } = $props();
+  const { days }: { days: Day[] } = $props();
   const DAYS_SHOWN = 7;
   const shown = $derived(days.slice(-DAYS_SHOWN).map((day) => ({ ...day, label: day.day.slice(5) })));
   const bars = $derived(shown.map(({ label, jobs }) => ({ label, value: jobs })));

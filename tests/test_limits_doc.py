@@ -45,8 +45,8 @@ assert _BENCH is not None
 assert _BENCH.loader is not None
 bench = importlib.util.module_from_spec(_BENCH)
 _BENCH.loader.exec_module(bench)
-ROUTES = (ROOT / "dashboard-ui" / "src" / "routes.ts").read_text(encoding="utf-8")
-(REFRESH_MS,) = re.findall(r"^export const REFRESH_MS = (\d+);$", ROUTES, re.M)
+UI_APP = (ROOT / "dashboard-ui" / "src" / "App.svelte").read_text(encoding="utf-8")
+(REFRESH_MS,) = re.findall(r"^  const REFRESH_MS = (\d+);$", UI_APP, re.M)
 
 VALUES = {
     "Module lines": str(test_size_limits.MAX_LINES),

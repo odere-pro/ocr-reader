@@ -28,7 +28,7 @@ The owner checks runs on the laptop. The dashboard reads through `telemetry/` an
 
 - **Bind:** listen on a loopback address only (`LOOPBACK_BINDS` in `server.py`).
 - **Wildcard bind:** `WILDCARD_BIND` is used only with `allow_wildcard`, for the published port of a container. Ruff `S104` is off on that line.
-- **Pages:** a page address answers with `index.html`, and `/api/<page>` answers with its JSON. `dashboard-ui/src/types.ts` is the contract. Change it and the builder in one commit.
+- **Pages:** a page address answers with `index.html`, and `/api/<page>` answers with its JSON. `dashboard-ui/src/pages.ts` reads that JSON. Change it and the builder in one commit.
 - **Built files:** only a name in `manifest.json` is served. After a change of the source, run `make dev ui`, then restart the server. It reads the files once, at its start.
 - **Policy:** `SECURITY_HEADERS` allows no inline script, no inline style and no other host. Do not widen it.
 - **No HTML here:** give text as data. Svelte escapes it.

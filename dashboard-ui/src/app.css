@@ -41,3 +41,20 @@
 .muted {
   color: var(--ui-color-muted);
 }
+.progress {
+  min-inline-size: 11rem;
+}
+
+.note {
+  min-inline-size: 14rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[popover] pre {
+  max-block-size: 30vh;
+  overflow: auto;
+  font-family: var(--ui-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
