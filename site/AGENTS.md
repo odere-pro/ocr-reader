@@ -46,4 +46,5 @@ A person can read the idea and the docs without the repo ([ADR 0017](../docs/adr
 - **Search with no script:** the search button shows only after the script starts. Before that, a link to the list of docs shows.
 - **Exact versions:** pin each package with no `^` or `~`. Commit the lock file. Never run install scripts.
 - **Pinned actions:** name each action by its full commit SHA.
+- **Kit skills:** use the `astro-kit` skills for a component and the `design-principles` skills for a screen. `.claude/settings.json` enables both plugins.
 - **Open items:** [TODO.md](TODO.md).
