@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageProblems, siteProblems } from './dist';
+import { indexProblems, pageProblems, siteProblems } from './dist';
 
 const PAGES: Record<string, string> = { 'docs/cli/': '<h2 id="exit-codes">Exit codes</h2>' };
 const problems = (html: string) => pageProblems('index.html', html, (path) => PAGES[path] ?? null);
@@ -24,6 +24,26 @@ describe('pageProblems', () => {
 
   it('does not read code samples as tags', () => {
     expect(problems('<code>&lt;a href="/gone/"&gt;</code>')).toEqual([]);
+  });
+});
+
+describe('indexProblems', () => {
+  const read = (path: string) => PAGES[path] ?? null;
+  const index = (...addresses: string[]) => JSON.stringify(addresses.map((href) => ({ href })));
+
+  it('accepts an index of pages and anchors of the site', () => {
+    expect(
+      indexProblems(index('/ocr-reader/docs/cli/', '/ocr-reader/docs/cli/#exit-codes'), read),
+    ).toEqual([]);
+  });
+
+  it('finds a missing index, an empty index, a missing page and a missing anchor', () => {
+    expect(indexProblems(null, read)).toEqual(['search.json is missing']);
+    expect(indexProblems('[]', read)).toEqual(['search.json has no entry']);
+    expect(indexProblems(index('/ocr-reader/docs/gone/'), read).join()).toContain('missing page');
+    expect(indexProblems(index('/ocr-reader/docs/cli/#gone'), read).join()).toContain(
+      'missing anchor',
+    );
   });
 });
 

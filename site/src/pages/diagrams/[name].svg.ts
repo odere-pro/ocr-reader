@@ -1,13 +1,15 @@
-import { globSync, readFileSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
 import type { APIRoute } from 'astro';
+import { diagramNames, lightOf, readDiagram } from '../../lib/diagram';
 
-const FOLDER = resolve('../docs/diagrams');
+const LIGHT = '.light';
 
 export const getStaticPaths = () =>
-  globSync('*.svg', { cwd: FOLDER }).map((file) => ({ params: { name: basename(file, '.svg') } }));
+  diagramNames().flatMap((name) => [{ params: { name } }, { params: { name: `${name}${LIGHT}` } }]);
 
-export const GET: APIRoute = ({ params }) =>
-  new Response(readFileSync(resolve(FOLDER, `${params['name']}.svg`), 'utf8'), {
-    headers: { 'Content-Type': 'image/svg+xml' },
-  });
+export const GET: APIRoute = ({ params }) => {
+  const name = params['name'] ?? '';
+  const svg = name.endsWith(LIGHT)
+    ? lightOf(readDiagram(name.slice(0, -LIGHT.length)))
+    : readDiagram(name);
+  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml' } });
+};

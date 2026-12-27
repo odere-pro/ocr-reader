@@ -33,7 +33,7 @@ export const PARTS = [
 export const minutes = (text: string): number =>
   Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / WORDS_PER_MINUTE));
 
-const textOf = (nodes: readonly InlineNode[]): string =>
+export const textOf = (nodes: readonly InlineNode[]): string =>
   nodes
     .map((node) => {
       if ('children' in node) return textOf(node.children);

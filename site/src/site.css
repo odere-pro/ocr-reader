@@ -12,14 +12,40 @@
   text-decoration: none;
 }
 
+.brand > .ui-search-dialog {
+  flex: 1 0 100%;
+}
+
+.brand > .ui-search-dialog > .ui-button {
+  inline-size: 100%;
+}
+
 .brand-tools {
   display: flex;
   align-items: center;
   gap: var(--ui-space-3);
 }
 
-.diagram {
+.diagram[data-for='light'],
+:root:is([data-mode='light'], [data-mode='print']) .diagram[data-for='dark'] {
+  display: none;
+}
+
+:root:is([data-mode='light'], [data-mode='print']) .diagram[data-for='light'] {
   display: block;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-mode]) .diagram[data-for='dark'] {
+    display: none;
+  }
+
+  :root:not([data-mode]) .diagram[data-for='light'] {
+    display: block;
+  }
+}
+
+.diagram {
   padding: var(--ui-space-4);
   border-radius: var(--ui-radius-large);
   background: var(--ui-color-page);
@@ -55,6 +81,24 @@
   .brand {
     flex: none;
     flex-wrap: nowrap;
+  }
+
+  .brand > .ui-search-dialog {
+    flex: none;
+    order: 1;
+  }
+
+  .brand > .ui-search-dialog [data-part='keys'] {
+    display: none;
+  }
+
+  .brand > .ui-search-dialog > .ui-button [data-part='label'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .ui-part-nav > ol {

@@ -25,6 +25,8 @@ Accepted (2026-12-26)
 - **Failures shown:** we will show each failed threshold beside the good results.
 - **No broken links:** we will stop the build when a link, an anchor or a diagram is missing.
 - **No other host:** we will load scripts, fonts, pictures and data from the site only.
+- **Search on the site:** we will build one index of the docs with the pages. A script of the site reads it. With no script, the page links to the list of docs.
+- **Diagrams in two modes:** we will build the light picture of each diagram from its dark file with one colour table.
 - **Deploy job only:** we will let the server build and deploy the site after a change on the main branch. The gate of the repo stays on the machine of the owner.
 - **Few rights:** we will give the right to publish to the deploy job only, and pin each action to one commit.
 
@@ -34,7 +36,8 @@ Accepted (2026-12-26)
 - **Limit:** a new doc needs a place in the menu, or the build stops.
 - **Limit:** everything in the docs folder is public on the site.
 - **Cost:** one more set of packages to keep patched.
-- **Revisit when:** the docs need versions, or the site needs a search.
+- **Limit:** a new colour in a diagram needs a light colour, or the build stops.
+- **Revisit when:** the docs need versions.
 
 ## Enforcement
 
@@ -44,3 +47,5 @@ Accepted (2026-12-26)
 | Failures shown | `make test site` | A failed threshold has no text |
 | No broken links | `make dev site-build` | A built page has a link or an anchor with no target |
 | No other host | `make dev site-build` | A built page holds an inline style or an inline script |
+| Search on the site | `make dev site-build` | An address in the search index has no page or no anchor |
+| Diagrams in two modes | `make test site` | A colour of a diagram has no light colour |

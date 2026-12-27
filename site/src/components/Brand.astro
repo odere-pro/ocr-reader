@@ -2,6 +2,7 @@
 import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
 import ModeSwitch from '@odere-pro/ui-components-kit-astro/ModeSwitch.astro';
 import { BASE, REPO } from '../lib/links';
+import Search from './Search.astro';
 ---
 
 <div class="brand">
@@ -10,4 +11,5 @@ import { BASE, REPO } from '../lib/links';
     <Link href={REPO} label="GitHub" />
     <ModeSwitch dark="Dark" light="Light" toDark="Switch to dark mode" toLight="Switch to light mode" />
   </span>
+  <Search />
 </div>
