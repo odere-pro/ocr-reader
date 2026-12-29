@@ -78,10 +78,12 @@
   color: var(--ui-color-text);
 }
 
-.site-frame > [data-part$='-toggle'] button[aria-expanded='false'],
-.site-frame > [data-part$='-toggle'] button[aria-expanded='false']:is(:hover, :active) {
-  background: var(--ui-color-text);
-  color: var(--ui-color-page);
+.site-frame > [data-part$='-toggle'] button[aria-expanded='true'] > svg {
+  background: linear-gradient(currentcolor 0 0) 3px 4px / 3px 8px no-repeat;
+}
+
+.site-frame > [data-part='right-toggle'] button[aria-expanded='true'] > svg {
+  background-position-x: 10px;
 }
 
 .site-frame > [data-part$='-toggle'] button > svg,

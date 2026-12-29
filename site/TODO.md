@@ -11,7 +11,7 @@ timestamp: 2026-12-26T12:00:00Z
 | Item | Why it is open | Who decides |
 |---|---|---|
 | Close a row note with Escape on the row | The kit closes it only with the focus in the note. `site/src/scripts/row-escape.ts` adds the key | Owner of the kit |
-| Show an open side column with a quiet button | The kit fills the button of an open column, and the owner asked for the opposite. `site/src/site.css` sets it | Owner of the kit |
+| Show the state of a side column in its icon | The kit fills the full button of an open column. The owner wants only the small part of the icon filled. `site/src/site.css` sets it | Owner of the kit |
 | Give the `ModeSwitch` an icon form | The kit has only a text button and no moon or sun icon. `site/src/components/ModeButton.astro` draws them | Owner of the kit |
 | Give the left column a place for its foot | The kit puts all content at the top. `site/src/site.css` holds the foot at the bottom | Owner of the kit |
 | Keep the current part in view on a phone | The `PartNav` does not scroll to it. `site/src/scripts/side-list.ts` does | Owner of the kit |

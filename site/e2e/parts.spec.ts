@@ -185,18 +185,27 @@ test.describe('a command in a row', () => {
   });
 });
 
-test('the button of an open column is quiet and the button of a closed one is filled', async ({
-  page,
-}) => {
-  await page.goto('');
-  const button = page.getByRole('button', { name: 'Site', exact: true });
-  const fill = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
-  const ink = await page.evaluate(() => getComputedStyle(document.documentElement).color);
-  expect(await fill()).not.toBe(ink);
-  await button.click();
-  await page.mouse.move(700, 500);
-  await expect.poll(fill).toBe(ink);
-});
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const name of ['Site', 'Sections']) {
+    test(`the icon of the column ${name} is filled only while it is open, ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto('');
+      const button = page.getByRole('button', { name, exact: true });
+      const look = () =>
+        button.evaluate((element) => ({
+          button: getComputedStyle(element).backgroundColor,
+          icon: getComputedStyle(element.querySelector('svg') ?? element).backgroundImage,
+        }));
+      const open = await look();
+      expect(open.icon).toContain('gradient');
+      await button.click();
+      await page.mouse.move(700, 500);
+      await expect.poll(look).toEqual({ button: open.button, icon: 'none' });
+    });
+  }
+}
 
 test('LD-21 the address of a row opens its note', async ({ page }) => {
   await page.goto(rowAddress);
