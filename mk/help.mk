@@ -10,7 +10,7 @@ TITLE_dev := Set up and land a change
 CMDS_dev := setup format ui site site-data site-build ci verify slice land commit-lint meta
 
 TITLE_test := Run the tests
-CMDS_test := all run fast changed timing cov skills ui site model qa qa-baseline golden
+CMDS_test := all run fast changed timing cov skills ui site site-e2e model qa qa-baseline golden
 
 TITLE_lint := Run the lints
 CMDS_lint := all types kit structure code layers tests context ste
