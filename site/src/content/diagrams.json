@@ -86,7 +86,7 @@
       ],
       "what": "Each fault has a fixed code",
       "link": "Error codes",
-      "to": "reference#error-codes"
+      "to": "documentation#error-codes"
     }
   ],
   "module-layout": [
@@ -160,7 +160,7 @@
       "boxes": ["Caller", "ParseResult"],
       "what": "Gets a normal result, also after a fault",
       "link": "Error codes",
-      "to": "reference#error-codes"
+      "to": "documentation#error-codes"
     },
     {
       "boxes": ["wiring.py", "At start"],

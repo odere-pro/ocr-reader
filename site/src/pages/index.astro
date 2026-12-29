@@ -2,23 +2,36 @@
 import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
 import CardGrid from '@odere-pro/ui-components-kit-astro/CardGrid.astro';
 import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import Part from '@odere-pro/ui-components-kit-astro/Part.astro';
+import PartEnd from '@odere-pro/ui-components-kit-astro/PartEnd.astro';
+import PartMenu from '@odere-pro/ui-components-kit-astro/PartMenu.astro';
 import PageTitle from '@odere-pro/ui-components-kit-astro/PageTitle.astro';
 import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
-import FactTable from '../components/FactTable.astro';
+import Text from '../components/Text.astro';
 import Site from '../layouts/Site.astro';
 import { placeUrl, site, siteParts } from '../lib/content';
-import { BASE, partUrl } from '../lib/links';
+import { fileUrl, partId, PART_FOLDER } from '../lib/links';
+import type { PartSection } from '../lib/parts';
+import { EXTERNAL } from '../lib/texts';
 
 const parts = await siteParts();
+const itemsOf = (sections: PartSection[]) =>
+  sections.map(({ id, label, number }) => ({ id, label, number }));
 ---
 
 <Site
   title={`${site.name}: any bank statement, one checked report`}
   description={site.description}
   place="home"
+  lists={parts.map(({ number, title, sections }) => ({
+    number,
+    title,
+    items: itemsOf(sections),
+  }))}
 >
   <PageTitle slot="header" title={site.title} lead={site.lead} tallMesh />
   <CardGrid
+    class="start-cards"
     label="Where to start"
     items={site.readers.map(({ id, role }) => ({ value: id, label: role }))}
   >
@@ -44,23 +57,38 @@ const parts = await siteParts();
       </Card>
     ))}
   </CardGrid>
-  <Section id="parts" title="All parts" class="home-parts">
-    <FactTable
-      id="part-table"
-      caption="Parts of this site"
-      head={['Part', 'What it answers', 'Reading time']}
-      rows={[
-        ...parts.map(({ name, number, title, lead, minutes }) => ({
-          cells: [{ label: `${number}. ${title}`, href: partUrl(name) }, lead, `${minutes} min`],
-        })),
-        {
-          cells: [
-            { label: 'All documents', href: `${BASE}docs/` },
-            'Each guide and each decision record of the project.',
-            '',
-          ],
-        },
-      ]}
-    />
-  </Section>
+  {parts.map(({ name, number, title, lead, intro, sections }) => (
+    <Part
+      class="site-part"
+      id={partId(name)}
+      number={number}
+      kicker=""
+      title={title}
+      lead={lead}
+      level={2}
+      showNumber
+    >
+      {sections.length > 1 && (
+        <PartMenu
+          label="On this page"
+          navLabel={`On this page: ${title}`}
+          items={itemsOf(sections)}
+        />
+      )}
+      {intro.length > 0 && <div class="part-intro"><Text nodes={intro} isPart /></div>}
+      {sections.map(({ id, label, number: place, children }) => (
+        <Section id={id} title={label} number={place} level={3} linkLabel={`Link to ${label}`}>
+          <Text nodes={children} isPart />
+        </Section>
+      ))}
+      <PartEnd
+        label={`Source: ${title}`}
+        source={{
+          href: fileUrl(`${PART_FOLDER}/${name}.md`),
+          label: `Source of part ${number}`,
+          externalHint: EXTERNAL,
+        }}
+      />
+    </Part>
+  ))}
 </Site>

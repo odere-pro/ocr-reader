@@ -60,9 +60,10 @@ describe('scriptProblems', () => {
     .toString('base64')
     .slice(0, MAX_SCRIPT_BYTES * 0.8);
   const read = (path: string) =>
-    ({ '_astro/a.js': `import "./b.js";0,"${half}"`, '_astro/b.js': `import "./a.js";0,"${half}"` })[
-      path
-    ] ?? null;
+    ({
+      '_astro/a.js': `import "./b.js";0,"${half}"`,
+      '_astro/b.js': `import "./a.js";0,"${half}"`,
+    })[path] ?? null;
 
   it('adds the scripts that a script imports and counts each one time', () => {
     expect(scriptProblems('index.html', html, read).join()).toContain('more than 30000');

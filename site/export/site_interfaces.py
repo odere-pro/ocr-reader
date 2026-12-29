@@ -9,9 +9,15 @@ from typing import Any, cast
 
 HOST = "http://127.0.0.1:8000"
 SAMPLE = "samples/formats/eurobank_debit_credit.csv"
+CHECKED = "samples/formats/eurobank_debit_credit.csv.truth.csv"
+SHORT_SAMPLE = "samples/formats/hb_export.csv"
+INPUTS = {
+    "ocr-reader parse": SHORT_SAMPLE,
+    "ocr-reader inspect": SHORT_SAMPLE,
+    "ocr-reader validate": f"{SHORT_SAMPLE}.truth.csv",
+}
 INSPECT = "/v1/statements/inspect"
 VALIDATE = "/v1/statements/validate"
-CHECKED = "samples/formats/eurobank_debit_credit.csv.truth.csv"
 
 
 def commands(root: Path) -> list[dict[str, str]]:
@@ -46,13 +52,20 @@ def _option(param: Any) -> dict[str, Any]:
     }
 
 
+def _call(name: str, params: list[Any]) -> str:
+    needs_input = any(param.required for param in params)
+    return f"uv run {name} {INPUTS.get(name, '--help')}" if needs_input else f"uv run {name}"
+
+
 def _walk(command: Any, prefix: str) -> list[dict[str, Any]]:
     rows = []
     for name, sub in sorted((getattr(command, "commands", None) or {}).items()):
         full = f"{prefix} {name}"
         inner = _walk(sub, full)
         what = " ".join((sub.help or "").split())
-        rows += inner or [{"name": full, "what": what, "options": [_option(p) for p in sub.params]}]
+        rows += inner or [
+            {"name": full, "call": _call(full, sub.params), "what": what, "options": [_option(p) for p in sub.params]}
+        ]
     return rows
 
 

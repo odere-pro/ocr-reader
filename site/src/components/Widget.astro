@@ -6,6 +6,7 @@ import { failures, tiles, weakSpots } from '../lib/findings';
 import { widgetOf } from '../lib/parts';
 import AppCommands from './AppCommands.astro';
 import Commands from './Commands.astro';
+import DocTable from './DocTable.astro';
 import Findings from './Findings.astro';
 import Interfaces from './Interfaces.astro';
 import Latency from './Latency.astro';
@@ -32,6 +33,7 @@ const NAMES = [
   'metrics',
   'cases',
   'limits',
+  'docs',
 ];
 const name = widgetOf(Astro.props.node);
 if (name !== undefined && !NAMES.includes(name)) throw new Error(`no data has the name {{${name}}}`);
@@ -61,4 +63,5 @@ const { run } = results;
   <Interfaces show={name} />
 )}
 {name === 'questions' && <Questions />}
+{name === 'docs' && <DocTable />}
 {(name === 'metrics' || name === 'cases' || name === 'limits') && <Results show={name} />}

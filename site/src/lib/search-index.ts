@@ -49,7 +49,6 @@ export const blocksText = (nodes: readonly BlockNode[]): string =>
   nodes.map(blockText).join(' ').replace(/\s+/g, ' ').trim();
 
 export function entriesOf({ parts, docs, commands, cli, questions, cases }: Source): Entry[] {
-  const reference = partUrl('reference');
   return [
     ...parts.flatMap(({ name, title, lead, intro, sections }): Entry[] => [
       {
@@ -63,7 +62,7 @@ export function entriesOf({ parts, docs, commands, cli, questions, cases }: Sour
         kind: 'section',
         label,
         context: title,
-        href: `${partUrl(name)}#${id}`,
+        href: partUrl(name, id),
         text: blocksText(children),
       })),
     ]),
@@ -71,21 +70,21 @@ export function entriesOf({ parts, docs, commands, cli, questions, cases }: Sour
       kind: 'command',
       label: name,
       context: what,
-      href: `${reference}#${commandId(name)}`,
+      href: partUrl('documentation', commandId(name)),
       text: '',
     })),
     ...questions.map(({ id, question, answer }): Entry => ({
       kind: 'question',
       label: `${id}: ${question}`,
-      context: 'Questions',
-      href: `${partUrl('questions')}#${questionId(id)}`,
+      context: 'FAQ',
+      href: partUrl('faq', questionId(id)),
       text: answer,
     })),
     ...cases.map(({ id, format, expected }): Entry => ({
       kind: 'case',
       label: id,
       context: format,
-      href: `${partUrl('data')}#${caseId(id)}`,
+      href: partUrl('data', caseId(id)),
       text: expected,
     })),
     ...docs.flatMap(({ label: group, docs: pages }) =>

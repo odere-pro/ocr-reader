@@ -14,7 +14,7 @@ const groups = (await docGroups()).map((group) => ({
 const items = groups.map(({ id, label }) => ({ id, label }));
 ---
 
-<Site title={`All documents · ${site.name}`} description={LEAD} place="docs" sections={items}>
+<Site title={`All documents · ${site.name}`} description={LEAD} place="docs" lists={[{ number: '1', title: 'All documents', items }]}>
   <Part id="all-documents" number="1" kicker="" title="All documents" lead={LEAD}>
     <PartMenu label="On this page" navLabel="On this page: All documents" items={items} />
     {groups.map(({ id, label, docs }) => (

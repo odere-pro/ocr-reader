@@ -43,7 +43,7 @@ for (const path of PAGES) {
   });
 }
 
-for (const path of ['', 'idea/', 'docs/cli/']) {
+for (const path of ['', 'docs/', 'docs/cli/']) {
   test(`LD-4 /${path} starts with the skip link`, async ({ page }) => {
     await page.goto(path);
     await page.keyboard.press('Tab');
@@ -61,7 +61,7 @@ test('LD-31 the chosen mode stays and shows first on another page', async ({ pag
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  for (const path of ['', 'data/', 'docs/errors/']) {
+  for (const path of ['', 'docs/', 'docs/errors/']) {
     await page.goto(path, { waitUntil: 'commit' });
     await page.waitForSelector('body', { state: 'attached' });
     expect(await page.evaluate(() => document.documentElement.dataset['mode'])).toBe('dark');
@@ -71,7 +71,7 @@ test('LD-31 the chosen mode stays and shows first on another page', async ({ pag
 test.describe('with no script', () => {
   test.use({ javaScriptEnabled: false });
 
-  for (const path of ['', 'architecture/', 'reference/', 'questions/', 'data/', 'docs/cli/']) {
+  for (const path of ['', 'docs/', 'docs/cli/']) {
     test(`LD-32 /${path} shows its text and no dead control`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -81,14 +81,13 @@ test.describe('with no script', () => {
   }
 
   test('LD-32 the notes of the rows and the drawings show', async ({ page }) => {
-    await page.goto('data/');
+    await page.goto('');
     await expect(page.getByText('tests/corpus/photo_800px.jpg')).toBeVisible();
-    await page.goto('architecture/');
     await expect(page.getByRole('img', { name: /Path of one file/ })).toBeVisible();
   });
 });
 
-for (const path of ['', 'architecture/', 'reference/', 'data/', 'docs/system-design/']) {
+for (const path of ['', 'docs/system-design/']) {
   test(`LD-35 /${path} prints with no control and no cut drawing`, async ({ page }) => {
     await page.goto(path);
     await page.setViewportSize({ width: 718, height: 1000 });
@@ -107,20 +106,39 @@ for (const path of ['', 'architecture/', 'reference/', 'data/', 'docs/system-des
 }
 
 for (const [path, current] of [
-  ['idea/', '1. Idea and results'],
-  ['privacy/', '7. Privacy and limits'],
+  ['', 'Idea and results'],
+  ['#part-architecture', 'Architecture'],
+  ['#know-the-limits', 'Privacy and limits'],
   ['docs/cli/', 'CLI, dashboard'],
 ] as const) {
   for (const width of [375, 320]) {
-    test(`LD-6 LD-38 /${path} has a low top bar with the current page at ${width}`, async ({
+    test(`LD-6 LD-38 /${path} has a low top bar with the current place at ${width}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 812 });
       await page.goto(path);
       const bar = page.getByRole('complementary', { name: 'Site' });
       expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(120);
-      await expect(bar.getByText(current).first()).toBeInViewport();
+      await expect(bar.getByText(current).first()).toBeInViewport({ ratio: 0.4 });
       await expect(bar.getByRole('button', { name: /^Search/ })).toBeInViewport();
+    });
+  }
+}
+
+for (const path of ['', 'docs/cli/', 'docs/limits/']) {
+  for (const height of [900, 600]) {
+    test(`/${path} keeps the links and the mode button at the bottom at ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height });
+      await page.goto(path);
+      const button = page.getByRole('button', { name: 'Dark mode' });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('link', { name: /^LinkedIn/ })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('link', { name: /^GitHub/ })).toBeInViewport({ ratio: 1 });
+      const box = await button.boundingBox();
+      expect(height - (box?.y ?? 0) - (box?.height ?? 0)).toBeLessThanOrEqual(40);
+      expect(box?.width).toBeLessThanOrEqual(40);
     });
   }
 }

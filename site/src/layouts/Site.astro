@@ -11,15 +11,20 @@ import SideNav from '../components/SideNav.astro';
 import { site, version } from '../lib/content';
 import { BASE } from '../lib/links';
 
+type SectionList = {
+  number: string;
+  title: string;
+  items: { id: string; label: string; number?: string }[];
+};
+
 interface Props {
   title: string;
   description: string;
   place: string;
-  number?: string;
-  sections?: { id: string; label: string; number?: string }[];
+  lists?: SectionList[];
 }
 
-const { title, description, place, number = '1', sections = [] } = Astro.props;
+const { title, description, place, lists = [] } = Astro.props;
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -31,7 +36,7 @@ const CSP = [
   "form-action 'none'",
 ].join('; ');
 const address = new URL(Astro.url.pathname, Astro.site).href;
-const hasList = sections.length > 1;
+const hasList = lists.some(({ items }) => items.length > 1);
 ---
 
 <!doctype html>
@@ -74,7 +79,9 @@ const hasList = sections.length > 1;
       {hasList && (
         <div slot="right" class="section-list">
           <p>In this part</p>
-          <Toc part={number} label="In this part" items={sections} />
+          {lists.map(({ number, title: part, items }) => (
+            <Toc part={number} label={`In this part: ${part}`} items={items} />
+          ))}
         </div>
       )}
     </Frame>

@@ -6,7 +6,7 @@ timestamp: 2026-12-26T12:00:00Z
 
 # site
 
-**Bottom line:** the source of the public site: an Astro app that builds plain pages. It tells the idea in seven parts and shows each file of `docs/` as a page. Each fact comes from the code. Git does not hold the build.
+**Bottom line:** the source of the public site: an Astro app that builds plain pages. It tells the idea in seven parts on one page and shows each file of `docs/` as a page. Each fact comes from the code. Git does not hold the build.
 
 ## Why
 
@@ -27,8 +27,8 @@ A person can read the idea and the docs without the repo ([ADR 0017](../docs/adr
 | `site/src/lib/diagram.ts`, `site/src/diagram.css` | The name of each diagram colour, and its colour variable |
 | `site/src/lib/search.ts`, `site/src/lib/search-index.ts` | The order of the results; the entries of the index |
 | `site/src/lib/dist.ts`, `site/check-dist.mjs` | The check of the built pages: links, anchors, ids, inline code and script size |
-| `site/src/scripts/` | The search window and the row notes in the browser |
-| `site/src/layouts/Site.astro` | The one layout of all pages |
+| `site/src/scripts/` | The search window, the Escape key of an open row, and the list of parts that follows the scroll |
+| `site/src/layouts/Site.astro`, `site/src/components/SideNav.astro` | The one layout of all pages; its left column with the links and the mode button at the bottom |
 | `site/e2e/` | The browser tests. Each name starts with the ID of its check, such as LD-7 |
 | `.github/workflows/pages.yml` | The tests, the build and the deploy after a push to `main` |
 
@@ -44,7 +44,8 @@ A person can read the idea and the docs without the repo ([ADR 0017](../docs/adr
 
 - **No copied facts:** a part takes a number, a command list or a result from a named line such as `{{tiles}}`, never from typed text.
 - **Failures stay visible:** each failed threshold shows in part 1. A new one with no text stops the build.
-- **Commands work as they are:** a command with a part to replace gets no button that copies it.
+- **Rows and commands:** a press on a row opens its details. A press on the command in it copies the command.
+- **Commands work as they are:** an app command that needs a file has a sample file, or `--help`. A command with a part to replace gets no button that copies it.
 - **No other host:** load no script, font, image or data from another server. Write no inline style or script.
 - **Works with no script:** a control that needs a script has the class `needs-script`. Its content shows without it.
 - **Exact versions:** pin each package with no `^` or `~`. Commit the lock file. Never run install scripts.

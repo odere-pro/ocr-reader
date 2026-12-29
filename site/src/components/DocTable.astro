@@ -1,0 +1,28 @@
+---
+import { docGroups } from '../lib/content';
+import FactTable from './FactTable.astro';
+
+const groups = (await docGroups()).map(({ label, docs }) => ({
+  label,
+  docs,
+  value: label.toLowerCase().replaceAll(' ', '-'),
+}));
+const count = groups.reduce((sum, { docs }) => sum + docs.length, 0);
+---
+
+<FactTable
+  id="docs-table"
+  caption="Documents of the project"
+  head={['Document', 'What it holds']}
+  filterLabel="Show one group of documents"
+  filters={[
+    { value: '', label: `All ${count}` },
+    ...groups.map(({ label, value, docs }) => ({ value, label: `${label} ${docs.length}` })),
+  ]}
+  rows={groups.flatMap(({ value, docs }) =>
+    docs.map(({ title, description, href }) => ({
+      values: value,
+      cells: [{ label: title, href }, description],
+    })),
+  )}
+/>

@@ -16,7 +16,7 @@ const WORDS_PER_MINUTE = 200;
 const WIDGET = /^\{\{([a-z-]+)\}\}$/;
 export const MAX_WORDS = 450;
 
-export const PARTS = ['idea', 'run', 'architecture', 'reference', 'questions', 'data', 'privacy'];
+export const PARTS = ['idea', 'run', 'architecture', 'documentation', 'faq', 'data', 'privacy'];
 
 const wordsIn = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 

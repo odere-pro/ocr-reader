@@ -8,7 +8,7 @@ const titleOf = (part: string): string =>
 test('LD-10 the keys and the button open the search, and Escape gives the focus back', async ({
   page,
 }) => {
-  await page.goto('idea/');
+  await page.goto('');
   const button = page.getByRole('button', { name: /^Search/ });
   await button.click();
   await expect(page.getByRole('combobox', { name: 'Search the site' })).toBeFocused();
@@ -22,10 +22,10 @@ test('LD-10 the keys and the button open the search, and Escape gives the focus 
 
 const [question] = readData('questions');
 for (const [query, address] of [
-  ...PARTS.map((part) => [titleOf(part), `${part}/`] as const),
-  ['make check', 'reference/#command-make-check'],
-  ['ocr-reader parse', 'reference/#command-ocr-reader-parse'],
-  [question?.id ?? '', `questions/#${question?.id.toLowerCase() ?? ''}`],
+  ...PARTS.map((part) => [titleOf(part), `#part-${part}`] as const),
+  ['make check', '#command-make-check'],
+  ['ocr-reader parse', '#command-ocr-reader-parse'],
+  [question?.id ?? '', `#${question?.id.toLowerCase() ?? ''}`],
 ] as const) {
   test(`LD-11 a search for "${query}" gives that item first`, async ({ page, baseURL }) => {
     await page.goto('');
@@ -38,7 +38,7 @@ for (const [query, address] of [
 }
 
 test('LD-12 the search works while the left column is closed', async ({ page }) => {
-  await page.goto('run/');
+  await page.goto('docs/cli/');
   await page.getByRole('button', { name: 'Site' }).click();
   await expect(page.getByRole('complementary', { name: 'Site' })).toBeHidden();
   const button = page.getByRole('button', { name: /^Search/ });
@@ -51,7 +51,7 @@ test('LD-12 the search works while the left column is closed', async ({ page }) 
 });
 
 test('LD-13 a result for a hidden row shows the row', async ({ page }) => {
-  await page.goto('reference/');
+  await page.goto('');
   await page.getByRole('button', { name: /^lint \d/ }).click();
   const row = page.getByRole('row', { name: /make dev setup/ });
   await expect(row).toBeHidden();

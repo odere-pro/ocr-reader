@@ -19,6 +19,6 @@ A name that ends in `_model` counts only files that the AI model read. The value
 
 ## Each test case
 
-Press a case to see its file and what the test expects.
+Press a row to see its file and what the test expects.
 
 {{cases}}

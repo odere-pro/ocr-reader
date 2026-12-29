@@ -14,9 +14,9 @@ const wordsOf = ({ required, default: value, what }: Option) =>
   id="app-commands-table"
   caption="Commands of the app"
   head={['Command', 'What it does']}
-  rows={readData('cli').map(({ name, what, options }) => ({
+  rows={readData('cli').map(({ name, call, what, options }) => ({
     id: commandId(name),
-    cells: [name, what],
+    cells: [{ command: call }, what],
     ...(options.length === 0
       ? {}
       : { notes: options.map((option) => ({ term: option.name, text: wordsOf(option) })) }),
