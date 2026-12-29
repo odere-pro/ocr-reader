@@ -1,0 +1,410 @@
+[
+  {
+    "name": "make app cli",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Show the CLI help of CMD (default: every command)"
+  },
+  {
+    "name": "make app dash",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Start the local dashboard over the run database (DB=, PORT=)"
+  },
+  {
+    "name": "make app doctor",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Check the model server, the model build and the recipes"
+  },
+  {
+    "name": "make app help",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "The commands of this group, their parameters and examples"
+  },
+  {
+    "name": "make app inspect",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Show what FILE is (type, bank, header, rows) with no model call"
+  },
+  {
+    "name": "make app parse",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Parse IN (default samples/statements) into OUT (default out)"
+  },
+  {
+    "name": "make app rebuild",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Rebuild JOB (default: the newest job in OUT) from its saved model output"
+  },
+  {
+    "name": "make app recipe",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Print the recipe ID as TOML"
+  },
+  {
+    "name": "make app recipe-test",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Replay the regression sample of every recipe with no model"
+  },
+  {
+    "name": "make app recipes",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "List every recipe"
+  },
+  {
+    "name": "make app share-runs",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Show the earlier runs of OUT on the container dashboard"
+  },
+  {
+    "name": "make app try",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Check the setup, then parse a bundled sample against its truth file"
+  },
+  {
+    "name": "make app validate",
+    "group": "app",
+    "groupTitle": "Run the app on files",
+    "what": "Check the CSV FILE with no model call"
+  },
+  {
+    "name": "make dev ci",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Run lint, typecheck and test; stop at the first failure"
+  },
+  {
+    "name": "make dev commit-lint",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Lint commit messages (RANGE=main..HEAD or FILE=msg)"
+  },
+  {
+    "name": "make dev format",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Run ruff format and the safe ruff fixes"
+  },
+  {
+    "name": "make dev land",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Run make check, then fast-forward main to this branch (no push)"
+  },
+  {
+    "name": "make dev meta",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Query the development metadata (ARGS=..., default limits)"
+  },
+  {
+    "name": "make dev setup",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Install the package, every extra and the dev tools"
+  },
+  {
+    "name": "make dev site",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Preview the public site with reload (needs Node)"
+  },
+  {
+    "name": "make dev site-build",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Install the site packages, build the public site and check its links (needs Node)"
+  },
+  {
+    "name": "make dev site-data",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Write the facts of the code for the public site into site/data"
+  },
+  {
+    "name": "make dev slice",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Fail when one commit since BASE adds over 300 production lines in src/ (REPORT=1 prints only)"
+  },
+  {
+    "name": "make dev ui",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Install the dashboard UI packages and build its files into static/ (needs Node)"
+  },
+  {
+    "name": "make dev verify",
+    "group": "dev",
+    "groupTitle": "Set up and land a change",
+    "what": "Run ruff on the changed Python files, then make test changed"
+  },
+  {
+    "name": "make eval compare",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Run the eval set on each model of MODELS"
+  },
+  {
+    "name": "make eval fixtures",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Write the synthetic eval fixtures and scans again"
+  },
+  {
+    "name": "make eval freeze",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Write the digest of the held-out eval files again; the owner runs it"
+  },
+  {
+    "name": "make eval hash",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Check that the held-out eval cases and their files did not change"
+  },
+  {
+    "name": "make eval labels",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Check the eval labels"
+  },
+  {
+    "name": "make eval record",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Record the cassettes of the model cases with MODEL (real model, no eval result)"
+  },
+  {
+    "name": "make eval run",
+    "group": "eval",
+    "groupTitle": "Run the evals",
+    "what": "Run the eval set on MODEL (replay needs no model server)"
+  },
+  {
+    "name": "make check",
+    "group": "gate",
+    "groupTitle": "Check a change",
+    "what": "The gate before each commit: test, lint and the five lints"
+  },
+  {
+    "name": "make help",
+    "group": "gate",
+    "groupTitle": "Check a change",
+    "what": "List the groups and their commands"
+  },
+  {
+    "name": "make image build",
+    "group": "image",
+    "groupTitle": "Build and run the containers",
+    "what": "Build the four container images"
+  },
+  {
+    "name": "make image down",
+    "group": "image",
+    "groupTitle": "Build and run the containers",
+    "what": "Stop the containers of every compose profile"
+  },
+  {
+    "name": "make image scan",
+    "group": "image",
+    "groupTitle": "Build and run the containers",
+    "what": "Build the images, scan them and write one SBOM for each"
+  },
+  {
+    "name": "make image test",
+    "group": "image",
+    "groupTitle": "Build and run the containers",
+    "what": "Build the images, then test them"
+  },
+  {
+    "name": "make image up",
+    "group": "image",
+    "groupTitle": "Build and run the containers",
+    "what": "Start the containers with docker compose"
+  },
+  {
+    "name": "make lint all",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Run ruff check, ruff format --check and pyright"
+  },
+  {
+    "name": "make lint code",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Check that the Python code has no comments and no docstrings"
+  },
+  {
+    "name": "make lint context",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Check the front matter, the folder docs and the context layers"
+  },
+  {
+    "name": "make lint kit",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Run each agentic-dev-kit check in KIT_CHECKS"
+  },
+  {
+    "name": "make lint layers",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Check the import contracts in pyproject.toml"
+  },
+  {
+    "name": "make lint ste",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Check the docs for Simplified Technical English"
+  },
+  {
+    "name": "make lint structure",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Check the feature folders: AGENTS.md, TODO.md and tests"
+  },
+  {
+    "name": "make lint tests",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Check the tests for sleeps, skips and other weak patterns"
+  },
+  {
+    "name": "make lint types",
+    "group": "lint",
+    "groupTitle": "Run the lints",
+    "what": "Run pyright"
+  },
+  {
+    "name": "make server api",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Start the HTTP API with reload"
+  },
+  {
+    "name": "make server clean",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Stop the servers, then delete out/"
+  },
+  {
+    "name": "make server mcp",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Start the MCP Inspector on the dev server"
+  },
+  {
+    "name": "make server restart",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Stop, then start the background servers"
+  },
+  {
+    "name": "make server start",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Start the api, mcp and dash servers in the background"
+  },
+  {
+    "name": "make server status",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Show the background servers, and the containers when Docker runs"
+  },
+  {
+    "name": "make server stop",
+    "group": "server",
+    "groupTitle": "Run the servers in the background",
+    "what": "Stop the background servers (SIGTERM, then SIGKILL)"
+  },
+  {
+    "name": "make test all",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the suite in a CPU budget, then the coverage gates"
+  },
+  {
+    "name": "make test changed",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the tests that the change since BASE (default main) reaches"
+  },
+  {
+    "name": "make test cov",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Check the core and the adapter coverage gates"
+  },
+  {
+    "name": "make test fast",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the last failures first; stop at the first failure; skip slow, timing and model tests"
+  },
+  {
+    "name": "make test golden",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Record the model cassettes and the golden files again"
+  },
+  {
+    "name": "make test model",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the real-model tests (opt-in, needs Ollama)"
+  },
+  {
+    "name": "make test qa",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the item-level stability suite"
+  },
+  {
+    "name": "make test qa-baseline",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Write the fixture baseline again"
+  },
+  {
+    "name": "make test run",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the suite, then the timing tests, with no budget"
+  },
+  {
+    "name": "make test site",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Check the types and run the tests of the public site (needs Node)"
+  },
+  {
+    "name": "make test skills",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the skill script tests (SKILL=name for one skill)"
+  },
+  {
+    "name": "make test timing",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Run the wall-clock budget tests alone"
+  },
+  {
+    "name": "make test ui",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Check the types and run the tests of the dashboard UI (needs Node)"
+  }
+]

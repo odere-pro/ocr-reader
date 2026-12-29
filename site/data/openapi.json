@@ -1,0 +1,96 @@
+[
+  {
+    "method": "GET",
+    "path": "/health/live",
+    "what": "Process liveness. Always `{\"status\": \"ok\"}`.",
+    "codes": [
+      "200"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/health/ready",
+    "what": "200 when the run DB and the model server answer, else 503. With `provider = \"none\"` only the run DB counts.",
+    "codes": [
+      "200"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/jobs/{job_id}/transactions",
+    "what": "Paged rows of a stored job (`offset`, `limit`; default 100, 1 to 1000).",
+    "codes": [
+      "200",
+      "422"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/logs",
+    "what": "Reset the logs (`confirm=reset`, `scope`).",
+    "codes": [
+      "200",
+      "422"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/runs",
+    "what": "Store the metadata of a run of the worker or the CLI. 201, or 200 when the run is known.",
+    "codes": [
+      "201"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/runs/active",
+    "what": "Jobs in progress of every process on this run database.",
+    "codes": [
+      "200"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/runs/{run_id}",
+    "what": "`ProcessMetadata` of a stored run, without host paths.",
+    "codes": [
+      "200",
+      "422"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/runs/{run_id}/cancel",
+    "what": "Ask a running job to stop. 202, or 404 when it is not in progress.",
+    "codes": [
+      "202",
+      "422"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/statements/inspect",
+    "what": "File type, bank and header check. No model call.",
+    "codes": [
+      "200",
+      "422"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/statements/parse",
+    "what": "Parse an uploaded file into report, metadata and CSV.",
+    "codes": [
+      "200",
+      "422"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/statements/validate",
+    "what": "Balance, date and schema checks on CSV or transactions.",
+    "codes": [
+      "200"
+    ]
+  }
+]

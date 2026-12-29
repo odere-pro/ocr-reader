@@ -105,7 +105,7 @@ known-first-party = ["adapters", "application", "domain", "evaltask", "ocr_reade
 [tool.pytest.ini_options]
 testpaths = ["tests", "src", ".claude/skills", "eval"]
 python_files = ["test_*.py", "*_test.py"]
-pythonpath = [".", "eval"]
+pythonpath = [".", "eval", "site/export"]
 addopts = '-m "not model"'
 markers = [
     "model: runs the real local Ollama model (slow, opt-in via make test model)",
@@ -125,8 +125,8 @@ skip_covered = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "\\.\\.\\.$", "raise NotImplementedError"]
 
 [tool.pyright]
-include = ["src", "tests", "docker", ".claude/skills", "eval"]
-extraPaths = ["eval"]
+include = ["src", "tests", "docker", ".claude/skills", "eval", "site/export"]
+extraPaths = ["eval", "site/export"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 

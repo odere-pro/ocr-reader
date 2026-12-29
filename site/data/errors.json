@@ -1,0 +1,162 @@
+[
+  {
+    "code": "empty_file",
+    "group": "input",
+    "http": 400,
+    "exit": 3,
+    "retry": false,
+    "todo": "The file is empty: send the statement file itself."
+  },
+  {
+    "code": "file_too_large",
+    "group": "input",
+    "http": 413,
+    "exit": 3,
+    "retry": false,
+    "todo": "The file is over the size limit: split it or send fewer pages."
+  },
+  {
+    "code": "unsupported_file",
+    "group": "input",
+    "http": 415,
+    "exit": 3,
+    "retry": false,
+    "todo": "Unsupported file type: send PDF, PNG/JPEG, XLSX/XLS/ODS, CSV, TXT, CAMT.053, OFX or MT940."
+  },
+  {
+    "code": "encrypted_file",
+    "group": "input",
+    "http": 422,
+    "exit": 3,
+    "retry": false,
+    "todo": "The PDF is password-protected: remove the password (print to a new PDF) and send it again."
+  },
+  {
+    "code": "no_table_found",
+    "group": "content",
+    "http": 422,
+    "exit": 4,
+    "retry": false,
+    "todo": "No transaction table was found: check it is a bank statement, or pass the pages that hold it."
+  },
+  {
+    "code": "mapping_failed",
+    "group": "content",
+    "http": 422,
+    "exit": 4,
+    "retry": false,
+    "todo": "The columns could not be mapped: enable use_agents, or add a recipe for this layout."
+  },
+  {
+    "code": "ocr_failed",
+    "group": "content",
+    "http": 422,
+    "exit": 4,
+    "retry": false,
+    "todo": "The pages could not be read: send a sharper scan (300 dpi) or a digital PDF."
+  },
+  {
+    "code": "model_unavailable",
+    "group": "model",
+    "http": 503,
+    "exit": 5,
+    "retry": true,
+    "todo": "The local model server is not reachable: start it and retry."
+  },
+  {
+    "code": "untrusted_server",
+    "group": "model",
+    "http": 503,
+    "exit": 5,
+    "retry": false,
+    "todo": "The model port is served by an unknown process: run a local model server on it."
+  },
+  {
+    "code": "model_error",
+    "group": "model",
+    "http": 502,
+    "exit": 5,
+    "retry": true,
+    "todo": "The model answered with something unusable: retry, or try another model."
+  },
+  {
+    "code": "timeout",
+    "group": "job",
+    "http": 504,
+    "exit": 124,
+    "retry": true,
+    "todo": "The job hit its time limit: raise timeout_s or send fewer pages."
+  },
+  {
+    "code": "cancelled",
+    "group": "job",
+    "http": 499,
+    "exit": 130,
+    "retry": false,
+    "todo": "The caller cancelled the job: send it again to rerun."
+  },
+  {
+    "code": "invalid_request",
+    "group": "input",
+    "http": 400,
+    "exit": 64,
+    "retry": false,
+    "todo": "The request is invalid: check the arguments against the schema."
+  },
+  {
+    "code": "storage_error",
+    "group": "storage",
+    "http": 500,
+    "exit": 1,
+    "retry": true,
+    "todo": "Results could not be stored: check disk space and permissions."
+  },
+  {
+    "code": "configuration",
+    "group": "config",
+    "http": 500,
+    "exit": 78,
+    "retry": false,
+    "todo": "The service is misconfigured: check the config file and adapters."
+  },
+  {
+    "code": "protocol_mismatch",
+    "group": "config",
+    "http": 500,
+    "exit": 78,
+    "retry": false,
+    "todo": "The two processes speak other frame versions: run the same release of both."
+  },
+  {
+    "code": "model_route_refused",
+    "group": "config",
+    "http": 500,
+    "exit": 78,
+    "retry": false,
+    "todo": "The model route is closed for this run: use the local route, or the eval profile with a listed file."
+  },
+  {
+    "code": "model_key_missing",
+    "group": "config",
+    "http": 500,
+    "exit": 78,
+    "retry": false,
+    "todo": "The model route needs a key that is not set: set its key variable."
+  },
+  {
+    "code": "model_not_evaluated",
+    "group": "config",
+    "http": 500,
+    "exit": 78,
+    "retry": false,
+    "todo": "The installed model build has no eval record: install the evaluated build, or run the eval and record its digest."
+  },
+  {
+    "code": "internal",
+    "group": "internal",
+    "http": 500,
+    "exit": 1,
+    "retry": false,
+    "todo": "Unexpected error: report it with the run_id."
+  }
+]

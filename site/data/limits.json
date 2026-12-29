@@ -1,0 +1,38 @@
+[
+  {
+    "name": "File size",
+    "value": "50 MiB"
+  },
+  {
+    "name": "Unpacked size of a zip file",
+    "value": "100 MiB"
+  },
+  {
+    "name": "Pages of a PDF",
+    "value": "500"
+  },
+  {
+    "name": "Pixels of an image",
+    "value": "40,000,000"
+  },
+  {
+    "name": "Rows of a sheet",
+    "value": "100,000"
+  },
+  {
+    "name": "Columns of a sheet",
+    "value": "200"
+  },
+  {
+    "name": "Transactions of an OFX file",
+    "value": "100,000"
+  },
+  {
+    "name": "Model calls at one time",
+    "value": "1"
+  },
+  {
+    "name": "API jobs at one time",
+    "value": "4"
+  }
+]
