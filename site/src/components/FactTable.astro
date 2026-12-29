@@ -17,6 +17,9 @@ interface Props {
 }
 
 const { id, caption, head, rows, numeric = [], filters = [], filterLabel = caption } = Astro.props;
+const labels = rows.some(({ notes }) => notes !== undefined)
+  ? { 'data-closed-label': 'Details closed', 'data-open-label': 'Details open' }
+  : {};
 const num = (column: number) => (numeric.includes(column) ? '' : undefined);
 const short = (text: string) => (isShortCell(text) ? '' : undefined);
 ---
@@ -43,12 +46,12 @@ const short = (text: string) => (isShortCell(text) ? '' : undefined);
         {head.map((name, column) => <th scope="col" data-num={num(column)}>{name}</th>)}
       </tr>
     </thead>
-    <tbody>
+    <tbody {...labels}>
       {rows.map(({ id: rowId, values, cells, notes }) => {
         const name = cellText(cells[0] ?? '');
         return (
           <Fragment>
-            <tr id={rowId} data-values={values} tabindex={rowId === undefined ? undefined : -1}>
+            <tr id={rowId} data-values={values} tabindex={rowId === undefined || notes !== undefined ? undefined : -1}>
               {cells.map((cell, column) => {
                 const text = cellText(cell);
                 if (column > 0)
@@ -59,14 +62,7 @@ const short = (text: string) => (isShortCell(text) ? '' : undefined);
                   );
                 return (
                   <th scope="row" data-num={num(column)} data-short={short(text)}>
-                    {notes === undefined ? (
-                      <CellView cell={cell} />
-                    ) : (
-                      <Fragment>
-                        <Button label={name} data-row aria-expanded="false" />
-                        <span class="no-script">{name}</span>
-                      </Fragment>
-                    )}
+                    <CellView cell={cell} />
                   </th>
                 );
               })}
@@ -94,7 +90,7 @@ const short = (text: string) => (isShortCell(text) ? '' : undefined);
 </Table>
 
 <script>
-  import { bindRowNotes } from '../scripts/row-notes';
+  import { bindEscape } from '../scripts/row-escape';
 
-  document.querySelectorAll<HTMLElement>('table:has(button[data-row])').forEach(bindRowNotes);
+  document.querySelectorAll<HTMLElement>('tbody[data-open-label]').forEach(bindEscape);
 </script>

@@ -39,7 +39,7 @@
     "reader": "build",
     "question": "What happens when a file is bad?",
     "answer": "You get a normal result with the status `failed` and a fixed error code. Only a wrong setting raises an error.",
-    "source": { "label": "Error codes", "to": "reference#error-codes" }
+    "source": { "label": "Error codes", "to": "documentation#error-codes" }
   },
   {
     "id": "Q-7",

@@ -4,7 +4,7 @@ tags: [design, docs]
 timestamp: 2026-12-29T20:00:00Z
 ---
 
-# Questions
+# FAQ
 
 Each answer is short and names its source.
 

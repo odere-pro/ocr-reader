@@ -40,7 +40,10 @@ describe('linksOf', () => {
 
   it('sends a link to a part to the page of the part', () => {
     expect(linksOf('site/src/content/parts/idea.md', kindOf)('run.md#install')).toBe(
-      '/ocr-reader/run/#install',
+      '/ocr-reader/#install',
+    );
+    expect(linksOf('site/src/content/parts/idea.md', kindOf)('run.md')).toBe(
+      '/ocr-reader/#part-run',
     );
   });
 

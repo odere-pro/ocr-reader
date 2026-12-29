@@ -1,6 +1,7 @@
 [
   {
     "name": "ocr-reader dash",
+    "call": "uv run ocr-reader dash",
     "what": "Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL.",
     "options": [
       {
@@ -28,6 +29,7 @@
   },
   {
     "name": "ocr-reader doctor",
+    "call": "uv run ocr-reader doctor",
     "what": "Check the model server is local, reachable, and has the model; replay every recipe's regression sample.",
     "options": [
       {
@@ -48,6 +50,7 @@
   },
   {
     "name": "ocr-reader inspect",
+    "call": "uv run ocr-reader inspect samples/formats/hb_export.csv",
     "what": "What a file is (type, bank, header, rows) with no model call. Exit 0 ok, else the error's code (3 bad file).",
     "options": [
       {
@@ -82,6 +85,7 @@
   },
   {
     "name": "ocr-reader parse",
+    "call": "uv run ocr-reader parse samples/formats/hb_export.csv",
     "what": "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need review, 1 = failed. A single failed file exits with the EXIT_CODES value of its error code.",
     "options": [
       {
@@ -221,6 +225,7 @@
   },
   {
     "name": "ocr-reader rebuild",
+    "call": "uv run ocr-reader rebuild --help",
     "what": "Rebuild a job's report offline from its saved model I/O: (hand-edited) debug/page-NNN.md for the vision model and debug/agent-NN.json for bank identification and recipe drafting. Nothing is learned.",
     "options": [
       {
@@ -255,6 +260,7 @@
   },
   {
     "name": "ocr-reader recipes list",
+    "call": "uv run ocr-reader recipes list",
     "what": "Every recipe: built-in ones shipped with the package and the ones learned on this machine.",
     "options": [
       {
@@ -268,6 +274,7 @@
   },
   {
     "name": "ocr-reader recipes show",
+    "call": "uv run ocr-reader recipes show --help",
     "what": "Print a recipe as TOML.",
     "options": [
       {
@@ -288,6 +295,7 @@
   },
   {
     "name": "ocr-reader recipes test",
+    "call": "uv run ocr-reader recipes test",
     "what": "Replay regression samples with no model: each recipe must reproduce its recorded rows exactly.",
     "options": [
       {
@@ -308,6 +316,7 @@
   },
   {
     "name": "ocr-reader serve-api",
+    "call": "uv run ocr-reader serve-api",
     "what": "HTTP API (needs the api extra): uvicorn on the app factory. OCR_READER_CONFIG may name the config TOML.",
     "options": [
       {
@@ -342,6 +351,7 @@
   },
   {
     "name": "ocr-reader serve-mcp",
+    "call": "uv run ocr-reader serve-mcp",
     "what": "MCP server (needs the mcp extra). Without --root only base64 content is accepted, never file paths.",
     "options": [
       {
@@ -383,6 +393,7 @@
   },
   {
     "name": "ocr-reader servers restart",
+    "call": "uv run ocr-reader servers restart",
     "what": "Stop gracefully what runs, start all: a server that is off is started. Exit 1 if any did not come up.",
     "options": [
       {
@@ -410,6 +421,7 @@
   },
   {
     "name": "ocr-reader servers start",
+    "call": "uv run ocr-reader servers start",
     "what": "Start servers in the background; exit 1 if any did not come up.",
     "options": [
       {
@@ -437,6 +449,7 @@
   },
   {
     "name": "ocr-reader servers status",
+    "call": "uv run ocr-reader servers status",
     "what": "Show each server's pid, port and state, and who holds a port that is not ours.",
     "options": [
       {
@@ -464,6 +477,7 @@
   },
   {
     "name": "ocr-reader servers stop",
+    "call": "uv run ocr-reader servers stop",
     "what": "Stop servers gracefully: SIGTERM, then SIGKILL after the grace period.",
     "options": [
       {
@@ -491,6 +505,7 @@
   },
   {
     "name": "ocr-reader share-runs",
+    "call": "uv run ocr-reader share-runs",
     "what": "Show the earlier runs of this folder on the container dashboard. Exit 1 when one was not shared.",
     "options": [
       {
@@ -504,6 +519,7 @@
   },
   {
     "name": "ocr-reader validate",
+    "call": "uv run ocr-reader validate samples/formats/hb_export.csv.truth.csv",
     "what": "Check CSV (standard or bank columns) with no model call. Exit 0 = verified, 2 = needs review, else error code.",
     "options": [
       {

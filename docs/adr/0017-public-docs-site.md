@@ -21,7 +21,7 @@ Accepted (2026-12-26)
 
 - **Built pages:** we will publish pages that are built before the deploy. Each page reads fully without a script.
 - **One source:** we will build the doc pages from the docs in the repo. The site holds only the short text that explains the idea.
-- **Seven parts, one page for each:** we will tell the idea in seven parts. Each part has its own page, and all pages share one layout.
+- **Seven parts on one page:** we will tell the idea in seven parts on the start page. A reader can scroll through all of them. Each doc has its own page, and all pages share one layout.
 - **Facts from the code:** we will export each number, command, option, endpoint, limit and error code from the code to data files. A page holds no such fact of its own.
 - **Real answers:** we will send each documented API call during the export and keep its answer.
 - **Failures shown:** we will show each failed threshold beside the good results.

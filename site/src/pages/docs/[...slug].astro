@@ -29,7 +29,7 @@ const items = sections.map(({ id, label }) => ({ id, label }));
   title={`${doc.title} · ${site.name}`}
   description={doc.description}
   place={doc.file}
-  sections={items}
+  lists={items.length > 0 ? [{ number: '1', title: doc.title, items }] : []}
 >
   <Breadcrumbs
     label="Place of this document"
@@ -50,8 +50,7 @@ const items = sections.map(({ id, label }) => ({ id, label }));
       </Section>
     ))}
     <PartEnd
-      label={`After: ${doc.title}`}
-      previous={{ href: `${BASE}docs/`, label: 'All documents' }}
+      label={`Source: ${doc.title}`}
       source={{
         href: fileUrl(doc.file),
         label: 'Source of this document',

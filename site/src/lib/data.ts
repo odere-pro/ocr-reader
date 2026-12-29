@@ -89,7 +89,9 @@ export const SCHEMAS = {
   commands: z
     .array(z.strictObject({ name: text, group: text, groupTitle: text, what: text }))
     .min(1),
-  cli: z.array(z.strictObject({ name: text, what: text, options: z.array(option) })).min(1),
+  cli: z
+    .array(z.strictObject({ name: text, call: text, what: text, options: z.array(option) }))
+    .min(1),
   openapi: z
     .array(z.strictObject({ method: text, path: text, what: text, codes: z.array(text).min(1) }))
     .min(1),

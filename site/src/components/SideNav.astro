@@ -1,11 +1,12 @@
 ---
 import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
 import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
-import ModeSwitch from '@odere-pro/ui-components-kit-astro/ModeSwitch.astro';
+import PartNav from '@odere-pro/ui-components-kit-astro/PartNav.astro';
 import ProgressBar from '@odere-pro/ui-components-kit-astro/ProgressBar.astro';
 import { docGroups, site, siteParts } from '../lib/content';
-import { BASE, partUrl } from '../lib/links';
+import { BASE, partId } from '../lib/links';
 import { EXTERNAL } from '../lib/texts';
+import ModeButton from './ModeButton.astro';
 import SearchButton from './SearchButton.astro';
 
 interface Props {
@@ -13,74 +14,71 @@ interface Props {
 }
 
 const { place } = Astro.props;
+const isHome = place === 'home';
 const parts = await siteParts();
-const groups = await docGroups();
-const isDocs = place === 'docs' || place.startsWith('docs/');
-const part = parts.find(({ name }) => name === place);
+const groups = isHome ? [] : await docGroups();
 const allDocs = { label: 'All documents', href: `${BASE}docs/`, current: place === 'docs' };
 const open = Math.max(
   0,
   groups.findIndex(({ docs }) => docs.some(({ file }) => file === place)),
 );
-const lists = isDocs
-  ? groups.map(({ label, docs }, index) => ({
-      name: `Documents: ${label}`,
-      title: label,
-      isOpen: index === open,
-      items: [
-        ...(index === open ? [allDocs] : []),
-        ...docs.map(({ file, title, href }) => ({ label: title, href, current: file === place })),
-      ],
-    }))
-  : [
-      {
-        name: 'Parts',
-        title: undefined,
-        isOpen: true,
-        items: [
-          { label: 'Start', href: BASE, current: place === 'home' },
-          ...parts.map(({ name, number, title, minutes }) => ({
-            label: `${number}. ${title} · ${minutes} min`,
-            href: partUrl(name),
-            current: name === place,
-          })),
-          allDocs,
-        ],
-      },
-    ];
 ---
 
 <p class="site-label">
-  <a href={BASE}>{site.name}</a>
+  <a href={isHome ? '#main' : BASE}>{site.name}</a>
   <span>{site.state}</span>
 </p>
 <div class="side-tools">
   <SearchButton />
 </div>
-{lists.map(({ name, title, isOpen, items }) => (
-  <AppNav
-    class="side-list"
-    data-open-group={isOpen ? '' : undefined}
-    label={name}
-    menuLabel={`List: ${name}`}
-    items={items}
-    {...(title === undefined ? {} : { appName: title })}
-  />
-))}
-{!isDocs && (
+<div class="side-lists">
+  {isHome && (
+    <PartNav
+      class="part-list"
+      label="Parts"
+      parts={parts.map(({ name, number, title, minutes }) => ({
+        id: partId(name),
+        number,
+        label: `${title} · ${minutes} min`,
+      }))}
+    />
+  )}
+  {groups.map(({ label, docs }, index) => (
+    <AppNav
+      class="side-list"
+      data-open-group={index === open ? '' : undefined}
+      label={`Documents: ${label}`}
+      appName={label}
+      menuLabel={`List: Documents: ${label}`}
+      items={[
+        ...(index === open ? [allDocs] : []),
+        ...docs.map(({ file, title, href }) => ({ label: title, href, current: file === place })),
+      ]}
+    />
+  ))}
+</div>
+<div class="side-foot">
   <ProgressBar
-    class="wide-only needs-script"
+    class="side-progress needs-script"
     label="Reading progress"
     value={0}
     text="0%"
     template={'{percent}%'}
-    detail={part === undefined ? 'Start' : `Part ${part.number} of ${parts.length}`}
+    {...isHome ? { detail: 'Start' } : {}}
     variant="dotted"
   />
-)}
-<div class="wide-only side-links">
-  {site.links.map(({ label, href }) => (
-    <Link href={href} label={label} external externalHint={EXTERNAL} />
-  ))}
+  <div class="side-links">
+    {site.links.map(({ label, href }) => (
+      <Link href={href} label={label} external externalHint={EXTERNAL} />
+    ))}
+  </div>
+  <ModeButton />
 </div>
-<ModeSwitch class="side-mode" label="Dark mode" />
+
+<script>
+  import { bindSideList } from '../scripts/side-list';
+
+  const list = document.querySelector<HTMLElement>('.part-list ol');
+  const detail = document.querySelector<HTMLElement>('.side-progress > p');
+  if (list !== null && detail !== null) bindSideList(list, detail);
+</script>

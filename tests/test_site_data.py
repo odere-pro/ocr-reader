@@ -51,6 +51,14 @@ def test_each_documented_call_names_a_route_and_a_file_that_exist():
             assert (ROOT / file).is_file()
 
 
+@pytest.mark.req("REQ-36")
+def test_each_app_command_names_a_file_that_exists_or_asks_for_help():
+    for row in written("cli.json"):
+        needs_input = any(option["required"] for option in row["options"])
+        last = row["call"].split()[-1]
+        assert not needs_input or last == "--help" or (ROOT / last).is_file(), row["name"]
+
+
 @pytest.mark.req("REQ-29")
 def test_the_site_data_names_synthetic_files_only():
     listed = (ROOT / "eval/test-files.sha256").read_text(encoding="utf-8")

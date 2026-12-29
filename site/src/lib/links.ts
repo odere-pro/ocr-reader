@@ -7,7 +7,8 @@ export const REPO = 'https://github.com/odere-pro/ocr-reader';
 
 export const PART_FOLDER = 'site/src/content/parts';
 
-export const partUrl = (name: string): string => `${BASE}${name}/`;
+export const partId = (name: string): string => `part-${name}`;
+export const partUrl = (name: string, anchor = partId(name)): string => `${BASE}#${anchor}`;
 
 export const docPath = (file: string): string =>
   `${file
@@ -30,7 +31,7 @@ export function linksOf(from: string, kindOf: (path: string) => Kind): (address:
     if (kind === null) throw new Error(`${from} links to a missing file: ${address}`);
     const hash = anchor === undefined ? '' : `#${anchor}`;
     if (isDoc(path)) return `${BASE}${docPath(path)}${hash}`;
-    if (isPart(path)) return `${partUrl(posix.basename(path, '.md'))}${hash}`;
+    if (isPart(path)) return partUrl(posix.basename(path, '.md'), anchor);
     if (isDiagram(path)) return `${BASE}${path.replace('docs/', '')}`;
     return `${fileUrl(path, kind)}${hash}`;
   };

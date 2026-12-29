@@ -5,7 +5,10 @@
   "title": "ocr-reader",
   "lead": "Give it a bank statement in almost any format. You get one checked table, and nothing leaves your computer.",
   "description": "ocr-reader turns a bank statement into one checked report, offline on your own computer. The idea, the results, the commands, the architecture and all documents.",
-  "links": [{ "label": "GitHub", "href": "https://github.com/odere-pro/ocr-reader" }],
+  "links": [
+    { "label": "LinkedIn", "href": "https://www.linkedin.com/in/oleksander-derechei/" },
+    { "label": "GitHub", "href": "https://github.com/odere-pro/ocr-reader" }
+  ],
   "readers": [
     {
       "id": "decide",
@@ -33,8 +36,8 @@
       "text": "See how the parts fit together, and which commands and endpoints exist.",
       "links": [
         { "label": "Architecture", "to": "architecture" },
-        { "label": "API", "to": "reference#api-endpoints" },
-        { "label": "Error codes", "to": "reference#error-codes" }
+        { "label": "API", "to": "documentation#api-endpoints" },
+        { "label": "Error codes", "to": "documentation#error-codes" }
       ]
     }
   ]

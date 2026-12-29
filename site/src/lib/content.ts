@@ -47,7 +47,7 @@ export const site = readData('site');
 export function placeUrl(place: string): string {
   const [name = '', anchor] = place.split('#');
   if (!PARTS.includes(name)) return linksOf('README.md', kindOf)(place);
-  return `${partUrl(name)}${anchor === undefined ? '' : `#${anchor}`}`;
+  return partUrl(name, anchor);
 }
 
 export const siteParts = once(async (): Promise<Part[]> => {

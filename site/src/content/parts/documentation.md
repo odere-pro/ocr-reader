@@ -1,10 +1,10 @@
 ---
-description: "Site part 4: the commands, the API, the tools for agents and the error codes."
+description: "Site part 4: the documents, the commands, the API, the tools for agents and the error codes."
 tags: [design, docs]
 timestamp: 2026-12-29T20:00:00Z
 ---
 
-# Reference
+# Documentation
 
 You can call the app from the command line, from Python, over a REST API or as an MCP server. The rows in the tables of this part come from the code.
 
@@ -16,7 +16,7 @@ You can call the app from the command line, from Python, over a REST API or as a
 
 ## App commands
 
-Press a command to see its options. Write `uv run` before each one.
+Press a command to copy it. Press the rest of its row to see the arguments.
 
 {{cli}}
 
@@ -47,3 +47,9 @@ A bad file gives a normal result with one of these codes.
 The MCP server has these tools. The [guide](../../../../docs/interfaces.md#mcp-server) says how to connect an agent.
 
 {{tools}}
+
+## All documents
+
+Each guide and each decision record has its own page.
+
+{{docs}}

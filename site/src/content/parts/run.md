@@ -75,4 +75,4 @@ make check
 
 `make test fast` stops at the first failure. `make check` is the full gate before each commit.
 
-The [table of commands](reference.md#project-commands) has all others.
+The [table of commands](documentation.md#project-commands) has all others.
