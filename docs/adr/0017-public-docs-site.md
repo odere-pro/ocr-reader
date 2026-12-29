@@ -21,31 +21,38 @@ Accepted (2026-12-26)
 
 - **Built pages:** we will publish pages that are built before the deploy. Each page reads fully without a script.
 - **One source:** we will build the doc pages from the docs in the repo. The site holds only the short text that explains the idea.
-- **Live results:** we will read each result number from the stored eval results at build time. No page text holds one.
+- **Seven parts, one page for each:** we will tell the idea in seven parts. Each part has its own page, and all pages share one layout.
+- **Facts from the code:** we will export each number, command, option, endpoint, limit and error code from the code to data files. A page holds no such fact of its own.
+- **Real answers:** we will send each documented API call during the export and keep its answer.
 - **Failures shown:** we will show each failed threshold beside the good results.
+- **Strict data:** we will stop the build when a data file is missing, has an unknown key or has a wrong type.
 - **No broken links:** we will stop the build when a link, an anchor or a diagram is missing.
 - **No other host:** we will load scripts, fonts, pictures and data from the site only.
-- **Search on the site:** we will build one index of the docs with the pages. A script of the site reads it. With no script, the page links to the list of docs.
-- **Diagrams in two modes:** we will build the light picture of each diagram from its dark file with one colour table.
-- **Deploy job only:** we will let the server build and deploy the site after a change on the main branch. The gate of the repo stays on the machine of the owner.
+- **Search on the site:** we will build one index from the same data as the pages. With no script, the page links to the list of docs.
+- **One drawing for both modes:** we will draw each diagram inline with the colour variables of the design system.
+- **Browser checks:** we will test the built pages in a browser: accessibility, widths, keys, search, clipboard and print.
+- **Deploy job only:** we will let the server test, build and deploy the site after a change on the main branch. The gate of the repo stays on the machine of the owner.
 - **Few rights:** we will give the right to publish to the deploy job only, and pin each action to one commit.
 
 ## Consequences
 
 - **Easy:** a change of a doc is live after the merge, with no second edit.
 - **Limit:** a new doc needs a place in the menu, or the build stops.
+- **Limit:** a new colour or a new box in a diagram needs a name or a key row, or the tests fail.
+- **Limit:** a change of a command, an option or an eval result needs a new export, or `make check` fails.
 - **Limit:** everything in the docs folder is public on the site.
-- **Cost:** one more set of packages to keep patched.
-- **Limit:** a new colour in a diagram needs a light colour, or the build stops.
+- **Cost:** one more set of packages to keep patched, with a browser for the tests.
 - **Revisit when:** the docs need versions.
 
 ## Enforcement
 
 | Rule | Gate | Fails when |
 |---|---|---|
-| Live results | `make test site` | A metric is missing from the eval results |
+| Facts from the code | `make check` | A stored data file differs from what the code gives |
+| Real answers | `make check` | A documented call gives another answer than the stored one |
+| Strict data | `make test site` | A data file is missing or does not fit its schema |
 | Failures shown | `make test site` | A failed threshold has no text |
-| No broken links | `make dev site-build` | A built page has a link or an anchor with no target |
+| One drawing for both modes | `make test site` | A colour has no name, or a box has no key row |
+| No broken links | `make dev site-build` | A built page or the search index has an address with no target |
 | No other host | `make dev site-build` | A built page holds an inline style or an inline script |
-| Search on the site | `make dev site-build` | An address in the search index has no page or no anchor |
-| Diagrams in two modes | `make test site` | A colour of a diagram has no light colour |
+| Browser checks | `make test site-e2e` | A page breaks a rule of accessibility, width, keys, search, clipboard or print |

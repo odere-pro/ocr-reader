@@ -6,45 +6,47 @@ timestamp: 2026-12-26T12:00:00Z
 
 # site
 
-**Bottom line:** the source of the public site: an Astro app that builds plain pages. It tells the idea in seven parts and shows each file of `docs/` as a page. Git does not hold the build.
+**Bottom line:** the source of the public site: an Astro app that builds plain pages. It tells the idea in seven parts and shows each file of `docs/` as a page. Each fact comes from the code. Git does not hold the build.
 
 ## Why
 
-A person can read the idea and the docs without the repo ([ADR 0017](../docs/adr/0017-public-docs-site.md)). The parts come from the design system of the owner, as in [dashboard-ui](../dashboard-ui/AGENTS.md).
+A person can read the idea and the docs without the repo ([ADR 0017](../docs/adr/0017-public-docs-site.md)). The components come from the design system of the owner, as in [dashboard-ui](../dashboard-ui/AGENTS.md).
 
 ## How
 
 | File | What it holds |
 |---|---|
-| `site/src/content/parts/` | The text of the seven parts of the home page |
-| `site/src/content.config.ts` | The two collections, `docs` and `parts`, with their front matter schema |
-| `site/src/lib/parts.ts` | `PARTS`: the order of the parts; `widgetOf`: a `{{name}}` line becomes a widget |
-| `site/src/lib/docs-nav.ts` | `GROUPS`: the group of each doc |
-| `site/src/lib/links.ts` | The site address or the GitHub address of each link |
-| `site/src/lib/results.ts` | The tiles and the failed thresholds, read from `eval/RESULTS.md` |
-| `site/src/lib/diagram.ts` | The size of each diagram; `LIGHT`: the light colour of each dark colour |
-| `site/src/lib/search-index.ts`, `site/src/pages/search.json.ts` | `entriesOf`: the index entries of one doc; the index file of the built site |
-| `site/src/lib/search.ts`, `site/src/components/Search.astro` | `find`: the results for a text; the search window in the header |
-| `site/src/lib/dist.ts`, `site/check-dist.mjs` | The check of the built pages: links, anchors, ids, inline code and the search index |
-| `site/src/components/`, `site/src/layouts/`, `site/src/pages/` | The drawing of the pages with kit components |
-| `site/src/site.css` | The few local styles |
-| `.github/workflows/pages.yml` | The build and the deploy after a push to `main` |
+| `site/export/` | The Python export: `make dev site-data` writes the facts of the code to `site/data/` |
+| `site/data/` | The exported facts. Never edit a file here |
+| `site/src/content/parts/` | The text of the seven parts |
+| `site/src/content/site.json`, `site/src/content/questions.json`, `site/src/content/diagrams.json` | The start cards, the questions with their sources, and the key of each diagram |
+| `site/src/lib/data.ts` | `SCHEMAS`: the strict schema of each data file |
+| `site/src/lib/parts.ts` | `PARTS`: the order of the parts; `MAX_WORDS`; `widgetOf`: a `{{name}}` line becomes a widget |
+| `site/src/lib/content.ts` | The parts, the docs and the commit that the pages read |
+| `site/src/lib/docs-nav.ts`, `site/src/lib/links.ts` | The group of each doc; the site address or the GitHub address of each link |
+| `site/src/lib/diagram.ts`, `site/src/diagram.css` | The name of each diagram colour, and its colour variable |
+| `site/src/lib/search.ts`, `site/src/lib/search-index.ts` | The order of the results; the entries of the index |
+| `site/src/lib/dist.ts`, `site/check-dist.mjs` | The check of the built pages: links, anchors, ids, inline code and script size |
+| `site/src/scripts/` | The search window and the row notes in the browser |
+| `site/src/layouts/Site.astro` | The one layout of all pages |
+| `site/e2e/` | The browser tests. Each name starts with the ID of its check, such as LD-7 |
+| `.github/workflows/pages.yml` | The tests, the build and the deploy after a push to `main` |
 
 ### Change a page
 
 1. For a doc page, edit the file in `docs/`. For a part, edit its file in `site/src/content/parts/`.
 2. If you add a doc, add its name to `GROUPS` in `site/src/lib/docs-nav.ts`.
-3. Run `make dev site` and look at the page.
-4. Run `make test site`, then `make dev site-build`.
+3. If a fact changed in the code, run `make dev site-data`.
+4. Run `make dev site` and look at the page.
+5. Run `make test site`, then `make dev site-build` and `make test site-e2e`.
 
 ### Rules
 
-- **No copied numbers:** a part takes a result from a named line such as `{{tiles}}`, never from typed text.
-- **Failures stay visible:** each failed threshold shows on the home page. A new one with no text stops the build.
+- **No copied facts:** a part takes a number, a command list or a result from a named line such as `{{tiles}}`, never from typed text.
+- **Failures stay visible:** each failed threshold shows in part 1. A new one with no text stops the build.
+- **Commands work as they are:** a command with a part to replace gets no button that copies it.
 - **No other host:** load no script, font, image or data from another server. Write no inline style or script.
-- **Two modes for a diagram:** a new colour in a diagram needs a light colour in `LIGHT`, or the build stops.
-- **Search with no script:** the search button shows only after the script starts. Before that, a link to the list of docs shows.
+- **Works with no script:** a control that needs a script has the class `needs-script`. Its content shows without it.
 - **Exact versions:** pin each package with no `^` or `~`. Commit the lock file. Never run install scripts.
 - **Pinned actions:** name each action by its full commit SHA.
-- **Kit skills:** use the `astro-kit` skills for a component and the `design-principles` skills for a screen. `.claude/settings.json` enables both plugins.
-- **Open items:** [TODO.md](TODO.md).
+- **Kit first:** use the `astro-kit` skills for a component and the `design-principles` skills for a screen. Add a row to [TODO.md](TODO.md) for each local rule that the kit must hold.
