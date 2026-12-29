@@ -10,10 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@odere-pro/ui-components-kit-astro": "0.5.0",
-    "@odere-pro/ui-components-kit-core": "0.5.0",
-    "@odere-pro/ui-components-kit-css": "0.5.0",
-    "@odere-pro/ui-components-kit-markdown": "0.5.0",
+    "@odere-pro/ui-components-kit-astro": "1.0.0",
+    "@odere-pro/ui-components-kit-core": "1.0.0",
+    "@odere-pro/ui-components-kit-css": "1.0.0",
+    "@odere-pro/ui-components-kit-markdown": "1.0.0",
     "astro": "7.5.1"
   },
   "devDependencies": {
