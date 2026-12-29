@@ -1,0 +1,23 @@
+---
+import CopyButton from '@odere-pro/ui-components-kit-astro/CopyButton.astro';
+import { colour, PLACEHOLDER } from '../lib/code';
+import { COPY } from '../lib/texts';
+
+interface Props {
+  code: string;
+  language: string;
+  name: string;
+}
+
+const { code, language, name } = Astro.props;
+const pieces = colour(code, language);
+const shown = language === '' || language === 'text' ? {} : { language };
+---
+
+{PLACEHOLDER.test(code) ? (
+  <pre class="sample" tabindex="0" role="group" aria-label={name}><code>{pieces.map(({ text, kind }) => kind === undefined ? text : <span data-code={kind}>{text}</span>)}</code></pre>
+) : (
+  <CopyButton {...COPY} {...shown} description={name}>
+    <pre><code>{pieces.map(({ text, kind }) => kind === undefined ? text : <span data-code={kind}>{text}</span>)}</code></pre>
+  </CopyButton>
+)}

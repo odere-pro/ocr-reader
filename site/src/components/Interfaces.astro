@@ -1,0 +1,52 @@
+---
+import { readData } from '../lib/data';
+import Code from './Code.astro';
+import FactTable from './FactTable.astro';
+
+interface Props {
+  show: 'endpoints' | 'calls' | 'errors' | 'tools';
+}
+
+const { show } = Astro.props;
+const plain = (text: string) => text.replaceAll('`', '');
+---
+
+{show === 'endpoints' && (
+  <FactTable
+    id="endpoints-table"
+    caption="Endpoints of the REST API"
+    head={['Method', 'Path', 'What it does', 'Schema codes']}
+    rows={readData('openapi').map(({ method, path, what, codes }) => ({
+      cells: [method, { code: path }, plain(what), codes.join(', ')],
+    }))}
+  />
+)}
+{show === 'calls' && readData('examples').map(({ title, call, status, answer }) => (
+  <Fragment>
+    <h3>{title}</h3>
+    <Code code={call} language="bash" name={`The call: ${title}`} />
+    <p>The answer has the status code {status}:</p>
+    <Code code={answer} language="json" name={`The answer: ${title}`} />
+  </Fragment>
+))}
+{show === 'errors' && (
+  <FactTable
+    id="error-table"
+    caption="Error codes and what to do"
+    head={['Code', 'HTTP', 'Exit', 'Try again', 'What to do']}
+    numeric={[1, 2]}
+    rows={readData('errors').map(({ code, http, exit, retry, todo }) => ({
+      cells: [{ code }, String(http), String(exit), retry ? 'Yes' : 'No', todo],
+    }))}
+  />
+)}
+{show === 'tools' && (
+  <FactTable
+    id="tools-table"
+    caption="Tools of the MCP server"
+    head={['Tool', 'What it does', 'Parameters']}
+    rows={readData('mcp').map(({ name, what, parameters }) => ({
+      cells: [{ code: name }, what, parameters.join(', ')],
+    }))}
+  />
+)}

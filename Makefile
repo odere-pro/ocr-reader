@@ -1,4 +1,4 @@
-.PHONY: dev.ui test.ui dev.site dev.site-build test.site lint.kit lint.structure lint.code lint.context lint.layers lint.tests dev.commit-lint lint.ste test.timing test.cov image.build image.up image.down image.test image.scan dev.setup dev.format dev.ci app.dash test.model test.all test.run test.fast test.skills lint.all check lint.types test.qa test.qa-baseline test.golden server.api server.mcp dev.meta server.start server.stop server.restart server.status server.clean test.changed dev.verify dev.slice dev.land
+.PHONY: dev.ui test.ui dev.site dev.site-data dev.site-build test.site test.site-e2e lint.kit lint.structure lint.code lint.context lint.layers lint.tests dev.commit-lint lint.ste test.timing test.cov image.build image.up image.down image.test image.scan dev.setup dev.format dev.ci app.dash test.model test.all test.run test.fast test.skills lint.all check lint.types test.qa test.qa-baseline test.golden server.api server.mcp dev.meta server.start server.stop server.restart server.status server.clean test.changed dev.verify dev.slice dev.land
 
 BASELINE := tests/fixtures.baseline
 TEST_CPU_BUDGET ?= 360
@@ -28,6 +28,9 @@ dev.ui: ## Install the dashboard UI packages and build its files into static/ (n
 dev.site: ## Preview the public site with reload (needs Node)
 	@[ -d site/node_modules ] || npm --prefix site ci --ignore-scripts --no-audit --no-fund
 	npm --prefix site run dev
+
+dev.site-data: ## Write the facts of the code for the public site into site/data
+	uv run python site/export/site_export.py
 
 dev.site-build: ## Install the site packages, build the public site and check its links (needs Node)
 	npm --prefix site ci --ignore-scripts --no-audit --no-fund
@@ -93,6 +96,9 @@ test.site: ## Check the types and run the tests of the public site (needs Node)
 	@[ -d site/node_modules ] || npm --prefix site ci --ignore-scripts
 	npm --prefix site run check
 	npm --prefix site test
+
+test.site-e2e: ## Test the built public site in a browser (needs Node and make dev site-build)
+	npm --prefix site run e2e
 
 SKILL ?=
 test.skills: ## Run the skill script tests (SKILL=name for one skill)

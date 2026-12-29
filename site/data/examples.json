@@ -1,0 +1,23 @@
+[
+  {
+    "id": "inspect",
+    "title": "Ask what a file is",
+    "call": "curl -F file=@samples/formats/eurobank_debit_credit.csv http://127.0.0.1:8000/v1/statements/inspect",
+    "status": 200,
+    "answer": "{\n  \"filename\": \"eurobank_debit_credit.csv\",\n  \"file_type\": \"csv\",\n  \"mime\": \"text/csv\",\n  \"size_bytes\": 2768,\n  \"sha256\": \"e7b02a0c19ed3a09cb4ac6a3563d61903f5364eb3e3256225f76db3965b62556\",\n  \"encoding\": \"utf-8\",\n  \"delimiter\": \",\",\n  \"pages\": 1,\n  \"sheets\": [],\n  \"bank\": {\n    \"name\": null,\n    \"key\": null,\n    \"bic\": null,\n    \"country\": null,\n    \"confidence\": 0.0,\n    \"method\": \"none\",\n    \"evidence\": []\n  },\n  \"header\": [\n    \"Date\",\n    \"Description\",\n    \"Money out\",\n    \"Money in\",\n    \"Balance\",\n    \"Currency\"\n  ],\n  \"tables\": 1,\n  \"data_rows\": 45,\n  \"needs_ocr_pages\": [],\n  \"warnings\": []\n}"
+  },
+  {
+    "id": "validate",
+    "title": "Check rows that you already have",
+    "call": "curl -H 'Content-Type: text/csv' --data-binary @samples/formats/eurobank_debit_credit.csv.truth.csv http://127.0.0.1:8000/v1/statements/validate",
+    "status": 200,
+    "answer": "{\n  \"straight_through\": false,\n  \"data_verified\": true,\n  \"bank_known\": false,\n  \"rows\": 45,\n  \"parse_errors\": 0,\n  \"error_rate\": 0.0,\n  \"skipped_lines\": 0,\n  \"failed_pages\": 0,\n  \"balance_check\": {\n    \"links\": 44,\n    \"breaks\": 0,\n    \"pass_rate\": 1.0,\n    \"details\": []\n  },\n  \"date_check\": {\n    \"checked\": 45,\n    \"flagged\": 0,\n    \"period_start\": null,\n    \"period_end\": null,\n    \"details\": []\n  },\n  \"gates\": [\n    {\n      \"name\": \"rows_found\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"45 transaction(s)\"\n    },\n    {\n      \"name\": \"no_parse_errors\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"name\": \"balance_chain\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"name\": \"opening_plus_sum_is_closing\",\n      \"passed\": true,\n      \"applicable\": false,\n      \"detail\": \"opening/closing balance not printed\"\n    },\n    {\n      \"name\": \"signs_verified\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"name\": \"dates\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"name\": \"row_count\",\n      \"passed\": true,\n      \"applicable\": false,\n      \"detail\": \"no independent line count\"\n    },\n    {\n      \"name\": \"all_pages_read\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"name\": \"page_checks\",\n      \"passed\": true,\n      \"applicable\": true,\n      \"detail\": \"\"\n    }\n  ],\n  \"review_reasons\": [],\n  \"warnings\": [],\n  \"estimated_quality\": 1.0,\n  \"accuracy\": null,\n  \"accuracy_details\": null,\n  \"accounts\": []\n}"
+  },
+  {
+    "id": "refused",
+    "title": "Send an empty file",
+    "call": "curl -F 'file=@/dev/null;filename=empty.csv' http://127.0.0.1:8000/v1/statements/inspect",
+    "status": 400,
+    "answer": "{\n  \"error\": {\n    \"code\": \"empty_file\",\n    \"message\": \"empty.csv is empty\",\n    \"hint\": \"The file is empty: send the statement file itself.\",\n    \"retryable\": false\n  }\n}"
+  }
+]

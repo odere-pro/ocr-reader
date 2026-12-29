@@ -55,3 +55,4 @@ uv run python -m devkit_lints.lint_tests | grep TL-05          # no output: no t
 | REQ-33 | Each report row says who read it: `source` is `"ai"` when the vision model read its page, else `"code"`. | AI Act Art 50 | test |
 | REQ-34 | A text model call refuses a prompt with an unmasked card, personal ID, long account number or IBAN. | GDPR Art 25, 32 | test |
 | REQ-35 | Every Markdown file passes the STE check at the `ste_level` of `devkit.toml`, with the glossary terms. | AGENTS.md rule 6 | test |
+| REQ-36 | Each fact on the public site comes from the code. An old fact fails the gate. | ADR 0017 | test |

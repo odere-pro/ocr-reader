@@ -1,0 +1,89 @@
+[
+  {
+    "id": "Q-1",
+    "reader": "use",
+    "question": "Does it work with my bank?",
+    "answer": "It can, if the file has a table with dates and amounts. The app reads the layout, not only the bank. The bank formats CAMT.053, OFX and MT940 work without a model.",
+    "source": { "label": "Bank detection", "to": "docs/architecture.md#bank-detection" }
+  },
+  {
+    "id": "Q-2",
+    "reader": "use",
+    "question": "Do I need a powerful computer?",
+    "answer": "Not for spreadsheets, CSV files and digital PDFs. Scans and photos need the local model, and the model needs a computer with enough memory for it.",
+    "source": { "label": "The local model", "to": "docs/models.md" }
+  },
+  {
+    "id": "Q-3",
+    "reader": "use",
+    "question": "Can I trust a result that says ok?",
+    "answer": "It means that every check passed. That is strong evidence, not a guarantee. The results show how often a wrong row was marked `ok` in the tests.",
+    "source": { "label": "The results so far", "to": "idea#the-results-so-far" }
+  },
+  {
+    "id": "Q-4",
+    "reader": "use",
+    "question": "Why does my photo always need review?",
+    "answer": "No check can prove the names on a page with no text layer. The amounts can be right, but the app asks you to look.",
+    "source": { "label": "Three possible results", "to": "architecture#three-possible-results" }
+  },
+  {
+    "id": "Q-5",
+    "reader": "build",
+    "question": "Which interface do I choose?",
+    "answer": "Use the library in a Python app. Use the REST API from another language. Use the MCP server for an AI agent. All give the same report.",
+    "source": { "label": "Interfaces", "to": "docs/interfaces.md" }
+  },
+  {
+    "id": "Q-6",
+    "reader": "build",
+    "question": "What happens when a file is bad?",
+    "answer": "You get a normal result with the status `failed` and a fixed error code. Only a wrong setting raises an error.",
+    "source": { "label": "Error codes", "to": "reference#error-codes" }
+  },
+  {
+    "id": "Q-7",
+    "reader": "build",
+    "question": "Can I use a different model?",
+    "answer": "The app uses one model, and each build of it needs a recorded test result before it can run. The guide explains how to test another build.",
+    "source": { "label": "Model builds", "to": "docs/model-builds.md" }
+  },
+  {
+    "id": "Q-8",
+    "reader": "review",
+    "question": "Why does the AI model not read everything?",
+    "answer": "Code is faster and gives the same answer each time. The model reads only what code cannot read.",
+    "source": {
+      "label": "ADR 0003, deterministic first",
+      "to": "docs/adr/0003-deterministic-first.md"
+    }
+  },
+  {
+    "id": "Q-9",
+    "reader": "review",
+    "question": "How do you know that a rule still holds?",
+    "answer": "Each limit names the test that fails when the rule breaks.",
+    "source": { "label": "System limits and access rules", "to": "docs/limits.md" }
+  },
+  {
+    "id": "Q-10",
+    "reader": "review",
+    "question": "How good are the tests?",
+    "answer": "They have gaps, and a critical review lists them. All test files are synthetic, so a real statement can have a layout that no test covers.",
+    "source": { "label": "Review of the tests", "to": "docs/reviews/eval-quality.md" }
+  },
+  {
+    "id": "Q-11",
+    "reader": "review",
+    "question": "Is it finished?",
+    "answer": "No. It is a prototype, and some goals do not pass yet.",
+    "source": { "label": "What does not pass yet", "to": "idea#what-does-not-pass-yet" }
+  },
+  {
+    "id": "Q-12",
+    "reader": "review",
+    "question": "What is the license?",
+    "answer": "It is the MIT license.",
+    "source": { "label": "The license text", "to": "LICENSE" }
+  }
+]

@@ -1,0 +1,42 @@
+---
+import FilterBar from '@odere-pro/ui-components-kit-astro/FilterBar.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import Markdown from '@odere-pro/ui-components-kit-astro/Markdown.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+import { placeUrl } from '../lib/content';
+import { readData } from '../lib/data';
+import { questionId } from '../lib/rows';
+import { TEXTS } from '../lib/texts';
+
+const READERS = [
+  { value: 'use', label: 'You want to use it' },
+  { value: 'build', label: 'You want to build with it' },
+  { value: 'review', label: 'You want to review it' },
+];
+---
+
+<FilterBar
+  class="chips"
+  list="question-list"
+  label="Show the questions of one kind of reader"
+  count={'{shown} of {total} in {caption}'}
+  filters={[{ value: '', label: 'All' }, ...READERS]}
+/>
+<ul id="question-list" class="questions" role="list" aria-label="Questions">
+  {readData('questions').map(({ id, reader, question, answer, source }) => (
+    <li data-values={reader}>
+      <Section
+        id={questionId(id)}
+        title={question}
+        number={id}
+        level={3}
+        linkLabel={`Link to ${id}`}
+      >
+        <Markdown text={answer} texts={TEXTS} />
+        <p>
+          Source: <Link href={placeUrl(source.to)} label={source.label} />
+        </p>
+      </Section>
+    </li>
+  ))}
+</ul>

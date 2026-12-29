@@ -1,0 +1,27 @@
+---
+import type { BlockNode } from '@odere-pro/ui-components-kit-markdown';
+import { placeUrl } from '../lib/content';
+import { readData } from '../lib/data';
+import { diagramName } from '../lib/diagram';
+import Diagram from './Diagram.astro';
+import FactTable from './FactTable.astro';
+
+interface Props {
+  node: Extract<BlockNode, { type: 'figure' }>;
+}
+
+const { node } = Astro.props;
+const name = diagramName(node.src);
+const key = readData('diagrams')[name];
+if (key === undefined) throw new Error(`diagrams.json has no key for ${name}`);
+---
+
+<Diagram node={node} />
+<FactTable
+  id={`key-${name}`}
+  caption={`Boxes of the drawing: ${node.alt}`}
+  head={['Boxes', 'What they do', 'Read more']}
+  rows={key.map(({ boxes, what, link, to }) => ({
+    cells: [boxes.join(', '), what, { label: link, href: placeUrl(to) }],
+  }))}
+/>

@@ -1,0 +1,25 @@
+---
+import { filters16 } from '@odere-pro/ui-components-kit-icons';
+import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
+import Kbd from '@odere-pro/ui-components-kit-astro/Kbd.astro';
+import { SEARCH_ID, SEARCH_TEXTS } from '../lib/texts';
+---
+
+<Button
+  class="search-button needs-script"
+  label={SEARCH_TEXTS.label}
+  aria-haspopup="dialog"
+  data-ui-search-open={SEARCH_ID}
+>
+  <Fragment set:html={filters16} />
+  <Fragment slot="labelContent">
+    <span data-part="label">{SEARCH_TEXTS.label}</span>
+    <Kbd
+      class="search-keys"
+      keys={['Ctrl', 'K']}
+      label="Control K"
+      macKeys={['⌘', 'K']}
+      macLabel="Command K"
+    />
+  </Fragment>
+</Button>

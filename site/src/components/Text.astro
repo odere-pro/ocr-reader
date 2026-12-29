@@ -1,25 +1,31 @@
 ---
-import type { MarkdownTree } from '@odere-pro/ui-components-kit-markdown';
+import type { BlockNode } from '@odere-pro/ui-components-kit-markdown';
 import Markdown from '@odere-pro/ui-components-kit-astro/Markdown.astro';
 import { TEXTS } from '../lib/texts';
+import CodeBlock from './CodeBlock.astro';
 import Diagram from './Diagram.astro';
-import Paragraph from './Paragraph.astro';
+import InlineCode from './InlineCode.astro';
+import KeyedDiagram from './KeyedDiagram.astro';
+import Widget from './Widget.astro';
 
 interface Props {
-  tree: MarkdownTree;
-  level?: 1 | 2;
-  part?: string;
-  omitTitle?: boolean;
+  nodes: BlockNode[];
+  isPart?: boolean;
 }
 
-const { tree, level = 1, part, omitTitle = false } = Astro.props;
+const { nodes, isPart = false } = Astro.props;
+const tree = {
+  title: '',
+  frontMatter: '',
+  headings: [],
+  sections: [],
+  ids: [],
+  children: nodes,
+  notes: [],
+};
+const components = isPart
+  ? { figure: KeyedDiagram, codeBlock: CodeBlock, paragraph: Widget, code: InlineCode }
+  : { figure: Diagram, codeBlock: CodeBlock };
 ---
 
-<Markdown
-  tree={tree}
-  texts={TEXTS}
-  level={level}
-  omitTitle={omitTitle}
-  components={{ figure: Diagram, paragraph: Paragraph }}
-  {...part === undefined ? {} : { part }}
-/>
+{nodes.length > 0 && <Markdown tree={tree} texts={TEXTS} components={components} />}

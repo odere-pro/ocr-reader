@@ -1,0 +1,48 @@
+[
+  {
+    "name": "get_statement_transactions",
+    "what": "A page of a parsed job's transactions, optionally filtered by amount range, text or rows needing review.",
+    "parameters": [
+      "job_id",
+      "limit",
+      "max_amount",
+      "min_amount",
+      "needs_review_only",
+      "offset",
+      "search_text"
+    ]
+  },
+  {
+    "name": "inspect_statement",
+    "what": "Pre-flight check, no model calls: file format, pages or sheets, bank match and detected headers.",
+    "parameters": [
+      "content_base64",
+      "file_path",
+      "filename"
+    ]
+  },
+  {
+    "name": "parse_statement",
+    "what": "Parse a statement: run id, status, bank, account, period, balances, balance check, warnings, artifact names and a bounded preview of the transactions (page the rest with get_statement_transactions).",
+    "parameters": [
+      "content_base64",
+      "day_first",
+      "default_currency",
+      "file_path",
+      "filename",
+      "pages",
+      "preview_rows",
+      "timeout_s",
+      "use_agents",
+      "use_cache"
+    ]
+  },
+  {
+    "name": "validate_statement_csv",
+    "what": "Deterministic balance-chain, date and schema checks over CSV text (standard or bank-header columns).",
+    "parameters": [
+      "csv_text",
+      "default_currency"
+    ]
+  }
+]

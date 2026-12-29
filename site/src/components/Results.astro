@@ -1,0 +1,77 @@
+---
+import { readData } from '../lib/data';
+import { caseId } from '../lib/rows';
+import FactTable from './FactTable.astro';
+
+interface Props {
+  show: 'metrics' | 'cases' | 'limits';
+}
+
+const { show } = Astro.props;
+const STATES = {
+  pass: { badge: 'Passes', tone: 'pass' },
+  mixed: { badge: 'Passes in some runs', tone: 'warn' },
+  fail: { badge: 'Fails', tone: 'fail' },
+} as const;
+const READERS = { code: 'Code', model: 'AI model' };
+const SPLITS = { dev: 'Development', test: 'Held out' };
+const cases = show === 'cases' ? readData('cases') : [];
+const sizeOf = (value: string) =>
+  cases.filter(({ state, reader }) => state === value || reader === value).length;
+---
+
+{show === 'metrics' && (
+  <FactTable
+    id="metrics-table"
+    caption="Measured values of the last run"
+    head={['Name', 'Value', 'Goal', 'Verdict']}
+    numeric={[1]}
+    filterLabel="Show the values with one verdict"
+    filters={[
+      { value: '', label: 'All' },
+      { value: 'fail', label: 'Goal not met' },
+      { value: 'pass', label: 'Goal met' },
+      { value: 'neutral', label: 'No goal' },
+    ]}
+    rows={readData('results').results.map(({ name, value, goal, verdict, tone }) => ({
+      values: tone,
+      cells: [name, value, goal, { badge: verdict, tone }],
+    }))}
+  />
+)}
+{show === 'cases' && (
+  <FactTable
+    id="cases-table"
+    caption="Test cases of the last run"
+    head={['Case', 'Format', 'Read by', 'Result']}
+    filterLabel="Show the cases with one result or one reader"
+    filters={[
+      { value: '', label: `All ${cases.length}` },
+      { value: 'pass', label: `Passes ${sizeOf('pass')}` },
+      { value: 'mixed', label: `Some runs ${sizeOf('mixed')}` },
+      { value: 'fail', label: `Fails ${sizeOf('fail')}` },
+      { value: 'code', label: `Read by code ${sizeOf('code')}` },
+      { value: 'model', label: `Read by the model ${sizeOf('model')}` },
+    ]}
+    rows={cases.map(({ id, format, reader, split, passed, runs, state, file, expected }) => ({
+      id: caseId(id),
+      values: `${state} ${reader}`,
+      cells: [id, format, READERS[reader], STATES[state]],
+      notes: [
+        { term: 'Runs that pass', text: `${passed} of ${runs}` },
+        { term: 'File', text: file },
+        { term: 'What the test expects', text: expected },
+        { term: 'Set', text: SPLITS[split] },
+      ],
+    }))}
+  />
+)}
+{show === 'limits' && (
+  <FactTable
+    id="limits-table"
+    caption="Limits of the app"
+    head={['Limit', 'Value']}
+    numeric={[1]}
+    rows={readData('limits').map(({ name, value }) => ({ cells: [name, value] }))}
+  />
+)}

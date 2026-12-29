@@ -1,0 +1,86 @@
+---
+import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import ModeSwitch from '@odere-pro/ui-components-kit-astro/ModeSwitch.astro';
+import ProgressBar from '@odere-pro/ui-components-kit-astro/ProgressBar.astro';
+import { docGroups, site, siteParts } from '../lib/content';
+import { BASE, partUrl } from '../lib/links';
+import { EXTERNAL } from '../lib/texts';
+import SearchButton from './SearchButton.astro';
+
+interface Props {
+  place: string;
+}
+
+const { place } = Astro.props;
+const parts = await siteParts();
+const groups = await docGroups();
+const isDocs = place === 'docs' || place.startsWith('docs/');
+const part = parts.find(({ name }) => name === place);
+const allDocs = { label: 'All documents', href: `${BASE}docs/`, current: place === 'docs' };
+const open = Math.max(
+  0,
+  groups.findIndex(({ docs }) => docs.some(({ file }) => file === place)),
+);
+const lists = isDocs
+  ? groups.map(({ label, docs }, index) => ({
+      name: `Documents: ${label}`,
+      title: label,
+      isOpen: index === open,
+      items: [
+        ...(index === open ? [allDocs] : []),
+        ...docs.map(({ file, title, href }) => ({ label: title, href, current: file === place })),
+      ],
+    }))
+  : [
+      {
+        name: 'Parts',
+        title: undefined,
+        isOpen: true,
+        items: [
+          { label: 'Start', href: BASE, current: place === 'home' },
+          ...parts.map(({ name, number, title, minutes }) => ({
+            label: `${number}. ${title} · ${minutes} min`,
+            href: partUrl(name),
+            current: name === place,
+          })),
+          allDocs,
+        ],
+      },
+    ];
+---
+
+<p class="site-label">
+  <a href={BASE}>{site.name}</a>
+  <span>{site.state}</span>
+</p>
+<div class="side-tools">
+  <SearchButton />
+</div>
+{lists.map(({ name, title, isOpen, items }) => (
+  <AppNav
+    class="side-list"
+    data-open-group={isOpen ? '' : undefined}
+    label={name}
+    menuLabel={`List: ${name}`}
+    items={items}
+    {...(title === undefined ? {} : { appName: title })}
+  />
+))}
+{!isDocs && (
+  <ProgressBar
+    class="wide-only needs-script"
+    label="Reading progress"
+    value={0}
+    text="0%"
+    template={'{percent}%'}
+    detail={part === undefined ? 'Start' : `Part ${part.number} of ${parts.length}`}
+    variant="dotted"
+  />
+)}
+<div class="wide-only side-links">
+  {site.links.map(({ label, href }) => (
+    <Link href={href} label={label} external externalHint={EXTERNAL} />
+  ))}
+</div>
+<ModeSwitch class="side-mode" label="Dark mode" />

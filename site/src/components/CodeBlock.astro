@@ -1,0 +1,14 @@
+---
+import type { BlockNode } from '@odere-pro/ui-components-kit-markdown';
+import Code from './Code.astro';
+
+interface Props {
+  node: Extract<BlockNode, { type: 'codeBlock' }>;
+}
+
+const { text, language, place } = Astro.props.node;
+const [line = ''] = text.split('\n');
+const start = line.length > 60 ? `${line.slice(0, 60)}…` : line;
+---
+
+<Code code={text} language={language} name={`${place}: ${start}`} />

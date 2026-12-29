@@ -71,7 +71,8 @@ Run each `ocr-reader` command from `make`. Every parameter is optional. An unset
 | `help`, `<group> help` | `make help` lists the groups and their commands. `make <group>` or `make <group> help` lists the commands of one group with their help. The text comes from the `## ` comment after each target. `tests/test_make_targets.py` fails when a command is in no group or has no help line. |
 | `dev setup` | Install the package, every extra and the dev tools. |
 | `dev ui`, `test ui` | `dev ui` runs `npm ci --ignore-scripts` in `dashboard-ui/`, then builds the dashboard pages into `src/adapters/dashboard/static/`. Commit the source and the build together. `test ui` checks the types and runs the Vitest tests. Both need Node, so `make check` runs neither. |
-| `dev site`, `dev site-build`, `test site` | `dev site` previews the public site with reload. `dev site-build` installs the packages of `site/`, builds the pages and checks each link. `test site` checks the types and runs the Vitest tests. All need Node, so `make check` runs none. |
+| `dev site-data` | Writes the facts of the code to `site/data/`. `make check` fails when a file there is old. |
+| `dev site`, `dev site-build`, `test site`, `test site-e2e` | `dev site` previews the public site with reload. `dev site-build` installs the packages of `site/`, builds the pages and checks each link. `test site` checks the types and runs the Vitest tests. `test site-e2e` tests the built pages in a browser. All need Node, so `make check` runs none. |
 | `dev format` | Rewrite code to the ruff style and apply the safe lint fixes. |
 | `dev ci` | Run lint (with pyright), typecheck and test. Stop at the first failure. |
 | `test all` | Run `test run` and print its CPU time and wall time. Fail above `TEST_CPU_BUDGET` CPU seconds or `TEST_WALL_CEILING` wall seconds. Then run the two coverage gates. Machine load changes the wall time, but not much the CPU time. |

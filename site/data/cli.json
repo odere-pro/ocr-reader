@@ -1,0 +1,546 @@
+[
+  {
+    "name": "ocr-reader dash",
+    "what": "Local dashboard: KPIs, trend, runs, errors, per-run logs and metadata, read-only SQL.",
+    "options": [
+      {
+        "name": "--db",
+        "kind": "option",
+        "required": false,
+        "default": "out/ocr-reader.db",
+        "what": "SQLite run store."
+      },
+      {
+        "name": "--port",
+        "kind": "option",
+        "required": false,
+        "default": "8771",
+        "what": "Port on 127.0.0.1."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader doctor",
+    "what": "Check the model server is local, reachable, and has the model; replay every recipe's regression sample.",
+    "options": [
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      },
+      {
+        "name": "--m1-32gb",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Defaults for a MacBook Pro M1 32 GB."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader inspect",
+    "what": "What a file is (type, bank, header, rows) with no model call. Exit 0 ok, else the error's code (3 bad file).",
+    "options": [
+      {
+        "name": "file",
+        "kind": "argument",
+        "required": true,
+        "default": null,
+        "what": ""
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      },
+      {
+        "name": "--m1-32gb",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Defaults for a MacBook Pro M1 32 GB."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader parse",
+    "what": "Parse statements (the call the budget app makes). Exit 0 = all verified, 2 = some need review, 1 = failed. A single failed file exits with the EXIT_CODES value of its error code.",
+    "options": [
+      {
+        "name": "input",
+        "kind": "argument",
+        "required": true,
+        "default": null,
+        "what": "Statement file, or a folder of them."
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      },
+      {
+        "name": "--model",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Local model for images and text (default qwen3.5:latest)."
+      },
+      {
+        "name": "--expected",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Ground-truth CSV (standard schema) → accuracy."
+      },
+      {
+        "name": "--expected-suffix",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "For folders: ground truth next to each file, e.g. '.truth.csv'."
+      },
+      {
+        "name": "--dialect",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Extra CSV layout, e.g. handelsbanken."
+      },
+      {
+        "name": "--wide",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Also write parsed_wide.csv."
+      },
+      {
+        "name": "--pages, -p",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "PDF pages to read, e.g. \"1-3,7\"."
+      },
+      {
+        "name": "--agents",
+        "kind": "option",
+        "required": false,
+        "default": "True",
+        "what": "Allow the model to draft recipes."
+      },
+      {
+        "name": "--learn",
+        "kind": "option",
+        "required": false,
+        "default": "True",
+        "what": "Save recipes that pass every gate."
+      },
+      {
+        "name": "--force-ocr",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Read digital PDF pages with the model too."
+      },
+      {
+        "name": "--day-first",
+        "kind": "option",
+        "required": false,
+        "default": "True",
+        "what": "How to read 03/04 when nothing else decides."
+      },
+      {
+        "name": "--currency",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Currency for rows without one, e.g. SEK."
+      },
+      {
+        "name": "--timeout",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Time limit per file in seconds."
+      },
+      {
+        "name": "--use-cache",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Return the stored result of the same file and options."
+      },
+      {
+        "name": "--format",
+        "kind": "option",
+        "required": false,
+        "default": "table",
+        "what": "json or csv: one file, the result alone on stdout."
+      },
+      {
+        "name": "--share-run",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Show this run on the container dashboard too. No document content is sent."
+      },
+      {
+        "name": "--m1-32gb",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Defaults for a MacBook Pro M1 32 GB."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader rebuild",
+    "what": "Rebuild a job's report offline from its saved model I/O: (hand-edited) debug/page-NNN.md for the vision model and debug/agent-NN.json for bank identification and recipe drafting. Nothing is learned.",
+    "options": [
+      {
+        "name": "job_dir",
+        "kind": "argument",
+        "required": true,
+        "default": null,
+        "what": "A job folder, e.g. out/<job_id>."
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--expected",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Ground-truth CSV (standard schema) → accuracy."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader recipes list",
+    "what": "Every recipe: built-in ones shipped with the package and the ones learned on this machine.",
+    "options": [
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader recipes show",
+    "what": "Print a recipe as TOML.",
+    "options": [
+      {
+        "name": "recipe_id",
+        "kind": "argument",
+        "required": true,
+        "default": null,
+        "what": "Recipe id (see `recipes list`)."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader recipes test",
+    "what": "Replay regression samples with no model: each recipe must reproduce its recorded rows exactly.",
+    "options": [
+      {
+        "name": "recipe_id",
+        "kind": "argument",
+        "required": false,
+        "default": null,
+        "what": "One recipe; default all."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader serve-api",
+    "what": "HTTP API (needs the api extra): uvicorn on the app factory. OCR_READER_CONFIG may name the config TOML.",
+    "options": [
+      {
+        "name": "--host",
+        "kind": "option",
+        "required": false,
+        "default": "127.0.0.1",
+        "what": "Bind address (loopback only)."
+      },
+      {
+        "name": "--port",
+        "kind": "option",
+        "required": false,
+        "default": "8000",
+        "what": "Port."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      },
+      {
+        "name": "--reload",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Reload on code changes (development)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader serve-mcp",
+    "what": "MCP server (needs the mcp extra). Without --root only base64 content is accepted, never file paths.",
+    "options": [
+      {
+        "name": "--transport",
+        "kind": "option",
+        "required": false,
+        "default": "stdio",
+        "what": "stdio (local agents) or streamable-http (/mcp)."
+      },
+      {
+        "name": "--host",
+        "kind": "option",
+        "required": false,
+        "default": "127.0.0.1",
+        "what": "streamable-http bind address (loopback only)."
+      },
+      {
+        "name": "--port",
+        "kind": "option",
+        "required": false,
+        "default": "8090",
+        "what": "streamable-http port."
+      },
+      {
+        "name": "--root",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Folder tools may read file_path inputs from (repeatable)."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader servers restart",
+    "what": "Stop gracefully what runs, start all: a server that is off is started. Exit 1 if any did not come up.",
+    "options": [
+      {
+        "name": "names",
+        "kind": "argument",
+        "required": false,
+        "default": null,
+        "what": "Servers to act on: api, mcp, dash (default all)."
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--take-over",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Stop an ocr-reader server of another folder that holds the port."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader servers start",
+    "what": "Start servers in the background; exit 1 if any did not come up.",
+    "options": [
+      {
+        "name": "names",
+        "kind": "argument",
+        "required": false,
+        "default": null,
+        "what": "Servers to act on: api, mcp, dash (default all)."
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--take-over",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Stop an ocr-reader server of another folder that holds the port."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader servers status",
+    "what": "Show each server's pid, port and state, and who holds a port that is not ours.",
+    "options": [
+      {
+        "name": "names",
+        "kind": "argument",
+        "required": false,
+        "default": null,
+        "what": "Servers to act on: api, mcp, dash (default all)."
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--json",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Print JSON, for scripts and skills."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader servers stop",
+    "what": "Stop servers gracefully: SIGTERM, then SIGKILL after the grace period.",
+    "options": [
+      {
+        "name": "names",
+        "kind": "argument",
+        "required": false,
+        "default": null,
+        "what": "Servers to act on: api, mcp, dash (default all)."
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--grace",
+        "kind": "option",
+        "required": false,
+        "default": "10.0",
+        "what": "Seconds between SIGTERM and SIGKILL."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader share-runs",
+    "what": "Show the earlier runs of this folder on the container dashboard. Exit 1 when one was not shared.",
+    "options": [
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      }
+    ]
+  },
+  {
+    "name": "ocr-reader validate",
+    "what": "Check CSV (standard or bank columns) with no model call. Exit 0 = verified, 2 = needs review, else error code.",
+    "options": [
+      {
+        "name": "file",
+        "kind": "argument",
+        "required": true,
+        "default": null,
+        "what": ""
+      },
+      {
+        "name": "--out, -o",
+        "kind": "option",
+        "required": false,
+        "default": "out",
+        "what": "Job folders, runs DB and logs go here."
+      },
+      {
+        "name": "--config, -c",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "ReaderConfig TOML (ocr-reader.toml.example)."
+      },
+      {
+        "name": "--currency",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Currency for rows without one, e.g. SEK."
+      },
+      {
+        "name": "--m1-32gb",
+        "kind": "option",
+        "required": false,
+        "default": null,
+        "what": "Defaults for a MacBook Pro M1 32 GB."
+      }
+    ]
+  }
+]

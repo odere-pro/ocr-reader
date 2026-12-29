@@ -1,22 +1,23 @@
 ---
-import Table from '@odere-pro/ui-components-kit-astro/Table.astro';
-import type { Finding } from '../lib/results';
+import type { Finding } from '../lib/findings';
+import FactTable from './FactTable.astro';
 
 interface Props {
+  id: string;
   caption: string;
   findings: Finding[];
 }
 
-const { caption, findings } = Astro.props;
+const { id, caption, findings } = Astro.props;
 ---
 
 {findings.length === 0 ? (
   <p>Each goal passes in this run.</p>
 ) : (
-  <Table
+  <FactTable
+    id={id}
     caption={caption}
-    captionHidden
     head={['What', 'Result', 'Goal', 'What it means']}
-    rows={findings.map(({ name, result, goal, text }) => [name, result, goal, text])}
+    rows={findings.map(({ name, result, goal, text }) => ({ cells: [name, result, goal, text] }))}
   />
 )}

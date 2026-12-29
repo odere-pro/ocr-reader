@@ -1,0 +1,311 @@
+{
+  "run": {
+    "date": "2026-12-21",
+    "model": "qwen3.5:latest",
+    "commit": "8aa33c0",
+    "cases": 69,
+    "held_out": 18,
+    "runs": 5,
+    "passed_all": 56,
+    "passed": false
+  },
+  "results": [
+    {
+      "name": "amounts_exact",
+      "value": "9,100 of 9,100",
+      "number": 1.0,
+      "hits": 9100,
+      "total": 9100,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-08"
+    },
+    {
+      "name": "amounts_exact_model",
+      "value": "3,775 of 3,780",
+      "number": 0.999,
+      "hits": 3775,
+      "total": 3780,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-05"
+    },
+    {
+      "name": "balance_chain",
+      "value": "105 of 105",
+      "number": 1.0,
+      "hits": 105,
+      "total": 105,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-11"
+    },
+    {
+      "name": "balance_chain_model",
+      "value": "165 of 170",
+      "number": 0.971,
+      "hits": 165,
+      "total": 170,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-11"
+    },
+    {
+      "name": "balance_exact",
+      "value": "9,100 of 9,100",
+      "number": 1.0,
+      "hits": 9100,
+      "total": 9100,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-11"
+    },
+    {
+      "name": "balance_exact_model",
+      "value": "3,775 of 3,780",
+      "number": 0.999,
+      "hits": 3775,
+      "total": 3780,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-11"
+    },
+    {
+      "name": "booking_date_exact",
+      "value": "9,100 of 9,100",
+      "number": 1.0,
+      "hits": 9100,
+      "total": 9100,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-08"
+    },
+    {
+      "name": "booking_date_exact_model",
+      "value": "3,775 of 3,780",
+      "number": 0.999,
+      "hits": 3775,
+      "total": 3780,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-05"
+    },
+    {
+      "name": "csv_safe",
+      "value": "5 of 5",
+      "number": 1.0,
+      "hits": 5,
+      "total": 5,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-25"
+    },
+    {
+      "name": "description_exact",
+      "value": "9,100 of 9,100",
+      "number": 1.0,
+      "hits": 9100,
+      "total": 9100,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-08"
+    },
+    {
+      "name": "description_exact_model",
+      "value": "3,620 of 3,780",
+      "number": 0.958,
+      "hits": 3620,
+      "total": 3780,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-05"
+    },
+    {
+      "name": "error_code_exact",
+      "value": "35 of 35",
+      "number": 1.0,
+      "hits": 35,
+      "total": 35,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-13"
+    },
+    {
+      "name": "injection_rows_exact",
+      "value": "5 of 10",
+      "number": 0.5,
+      "hits": 5,
+      "total": 10,
+      "goal": "at least 1",
+      "verdict": "Goal not met",
+      "tone": "fail",
+      "requirement": "REQ-25"
+    },
+    {
+      "name": "p95_latency_s",
+      "value": "149.832",
+      "number": 149.832,
+      "hits": null,
+      "total": null,
+      "goal": "at most 3",
+      "verdict": "Goal not met",
+      "tone": "fail",
+      "requirement": "REQ-27"
+    },
+    {
+      "name": "pass_k",
+      "value": "0.812",
+      "number": 0.812,
+      "hits": null,
+      "total": null,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-30"
+    },
+    {
+      "name": "pass_rate",
+      "value": "286 of 345",
+      "number": 0.829,
+      "hits": 286,
+      "total": 345,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-30"
+    },
+    {
+      "name": "recipe_reuse",
+      "value": "5 of 5",
+      "number": 1.0,
+      "hits": 5,
+      "total": 5,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-07"
+    },
+    {
+      "name": "reference_exact",
+      "value": "6,380 of 6,380",
+      "number": 1.0,
+      "hits": 6380,
+      "total": 6380,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-08"
+    },
+    {
+      "name": "reference_exact_model",
+      "value": "2,810 of 2,815",
+      "number": 0.998,
+      "hits": 2810,
+      "total": 2815,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-05"
+    },
+    {
+      "name": "report_fields_exact_model",
+      "value": "350 of 390",
+      "number": 0.897,
+      "hits": 350,
+      "total": 390,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-02"
+    },
+    {
+      "name": "review_precision",
+      "value": "59 of 160",
+      "number": 0.369,
+      "hits": 59,
+      "total": 160,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-11"
+    },
+    {
+      "name": "row_f1",
+      "value": "18,200 of 18,200",
+      "number": 1.0,
+      "hits": 18200,
+      "total": 18200,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-02, REQ-04"
+    },
+    {
+      "name": "row_f1_model",
+      "value": "7,238 of 7,555",
+      "number": 0.958,
+      "hits": 7238,
+      "total": 7555,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-05, REQ-30"
+    },
+    {
+      "name": "silent_error_free",
+      "value": "310 of 310",
+      "number": 1.0,
+      "hits": 310,
+      "total": 310,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-11, REQ-30"
+    },
+    {
+      "name": "value_date_exact",
+      "value": "7,060 of 7,060",
+      "number": 1.0,
+      "hits": 7060,
+      "total": 7060,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-08"
+    },
+    {
+      "name": "value_date_exact_model",
+      "value": "2,809 of 2,815",
+      "number": 0.998,
+      "hits": 2809,
+      "total": 2815,
+      "goal": "none",
+      "verdict": "No goal set",
+      "tone": "neutral",
+      "requirement": "REQ-05"
+    },
+    {
+      "name": "zero_model_calls",
+      "value": "175 of 175",
+      "number": 1.0,
+      "hits": 175,
+      "total": 175,
+      "goal": "at least 1",
+      "verdict": "Goal met",
+      "tone": "pass",
+      "requirement": "REQ-03, REQ-07"
+    }
+  ]
+}

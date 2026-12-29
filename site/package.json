@@ -6,18 +6,22 @@
     "build": "astro build && node check-dist.mjs",
     "check": "astro check --minimumFailingSeverity warning",
     "dev": "astro dev",
+    "e2e": "playwright test",
     "preview": "astro preview",
     "test": "vitest run"
   },
   "dependencies": {
-    "@odere-pro/ui-components-kit-astro": "0.5.0",
-    "@odere-pro/ui-components-kit-core": "0.5.0",
-    "@odere-pro/ui-components-kit-css": "0.5.0",
-    "@odere-pro/ui-components-kit-markdown": "0.5.0",
+    "@odere-pro/ui-components-kit-astro": "1.0.0",
+    "@odere-pro/ui-components-kit-core": "1.0.0",
+    "@odere-pro/ui-components-kit-css": "1.0.0",
+    "@odere-pro/ui-components-kit-icons": "1.0.0",
+    "@odere-pro/ui-components-kit-markdown": "1.0.0",
     "astro": "7.5.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

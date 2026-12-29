@@ -1,6 +1,14 @@
+export const COPY = {
+  label: 'Copy',
+  done: 'Copied',
+  error: 'Select the text',
+  errorLabel: 'Error',
+};
+export const EXTERNAL = '(opens in a new tab)';
+
 export const TEXTS = {
-  copy: { label: 'Copy', done: 'Copied', error: 'Select the text to copy it', errorLabel: 'Error' },
-  externalHint: '(opens in a new tab)',
+  copy: COPY,
+  externalHint: EXTERNAL,
   table: 'Table',
   footnotes: 'Footnotes',
   footnote: 'Footnote',
@@ -9,20 +17,22 @@ export const TEXTS = {
   open: 'Open:',
   added: 'Added',
   removed: 'Removed',
+  headingLink: 'Link to {heading}',
 };
 
+export const SEARCH_ID = 'search';
 export const SEARCH_TEXTS = {
-  label: 'Search the docs',
-  field: 'Search the docs',
-  close: 'Close the search',
-  results: 'Results',
-  count: '{shown} results',
-  empty: 'No doc has these words',
-  loading: 'Loading the docs',
-  error: 'The search did not load. Use the list of all docs.',
+  label: 'Search',
+  fieldLabel: 'Search the site',
+  closeLabel: 'Close the search',
+  resultsLabel: 'Results',
+  count: 'Results: {shown}',
+  emptyText: 'Nothing matches. Try the name of a section, a command or an error code.',
+  loadingText: 'Loading the search',
   hints: [
     { label: 'Move', keys: ['↑', '↓'] },
     { label: 'Open', keys: ['Enter'] },
     { label: 'Close', keys: ['Esc'] },
   ],
 };
+export const SEARCH_ERROR = 'The search did not load. Use the list of all documents.';

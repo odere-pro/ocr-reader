@@ -1,51 +1,31 @@
 ---
 import SearchDialog from '@odere-pro/ui-components-kit-astro/SearchDialog.astro';
 import { BASE } from '../lib/links';
-import { SEARCH_TEXTS as search } from '../lib/texts';
+import { GROUPS, KINDS } from '../lib/search';
+import { SEARCH_ERROR, SEARCH_ID, SEARCH_TEXTS } from '../lib/texts';
 ---
 
 <SearchDialog
-  label={search.label}
-  fieldLabel={search.field}
-  closeLabel={search.close}
-  resultsLabel={search.results}
-  count={search.count}
-  emptyText={search.empty}
-  loadingText={search.loading}
-  controlKey="Ctrl"
-  searchPage={`${BASE}docs/`}
+  id={SEARCH_ID}
+  {...SEARCH_TEXTS}
   groups={[]}
-  hints={search.hints}
-  loading
+  filtersLabel="Kinds of results"
+  filters={[
+    { value: '', label: 'All' },
+    ...KINDS.map((kind) => ({ value: kind, label: GROUPS[kind].label })),
+  ]}
+  icons={KINDS.map((kind) => GROUPS[kind].icon)}
+  searchPage={`${BASE}docs/`}
+  omitButton
+  markFirst
   remote
-  data-search-index={`${BASE}search.json`}
-  data-search-error={search.error}
+  loading
+  data-index={`${BASE}search.json`}
+  data-error={SEARCH_ERROR}
 />
 
 <script>
-  import { searchWindow } from '@odere-pro/ui-components-kit-core';
-  import { find, type Entry } from '../lib/search';
+  import { bindSearch } from '../scripts/search';
 
-  let index: Promise<Entry[]> | undefined;
-
-  const load = (address: string): Promise<Entry[]> => {
-    index ??= fetch(address).then((answer) => {
-      if (!answer.ok) throw new Error(String(answer.status));
-      return answer.json() as Promise<Entry[]>;
-    });
-    return index;
-  };
-
-  document.addEventListener('searchText', (event) => {
-    const root = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-search-index]') : null;
-    if (root === null) return;
-    const { text } = (event as CustomEvent<{ text: string }>).detail;
-    load(root.dataset['searchIndex'] ?? '').then(
-      (entries) => searchWindow.showResults(root, find(entries, text), text),
-      () => {
-        index = undefined;
-        searchWindow.showMessage(root, root.dataset['searchError'] ?? '');
-      },
-    );
-  });
+  document.querySelectorAll<HTMLElement>('[data-index]').forEach(bindSearch);
 </script>

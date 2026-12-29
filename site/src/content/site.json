@@ -1,0 +1,41 @@
+{
+  "name": "ocr-reader",
+  "state": "Prototype. Test data only.",
+  "foot": "ocr-reader. All data on this site is test data.",
+  "title": "ocr-reader",
+  "lead": "Give it a bank statement in almost any format. You get one checked table, and nothing leaves your computer.",
+  "description": "ocr-reader turns a bank statement into one checked report, offline on your own computer. The idea, the results, the commands, the architecture and all documents.",
+  "links": [{ "label": "GitHub", "href": "https://github.com/odere-pro/ocr-reader" }],
+  "readers": [
+    {
+      "id": "decide",
+      "role": "You decide about it",
+      "text": "See what it does, how well it works and what does not work yet.",
+      "links": [
+        { "label": "Results", "to": "idea#the-results-so-far" },
+        { "label": "What fails", "to": "idea#what-does-not-pass-yet" },
+        { "label": "Privacy", "to": "privacy" }
+      ]
+    },
+    {
+      "id": "run",
+      "role": "You run it or test it",
+      "text": "Install it and parse a sample file with no model and no private data.",
+      "links": [
+        { "label": "Install", "to": "run#install" },
+        { "label": "First parse", "to": "run#parse-a-sample" },
+        { "label": "Tests", "to": "run#run-the-tests" }
+      ]
+    },
+    {
+      "id": "build",
+      "role": "You change it or call it",
+      "text": "See how the parts fit together, and which commands and endpoints exist.",
+      "links": [
+        { "label": "Architecture", "to": "architecture" },
+        { "label": "API", "to": "reference#api-endpoints" },
+        { "label": "Error codes", "to": "reference#error-codes" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+---
+import Badge from '@odere-pro/ui-components-kit-astro/Badge.astro';
+import InlineCommand from '@odere-pro/ui-components-kit-astro/InlineCommand.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import type { Cell } from '../lib/rows';
+import { COPY } from '../lib/texts';
+
+interface Props {
+  cell: Cell;
+}
+
+const { cell } = Astro.props;
+---
+
+{typeof cell === 'string' && cell}
+{typeof cell === 'object' && 'code' in cell && <code>{cell.code}</code>}
+{typeof cell === 'object' && 'command' in cell && <InlineCommand class="command" command={cell.command} {...COPY} />}
+{typeof cell === 'object' && 'href' in cell && <Link href={cell.href} label={cell.label} />}
+{typeof cell === 'object' && 'badge' in cell && <Badge label={cell.badge} tone={cell.tone} />}

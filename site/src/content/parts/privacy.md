@@ -1,12 +1,12 @@
 ---
-description: "Home page part 5: what stays on the computer, what the app keeps and the main limits."
+description: "Site part 7: what stays on the computer, what the app keeps and the main limits."
 tags: [design, docs]
-timestamp: 2026-12-26T12:00:00Z
+timestamp: 2026-12-29T20:00:00Z
 ---
 
-# Your statements stay with you
+# Privacy and limits
 
-The app is built to run offline. The code holds these rules, and tests check them.
+Your statements stay on your computer. The code holds these rules, and tests check them.
 
 ## What stays on your computer
 
@@ -24,20 +24,15 @@ The project has one test route to an online model. It works only in test runs, a
 
 ## Protection against bad files
 
-- **Text in a statement is not an order:** the app marks it as untrusted before the model sees it. This does not work in each case yet, see [what does not pass](#what-does-not-pass-yet).
+- **Text in a statement is not an order:** the app marks it as untrusted before the model sees it. This does not work in each case yet, see [What does not pass yet](idea.md#what-does-not-pass-yet).
 - **The CSV is safe to open:** a cell that starts like a formula gets a mark, so a spreadsheet does not run it.
 - **Large files are refused:** there are limits for size, pages and compressed content.
 
 ## Know the limits
 
-| Limit | Value |
-|---|---|
-| File size | 50 MiB |
-| PDF pages | 500 |
-| Rows in a sheet | 100,000 |
-| Model calls at one time | 1 |
+{{limits}}
 
-- **No login:** the API and the dashboard have no password. They accept connections from your own computer only. For remote access, put your own gateway in front.
-- **Open to your own programs:** any program that you run can use them while they are on.
+> [!WARNING]
+> The API and the dashboard have no password. They accept connections from your own computer only, but any program that you run can use them while they are on. For remote access, put your own gateway in front.
 
 The [security guide](../../../../docs/security.md) explains each protection. The [list of limits](../../../../docs/limits.md) names the test for each row.

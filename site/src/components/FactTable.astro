@@ -1,0 +1,100 @@
+---
+import { isShortCell } from '@odere-pro/ui-components-kit-core';
+import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
+import FilterBar from '@odere-pro/ui-components-kit-astro/FilterBar.astro';
+import Table from '@odere-pro/ui-components-kit-astro/Table.astro';
+import { cellText, type Row } from '../lib/rows';
+import CellView from './Cell.astro';
+
+interface Props {
+  id: string;
+  caption: string;
+  head: string[];
+  rows: Row[];
+  numeric?: number[];
+  filters?: { value: string; label: string }[];
+  filterLabel?: string;
+}
+
+const { id, caption, head, rows, numeric = [], filters = [], filterLabel = caption } = Astro.props;
+const num = (column: number) => (numeric.includes(column) ? '' : undefined);
+const short = (text: string) => (isShortCell(text) ? '' : undefined);
+---
+
+{filters.length > 0 && (
+  <FilterBar
+    class="chips"
+    table={id}
+    label={filterLabel}
+    count={'{shown} of {total} rows in {caption}'}
+    filters={filters}
+  />
+)}
+<Table
+  id={id}
+  caption={caption}
+  head={head}
+  rows={rows.map(({ cells }) => cells.map(cellText))}
+  numeric={numeric}
+>
+  <Fragment slot="rowsContent">
+    <thead>
+      <tr>
+        {head.map((name, column) => <th scope="col" data-num={num(column)}>{name}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map(({ id: rowId, values, cells, notes }) => {
+        const name = cellText(cells[0] ?? '');
+        return (
+          <Fragment>
+            <tr id={rowId} data-values={values} tabindex={rowId === undefined ? undefined : -1}>
+              {cells.map((cell, column) => {
+                const text = cellText(cell);
+                if (column > 0)
+                  return (
+                    <td data-num={num(column)} data-short={short(text)}>
+                      <CellView cell={cell} />
+                    </td>
+                  );
+                return (
+                  <th scope="row" data-num={num(column)} data-short={short(text)}>
+                    {notes === undefined ? (
+                      <CellView cell={cell} />
+                    ) : (
+                      <Fragment>
+                        <Button label={name} data-row aria-expanded="false" />
+                        <span class="no-script">{name}</span>
+                      </Fragment>
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+            {notes !== undefined && (
+              <tr data-part="detail-row">
+                <td colspan={head.length}>
+                  <dl class="note" aria-label={`About ${name}`}>
+                    {notes.map(({ term, text }) => (
+                      <div>
+                        <dt>{term}</dt>
+                        <dd>{text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <Button label={`Close ${name}`} value="dismiss" />
+                </td>
+              </tr>
+            )}
+          </Fragment>
+        );
+      })}
+    </tbody>
+  </Fragment>
+</Table>
+
+<script>
+  import { bindRowNotes } from '../scripts/row-notes';
+
+  document.querySelectorAll<HTMLElement>('table:has(button[data-row])').forEach(bindRowNotes);
+</script>

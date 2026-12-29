@@ -1,24 +1,17 @@
 ---
 import type { BlockNode } from '@odere-pro/ui-components-kit-markdown';
 import Figure from '@odere-pro/ui-components-kit-astro/Figure.astro';
-import { diagramSize, lightAddress } from '../lib/diagram';
+import '../diagram.css';
+import { diagramName, paint, readDiagram } from '../lib/diagram';
 
 interface Props {
   node: Extract<BlockNode, { type: 'figure' }>;
 }
 
 const { node } = Astro.props;
-const { width, height } = diagramSize(node.src);
-const pictures = [
-  { mode: 'dark', src: node.src },
-  { mode: 'light', src: lightAddress(node.src) },
-];
+const name = diagramName(node.src);
 ---
 
-<Figure caption={`${node.alt}. Select the picture to see it in full size.`}>
-  {pictures.map(({ mode, src }) => (
-    <a class="diagram" data-for={mode} href={src}>
-      <img src={src} alt={node.alt} width={width} height={height} loading="lazy" />
-    </a>
-  ))}
+<Figure caption={node.alt} openLabel="Open large" closeLabel="Close the drawing" wide>
+  <Fragment set:html={paint(readDiagram(name), name)} />
 </Figure>

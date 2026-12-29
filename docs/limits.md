@@ -81,6 +81,10 @@ uv run pytest -q -m model -o addopts="" tests/e2e/test_model_e2e.py   # model li
 | Dashboard action body | 4096 | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_post_that_is_too_large_or_odd_is_refused` |
 | Inspector status age | 10.0 s | `src/adapters/dashboard/tests/test_dashboard_actions.py::test_a_silent_service_is_unavailable` |
 | Progress page refresh | 2 s | `tests/test_limits_doc.py::test_row_value_matches_the_code` |
+| Site script of one page, compressed | 30000 bytes | `site/src/lib/dist.test.ts` |
+| Site prose of one part | 450 words | `site/src/lib/parts.test.ts` |
+| Site top bar on a phone | 120 px | `site/e2e/pages.spec.ts` |
+| Site facts older than the code | 0 | `tests/test_site_data.py::test_each_site_fact_file_is_what_the_code_gives` |
 | Dashboard build older than its source | 0 | `src/adapters/dashboard/tests/test_dashboard_static.py::test_the_committed_dashboard_build_is_fresh` |
 | Server stop grace | 10.0 s | `tests/test_servers.py::test_stop_kills_a_server_that_ignores_sigterm` |
 

@@ -1,0 +1,81 @@
+:root {
+  --drawing-core: var(--ui-color-series-4);
+  --drawing-route: var(--ui-color-series-3);
+  --drawing-model: var(--ui-color-series-1);
+  --drawing-fault: color-mix(in srgb, var(--ui-color-agent-error) 80%, var(--ui-color-text));
+}
+
+.fill-page {
+  fill: var(--ui-color-page);
+}
+
+.fill-box {
+  fill: var(--ui-color-page);
+}
+
+.fill-group {
+  fill: var(--ui-color-surface);
+}
+
+.fill-text {
+  fill: var(--ui-color-text);
+}
+
+.fill-muted {
+  fill: var(--ui-color-muted);
+}
+
+.fill-core,
+.fill-route,
+.fill-model,
+.fill-line {
+  fill: var(--ui-color-muted);
+}
+
+.fill-fault {
+  fill: var(--drawing-fault);
+}
+
+.fill-core-wash {
+  fill: color-mix(in srgb, var(--drawing-core) 12%, var(--ui-color-page));
+}
+
+.fill-route-wash {
+  fill: color-mix(in srgb, var(--drawing-route) 12%, var(--ui-color-page));
+}
+
+.fill-model-wash {
+  fill: color-mix(in srgb, var(--drawing-model) 12%, var(--ui-color-page));
+}
+
+.fill-fault-wash {
+  fill: color-mix(in srgb, var(--drawing-fault) 12%, var(--ui-color-page));
+}
+
+.stroke-text {
+  stroke: var(--ui-color-text);
+}
+
+.stroke-muted {
+  stroke: var(--ui-color-muted);
+}
+
+.stroke-line {
+  stroke: var(--ui-color-subtle);
+}
+
+.stroke-core {
+  stroke: var(--drawing-core);
+}
+
+.stroke-route {
+  stroke: var(--drawing-route);
+}
+
+.stroke-model {
+  stroke: var(--drawing-model);
+}
+
+.stroke-fault {
+  stroke: var(--drawing-fault);
+}

@@ -1,0 +1,22 @@
+{
+  "unit": "s",
+  "target": 3.0,
+  "steps": [
+    {
+      "name": "All cases",
+      "value": 149.8
+    },
+    {
+      "name": "Development cases",
+      "value": 156.5
+    },
+    {
+      "name": "Held-out cases",
+      "value": 141.3
+    },
+    {
+      "name": "Cases that call the model",
+      "value": 206.8
+    }
+  ]
+}

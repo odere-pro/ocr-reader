@@ -1,52 +1,46 @@
-import { globSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LIGHT, diagramSize, lightOf, sizeOf } from './diagram';
+import { describe, expect, it } from 'vitest';
+import { readData } from './data';
+import { boxesOf, COLOURS, diagramNames, paint, readDiagram } from './diagram';
 
-describe('sizeOf', () => {
-  it('reads the size from the view box', () => {
-    expect(sizeOf('<svg viewBox="0 0 1400 1050">')).toEqual({ width: 1400, height: 1050 });
+const KEYS = readData('diagrams');
+
+describe('paint', () => {
+  it('gives each colour a class and keeps the other attributes', () => {
+    expect(paint('<rect x="1" fill="#171717" stroke="#5FBF87"/>', 'a')).toBe(
+      '<rect class="fill-box stroke-core" x="1"/>',
+    );
+    expect(paint('<path fill="none"/>', 'a')).toBe('<path fill="none"/>');
   });
 
-  it('stops on a picture with no view box', () => {
-    expect(() => sizeOf('<svg>')).toThrow('viewBox');
-  });
-});
-
-describe('diagramSize', () => {
-  it('finds a size for each diagram of the repo', () => {
-    const names = globSync('*.svg', { cwd: '../docs/diagrams' });
-    expect(names.length).toBeGreaterThan(0);
-    for (const name of names) expect(diagramSize(`/any/${name}`).height).toBeGreaterThan(0);
-  });
-});
-
-describe('lightOf', () => {
-  it('gives each dark colour its light colour', () => {
-    expect(lightOf('<rect fill="#121212" stroke="#EDEDED"/>')).toBe(
-      `<rect fill="${LIGHT['#121212']}" stroke="${LIGHT['#ededed']}"/>`,
+  it('gives each id the name of the diagram', () => {
+    expect(paint('<marker id="r"/><path marker-end="url(#r)"/>', 'flow')).toBe(
+      '<marker id="flow-r"/><path marker-end="url(#flow-r)"/>',
     );
   });
 
-  it('keeps the address of a marker', () => {
-    expect(lightOf('<path marker-end="url(#a)"/>')).toBe('<path marker-end="url(#a)"/>');
+  it('stops on a colour with no name', () => {
+    expect(() => paint('<rect fill="#abcdef"/>', 'a')).toThrow('#abcdef');
+    expect(() => paint('<rect fill="white"/>', 'a')).toThrow('white');
   });
 
-  it('stops on a colour with no light colour', () => {
-    expect(() => lightOf('<rect fill="#abcdef"/>')).toThrow('#abcdef');
-    expect(() => lightOf('<rect fill="#abc"/>')).toThrow('#abc');
-    expect(() => lightOf('<rect fill="white"/>')).toThrow('white');
+  it('has a style for each name', () => {
+    const css = readFileSync('src/diagram.css', 'utf8');
+    for (const name of new Set(Object.values(COLOURS))) expect(css).toContain(`-${name}`);
   });
 
-  it('leaves no dark colour in a diagram of the repo', () => {
-    const names = globSync('*.svg', { cwd: '../docs/diagrams' });
-    expect(names.length).toBeGreaterThan(0);
-    const light = new Set(Object.values(LIGHT));
-    for (const name of names) {
-      const svg = lightOf(readFileSync(`../docs/diagrams/${name}`, 'utf8'));
-      const colours = svg.match(/#[0-9a-f]{6}\b/gi) ?? [];
-      expect(colours.length).toBeGreaterThan(0);
-      expect(colours.filter((colour) => !light.has(colour))).toEqual([]);
-    }
+  it.each(diagramNames())('leaves no fixed colour in %s', (name) => {
+    expect(paint(readDiagram(name), name)).not.toMatch(/#[0-9a-f]{6}\b/i);
+  });
+});
+
+describe('the keys of the diagrams', () => {
+  it('has a key for each diagram of the repo', () => {
+    expect(Object.keys(KEYS).sort()).toEqual(diagramNames());
+  });
+
+  it.each(diagramNames())('names each box of %s and no other box', (name) => {
+    const named = (KEYS[name] ?? []).flatMap(({ boxes }) => boxes);
+    expect(named.slice().sort()).toEqual(boxesOf(readDiagram(name)).sort());
   });
 });
