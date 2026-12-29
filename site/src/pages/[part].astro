@@ -1,0 +1,64 @@
+---
+import Part from '@odere-pro/ui-components-kit-astro/Part.astro';
+import PartEnd from '@odere-pro/ui-components-kit-astro/PartEnd.astro';
+import PartMenu from '@odere-pro/ui-components-kit-astro/PartMenu.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+import Text from '../components/Text.astro';
+import Site from '../layouts/Site.astro';
+import { site, siteParts } from '../lib/content';
+import { fileUrl, partUrl, PART_FOLDER } from '../lib/links';
+import type { Part as SitePart } from '../lib/parts';
+import { EXTERNAL } from '../lib/texts';
+
+export async function getStaticPaths() {
+  const parts = await siteParts();
+  return parts.map((part, index) => ({
+    params: { part: part.name },
+    props: { part, previous: parts[index - 1], next: parts[index + 1] },
+  }));
+}
+
+interface Props {
+  part: SitePart;
+  previous?: SitePart;
+  next?: SitePart;
+}
+
+const { part, previous, next } = Astro.props;
+const { name, number, title, lead, intro, sections } = part;
+const items = sections.map(({ id, label, number: place }) => ({ id, label, number: place }));
+const linkTo = (word: string, other: SitePart | undefined) =>
+  other === undefined ? undefined : { href: partUrl(other.name), label: `${word}: ${other.title}` };
+const before = linkTo('Previous', previous);
+const after = linkTo('Next', next);
+---
+
+<Site
+  title={`${title} · ${site.name}`}
+  description={lead}
+  place={name}
+  number={number}
+  sections={items}
+>
+  <Part id={`part-${name}`} number={number} kicker="" title={title} lead={lead} showNumber>
+    {items.length > 1 && (
+      <PartMenu label="On this page" navLabel={`On this page: ${title}`} items={items} />
+    )}
+    {intro.length > 0 && <div class="part-intro"><Text nodes={intro} isPart /></div>}
+    {sections.map(({ id, label, number: place, children }) => (
+      <Section id={id} title={label} number={place} linkLabel={`Link to ${label}`}>
+        <Text nodes={children} isPart />
+      </Section>
+    ))}
+    <PartEnd
+      label={`After: ${title}`}
+      {...(before === undefined ? {} : { previous: before })}
+      {...(after === undefined ? {} : { next: after })}
+      source={{
+        href: fileUrl(`${PART_FOLDER}/${name}.md`),
+        label: 'Source of this part',
+        externalHint: EXTERNAL,
+      }}
+    />
+  </Part>
+</Site>

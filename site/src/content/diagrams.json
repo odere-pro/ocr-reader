@@ -1,0 +1,240 @@
+{
+  "data-flow": [
+    {
+      "boxes": ["Caller"],
+      "what": "The program that sends the file",
+      "link": "Interfaces",
+      "to": "docs/interfaces.md"
+    },
+    {
+      "boxes": ["readers", "sniff bytes"],
+      "what": "Finds the real type from the content and reads tables and text",
+      "link": "The pipeline",
+      "to": "docs/architecture.md#the-pipeline"
+    },
+    {
+      "boxes": ["recipes", "recipe hit"],
+      "what": "The saved layout of a file type",
+      "link": "Recipes",
+      "to": "docs/architecture.md#recipes"
+    },
+    {
+      "boxes": ["extract", "vote"],
+      "what": "Gets the rows out of each page",
+      "link": "Path of one file",
+      "to": "docs/system-design.md#path-of-one-file"
+    },
+    {
+      "boxes": ["sidecar"],
+      "what": "The only route to the local model",
+      "link": "Containers",
+      "to": "docs/container.md"
+    },
+    {
+      "boxes": ["normalise"],
+      "what": "Gives each date and amount one form",
+      "link": "Normalisation",
+      "to": "docs/architecture.md#normalisation"
+    },
+    {
+      "boxes": ["gates"],
+      "what": "The checks that decide the result",
+      "link": "Gates",
+      "to": "docs/architecture.md#gates"
+    },
+    {
+      "boxes": ["export"],
+      "what": "Writes the report and the safe CSV",
+      "link": "Python library",
+      "to": "docs/interfaces.md#python-library"
+    }
+  ],
+  "model-call": [
+    {
+      "boxes": ["extract stage"],
+      "what": "Asks for the text of one page",
+      "link": "The pipeline",
+      "to": "docs/architecture.md#the-pipeline"
+    },
+    {
+      "boxes": ["SidecarVisionOCR", "SidecarLink", "wait_s"],
+      "what": "The client side in the core, with one time limit for each call",
+      "link": "Model call",
+      "to": "docs/system-design.md#model-call"
+    },
+    {
+      "boxes": ["SidecarServer", "Handlers"],
+      "what": "Takes the call in the sidecar",
+      "link": "Containers",
+      "to": "docs/container.md"
+    },
+    {
+      "boxes": ["ModelDoor, Gateway", "Gateway.call"],
+      "what": "Lets one call through at a time, to an allowed host only",
+      "link": "Security",
+      "to": "docs/security.md"
+    },
+    {
+      "boxes": ["provider client", "Ollama"],
+      "what": "The local model server and its client",
+      "link": "The local model",
+      "to": "docs/models.md"
+    },
+    {
+      "boxes": [
+        "Failure outcomes: one try, then the parse ends as status=failed with this error_code"
+      ],
+      "what": "Each fault has a fixed code",
+      "link": "Error codes",
+      "to": "reference#error-codes"
+    }
+  ],
+  "module-layout": [
+    {
+      "boxes": ["Entry points and composition root", "wiring.py", "ocr_reader.py", "security.py"],
+      "what": "Builds the one service and closes the network",
+      "link": "ADR 0002",
+      "to": "docs/adr/0002-ports-and-adapters.md"
+    },
+    {
+      "boxes": ["adapters/", "cli", "api", "mcp", "worker", "dashboard", "container"],
+      "what": "The ways in",
+      "link": "Interfaces",
+      "to": "docs/interfaces.md"
+    },
+    {
+      "boxes": ["readers", "banks", "recipes", "store", "telemetry"],
+      "what": "Files, bank names, saved layouts, storage and run records",
+      "link": "Architecture guide",
+      "to": "docs/architecture.md"
+    },
+    {
+      "boxes": ["models", "no_model", "sidecar", "sidecar_client"],
+      "what": "The route to the model, or no model",
+      "link": "Model call",
+      "to": "docs/system-design.md#model-call"
+    },
+    {
+      "boxes": ["application/", "ports", "validate", "model_calls", "runs", "pipeline"],
+      "what": "The use cases and the ports",
+      "link": "The pipeline",
+      "to": "docs/architecture.md#the-pipeline"
+    },
+    {
+      "boxes": [
+        "domain/",
+        "checks",
+        "gates",
+        "export",
+        "statement",
+        "normalise",
+        "recipe",
+        "tables",
+        "document",
+        "mapping",
+        "kernel",
+        "report",
+        "errors",
+        "audit",
+        "values"
+      ],
+      "what": "The rules about statements, with no file and no model",
+      "link": "Layer rules",
+      "to": "docs/architecture.md#layer-rules"
+    },
+    {
+      "boxes": ["ops/", "frames", "secure", "gateway", "observe"],
+      "what": "Modules that know nothing about statements",
+      "link": "Module layout",
+      "to": "docs/system-design.md#module-layout"
+    },
+    {
+      "boxes": ["Import contracts"],
+      "what": "The checks of the import direction",
+      "link": "Layer rules",
+      "to": "docs/architecture.md#layer-rules"
+    }
+  ],
+  "sidecar-down": [
+    {
+      "boxes": ["Caller", "ParseResult"],
+      "what": "Gets a normal result, also after a fault",
+      "link": "Error codes",
+      "to": "reference#error-codes"
+    },
+    {
+      "boxes": ["wiring.py", "At start"],
+      "what": "Looks for the sidecar when the app starts",
+      "link": "Sidecar down",
+      "to": "docs/system-design.md#sidecar-down"
+    },
+    {
+      "boxes": ["pipeline", "Run actions"],
+      "what": "Ends the parse with a fixed code",
+      "link": "The pipeline",
+      "to": "docs/architecture.md#the-pipeline"
+    },
+    {
+      "boxes": ["SidecarLink", "sidecar", "Stopped after start", "Late answer", "wait_s ends"],
+      "what": "One try and one time limit for each call",
+      "link": "Containers",
+      "to": "docs/container.md"
+    }
+  ],
+  "target-architecture": [
+    {
+      "boxes": ["Host side", "Caller", "edge"],
+      "what": "A person or an app on the same computer",
+      "link": "Containers",
+      "to": "docs/container.md"
+    },
+    {
+      "boxes": ["core image", "cli", "api", "mcp", "worker", "dashboard"],
+      "what": "The ways in, with no route out",
+      "link": "Interfaces",
+      "to": "docs/interfaces.md"
+    },
+    {
+      "boxes": ["wiring.py", "ParseStatementService"],
+      "what": "One service for all ways in",
+      "link": "ADR 0006",
+      "to": "docs/adr/0006-one-service-three-interfaces.md"
+    },
+    {
+      "boxes": ["readers", "recipes"],
+      "what": "Read the file with code",
+      "link": "Recipes",
+      "to": "docs/architecture.md#recipes"
+    },
+    {
+      "boxes": ["gates", "needs_review", "ok", "failed"],
+      "what": "The checks and the three results",
+      "link": "Three possible results",
+      "to": "architecture#three-possible-results"
+    },
+    {
+      "boxes": ["sidecar_client", "sidecar image", "frames, secure", "gateway"],
+      "what": "The only route to the model",
+      "link": "Target architecture",
+      "to": "docs/system-design.md#target-architecture"
+    },
+    {
+      "boxes": ["observe", "run DB", "readiness"],
+      "what": "Run records with counts and codes, no text",
+      "link": "Security",
+      "to": "docs/security.md"
+    },
+    {
+      "boxes": ["Host loopback", "Ollama"],
+      "what": "The local model server",
+      "link": "The local model",
+      "to": "docs/models.md"
+    },
+    {
+      "boxes": ["eval profile", "sidecar-eval", "Remote", "OpenRouter"],
+      "what": "A test route for listed synthetic files only",
+      "link": "What stays on your computer",
+      "to": "privacy#what-stays-on-your-computer"
+    }
+  ]
+}

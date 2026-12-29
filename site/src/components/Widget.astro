@@ -1,0 +1,64 @@
+---
+import type { BlockNode } from '@odere-pro/ui-components-kit-markdown';
+import StatTiles from '@odere-pro/ui-components-kit-astro/StatTiles.astro';
+import { readData } from '../lib/data';
+import { failures, tiles, weakSpots } from '../lib/findings';
+import { widgetOf } from '../lib/parts';
+import AppCommands from './AppCommands.astro';
+import Commands from './Commands.astro';
+import Findings from './Findings.astro';
+import Interfaces from './Interfaces.astro';
+import Latency from './Latency.astro';
+import Questions from './Questions.astro';
+import Results from './Results.astro';
+
+interface Props {
+  node: BlockNode;
+}
+
+const NAMES = [
+  'run',
+  'tiles',
+  'failures',
+  'weak-spots',
+  'latency',
+  'cli',
+  'commands',
+  'endpoints',
+  'calls',
+  'errors',
+  'tools',
+  'questions',
+  'metrics',
+  'cases',
+  'limits',
+];
+const name = widgetOf(Astro.props.node);
+if (name !== undefined && !NAMES.includes(name)) throw new Error(`no data has the name {{${name}}}`);
+const results = readData('results');
+const { run } = results;
+---
+
+{name === undefined && <p><slot /></p>}
+{name === 'run' && (
+  <p>
+    The last run is from {run.date}. It parsed {run.cases} synthetic files {run.runs} times with the
+    local model <code>{run.model}</code>. {run.passed_all} files pass in all {run.runs} runs.{' '}
+    {run.passed ? 'Each goal passes.' : 'Some goals do not pass.'}
+  </p>
+)}
+{name === 'tiles' && <StatTiles tiles={tiles(results)} />}
+{name === 'failures' && (
+  <Findings id="failures-table" caption="Goals that do not pass" findings={failures(results)} />
+)}
+{name === 'weak-spots' && (
+  <Findings id="weak-spots-table" caption="Known weak spots" findings={weakSpots(results)} />
+)}
+{name === 'latency' && <Latency />}
+{name === 'cli' && <AppCommands />}
+{name === 'commands' && <Commands />}
+{(name === 'endpoints' || name === 'calls' || name === 'errors' || name === 'tools') && (
+  <Interfaces show={name} />
+)}
+{name === 'questions' && <Questions />}
+{(name === 'metrics' || name === 'cases' || name === 'limits') && <Results show={name} />}

@@ -1,0 +1,25 @@
+---
+import { readData } from '../lib/data';
+import { commandId } from '../lib/rows';
+import FactTable from './FactTable.astro';
+
+const commands = readData('commands');
+const groups = [...new Map(commands.map(({ group, groupTitle }) => [group, groupTitle]))];
+const sizeOf = (group: string) => commands.filter((row) => row.group === group).length;
+---
+
+<FactTable
+  id="commands-table"
+  caption="Commands of the project"
+  head={['Command', 'What it does', 'Group']}
+  filterLabel="Show one group of commands"
+  filters={[
+    { value: '', label: `All ${commands.length}` },
+    ...groups.map(([group]) => ({ value: group, label: `${group} ${sizeOf(group)}` })),
+  ]}
+  rows={commands.map(({ name, group, groupTitle, what }) => ({
+    id: commandId(name),
+    values: group,
+    cells: [{ command: name }, what, groupTitle],
+  }))}
+/>

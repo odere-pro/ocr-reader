@@ -1,10 +1,14 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const BASE = '/ocr-reader/';
 const TAG = /<[a-z][^>]*>/gi;
 const ADDRESS = /\s(?:href|src)="([^"]*)"/g;
 const ID = /\sid="([^"]+)"/g;
+const SCRIPT = /<script[^>]*\ssrc="([^"]+)"/g;
+const IMPORT = /(?:from|import)\s*["'](\.[^"']+)["']/g;
+export const MAX_SCRIPT_BYTES = 30_000;
 const INLINE = [
   { name: 'an inline style', found: /<[^>]+\sstyle=|<style\b/i },
   { name: 'an inline script', found: /<script(?![^>]*\ssrc=)[^>]*>/i },
@@ -52,6 +56,25 @@ export function indexProblems(
   return pageProblems('search.json', links, read);
 }
 
+export function scriptProblems(
+  page: string,
+  html: string,
+  read: (path: string) => string | null,
+): string[] {
+  const seen = new Set<string>();
+  const add = (path: string): number => {
+    const text = seen.has(path) ? null : read(path);
+    seen.add(path);
+    if (text === null) return 0;
+    const inner = all(text, IMPORT).map((name) => `_astro/${basename(name)}`);
+    return gzipSync(text).length + inner.reduce((sum, name) => sum + add(name), 0);
+  };
+  const size = all(html, SCRIPT).reduce((sum, path) => sum + add(path.slice(BASE.length)), 0);
+  return size > MAX_SCRIPT_BYTES
+    ? [`${page} loads ${size} bytes of compressed script, more than ${MAX_SCRIPT_BYTES}`]
+    : [];
+}
+
 export function siteProblems(folder: string): string[] {
   const read = (path: string): string | null => {
     const file = join(folder, path === '' || path.endsWith('/') ? `${path}index.html` : path);
@@ -60,7 +83,10 @@ export function siteProblems(folder: string): string[] {
   const pages = globSync('**/*.html', { cwd: folder });
   if (pages.length === 0) return [`${folder} has no page`];
   return [
-    ...pages.flatMap((page) => pageProblems(page, readFileSync(join(folder, page), 'utf8'), read)),
+    ...pages.flatMap((page) => {
+      const html = readFileSync(join(folder, page), 'utf8');
+      return [...pageProblems(page, html, read), ...scriptProblems(page, html, read)];
+    }),
     ...indexProblems(read('search.json'), read),
   ];
 }

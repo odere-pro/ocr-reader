@@ -7,6 +7,7 @@ const FILES = new Set([
   'docs/adr/README.md',
   'README.md',
   'docs/diagrams/data-flow.svg',
+  'site/src/content/parts/run.md',
 ]);
 const kindOf = (path: string) => (FILES.has(path) ? 'file' : path === 'samples' ? 'dir' : null);
 
@@ -35,6 +36,12 @@ describe('linksOf', () => {
       'https://github.com/odere-pro/ocr-reader/blob/main/README.md',
     );
     expect(link('../samples/')).toBe('https://github.com/odere-pro/ocr-reader/tree/main/samples');
+  });
+
+  it('sends a link to a part to the page of the part', () => {
+    expect(linksOf('site/src/content/parts/idea.md', kindOf)('run.md#install')).toBe(
+      '/ocr-reader/run/#install',
+    );
   });
 
   it('serves a diagram from the site', () => {

@@ -11,7 +11,15 @@ export const GROUPS = [
   group('Use it', 'cli', 'interfaces', 'errors', 'models', 'configuration'),
   group('Understand it', 'architecture', 'system-design', 'patterns', 'glossary'),
   group('Trust it', 'security', 'limits', 'requirements', 'model-builds', 'reviews/eval-quality'),
-  group('Run and develop it', 'servers', 'container', 'budget-buddy', 'dx', 'make-targets', 'STYLE'),
+  group(
+    'Run and develop it',
+    'servers',
+    'container',
+    'budget-buddy',
+    'dx',
+    'make-targets',
+    'STYLE',
+  ),
 ];
 
 export function groupDocs<T extends Doc>(docs: readonly T[]): { label: string; docs: T[] }[] {

@@ -1,54 +1,62 @@
 ---
-import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
-import DocLayout from '@odere-pro/ui-components-kit-astro/DocLayout.astro';
-import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
-import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
-import Brand from '../../components/Brand.astro';
+import Breadcrumbs from '@odere-pro/ui-components-kit-astro/Breadcrumbs.astro';
+import Part from '@odere-pro/ui-components-kit-astro/Part.astro';
+import PartEnd from '@odere-pro/ui-components-kit-astro/PartEnd.astro';
+import PartMenu from '@odere-pro/ui-components-kit-astro/PartMenu.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
 import Text from '../../components/Text.astro';
-import Page from '../../layouts/Page.astro';
-import { docGroups } from '../../lib/content';
-import { BASE, docPath, fileUrl } from '../../lib/links';
+import Site from '../../layouts/Site.astro';
+import { docGroups, site } from '../../lib/content';
+import { BASE, fileUrl } from '../../lib/links';
+import { EXTERNAL } from '../../lib/texts';
 
 export async function getStaticPaths() {
   const groups = await docGroups();
-  return groups.flatMap(({ label, docs }) =>
+  return groups.flatMap(({ docs }) =>
     docs.map((doc) => ({
-      params: { slug: docPath(doc.file).replace('docs/', '').replace(/\/$/, '') },
-      props: { doc, label, groups },
+      params: { slug: doc.href.slice(`${BASE}docs/`.length).replace(/\/$/, '') },
+      props: { doc },
     })),
   );
 }
 
-const { doc, label, groups } = Astro.props;
-const inMenu = groups.flatMap(({ label: name, docs }) =>
-  name === 'Decisions' && name !== label ? docs.slice(0, 1) : docs,
-);
-const items = [
-  { label: 'Home', href: BASE },
-  ...inMenu.map(({ file, title }) => ({
-    label: title,
-    href: `${BASE}${docPath(file)}`,
-    current: file === doc.file,
-  })),
-];
+const { doc } = Astro.props;
+const sections = doc.sections.length > 2 ? doc.sections : [];
+const items = sections.map(({ id, label }) => ({ id, label }));
 ---
 
-<Page title={`${doc.title} · ocr-reader`} description={doc.description}>
-  <DocLayout
-    title={doc.title}
-    kicker={label}
-    leftLabel="Docs"
-    rightLabel="On this page"
-    skipLabel="Skip to the content"
-  >
-    <Fragment slot="left">
-      <Brand />
-      <AppNav label="Docs" menuLabel="List of docs" items={items} />
-    </Fragment>
-    <p class="source"><Link href={fileUrl(doc.file)} label="Read or edit this file on GitHub" /></p>
-    <Text tree={doc.tree} part="1" omitTitle />
-    {doc.tree.sections.length > 0 && (
-      <Toc slot="right" part="1" label="On this page" items={doc.tree.sections} />
+<Site
+  title={`${doc.title} · ${site.name}`}
+  description={doc.description}
+  place={doc.file}
+  sections={items}
+>
+  <Breadcrumbs
+    label="Place of this document"
+    items={[
+      { label: 'Start', href: BASE },
+      { label: 'All documents', href: `${BASE}docs/` },
+      { label: doc.title },
+    ]}
+  />
+  <Part id="document" number="1" kicker="" title={doc.title} lead={doc.description}>
+    {items.length > 0 && (
+      <PartMenu label="On this page" navLabel={`On this page: ${doc.title}`} items={items} />
     )}
-  </DocLayout>
-</Page>
+    {doc.intro.length > 0 && <div class="part-intro"><Text nodes={doc.intro} /></div>}
+    {doc.sections.map(({ id, label, children }) => (
+      <Section id={id} title={label} linkLabel={`Link to ${label}`}>
+        <Text nodes={children} />
+      </Section>
+    ))}
+    <PartEnd
+      label={`After: ${doc.title}`}
+      previous={{ href: `${BASE}docs/`, label: 'All documents' }}
+      source={{
+        href: fileUrl(doc.file),
+        label: 'Source of this document',
+        externalHint: EXTERNAL,
+      }}
+    />
+  </Part>
+</Site>

@@ -390,6 +390,12 @@
     "what": "Check the types and run the tests of the public site (needs Node)"
   },
   {
+    "name": "make test site-e2e",
+    "group": "test",
+    "groupTitle": "Run the tests",
+    "what": "Test the built public site in a browser (needs Node and make dev site-build)"
+  },
+  {
     "name": "make test skills",
     "group": "test",
     "groupTitle": "Run the tests",

@@ -1,0 +1,82 @@
+---
+import '@odere-pro/ui-components-kit-css/theme.css';
+import textFont from '../../node_modules/@odere-pro/ui-components-kit-css/fonts/geist/Geist-Variable.woff2?url';
+import Frame from '@odere-pro/ui-components-kit-astro/Frame.astro';
+import PageFoot from '@odere-pro/ui-components-kit-astro/PageFoot.astro';
+import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
+import '../site.css';
+import Search from '../components/Search.astro';
+import SearchButton from '../components/SearchButton.astro';
+import SideNav from '../components/SideNav.astro';
+import { site, version } from '../lib/content';
+import { BASE } from '../lib/links';
+
+interface Props {
+  title: string;
+  description: string;
+  place: string;
+  number?: string;
+  sections?: { id: string; label: string; number?: string }[];
+}
+
+const { title, description, place, number = '1', sections = [] } = Astro.props;
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self'",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+const address = new URL(Astro.url.pathname, Astro.site).href;
+const hasList = sections.length > 1;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={CSP} />}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={address} />
+    <link rel="canonical" href={address} />
+    <link rel="icon" href={`${BASE}favicon.svg`} type="image/svg+xml" />
+    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
+    <script is:inline src={`${BASE}mode.js`}></script>
+    <script is:inline src={`${BASE}columns.js`}></script>
+  </head>
+  <body>
+    <Frame
+      class="site-frame"
+      leftLabel="Site"
+      skipLabel="Skip to the content"
+      sideControls
+      rightWideOnly
+      {...(hasList ? { rightLabel: 'Sections' } : {})}
+    >
+      <SideNav slot="left" place={place} />
+      {Astro.slots.has('header') && <Fragment slot="header"><slot name="header" /></Fragment>}
+      <div class="closed-bar">
+        <a href={BASE}>{site.name}</a>
+        <span>{site.state}</span>
+        <SearchButton />
+      </div>
+      <slot />
+      <PageFoot name={site.foot} version={version()} topLabel="Back to top" topHref="#main" />
+      <Search />
+      {hasList && (
+        <div slot="right" class="section-list">
+          <p>In this part</p>
+          <Toc part={number} label="In this part" items={sections} />
+        </div>
+      )}
+    </Frame>
+  </body>
+</html>

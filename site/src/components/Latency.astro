@@ -1,0 +1,37 @@
+---
+import BarChart from '@odere-pro/ui-components-kit-astro/BarChart.astro';
+import Figure from '@odere-pro/ui-components-kit-astro/Figure.astro';
+import { readData } from '../lib/data';
+import FactTable from './FactTable.astro';
+
+const { unit, target, steps } = readData('latency');
+const seconds = (value: number) => `${value} ${unit}`;
+const slowest = steps.reduce((most, { value }, index) => (value > (steps[most]?.value ?? 0) ? index : most), 0);
+---
+
+<p>
+  95 of 100 parses end in the time of the bar or less. The target fits files that code can read. The
+  local model is much slower, so no bar meets it.
+</p>
+<Figure caption="Parse time of the slowest 5% of the parses, against the target">
+  <BarChart
+    title="Parse time for each group of test cases"
+    steps={steps.map(({ name, value }) => ({ label: name, value }))}
+    marked={slowest}
+    target={target}
+    unit={unit}
+    texts={{
+      budget: 'Measured time',
+      marked: 'slowest',
+      target: 'Target',
+      measuredKey: 'Slowest group',
+    }}
+  />
+</Figure>
+<FactTable
+  id="latency-table"
+  caption="Parse times against the target"
+  head={['Test cases', 'Measured', 'Target']}
+  numeric={[1, 2]}
+  rows={steps.map(({ name, value }) => ({ cells: [name, seconds(value), seconds(target)] }))}
+/>

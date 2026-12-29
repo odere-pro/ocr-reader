@@ -1,23 +1,33 @@
 ---
-import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
-import DocLayout from '@odere-pro/ui-components-kit-astro/DocLayout.astro';
-import Brand from '../../components/Brand.astro';
-import DocList from '../../components/DocList.astro';
-import Page from '../../layouts/Page.astro';
-import { BASE } from '../../lib/links';
+import Part from '@odere-pro/ui-components-kit-astro/Part.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+import PartMenu from '@odere-pro/ui-components-kit-astro/PartMenu.astro';
+import FactTable from '../../components/FactTable.astro';
+import Site from '../../layouts/Site.astro';
+import { docGroups, site } from '../../lib/content';
 
-const items = [
-  { label: 'Home', href: BASE },
-  { label: 'All docs', href: `${BASE}docs/`, current: true },
-];
+const LEAD = 'Each guide and each decision record of the project, as it is in the repository.';
+const groups = (await docGroups()).map((group) => ({
+  ...group,
+  id: group.label.toLowerCase().replaceAll(' ', '-'),
+}));
+const items = groups.map(({ id, label }) => ({ id, label }));
 ---
 
-<Page title="All docs · ocr-reader" description="Every guide and decision record of ocr-reader.">
-  <DocLayout title="All docs" leftLabel="Docs" skipLabel="Skip to the content">
-    <Fragment slot="left">
-      <Brand />
-      <AppNav label="Pages" menuLabel="List of pages" items={items} />
-    </Fragment>
-    <DocList />
-  </DocLayout>
-</Page>
+<Site title={`All documents · ${site.name}`} description={LEAD} place="docs" sections={items}>
+  <Part id="all-documents" number="1" kicker="" title="All documents" lead={LEAD}>
+    <PartMenu label="On this page" navLabel="On this page: All documents" items={items} />
+    {groups.map(({ id, label, docs }) => (
+      <Section id={id} title={label} linkLabel={`Link to ${label}`}>
+        <FactTable
+          id={`${id}-table`}
+          caption={`Documents: ${label}`}
+          head={['Document', 'What it holds']}
+          rows={docs.map(({ title, description, href }) => ({
+            cells: [{ label: title, href }, description],
+          }))}
+        />
+      </Section>
+    ))}
+  </Part>
+</Site>

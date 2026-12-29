@@ -1,32 +1,60 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseMarkdown } from '@odere-pro/ui-components-kit-markdown';
 import { describe, expect, it } from 'vitest';
-import { minutes, PARTS, splitPart, widgetOf } from './parts';
+import { readData } from './data';
+import { MAX_WORDS, minutes, partOf, PARTS, proseWords, widgetOf } from './parts';
 
 const FOLDER = 'src/content/parts';
-const MAX_WORDS = 450;
-const source = (body: string) => ({
-  name: 'x',
-  label: 'X',
-  number: '1',
-  body,
-  tree: parseMarkdown(body),
-});
 const body = (name: string) =>
   readFileSync(`${FOLDER}/${name}.md`, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
-const prose = (text: string) => text.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean);
+const part = (text: string) => partOf('run', text, parseMarkdown(text));
 
-describe('splitPart', () => {
-  it('takes the title and the lead out of the text', () => {
-    const { part, children } = splitPart(source('# The idea\n\nOne `file` in.\n\n## Why\n\nText.'));
-    expect(part).toMatchObject({ id: 'part-x', title: 'The idea', lead: 'One file in.' });
-    expect(part.sections).toEqual([{ id: 'why', label: 'Why' }]);
-    expect(children.map((node) => node.type)).toEqual(['heading', 'paragraph']);
+describe('partOf', () => {
+  it('takes the title and the lead out of the text and numbers the sections', () => {
+    const found = part(
+      '# Run it\n\nType one `command`.\n\n## Install\n\nText.\n\n## Test\n\nMore.',
+    );
+    expect(found).toMatchObject({ number: '2', title: 'Run it', lead: 'Type one command.' });
+    expect(found.sections.map(({ id, number }) => [id, number])).toEqual([
+      ['install', '2.1'],
+      ['test', '2.2'],
+    ]);
   });
 
-  it('stops when a part has no lead', () => {
-    expect(() => splitPart(source('# The idea\n\n## Why'))).toThrow('the part x');
-    expect(() => splitPart(source(''))).toThrow('the part x');
+  it('stops when a part has no lead or too many words', () => {
+    expect(() => part('# Run it\n\n## Install')).toThrow('the part run');
+    expect(() => part('')).toThrow('the part run');
+    expect(() => part(`# Run it\n\n${'word '.repeat(MAX_WORDS)}`)).toThrow('words of prose');
+  });
+});
+
+describe('the words of a part', () => {
+  it('do not count code and tables', () => {
+    expect(proseWords('One two.\n\n```bash\nmake a b c\n```\n\n| a | b |\n|---|---|\n')).toBe(2);
+  });
+
+  it('give one minute or more', () => {
+    expect(minutes('')).toBe(1);
+    expect(minutes('word '.repeat(600))).toBe(3);
+  });
+});
+
+describe('the commands on the pages', () => {
+  const texts = PARTS.map(body).join('\n');
+  const found = (pattern: RegExp) => [...texts.matchAll(pattern)].map((match) => match[1] ?? '');
+
+  it('exist in the task runner', () => {
+    const known = readData('commands').map(({ name }) => name);
+    const used = found(/(?<=^|`)(make [a-z-]+(?: [a-z-]+)?)/gm);
+    expect(used.length).toBeGreaterThan(3);
+    expect(used.filter((name) => !known.includes(name))).toEqual([]);
+  });
+
+  it('exist in the command line of the app', () => {
+    const known = readData('cli').map(({ name }) => name);
+    const used = found(/uv run (ocr-reader [a-z-]+)/g);
+    expect(used.length).toBeGreaterThan(3);
+    expect(used.filter((name) => !known.includes(name))).toEqual([]);
   });
 });
 
@@ -38,24 +66,13 @@ describe('widgetOf', () => {
   });
 });
 
-describe('minutes', () => {
-  it('is never less than one', () => {
-    expect(minutes('')).toBe(1);
-    expect(minutes('word '.repeat(600))).toBe(3);
-  });
-});
-
-describe('the parts of the home page', () => {
+describe('the parts of the site', () => {
   it('are the files of the folder', () => {
-    expect(readdirSync(FOLDER).sort()).toEqual(PARTS.map(({ name }) => `${name}.md`).sort());
+    expect(readdirSync(FOLDER).sort()).toEqual(PARTS.map((name) => `${name}.md`).sort());
   });
 
-  it.each(PARTS)('$name is short enough to read', ({ name }) => {
-    expect(prose(body(name)).length).toBeLessThanOrEqual(MAX_WORDS);
-  });
-
-  it('use each heading one time, so each link has one target', () => {
-    const ids = PARTS.flatMap(({ name }) => parseMarkdown(body(name)).headings.map(({ id }) => id));
-    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  it.each(PARTS)('%s starts with an answer and is short enough', (name) => {
+    const text = body(name);
+    expect(partOf(name, text, parseMarkdown(text)).sections.length).toBeGreaterThan(0);
   });
 });

@@ -1,0 +1,19 @@
+---
+import type { InlineNode } from '@odere-pro/ui-components-kit-markdown';
+import InlineCommand from '@odere-pro/ui-components-kit-astro/InlineCommand.astro';
+import { PLACEHOLDER } from '../lib/code';
+import { COPY } from '../lib/texts';
+
+interface Props {
+  node: Extract<InlineNode, { type: 'code' }>;
+}
+
+const { text } = Astro.props.node;
+const isCommand = /^(?:make|uv run) \S+ \S/.test(text) || text === 'make check';
+---
+
+{isCommand && !PLACEHOLDER.test(text) ? (
+  <InlineCommand class="command" command={text} {...COPY} />
+) : (
+  <code>{text}</code>
+)}

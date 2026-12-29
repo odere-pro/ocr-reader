@@ -1,0 +1,24 @@
+---
+import { readData, type Data } from '../lib/data';
+import { commandId } from '../lib/rows';
+import FactTable from './FactTable.astro';
+
+type Option = Data<'cli'>[number]['options'][number];
+const wordsOf = ({ required, default: value, what }: Option) =>
+  [what || 'The input', required ? 'Required.' : '', value === null ? '' : `Default: ${value}.`]
+    .filter(Boolean)
+    .join(' ');
+---
+
+<FactTable
+  id="app-commands-table"
+  caption="Commands of the app"
+  head={['Command', 'What it does']}
+  rows={readData('cli').map(({ name, what, options }) => ({
+    id: commandId(name),
+    cells: [name, what],
+    ...(options.length === 0
+      ? {}
+      : { notes: options.map((option) => ({ term: option.name, text: wordsOf(option) })) }),
+  }))}
+/>

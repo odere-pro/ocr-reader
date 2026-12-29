@@ -1,16 +1,16 @@
 ---
-description: "Home page part 1: the problem, the idea, the results and what does not pass yet."
+description: "Site part 1: the idea, the results and what does not pass yet."
 tags: [design, docs]
-timestamp: 2026-12-26T12:00:00Z
+timestamp: 2026-12-29T20:00:00Z
 ---
 
-# Any bank statement in, one checked report out
+# Idea and results
 
-ocr-reader reads a bank statement in almost any format. It gives you one clean table and says if you can trust it. Everything runs on your own computer.
+ocr-reader turns a bank statement into one checked table, and it works for files that code can read. Scans and photos still need your review.
 
 ## The problem
 
-- **Each bank has its own file:** one gives a CSV, one gives a spreadsheet, one gives only a PDF. Column names, date formats and signs all differ.
+- **Each bank has its own file:** one gives a CSV, one gives a spreadsheet, one gives only a PDF.
 - **Some statements are pictures:** a scan or a phone photo has no text to copy.
 - **A wrong amount can stay hidden:** a tool that guesses gives you a table that looks right.
 - **Statements are private:** not every person wants to send them to an online service.
@@ -21,11 +21,6 @@ ocr-reader reads a bank statement in almost any format. It gives you one clean t
 - **Code first:** plain code reads the file when it can. A local AI model reads only what code cannot, such as a photo.
 - **Every result is checked:** the balances must add up from row to row. If the app cannot prove a part, the report says `needs_review` and tells you why.
 - **Nothing leaves your computer:** the model runs locally, and the app refuses cloud models.
-
-## Who it is for
-
-- **People with statements from several banks:** they want one table for a budget or for their books.
-- **Developers:** they need a statement reader in their own app. It can be a library, a command, a REST API or a server for AI agents.
 
 ## What it does not do
 
@@ -39,12 +34,15 @@ ocr-reader reads a bank statement in almost any format. It gives you one clean t
 
 {{tiles}}
 
+The part [Data](data.md) has each measured value and each test case.
+
 ## What does not pass yet
 
 {{failures}}
 
-These numbers have no goal yet, but you must know them:
+These values have no goal yet, but you must know them:
 
 {{weak-spots}}
 
-All test files are synthetic. Real statements can have layouts that the tests do not cover. You can read the [full results](../../../../eval/RESULTS.md) and a critical [review of the tests](../../../../docs/reviews/eval-quality.md).
+> [!WARNING]
+> All test files are synthetic. A real statement can have a layout that no test covers. The [review of the tests](../../../../docs/reviews/eval-quality.md) lists the gaps.

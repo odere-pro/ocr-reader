@@ -1,42 +1,66 @@
 ---
-import Frame from '@odere-pro/ui-components-kit-astro/Frame.astro';
-import Part from '@odere-pro/ui-components-kit-astro/Part.astro';
-import PartNav from '@odere-pro/ui-components-kit-astro/PartNav.astro';
-import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
-import Brand from '../components/Brand.astro';
-import Text from '../components/Text.astro';
-import Page from '../layouts/Page.astro';
-import { homeParts } from '../lib/content';
+import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
+import CardGrid from '@odere-pro/ui-components-kit-astro/CardGrid.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import PageTitle from '@odere-pro/ui-components-kit-astro/PageTitle.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+import FactTable from '../components/FactTable.astro';
+import Site from '../layouts/Site.astro';
+import { placeUrl, site, siteParts } from '../lib/content';
+import { BASE, partUrl } from '../lib/links';
 
-const parts = await homeParts();
-const DESCRIPTION =
-  'ocr-reader turns any bank statement file into one checked report, offline on your own computer. The idea, how it works and all docs.';
+const parts = await siteParts();
 ---
 
-<Page title="ocr-reader: any bank statement, one checked report" description={DESCRIPTION}>
-  <Frame leftLabel="Parts" rightLabel="Sections of this part" skipLabel="Skip to the content">
-    <Fragment slot="left">
-      <Brand />
-      <PartNav label="Parts" parts={parts} />
-    </Fragment>
-    {parts.map(({ id, number, label, title, lead, minutes, tree }, index) => (
-      <Part
-        id={id}
-        number={number}
-        kicker={`${number} · ${label} · ${minutes} min`}
-        title={title}
-        lead={lead}
-        level={index === 0 ? 1 : 2}
-      >
-        <Text tree={tree} level={index === 0 ? 1 : 2} />
-      </Part>
+<Site
+  title={`${site.name}: any bank statement, one checked report`}
+  description={site.description}
+  place="home"
+>
+  <PageTitle slot="header" title={site.title} lead={site.lead} tallMesh />
+  <CardGrid
+    label="Where to start"
+    items={site.readers.map(({ id, role }) => ({ value: id, label: role }))}
+  >
+    {site.readers.slice(0, 1).map((reader) => (
+      <Card slot="decide" title={reader.role} text={reader.text} level={2}>
+        <Fragment slot="actions">
+          {reader.links.map(({ label, to }) => <Link href={placeUrl(to)} label={label} />)}
+        </Fragment>
+      </Card>
     ))}
-    <Fragment slot="right">
-      {parts
-        .filter(({ sections }) => sections.length > 0)
-        .map(({ number, sections }) => (
-          <Toc part={number} label="In this part" items={sections} />
-        ))}
-    </Fragment>
-  </Frame>
-</Page>
+    {site.readers.slice(1, 2).map((reader) => (
+      <Card slot="run" title={reader.role} text={reader.text} level={2}>
+        <Fragment slot="actions">
+          {reader.links.map(({ label, to }) => <Link href={placeUrl(to)} label={label} />)}
+        </Fragment>
+      </Card>
+    ))}
+    {site.readers.slice(2).map((reader) => (
+      <Card slot="build" title={reader.role} text={reader.text} level={2}>
+        <Fragment slot="actions">
+          {reader.links.map(({ label, to }) => <Link href={placeUrl(to)} label={label} />)}
+        </Fragment>
+      </Card>
+    ))}
+  </CardGrid>
+  <Section id="parts" title="All parts" class="home-parts">
+    <FactTable
+      id="part-table"
+      caption="Parts of this site"
+      head={['Part', 'What it answers', 'Reading time']}
+      rows={[
+        ...parts.map(({ name, number, title, lead, minutes }) => ({
+          cells: [{ label: `${number}. ${title}`, href: partUrl(name) }, lead, `${minutes} min`],
+        })),
+        {
+          cells: [
+            { label: 'All documents', href: `${BASE}docs/` },
+            'Each guide and each decision record of the project.',
+            '',
+          ],
+        },
+      ]}
+    />
+  </Section>
+</Site>
