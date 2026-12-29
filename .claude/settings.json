@@ -54,7 +54,10 @@
     "house-rules@agentic-dev-kit": true,
     "gateway-guard@agentic-dev-kit": true,
     "eval-kit@agentic-dev-kit": true,
-    "team-build@agentic-dev-kit": true
+    "team-build@agentic-dev-kit": true,
+    "astro-kit@ui-components-marketplace": true,
+    "design-principles@ui-components-marketplace": true,
+    "storybook-kit@ui-components-marketplace": true
   },
   "extraKnownMarketplaces": {
     "agentic-dev-kit": {
@@ -62,6 +65,13 @@
         "source": "github",
         "repo": "odere-pro/agentic-dev-kit",
         "ref": "7961adfac7ab79b974cad05abfdb45c6f01a56eb"
+      }
+    },
+    "ui-components-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "odere-pro/ui-components-marketplace",
+        "ref": "8372175bb7c79cec4edf04c47dcbd941ae534eca"
       }
     }
   }

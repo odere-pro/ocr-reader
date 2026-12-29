@@ -1,0 +1,23 @@
+---
+import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
+import DocLayout from '@odere-pro/ui-components-kit-astro/DocLayout.astro';
+import Brand from '../../components/Brand.astro';
+import DocList from '../../components/DocList.astro';
+import Page from '../../layouts/Page.astro';
+import { BASE } from '../../lib/links';
+
+const items = [
+  { label: 'Home', href: BASE },
+  { label: 'All docs', href: `${BASE}docs/`, current: true },
+];
+---
+
+<Page title="All docs · ocr-reader" description="Every guide and decision record of ocr-reader.">
+  <DocLayout title="All docs" leftLabel="Docs" skipLabel="Skip to the content">
+    <Fragment slot="left">
+      <Brand />
+      <AppNav label="Pages" menuLabel="List of pages" items={items} />
+    </Fragment>
+    <DocList />
+  </DocLayout>
+</Page>

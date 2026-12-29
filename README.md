@@ -26,7 +26,7 @@ tags:
 
 # ocr-reader
 
-Turn any bank statement file into one verified standard report and CSV, fully offline on your machine.
+Turn any bank statement file into one verified standard report and CSV, fully offline on your machine. Read the idea and the docs on the [ocr-reader site](https://odere-pro.github.io/ocr-reader/).
 
 - **Inputs:** CSV, TXT (delimited or fixed-width), Excel (`.xlsx`, `.xlsm`, `.xlsb`, `.xls`), `.ods` and SpreadsheetML 2003. Also HTML tables saved as `.xls`, CAMT.053 XML, OFX/QFX and MT940.
 - **Page inputs:** digital PDFs, scanned PDFs, and photos (`PNG`, `JPG`, `TIFF` (multi-page too), `WebP`, `GIF`, `BMP`, `HEIC`).

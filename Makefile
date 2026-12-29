@@ -1,4 +1,4 @@
-.PHONY: dev.ui test.ui lint.kit lint.structure lint.code lint.context lint.layers lint.tests dev.commit-lint lint.ste test.timing test.cov image.build image.up image.down image.test image.scan dev.setup dev.format dev.ci app.dash test.model test.all test.run test.fast test.skills lint.all check lint.types test.qa test.qa-baseline test.golden server.api server.mcp dev.meta server.start server.stop server.restart server.status server.clean test.changed dev.verify dev.slice dev.land
+.PHONY: dev.ui test.ui dev.site dev.site-build test.site lint.kit lint.structure lint.code lint.context lint.layers lint.tests dev.commit-lint lint.ste test.timing test.cov image.build image.up image.down image.test image.scan dev.setup dev.format dev.ci app.dash test.model test.all test.run test.fast test.skills lint.all check lint.types test.qa test.qa-baseline test.golden server.api server.mcp dev.meta server.start server.stop server.restart server.status server.clean test.changed dev.verify dev.slice dev.land
 
 BASELINE := tests/fixtures.baseline
 TEST_CPU_BUDGET ?= 360
@@ -24,6 +24,14 @@ dev.format: ## Run ruff format and the safe ruff fixes
 dev.ui: ## Install the dashboard UI packages and build its files into static/ (needs Node)
 	npm --prefix dashboard-ui ci --ignore-scripts --no-audit --no-fund
 	npm --prefix dashboard-ui run build
+
+dev.site: ## Preview the public site with reload (needs Node)
+	@[ -d site/node_modules ] || npm --prefix site ci --ignore-scripts --no-audit --no-fund
+	npm --prefix site run dev
+
+dev.site-build: ## Install the site packages, build the public site and check its links (needs Node)
+	npm --prefix site ci --ignore-scripts --no-audit --no-fund
+	npm --prefix site run build
 
 dev.ci: ## Run lint, typecheck and test; stop at the first failure
 	$(MAKE) lint.all
@@ -80,6 +88,11 @@ test.ui: ## Check the types and run the tests of the dashboard UI (needs Node)
 	@[ -d dashboard-ui/node_modules ] || npm --prefix dashboard-ui ci --ignore-scripts
 	npm --prefix dashboard-ui run check
 	npm --prefix dashboard-ui test
+
+test.site: ## Check the types and run the tests of the public site (needs Node)
+	@[ -d site/node_modules ] || npm --prefix site ci --ignore-scripts
+	npm --prefix site run check
+	npm --prefix site test
 
 SKILL ?=
 test.skills: ## Run the skill script tests (SKILL=name for one skill)

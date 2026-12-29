@@ -1,0 +1,44 @@
+---
+import '@odere-pro/ui-components-kit-css/theme.css';
+import '../site.css';
+import { BASE } from '../lib/links';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self'",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+const address = new URL(Astro.url.pathname, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={CSP} />}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={address} />
+    <link rel="canonical" href={address} />
+    <link rel="icon" href={`${BASE}favicon.svg`} type="image/svg+xml" />
+    <script is:inline src={`${BASE}mode.js`}></script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

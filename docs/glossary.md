@@ -74,6 +74,7 @@ These words keep their project meaning. `[lints] ste_keep` in `devkit.toml` list
 | preamble | The rows above the table header of a bank file |
 | recipe | A TOML file that maps one bank file layout to the common schema |
 | sample | A file in `samples/`, or the cells that a model sees |
+| site | The public website of the repo, built from `site/` |
 | status | The `status` field of a result: `ok`, `needs_review` or `failed` |
 | tag | A container image tag, a front matter tag or an XML or HTML tag |
 | task | A piece of work in a plan or a task list |

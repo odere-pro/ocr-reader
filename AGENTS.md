@@ -47,7 +47,7 @@ Each target is `make <group> <command> [PARAMETER=value]`. The groups are `app`,
 - `make check`: `make test all` and `make lint all`, then five lints. They check feature folders (`lint structure`), comments (`lint code`), docs (`lint context`), imports (`lint layers`) and tests (`lint tests`). `make dev ci`: lint, typecheck, test; stops at first failure.
 - `make server start`, `make server stop`, `make server restart`, `make server status`: api, mcp and dash in the background; stop is SIGTERM, then SIGKILL.
 - `make server api` and `make server mcp`: FastAPI with reload, MCP Inspector.
-- `make test model`: real-model tests, opt-in. `make test ui` and `make dev ui`: test and build the dashboard pages of `dashboard-ui/`; both need Node.
+- `make test model`: real-model tests, opt-in. `make test ui` and `make dev ui`: test and build the dashboard pages of `dashboard-ui/`; both need Node. `make test site`, `make dev site`, `make dev site-build`: the same for [site/](site/AGENTS.md).
 - `make help`: each group and its commands.
 - `make app parse`, `make app try`, `make app doctor` and the other run targets: each CLI command with defaults and one parameter for each option. `make app help` lists them.
 - `make test changed` and `make dev verify BASE=main`: the tests that a change reaches; verify also runs `ruff` on the changed files.

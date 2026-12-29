@@ -64,6 +64,7 @@ ste_keep = [
   "preamble",
   "recipe",
   "sample",
+  "site",
   "status",
   "tag",
   "task",

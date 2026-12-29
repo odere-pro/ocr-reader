@@ -1,0 +1,25 @@
+{
+  "name": "ocr-reader-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build && node check-dist.mjs",
+    "check": "astro check --minimumFailingSeverity warning",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@odere-pro/ui-components-kit-astro": "0.5.0",
+    "@odere-pro/ui-components-kit-core": "0.5.0",
+    "@odere-pro/ui-components-kit-css": "0.5.0",
+    "@odere-pro/ui-components-kit-markdown": "0.5.0",
+    "astro": "7.5.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.12",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
